@@ -151,7 +151,9 @@ inventa.
 
 - **Bottone principale**: pieno, nell'inchiostro principale (scuro sul chiaro,
   chiaro sullo scuro), testo nel colore della carta, raggio pieno, alto 52 sul
-  telefono e 44 sul computer. **Uno per schermata al massimo.**
+  telefono e 44 sul computer. **Uno per schermata al massimo.** Sul telefono
+  sta in fondo allo schermo solo dove è l'unico comando; altrimenti segue il
+  contenuto (D18).
 - **Bottone secondario**: pietra con anello, stesso raggio e stessa altezza.
 - **Azione di testo**: testo da 14 o 16, peso 500, inchiostro principale,
   eventualmente con una freccia. Mai colorata, mai spaziata.
@@ -164,6 +166,9 @@ inventa.
   «Origine → Destinazione»). Il sottotitolo è la nota; senza nota, il nome del
   conto quando la lista mostra tutti i conti; altrimenti la riga ha una linea
   sola. Il giorno non si ripete: lo dice il gruppo.
+- **Riga di un elenco di comandi** (Impostazioni, menu): l'icona a 22, al
+  tratto, nel testo secondario; il titolo da 16/500; il valore in testo
+  secondario a destra; in fondo il segno della D17.
 - **Titolo di sezione**: 18/600 a sinistra, un'azione di testo facoltativa a
   destra sulla stessa linea.
 - **Intestazione di pagina**: titolo di pagina a sinistra, al massimo un comando
@@ -177,6 +182,10 @@ inventa.
   sinistra, chiusura in alto a destra, il bottone principale in fondo.
 - **Campi**: alti 52, testo da 16 (o iOS ingrandisce), etichetta sopra da 14.
   Lo stato (fuoco, errore) riscrive l'anello, non aggiunge un bordo.
+- **Casella** (D19): un cerchio da 24 (44 di bersaglio), vuoto con l'anello,
+  pieno nell'inchiostro principale con la spunta. La stessa per scegliere
+  categorie, accettare un consenso e mostrare un requisito soddisfatto (lì da
+  16).
 
 ## 9. Grafici
 
@@ -251,6 +260,8 @@ Ogni voce viene dalla ricognizione del 2026-11-24.
   una barra là).
 - Una pagina larga con una card in un angolo e il resto vuoto: le pagine con
   poco contenuto restano in una colonna di lettura.
+- Un comando che si scopre solo trascinando una riga o passandoci sopra col
+  mouse (D15).
 
 ---
 
@@ -294,3 +305,29 @@ piatta, nessuna superficie, l'addizione incolonnata, righe da libro mastro).
 Coerente con la filosofia scritta, ma senza il vetro e il calore che fanno
 Seichi: Jomar l'ha bocciata senza appello. L'effetto generato si toglie
 dentro Zen Glass, non buttandolo.
+
+### Dai mockup di Conti (2026-12-01)
+
+Approvati da Jomar insieme alla scheda (`docs/design/schede/conti.md`).
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D15** | Una riga può nascondere comandi dietro un gesto? | **No**: nessuno swipe; i comandi di un oggetto stanno nella sua pagina e nel suo pannello | Una cosa, una forma: i movimenti non si trascinano, e un comando che si vede solo con un gesto da scoprire non si trova (#62 aveva già dovuto aggiungere «Modifica» in chiaro). In un foglio solo (D3) la riga che scorre scopre il vuoto | Lo swipe con Modifica e Archivia sulle righe dei conti, e il suo gemello al passaggio del mouse (#62, 28b) |
+| **D16** | Che colore ha l'icona di un conto? | **Il colore del conto**, al tratto e senza pastiglia (D13) | Dice quale conto, come il pallino del chip in home; guardato accanto alle righe dei movimenti non si confonde con il colore dei tipi | Il neutro, con il colore solo nel pallino del chip |
+
+### Dai mockup di Impostazioni (2026-12-01)
+
+Approvati da Jomar insieme alla scheda (`docs/design/schede/impostazioni.md`).
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D17** | Cosa c'è in fondo a una riga di un elenco di comandi? | **«›» se apre una pagina, «⌄» se apre una tendina, niente se si usa sul posto** (un campo, dei chip, un comando immediato come «Esci») | Nello stesso gruppo convivono tre comportamenti, e il segno in fondo li distingue prima del tocco. Non contraddice v2 §14: là la «›» ripeteva ciò che una card tutta bottone diceva già; qui è l'unica differenza visibile fra due righe | La «›» su ogni riga, o su nessuna; la pastiglia «modifica» |
+
+### Dai mockup di «Dove l'app si presenta» (2026-12-03)
+
+Approvati da Jomar insieme alla scheda (`docs/design/schede/presentazione.md`).
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D18** | Dove sta il bottone principale sul telefono? | **In fondo allo schermo solo dove è l'unico comando**; altrimenti segue il contenuto | In fondo è a portata di pollice, ma stacca il bottone da ciò che conferma: in accesso «oppure» e i servizi finirebbero lontani dal modulo di cui sono l'alternativa | In fondo sempre; mai in fondo |
+| **D19** | Che forma ha una casella? | **Un cerchio**, la stessa per scelte, consensi e requisiti | Un quadratino arrotondato chiederebbe un quarto raggio (§7); una forma sola per «scelto / non scelto» in tutta l'app | La casella quadrata del sistema; la spunta verde, che direbbe «entrata» (§6) |
