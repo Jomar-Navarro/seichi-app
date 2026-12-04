@@ -1,248 +1,188 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useState } from "react";
+import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
-import FlowCard from "./FlowCard";
-import AccountsBalanceCard from "./AccountsBalanceCard";
-import type { AccountWithBalance } from "@/types";
-import { scrollBehavior } from "@/lib/motion";
+import { GlassCard } from "@/components/UI/Surface";
+import { currencyDecimals, currencySymbol, formatNumber, splitAmount } from "@/lib/i18n/format";
+import { formatAmount } from "@/lib/transaction-utils";
+import { useUIStore } from "@/store/useUIStore";
+import HideableAmount from "./HideableAmount";
 
 interface HomeHeroProps {
-	flussoMese: number;
-	/** Il flusso dei mesi del trend, per la sparkline della card da `lg:`. */
-	flussoTrend: number[];
+	/**
+	 * Il saldo e le parole che lo accompagnano, già decisi dal server (che ha
+	 * letto i conti). `null` quando i conti non si sono letti: vedi sotto.
+	 */
+	balance: { amount: number; label: string; note: string } | null;
+	/** entrate − spese − abbonamenti del mese (`flussoDaTotali`). */
+	flow: number;
+	/** Le tre parti del flusso, dagli stessi totali (D14). */
+	parts: { income: number; expenses: number; subscriptions: number };
+	/**
+	 * Il nome del mese, dal SERVER: i confini del mese li calcola
+	 * `getDashboardTotals` col suo orologio, e l'etichetta deve descrivere gli
+	 * stessi numeri. Calcolata qui, nelle prime ore del mese scriverebbe
+	 * «dicembre» sopra i totali di novembre.
+	 */
 	monthLabel: string;
-	accounts: AccountWithBalance[];
-	/** null = tutti i conti. Arriva dal search param. */
-	selectedId: string | null;
+	/** Il conto guardato: le parti del flusso lo portano in Movimenti. */
+	accountId: string | null;
+}
+
+type PartKey = keyof HomeHeroProps["parts"];
+
+/*
+ * Le parti del flusso: il tipo che filtrano in Movimenti, il segno e il
+ * pallino del colore del tipo. Classi scritte per intero (lo scanner di
+ * Tailwind legge il testo).
+ */
+const PARTS: { key: PartKey; type: string; sign: "+" | "−"; dot: string }[] = [
+	{ key: "income", type: "entrata", sign: "+", dot: "bg-midori" },
+	{ key: "expenses", type: "spesa", sign: "−", dot: "bg-aka" },
+	{ key: "subscriptions", type: "abbonamento", sign: "−", dot: "bg-murasaki" },
+];
+
+/**
+ * Il vetro della home (D12): la sola superficie di vetro della pagina, con i
+ * due numeri che la home esiste per dire, **uno sotto l'altro** sul telefono e
+ * affiancati dal computer. Fino alla 30b erano due card in un carosello, e il
+ * flusso stava dietro uno scorrimento: un numero nascosto dietro un gesto non
+ * si legge in un secondo.
+ *
+ * - **Saldo**: lo stesso numero della pagina Conti, dalla stessa vista. Neutro,
+ *   mai colorato: una giacenza non è buona o cattiva. La spiegazione sta dietro
+ *   un tocco sull'etichetta (D5), non più sotto la cifra.
+ * - **Flusso**, colorato dal segno, e sotto **le sue parti** (D14): entrate,
+ *   spese e abbonamenti, ognuna una porta su Movimenti filtrato su quel tipo e
+ *   sul mese. Sono la spiegazione del flusso: la frase che prima stava sotto il
+ *   numero non serve più.
+ *
+ * ⚠️ Senza conti il saldo NON si rende. `getAccounts()` può fallire e la home
+ * degrada invece di sparire; ma questa card afferma, e «Saldo € 0,00» a chi ha
+ * quindicimila euro è peggio di un numero assente.
+ *
+ * L'occhio copre TUTTI gli importi della pagina (store, `amountsHidden`): una
+ * cifra coperta accanto a una scoperta non nasconde niente.
+ */
+export default function HomeHero({ balance, flow, parts, monthLabel, accountId }: HomeHeroProps) {
+	const { t, locale, currency } = useI18n();
+	const hidden = useUIStore((s) => s.amountsHidden);
+	const toggleHidden = useUIStore((s) => s.toggleAmountsHidden);
+	const [noteOpen, setNoteOpen] = useState(false);
+	const noteId = useId();
+
+	const flowSign = flow > 0 ? "+" : flow < 0 ? "−" : null;
+	// L'inchiostro, non l'accento (stili.md); zero e coperto restano neutri.
+	const flowInk = hidden || flowSign === null ? "text-foreground" : flowSign === "+" ? "text-midori-ink" : "text-aka-ink";
+
+	// Le parti si scrivono senza simbolo: il simbolo l'ha già detto il flusso sopra.
+	const decimals = currencyDecimals(currency);
+	const partText = (value: number, sign: "+" | "−") => {
+		const digits = formatNumber(value, locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+		return value === 0 ? digits : `${sign} ${digits}`;
+	};
+
+	const partHref = (type: string) =>
+		`/transazioni?tipo=${type}&periodo=mese${accountId ? `&conto=${accountId}` : ""}`;
+
+	return (
+		<GlassCard
+			aria-label={t.home.heroLabel}
+			className={`relative flex flex-col lg:grid lg:gap-10 lg:items-start lg:px-8 lg:py-7 ${
+				balance ? "lg:grid-cols-[minmax(0,1fr)_1px_minmax(0,1.25fr)_44px]" : "lg:grid-cols-[minmax(0,1fr)_44px]"
+			}`}
+		>
+			{/*
+				L'occhio sta nell'angolo della card, non nella riga del saldo: sul
+				computer i numeri sono due colonne e l'occhio è di entrambi. Il
+				disegno è 18, il bersaglio 44.
+			*/}
+			<button
+				type="button"
+				onClick={toggleHidden}
+				aria-label={t.common.toggleVisibility}
+				aria-pressed={hidden}
+				className="absolute top-3 right-2.5 lg:top-4.5 lg:right-5.5 w-11 h-11 flex items-center justify-center rounded-full text-muted cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground"
+			>
+				{hidden ? <EyeOff size={18} strokeWidth={1.5} /> : <Eye size={18} strokeWidth={1.5} />}
+			</button>
+
+			{balance && (
+				<>
+					<div className="flex flex-col pr-10 lg:pr-0">
+						{/*
+							L'etichetta che si tocca (D5): una sottolineatura punteggiata, non
+							un link colorato. Il bottone è alto quanto la riga; il bersaglio
+							di 44 lo danno i 12 sopra e sotto.
+						*/}
+						<button
+							type="button"
+							onClick={() => setNoteOpen((o) => !o)}
+							aria-expanded={noteOpen}
+							aria-controls={noteId}
+							className="self-start py-3 -my-3 text-note text-muted text-left underline decoration-dotted decoration-line-strong underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground rounded-inner"
+						>
+							{balance.label}
+						</button>
+						{noteOpen && (
+							<p id={noteId} role="note" className="mt-2.5 px-3.5 py-3 rounded-inner surface-stone text-note text-foreground">
+								{balance.note}
+							</p>
+						)}
+						<p className="mt-1.5 flex items-baseline text-hero tabular-nums text-foreground">
+							<Balance amount={balance.amount} hidden={hidden} />
+						</p>
+					</div>
+
+					{/* La linea: orizzontale sul telefono, verticale fra le colonne dal computer. */}
+					<div aria-hidden className="h-px my-5 bg-line lg:h-auto lg:my-0 lg:self-stretch" />
+				</>
+			)}
+
+			<div className={`flex flex-col ${balance ? "" : "pr-10 lg:pr-0"}`}>
+				<p className="text-note text-muted">
+					{t.home.flowTitle} · {monthLabel}
+				</p>
+				<p className={`mt-1 text-title tracking-[-0.4px] tabular-nums lg:mt-1.5 lg:leading-11 ${flowInk}`}>
+					<HideableAmount value={formatAmount(flow, flowSign, locale, currency)} />
+				</p>
+				<div className="mt-4 grid grid-cols-3 gap-2 lg:mt-2.5 lg:gap-3">
+					{PARTS.map((part) => (
+						<Link
+							key={part.key}
+							href={partHref(part.type)}
+							className="min-h-11 flex flex-col gap-0.5 text-foreground rounded-inner active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+						>
+							<span className="flex items-center gap-1.5 text-caption text-muted">
+								<span aria-hidden className={`w-1.5 h-1.5 rounded-full shrink-0 ${part.dot}`} />
+								{t.home.parts[part.key]}
+							</span>
+							<span className="text-note font-medium tabular-nums">
+								<HideableAmount value={partText(parts[part.key], part.sign)} mask="bare" />
+							</span>
+						</Link>
+					))}
+				</div>
+			</div>
+		</GlassCard>
+	);
 }
 
 /**
- * Le due cifre della home, affiancate in un carosello: **giacenza** e **flusso**,
- * in quest'ordine (vedi la nota sul carosello più sotto).
- *
- * ⚠️ Averle alla pari è il punto, non un vezzo. La 20a aveva cancellato il
- * "Saldo totale" dalla home perché *contraddiceva* la pagina conti: era
- * `entrate − spese − risparmi − investimenti`, ignorava `initial_balance`, e
- * dava un numero diverso da quello dei conti. La card di qui è invece la **somma
- * dei saldi** — lo stesso identico numero di `/conti`, dalla stessa vista.
- *
- * La regola che la fase ha fissato vieta la **contraddizione**, non la
- * ripetizione: due schermate non possono rispondere *diversamente* a "quanto
- * ho". Rispondere allo stesso modo va bene, e affiancare i due numeri con le
- * rispettive spiegazioni è il modo più diretto di insegnare la differenza fra
- * ciò che si è mosso e ciò che c'è.
- *
- * ⚠️ Lo stato "nascondi importi" sta QUI e non nelle card: l'occhio è una
- * questione di privacy dello schermo, non di una singola cifra. Tenendolo in
- * `FlowCard` si sarebbe potuto nascondere il flusso lasciando il saldo in
- * chiaro — cioè non nascondere niente.
+ * La cifra protagonista: 40, con i centesimi ridotti a 24 nel testo secondario
+ * (v2 §5). Coperta, il simbolo resta e le cifre diventano punti.
  */
-export default function HomeHero({
-	flussoMese,
-	flussoTrend,
-	monthLabel,
-	accounts,
-	selectedId,
-}: HomeHeroProps) {
-	const { t } = useI18n();
-	const [hidden, setHidden] = useState(false);
-	const [page, setPage] = useState(0);
-	const trackRef = useRef<HTMLDivElement>(null);
-
-	/*
-	 * ⚠️ Senza conti la pagina del saldo NON si rende.
-	 *
-	 * `getAccounts()` può fallire, e la home degrada a `accounts = []` invece di
-	 * sparire — scelta giusta per il selettore, che semplicemente non compare.
-	 * Ma questa card AFFERMA: con l'elenco vuoto avrebbe scritto "Saldo € 0,00 ·
-	 * 0 conti attivi" a un utente con 15.000 € su quattro conti. Un numero
-	 * sbagliato che sembra giusto è peggio di un numero assente — e qui il
-	 * numero assente è disponibile gratis, basta non disegnare la pagina.
-	 *
-	 * Restando una card sola sparisce anche il carosello: niente puntini, niente
-	 * scorrimento verso il vuoto.
-	 */
-	const showBalance = accounts.length > 0;
-
-	/*
-	 * Le pagine del carosello, in ordine: le card E i puntini si disegnano da
-	 * questo elenco. Quando le card si sono scambiate di posto (la giacenza
-	 * prima, vedi sotto), i puntini — scritti a parte — sono rimasti nell'ordine
-	 * vecchio: il primo si chiamava "Flusso" e portava al saldo, e solo un
-	 * lettore di schermo lo diceva. Con un elenco solo quel disaccordo non è
-	 * più esprimibile.
-	 */
-	const toggleHidden = () => setHidden((h) => !h);
-	const pages = [
-		...(showBalance
-			? [
-					{
-						key: "saldo",
-						label: t.accounts.balanceHeading,
-						card: (
-							<AccountsBalanceCard
-								accounts={accounts}
-								selectedId={selectedId}
-								hidden={hidden}
-								onToggleHidden={toggleHidden}
-							/>
-						),
-					},
-				]
-			: []),
-		{
-			key: "flusso",
-			label: t.home.flowTitle,
-			card: (
-				<FlowCard
-					flussoMese={flussoMese}
-					trend={flussoTrend}
-					monthLabel={monthLabel}
-					hidden={hidden}
-					onToggleHidden={toggleHidden}
-				/>
-			),
-		},
-	];
-
-	/*
-	 * La pagina attiva si deduce dallo scroll invece di essere pilotata da noi:
-	 * lo swipe è nativo (`snap-x`), quindi l'unica fonte attendibile di "dove
-	 * siamo" è la posizione del contenitore. Guidarla da uno stato avrebbe
-	 * significato combattere contro lo scroll del browser.
-	 */
-	function onScroll() {
-		const el = trackRef.current;
-		if (!el) return;
-		const next = Math.round(el.scrollLeft / el.clientWidth);
-		if (next !== page) setPage(next);
-	}
-
-	function goTo(i: number) {
-		const el = trackRef.current;
-		if (!el) return;
-		// Si misura il figlio invece di moltiplicare per la larghezza: oggi le due
-		// coincidono, ma basterebbe un `gap` o una pagina di larghezza diversa per
-		// far divergere il calcolo aritmetico dalla posizione reale.
-		const child = el.children[i] as HTMLElement | undefined;
-		el.scrollTo({ left: child?.offsetLeft ?? i * el.clientWidth, behavior: scrollBehavior() });
-	}
-
+function Balance({ amount, hidden }: { amount: number; hidden: boolean }) {
+	const { locale, currency } = useI18n();
+	const symbol = currencySymbol(currency, locale);
+	if (hidden) return <>{`${symbol} ••••`}</>;
+	const { sign, integer, decimal } = splitAmount(amount, { locale, currency });
 	return (
-		<div>
-			{/*
-				⚠️ Il contenitore va A TUTTA LARGHEZZA e il padding sta sulle PAGINE,
-				non viceversa. Sono due difetti diversi risolti dalla stessa mossa.
-
-				1. `overflow-x-auto` ritaglia il `box-shadow`, che per definizione
-				   sborda dal riquadro — e per specifica CSS se un asse non è
-				   `visible` non lo è nemmeno l'altro, quindi il taglio avviene su
-				   tutti e quattro i lati. `card-shadow` è `0 8px 24px`: si estende
-				   **32px sotto**, 16 sopra, 24 ai lati. Da qui `pt-4 pb-8` (16 e 32)
-				   con i margini negativi che riallineano.
-				2. Col padding sul CONTENITORE ogni pagina era più stretta della vista,
-				   quindi si vedeva sbucare la card successiva e il bordo sembrava
-				   comunque tagliato. Ora la pagina è larga quanto la vista e il
-				   respiro laterale lo dà `px-5` su di essa — gli stessi 20px del
-				   resto della home, così la card è allineata alle quattro sotto.
-
-				`-mx-5` porta il contenitore ai bordi dello schermo: è il padding
-				della pagina, restituito alle pagine del carosello.
-
-				⚠️ Da `lg:` in su non è più un carosello: le due card stanno
-				AFFIANCATE — c'è spazio per entrambe, e uno swipe senza dito non ha
-				un modo naturale di essere azionato col mouse. Il workaround per il
-				ritaglio dell'ombra (punto 1 sopra) serve solo finché c'è
-				`overflow-x-auto`: annullato a `lg:`, insieme al padding che
-				compensava il margine negativo (sulle pagine, sotto).
-				`showBalance` sceglie fra due classi COMPLETE, mai un'interpolazione
-				del numero di colonne — Tailwind non genera `grid-cols-${n}`.
-
-				Proporzioni `1.15fr 1fr` e gap 18 dal mockup desktop della issue
-				#108, che ha sostituito il `1fr 1fr` della 28b: la giacenza viene
-				prima e ha un piè di pagina in più, quindi le spetta la colonna
-				più larga.
-			*/}
-			<div
-				ref={trackRef}
-				onScroll={onScroll}
-				className={`flex overflow-x-auto -mx-5 pt-4 -mt-4 pb-8 -mb-8 snap-x snap-mandatory scrollbar-none lg:mx-0 lg:mt-0 lg:mb-0 lg:pt-0 lg:pb-0 lg:overflow-visible lg:snap-none lg:grid lg:gap-4.5 ${showBalance ? "lg:grid-cols-[1.15fr_1fr]" : "lg:grid-cols-1"}`}
-			>
-				{/*
-					⚠️ La GIACENZA viene prima, il flusso dopo — chiesto usando l'app.
-
-					Non cambia nulla di ciò che la 20a ha deciso: la regola vieta la
-					CONTRADDIZIONE, non l'ordine, e i due numeri restano quelli di prima
-					con le stesse spiegazioni. Cambia solo quale domanda la home
-					risponde per prima — "quanto ho" invece di "come sto andando".
-
-					⚠️ Ma l'ordine è anche il VERSO delle frasi: il suggerimento
-					"per i saldi, scorri →" viveva su `flowExplain`, e con i saldi a
-					sinistra avrebbe indicato una pagina che non c'è. Tolto — non
-					spostato sull'altra card, ed è la parte che è costata un tentativo:
-
-					· ⚠️ **due frecce sulla stessa card sono due gesti diversi.** La card
-					  saldo ha già "Vedi il dettaglio dei conti →", che NAVIGA. Un secondo
-					  → che significa *scorri di lato* usa lo stesso simbolo per un'altra
-					  azione, e a distinguerli resta solo la parola accanto.
-					· ⚠️ per fare spazio al suggerimento avevo cancellato *«gli archiviati
-					  restano fuori»*, che è un FATTO sul numero (20a: il saldo li
-					  esclude). Barattare un'informazione per un aiuto al gesto è il
-					  verso sbagliato dello scambio.
-
-					A insegnare lo scorrimento restano i PUNTINI qui sotto, che sono anche
-					comandi — l'unica affordance che non compete con un collegamento.
-
-					⚠️ Conseguenza buona e non cercata: il vecchio suggerimento stava sul
-					flusso, che si rende SEMPRE, mentre la seconda pagina esiste solo con
-					dei conti — senza, la home diceva "scorri →" verso il nulla.
-				*/}
-				{pages.map((p) => (
-					<div key={p.key} className="snap-center shrink-0 w-full px-5 lg:px-0">
-						{p.card}
-					</div>
-				))}
-			</div>
-
-			{/*
-				I puntini: attivo = pastiglia allungata, come nel mockup. Sono anche
-				comandi, non solo indicatori — su una finestra stretta senza tocco un
-				carosello senza modo di girarlo col mouse nasconde metà del contenuto.
-
-				⚠️ `lg:hidden`: da `lg:` in su le due card sono affiancate (sopra),
-				quindi non c'è più nulla da far scorrere e i puntini non avrebbero
-				niente da indicare.
-			*/}
-			{pages.length > 1 && (
-			<div className="flex items-center justify-center gap-1.5 mt-3 lg:hidden">
-				{/*
-					issue #69 — un giro precedente aveva avvolto ogni pallino in un
-					bottone 44×44: `gap-1.5` si misura fra quelle SCATOLE, non fra i
-					pallini al loro interno, quindi i due pallini finivano a ~36px di
-					distanza visiva invece di 6 — regressione vista a schermo e non
-					dagli screenshot dello stesso giro. Residuo dichiarato, non corretto
-					con una scatola più grande: il commento qui sopra lo dice già, sul
-					TELEFONO il gesto primario è lo swipe, questi puntini servono
-					soprattutto a chi non ce l'ha (mouse desktop) — non vale complicare
-					la spaziatura per un bersaglio secondario.
-				*/}
-				{/* Dallo stesso elenco delle card: vedi `pages`. */}
-				{pages.map((p, i) => (
-					<button
-						key={p.key}
-						onClick={() => goTo(i)}
-						aria-label={p.label}
-						aria-current={page === i}
-						className="h-1.5 rounded-full transition-all"
-						style={{
-							width: page === i ? 22 : 6,
-							background: page === i ? "var(--ink-midori)" : "var(--border)",
-						}}
-					/>
-				))}
-			</div>
-			)}
-		</div>
+		<>
+			{sign ? `${sign} ${symbol} ${integer}` : `${symbol} ${integer}`}
+			{decimal && <span className="text-hero-cents text-muted">{decimal}</span>}
+		</>
 	);
 }

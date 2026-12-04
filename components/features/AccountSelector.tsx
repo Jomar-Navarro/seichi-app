@@ -7,7 +7,8 @@ import { ChevronDown, Check, ArrowRight } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import { formatMoney, plural } from "@/lib/i18n/format";
-import { accountTypeLabel, rememberAccount } from "@/lib/accounts";
+import { accountColor, accountTypeLabel, rememberAccount } from "@/lib/accounts";
+import Chip from "@/components/UI/Chip";
 import type { AccountWithBalance } from "@/types";
 
 interface AccountSelectorProps {
@@ -116,21 +117,22 @@ export default function AccountSelector({
 
 	return (
 		<div className="relative">
-			{/* ⚠️ TRE livelli — issue #81. Guscio → vetro → contenuto. */}
-			<button
+			{/*
+				Il chip della v2 (§8, Fase 30b): 36 di altezza, 44 di bersaglio,
+				testo da 14, con il pallino del colore del conto quando ne è scelto
+				uno. Lo stesso in home, in Analisi e in Investimenti (#170).
+				`relative` e `z-50` da aperto: sopra il velo della tendina.
+			*/}
+			<Chip
 				ref={triggerRef}
 				onClick={() => setOpen((o) => !o)}
 				aria-expanded={open}
-				className={`relative rounded-2xl overflow-hidden ring-border ${open ? "z-50" : ""}`}
+				dot={selected ? accountColor(selected.type, selected.color) : undefined}
+				trailing={<ChevronDown size={16} strokeWidth={1.75} aria-hidden />}
+				className={`relative font-medium ${open ? "z-50" : ""}`}
 			>
-				<span className="absolute inset-0 bg-surface backdrop-blur-md" />
-				{/* issue #69 — py-4 invece di py-2: ~44px, il bottone è isolato
-				    nell'header, niente vicini da rispettare. */}
-				<span className="relative flex items-center gap-1.5 px-3.5 py-4 text-xs font-medium text-secondary">
-					{selected ? selected.name : t.accounts.all}
-					<ChevronDown size={13} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
-				</span>
-			</button>
+				{selected ? selected.name : t.accounts.all}
+			</Chip>
 
 			{open && (
 				<>

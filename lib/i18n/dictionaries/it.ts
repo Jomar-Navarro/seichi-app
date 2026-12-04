@@ -753,8 +753,6 @@ export const it = {
 			expenses: "Spese",
 			subscriptions: "Abbonamenti",
 		},
-		/** Il nome di una parte che si tocca: dice dove porta. */
-		partLink: "{label} di {month}: apri i movimenti",
 		savedTitle: "Messi da parte",
 		savings: "Risparmi",
 		investments: "Investimenti",

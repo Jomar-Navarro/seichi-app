@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useId } from "react";
+import { useState, useRef, useEffect, useId, type ReactNode } from "react";
 import Link from "next/link";
 import { Settings, LogOut, ChevronDown } from "lucide-react";
 import Avatar from "@/components/UI/Avatar";
@@ -15,8 +15,11 @@ interface ProfileMenuProps {
 	avatarUrl?: string | null;
 	/** Nome accanto all'avatar. */
 	name: string;
-	/** Riga sopra il nome — solo `header` ("Bentornato"). */
-	greeting?: string;
+	/**
+	 * Riga sopra il nome — solo `header`: il saluto per ora del giorno
+	 * (`HomeGreeting`), un componente perché l'ora è quella del browser.
+	 */
+	greeting?: ReactNode;
 	/** Riga sotto il nome — solo `sidebar` ("3 conti attivi"). */
 	subtitle?: string;
 	/**
@@ -190,16 +193,14 @@ export default function ProfileMenu({
 				aria-expanded={open}
 				aria-controls={open ? panelId : undefined}
 			>
-				<Avatar src={avatarUrl} initials={initials} size={42} className="card-shadow" />
-				<span className="text-left min-w-0">
-					{greeting && (
-						<span className="block text-xs text-muted leading-none">{greeting}</span>
-					)}
-					<span className="flex items-center gap-1.5 mt-1">
-						<span className="text-base font-semibold leading-none truncate max-w-36">
-							{name}
-						</span>
-						<ChevronDown size={11} className="text-muted shrink-0" />
+				{/* Le misure della v2 (Fase 30b): avatar da 44, il saluto in testo
+				    secondario, il nome come un titolo di sezione. */}
+				<Avatar src={avatarUrl} initials={initials} size={44} />
+				<span className="text-left min-w-0 flex flex-col gap-0.5">
+					{greeting && <span className="block text-note text-muted">{greeting}</span>}
+					<span className="flex items-center gap-1 text-section">
+						<span className="truncate max-w-48">{name}</span>
+						<ChevronDown size={16} strokeWidth={1.75} className="shrink-0" />
 					</span>
 				</span>
 			</button>

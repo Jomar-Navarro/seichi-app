@@ -453,7 +453,6 @@ export const en: Dictionary = {
 			expenses: "Spending",
 			subscriptions: "Subscriptions",
 		},
-		partLink: "{label} in {month}: open the transactions",
 		savedTitle: "Put aside",
 		savings: "Savings",
 		investments: "Investments",

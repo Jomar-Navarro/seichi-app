@@ -49,23 +49,15 @@ export default function CoachBubble({ accountFiltered = false }: { accountFilter
 				onClick={() => setAperto(true)}
 				aria-label={t.coach.bubbleLabel}
 				/*
-				 * ⚠️ Stessa geometria ESATTA della campanella — `w-10.5 h-10.5`,
-				 * `rounded-[14px]`, `bg-surface`, `card-shadow` — perché le due
+				 * ⚠️ Stessa geometria ESATTA della campanella, perché le due
 				 * pastiglie stanno affiancate e due misure diverse a due pixel di
 				 * distanza si notano subito. Se la campanella cambia, questa la
-				 * segue.
-				 *
-				 * 42px è sotto i 44 della checklist mobile (Fase 27), e resta così
-				 * di proposito: il bersaglio è quello che l'app usa già per la
-				 * campanella, e farne uno più grande accanto sarebbe peggio che
-				 * essere coerenti. Il giorno in cui si alza, si alzano entrambe.
-				 *
-				 * Da `lg:` raggio 15, come nel mockup desktop (issue #108) — anche
-				 * questo in coppia con la campanella.
+				 * segue. Dalla 30b sono pastiglie di pietra tonde da 44 (il
+				 * bersaglio di tocco della v2), icona a 20 al tratto.
 				 */
-				className="w-10.5 h-10.5 rounded-[14px] lg:rounded-[15px] flex items-center justify-center bg-surface card-shadow-ring active:opacity-80 cursor-pointer"
+				className="w-11 h-11 rounded-full flex items-center justify-center surface-stone text-foreground active:opacity-80 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 			>
-				<Compass size={18} strokeWidth={1.6} className="text-secondary" />
+				<Compass size={20} strokeWidth={1.5} />
 			</button>
 
 			{/*
