@@ -60,10 +60,10 @@ const SPROUT_PATHS = [
 // stesso motivo di generate-pwa-icons.mjs: Node puro, fuori dalla build,
 // non può importare un modulo TypeScript.
 const MIDORI_LIGHT = "#6f8a63";
-const MIDORI_DARK = "#67b89a";
+const MIDORI_DARK = "#93ad85";
 // I tre stop del gradiente di --background in globals.css, per tema.
 const GRADIENT_LIGHT = ["#f5f1e8", "#ece6da", "#e6dfd1"];
-const GRADIENT_DARK = ["#1a2436", "#151d2b", "#101723"];
+const GRADIENT_DARK = ["#24211d", "#1b1a18", "#151412"];
 
 const OUT_DIR = join(process.cwd(), "public", "splash");
 

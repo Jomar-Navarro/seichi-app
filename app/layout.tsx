@@ -207,7 +207,7 @@ export async function generateMetadata(): Promise<Metadata> {
  *
  * ⚠️ Resta un residuo dichiarato: `content="dark"`/`"light"` fa scegliere al
  * motore un default GENERICO (tipicamente nero pieno o bianco, non i nostri
- * hex `#1a2232`/`#e2ded4`) — non c'è un modo di dirgli "usa esattamente
+ * hex `#1b1a18`/`#e2ded4`) — non c'è un modo di dirgli "usa esattamente
  * questo colore" per quel primissimo fotogramma. Lo `style` inline resta,
  * perché copre l'istante SUBITO dopo (quando l'HTML è parsato ma il CSS
  * esterno no): i due si completano, non si sostituiscono.
@@ -285,7 +285,7 @@ export default async function RootLayout({
 			// zero round-trip di rete. Stessi due hex di `--background-secondary`
 			// sopra — letterali e non `var(--…)`, perché la variabile la
 			// definisce lo stesso foglio esterno che qui non possiamo aspettare.
-			style={{ backgroundColor: resolved === "dark" ? "#1a2232" : "#e2ded4" }}
+			style={{ backgroundColor: resolved === "dark" ? "#1b1a18" : "#e2ded4" }}
 		>
 			<body className="min-h-lvh flex flex-col">
 				{/*

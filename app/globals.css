@@ -225,54 +225,79 @@
 
 /* media query rimossa — tema gestito via classe .dark su html */
 
+/*
+ * Il tema scuro è *sumi*, inchiostro caldo (D2, Fase 30 #241): la stessa carta
+ * con la luce spenta, non il blu notte del prompt originale, che è il colore
+ * dei cruscotti finanziari. I valori sono quelli dei canvas approvati.
+ *
+ * Contrasto misurato (formula WCAG) sul caso peggiore fra i tre stop del fondo,
+ * la pietra sopra ciascuno, il vetro, il pannello e il fondo della voce scelta:
+ * testo 10,4:1, testo secondario 4,8:1; gli accenti, che qui sono anche
+ * inchiostri, fra 4,8:1 (murasaki) e 5,8:1 (kin). Tutti sopra il 4,5:1 del
+ * testo, non solo il 3:1 delle icone.
+ *
+ * ⚠️ Gli stessi colori vivono fuori da questo file, dove il CSS non arriva
+ * ancora: lo `style` inline di `<html>` (`app/layout.tsx`), `theme_color` del
+ * manifest (`app/manifest.ts`) e gli splash generati
+ * (`scripts/generate-pwa-splash.mjs`). Si cambiano insieme, o all'apertura
+ * lampeggia il tema di prima.
+ */
 .dark {
 	color-scheme: dark;
 
-	--color-midori: #67b89a;
-	--color-aka: #cc8c74;
-	--color-ao: #7b9fe0;
-	--color-kin: #d4b26a;
-	--color-murasaki: #9b7fd4;
+	/* Le stesse tinte del chiaro, schiarite senza cambiare tinta: il verde
+	   resta salvia, non diventa menta. */
+	--color-midori: #93ad85;
+	--color-aka: #d0907a;
+	--color-ao: #8fa7c9;
+	--color-kin: #cba86a;
+	--color-murasaki: #a891d9;
 
-	/* In scuro l'inchiostro È l'accento: su fondo notte questi stanno già sopra
-	   6:1. Il token esiste comunque, così i componenti non devono sapere in
-	   quale tema si trovano. */
+	/* In scuro l'inchiostro È l'accento: sul fondo sumi questi stanno già
+	   sopra 4,5:1 (vedi la misura in testa al blocco). Il token esiste
+	   comunque, così i componenti non devono sapere in quale tema si trovano. */
 	--ink-midori: var(--color-midori);
 	--ink-aka: var(--color-aka);
 	--ink-ao: var(--color-ao);
 	--ink-kin: var(--color-kin);
 	--ink-murasaki: var(--color-murasaki);
 	/* Unico che NON eredita: `--color-kiri` non è ridefinito in `.dark`, quindi
-	   ereditarlo lascerebbe il sesto inchiostro identico nei due temi — l'unico
-	   a non spostarsi — e a ~4,5:1 sulle superfici scure invece del 6:1 che vale
-	   per gli altri cinque. */
-	--ink-kiri: #9aa1b0;
+	   ereditarlo lascerebbe il sesto inchiostro identico nei due temi. È il
+	   testo secondario del sumi, come in chiaro `--text-muted` è `--ink-kiri`:
+	   4,8:1 nel caso peggiore. */
+	--ink-kiri: #a59d8e;
 
-	--on-accent: #131a28;
+	/* Sopra un riempimento d'accento: il fondo sumi. */
+	--on-accent: #1b1a18;
 
 	--background: radial-gradient(
-		120% 90% at 50% 0%,
-		#1a2436 0%,
-		#151d2b 60%,
-		#101723 100%
+		ellipse 120% 70% at 50% 0%,
+		#24211d 0%,
+		#1b1a18 55%,
+		#151412 100%
 	);
 	--background-blur: linear-gradient(
-		rgba(230, 233, 239, 0.05),
-		rgba(230, 233, 239, 0.015)
+		rgba(236, 230, 218, 0.05),
+		rgba(236, 230, 218, 0.015)
 	);
-	--background-secondary: #1a2232;
+	/* Il colore pieno più vicino al bordo del fondo (vedi `html` più sotto). */
+	--background-secondary: #1b1a18;
 
-	--surface: rgba(230, 233, 239, 0.05);
-	--surface-elevated: rgba(236, 240, 248, 0.13);
+	/* Fase 30 — i token di prima, ritinti: il bianco freddo (230, 233, 239)
+	   diventa il colore carta (236, 230, 218) con le stesse opacità. Le
+	   schermate non ancora passate alla v2 diventano sumi da sole. */
+	--surface: rgba(236, 230, 218, 0.05);
+	--surface-elevated: rgba(236, 230, 218, 0.11);
 
-	--border: rgba(230, 233, 239, 0.12);
-	--seg-bg: rgba(230, 233, 239, 0.05);
-	--card-bd: rgba(230, 233, 239, 0.12);
-	--bg-tab: rgba(230, 233, 239, 0.12);
-	--card: rgba(230, 233, 239, 0.1);
-	--text-primary: #e6e9ef;
-	--text-secondary: #c7cdda;
-	--text-muted: #8892a6;
+	--border: rgba(236, 230, 218, 0.12);
+	--seg-bg: rgba(236, 230, 218, 0.05);
+	--card-bd: rgba(236, 230, 218, 0.12);
+	--bg-tab: rgba(236, 230, 218, 0.12);
+	--card: rgba(236, 230, 218, 0.07);
+	--text-primary: #ece6da;
+	/* La luminanza del grigio freddo di prima (#c7cdda), con la tinta della carta. */
+	--text-secondary: #d3ccbe;
+	--text-muted: var(--ink-kiri);
 	/*
 	 * issue #126 — era #6e7688 (~3,5:1 sulle superfici scure, 2,30–2,86:1
 	 * sopra --card): sotto soglia esattamente come il kiri in chiaro, stessa
@@ -281,33 +306,58 @@
 	 */
 	--text-disabled: var(--text-muted);
 
-	/* Modal */
-	--modal-bg: rgba(19, 26, 40, 0.85);
-	--modal-border: rgba(230, 233, 239, 0.12);
-	--modal-handle: rgba(230, 233, 239, 0.2);
-	--icon-btn-bg: rgba(230, 233, 239, 0.08);
+	/* Modal: il pannello dei canvas, quasi pieno. */
+	--modal-bg: rgba(37, 35, 31, 0.96);
+	--modal-border: rgba(236, 230, 218, 0.12);
+	--modal-handle: rgba(236, 230, 218, 0.2);
+	--icon-btn-bg: rgba(236, 230, 218, 0.08);
 
 	/* Switch spento */
-	--switch-track-off: rgba(230, 233, 239, 0.07);
-	--switch-knob-off: rgba(230, 233, 239, 0.35);
+	--switch-track-off: rgba(236, 230, 218, 0.1);
+	--switch-knob-off: rgba(236, 230, 218, 0.35);
 
-	/* Aloni — valori invariati rispetto a prima dei token: in scuro non cambia nulla */
-	--halo-a: rgba(103, 184, 154, 0.12);
-	--halo-b: rgba(212, 178, 106, 0.13);
+	/* Aloni: salvia e oro dei canvas di «Dove l'app si presenta». */
+	--halo-a: rgba(147, 173, 133, 0.13);
+	--halo-b: rgba(203, 168, 106, 0.1);
 
 	/* Shadows */
-	--shadow-drop: rgba(0, 0, 0, 0.3);
-	--shadow-inset: rgba(255, 255, 255, 0.05);
+	--shadow-drop: rgba(0, 0, 0, 0.35);
+	--shadow-inset: rgba(255, 255, 255, 0.06);
 
 	/* CTA / FAB */
-	--cta-bg: #e6e9ef;
-	--cta-text: #131a28;
-	--fab-bg: var(--background-secondary);
+	--cta-bg: #ece6da;
+	--cta-text: #1b1a18;
+	--fab-bg: #25231f;
 	--fab-text: var(--text-primary);
-	--fab-border: rgba(230, 233, 239, 0.18);
+	--fab-border: rgba(236, 230, 218, 0.18);
 	--fab-shadow:
 		rgba(0, 0, 0, 0.5) 0px 16px 40px,
 		rgba(255, 255, 255, 0.08) 0px 1px 0px inset;
+
+	/* ---------- Zen Glass v2 (Fase 30) — vedi `:root` ---------- */
+	--glass: rgba(48, 45, 40, 0.88);
+	--shadow-glass:
+		0 1px 0 rgba(255, 255, 255, 0.06) inset,
+		0 2px 4px rgba(0, 0, 0, 0.3),
+		0 18px 40px rgba(0, 0, 0, 0.35),
+		inset 0 0 0 1px rgba(236, 230, 218, 0.07);
+	--stone: rgba(236, 230, 218, 0.035);
+	--float: rgba(37, 35, 31, 0.86);
+	--shadow-float:
+		0 12px 32px rgba(0, 0, 0, 0.35),
+		inset 0 0 0 1px rgba(236, 230, 218, 0.08);
+	--sheet: #25231f;
+	--shadow-sheet:
+		0 -12px 40px rgba(0, 0, 0, 0.45),
+		inset 0 1px 0 rgba(236, 230, 218, 0.06);
+	--scrim: rgba(0, 0, 0, 0.5);
+	--ring: rgba(236, 230, 218, 0.1);
+	--ring-selected: rgba(236, 230, 218, 0.24);
+	--line: rgba(236, 230, 218, 0.09);
+	--line-strong: rgba(236, 230, 218, 0.3);
+	--selected: #34312c;
+	--track: rgba(236, 230, 218, 0.16);
+	--field: rgba(236, 230, 218, 0.05);
 }
 
 /* ============================================================
@@ -364,56 +414,6 @@
 	/* CTA */
 	--color-cta: var(--cta-bg);
 	--color-cta-text: var(--cta-text);
-}
-
-/* ============================================================
-   BASE
-   ============================================================ */
-
-/*
- * issue #86 — lo swipe orizzontale veniva interpretato come il gesto di
- * sistema "torna indietro/avanti" di WKWebView (edge-swipe), anche con un
- * modale aperto sopra: il modale non lo intercettava e la pagina SOTTO
- * navigava via. `overscroll-behavior-x` è la prima difesa, a costo zero
- * (non tocca il rimbalzo verticale) — ma da sola NON garantisce l'esito:
- * è un gesto nativo del WebView, non un comportamento di scroll del DOM, e
- * il web non ha una leva certa per disattivarlo. La seconda difesa, quella
- * che garantisce l'esito anche quando il gesto scatta comunque, è
- * `useCloseOnBack` (`components/UI/useCloseOnBack.ts`), usata da ogni
- * modale: non impedisce il gesto, ne NEUTRALIZZA l'effetto.
- */
-html,
-body {
-	overscroll-behavior-x: none;
-}
-
-/*
- * issue #86 — il rimbalzo elastico dello scroll oltre il fondo (o la cima)
- * scopriva uno sfondo NERO, e non bastava dare a `html` lo stesso
- * `background: var(--background)` di `body`. Causa: `--background` è un
- * `radial-gradient(...)`, cioè un'IMMAGINE — e la zona di rimbalzo la
- * dipinge WebKit leggendo il `background-color` SOLIDO dell'elemento
- * radice, non un'immagine (non c'è un modo sensato di "estendere" un
- * gradiente oltre il proprio riquadro). Senza un colore proprio, `html`
- * restava trasparente lì e mostrava il nero di default del WebView.
- *
- * `--background-secondary` è già il colore SOLIDO più vicino al bordo del
- * gradiente in entrambi i temi (è il token usato altrove come "superficie
- * piena" — vedi `--color-deep`): lo si riusa invece di cablare un hex nuovo.
- */
-html {
-	background-color: var(--background-secondary);
-}
-
-/*
- * issue #69 — `min-height` NON sta qui: `@import "tailwindcss"` mette ogni
- * utility Tailwind (inclusa `.min-h-lvh`, applicata a questo stesso <body>
- * in app/layout.tsx) dentro il layer `utilities`. Questo blocco invece è CSS
- * NON stratificato — e per la cascata degli @layer il non-stratificato vince
- * SEMPRE sullo stratificato, ordine e specificità a parte. Un `min-height:
- * 100vh` qui batteva silenziosamente `min-h-lvh`, vanificando l'intento di
- * seguire il viewport dinamico invece della toolbar espansa di Safari.
- */
 
 	/* Zen Glass v2 (Fase 30). Vetro e pietra NON sono colori: si usano
 	   attraverso `surface-glass` e `surface-stone`, che portano anche l'anello
@@ -488,6 +488,56 @@ html {
 	--radius-card: 24px;
 	--radius-inner: 12px;
 	--radius-glass: 28px;
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+
+/*
+ * issue #86 — lo swipe orizzontale veniva interpretato come il gesto di
+ * sistema "torna indietro/avanti" di WKWebView (edge-swipe), anche con un
+ * modale aperto sopra: il modale non lo intercettava e la pagina SOTTO
+ * navigava via. `overscroll-behavior-x` è la prima difesa, a costo zero
+ * (non tocca il rimbalzo verticale) — ma da sola NON garantisce l'esito:
+ * è un gesto nativo del WebView, non un comportamento di scroll del DOM, e
+ * il web non ha una leva certa per disattivarlo. La seconda difesa, quella
+ * che garantisce l'esito anche quando il gesto scatta comunque, è
+ * `useCloseOnBack` (`components/UI/useCloseOnBack.ts`), usata da ogni
+ * modale: non impedisce il gesto, ne NEUTRALIZZA l'effetto.
+ */
+html,
+body {
+	overscroll-behavior-x: none;
+}
+
+/*
+ * issue #86 — il rimbalzo elastico dello scroll oltre il fondo (o la cima)
+ * scopriva uno sfondo NERO, e non bastava dare a `html` lo stesso
+ * `background: var(--background)` di `body`. Causa: `--background` è un
+ * `radial-gradient(...)`, cioè un'IMMAGINE — e la zona di rimbalzo la
+ * dipinge WebKit leggendo il `background-color` SOLIDO dell'elemento
+ * radice, non un'immagine (non c'è un modo sensato di "estendere" un
+ * gradiente oltre il proprio riquadro). Senza un colore proprio, `html`
+ * restava trasparente lì e mostrava il nero di default del WebView.
+ *
+ * `--background-secondary` è già il colore SOLIDO più vicino al bordo del
+ * gradiente in entrambi i temi (è il token usato altrove come "superficie
+ * piena" — vedi `--color-deep`): lo si riusa invece di cablare un hex nuovo.
+ */
+html {
+	background-color: var(--background-secondary);
+}
+
+/*
+ * issue #69 — `min-height` NON sta qui: `@import "tailwindcss"` mette ogni
+ * utility Tailwind (inclusa `.min-h-lvh`, applicata a questo stesso <body>
+ * in app/layout.tsx) dentro il layer `utilities`. Questo blocco invece è CSS
+ * NON stratificato — e per la cascata degli @layer il non-stratificato vince
+ * SEMPRE sullo stratificato, ordine e specificità a parte. Un `min-height:
+ * 100vh` qui batteva silenziosamente `min-h-lvh`, vanificando l'intento di
+ * seguire il viewport dinamico invece della toolbar espansa di Safari.
+ */
 body {
 	background: var(--background);
 	background-attachment: fixed;
@@ -619,56 +669,6 @@ body {
 		var(--shadow-inset) 0px 1px 0px inset;
 }
 
-@utility btn-primary {
-	background-color: var(--cta-bg);
-	color: var(--cta-text);
-}
-
-/* issue #81 — anello invece di bordo (`--fab-border` è traslucido anche lui). */
-@utility fab {
-	background: var(--fab-bg);
-	color: var(--fab-text);
-	box-shadow: var(--fab-shadow), var(--fab-border) 0px 0px 0px 1px inset;
-	backdrop-filter: blur(14px);
-}
-
-/* ============================================================
-   GLASS
-   ============================================================ */
-
-/* ============================================================
-   BACKGROUND CIRCLES
-   ============================================================ */
-
-.circle-1 {
-	position: absolute;
-	top: -110px;
-	right: -90px;
-	width: 300px;
-	height: 300px;
-	border-radius: 50%;
-	background: radial-gradient(circle, var(--halo-a), transparent 68%);
-	filter: blur(46px);
-	opacity: 1;
-	animation: 15s ease-in-out infinite zg-breathe;
-	pointer-events: none;
-}
-
-.circle-3 {
-	position: absolute;
-	bottom: -80px;
-	left: -80px;
-	width: 300px;
-	height: 300px;
-	border-radius: 50%;
-	background: radial-gradient(circle, var(--halo-b), transparent 53%);
-	filter: blur(48px);
-	opacity: 1;
-	animation: 18s ease-in-out 4s infinite zg-breathe;
-	pointer-events: none;
-}
-
-/*
 /* ============================================================
    ZEN GLASS v2 — i tre livelli di superficie (D12, Fase 30)
    ============================================================ */
@@ -728,6 +728,56 @@ body {
 	}
 }
 
+@utility btn-primary {
+	background-color: var(--cta-bg);
+	color: var(--cta-text);
+}
+
+/* issue #81 — anello invece di bordo (`--fab-border` è traslucido anche lui). */
+@utility fab {
+	background: var(--fab-bg);
+	color: var(--fab-text);
+	box-shadow: var(--fab-shadow), var(--fab-border) 0px 0px 0px 1px inset;
+	backdrop-filter: blur(14px);
+}
+
+/* ============================================================
+   GLASS
+   ============================================================ */
+
+/* ============================================================
+   BACKGROUND CIRCLES
+   ============================================================ */
+
+.circle-1 {
+	position: absolute;
+	top: -110px;
+	right: -90px;
+	width: 300px;
+	height: 300px;
+	border-radius: 50%;
+	background: radial-gradient(circle, var(--halo-a), transparent 68%);
+	filter: blur(46px);
+	opacity: 1;
+	animation: 15s ease-in-out infinite zg-breathe;
+	pointer-events: none;
+}
+
+.circle-3 {
+	position: absolute;
+	bottom: -80px;
+	left: -80px;
+	width: 300px;
+	height: 300px;
+	border-radius: 50%;
+	background: radial-gradient(circle, var(--halo-b), transparent 53%);
+	filter: blur(48px);
+	opacity: 1;
+	animation: 18s ease-in-out 4s infinite zg-breathe;
+	pointer-events: none;
+}
+
+/*
  * Movimento ridotto (issue #153): gli aloni stanno fermi. L'opacità è la media
  * del respiro (0.6–0.88): con il solo `animation: none` tornerebbero a 1, più
  * accesi di quanto il disegno li mostri mai.

@@ -12,7 +12,7 @@ import {
 // commento più sotto. Non in lib/pwa-icon.ts: quel modulo tiene i colori del
 // MARCHIO (fissi, non tema-dipendenti per costruzione — vedi il suo stesso
 // commento), questo è specifico al tema scuro del manifest.
-const YORU_GRADIENT_START = "#1a2436";
+const SUMI_GRADIENT_START = "#24211d";
 
 /**
  * Manifest PWA (Fase 25). Route Handler nativo di Next — zero dipendenze,
@@ -46,7 +46,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
 	// — quindi vanno duplicati come hex: un manifest non può leggere
 	// `var(--color-tsuki)`. Un solo valore per entrambi i campi: sono la
 	// stessa affermazione ("di che colore è il guscio dell'app"), non due.
-	const themeColor = resolved === "dark" ? YORU_GRADIENT_START : TSUKI;
+	const themeColor = resolved === "dark" ? SUMI_GRADIENT_START : TSUKI;
 
 	return {
 		name: t.meta.title,

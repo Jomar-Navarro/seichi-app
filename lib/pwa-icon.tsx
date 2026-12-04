@@ -14,7 +14,7 @@ import type { CSSProperties, ReactElement } from "react";
  * build possono leggere una custom property CSS.
  *
  * ⚠️ **Non perché siano invarianti fra i temi — non lo sono**: `.dark`
- * ridefinisce `--color-midori` a `#67b89a` (più pastello, per restare
+ * ridefinisce `--color-midori` a `#93ad85` (più chiaro, per restare
  * leggibile su fondo scuro — la stessa regola del Design System per cui gli
  * accenti si invertono fra i due temi). La ragione vera è un'altra: un'icona
  * sulla home screen o il colore di una schermata di splash non "seguono" il
