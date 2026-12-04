@@ -162,6 +162,9 @@ in `.claude/rules/stili.md`.
   sta in fondo allo schermo solo dove è l'unico comando; altrimenti segue il
   contenuto (D18).
 - **Bottone secondario**: pietra con anello, stesso raggio e stessa altezza.
+  Dentro una card (i Primi passi, lo stato vuoto di una lista) è **compatto**,
+  alto 44 anche sul telefono: a 52 pesava più del contenuto che accompagna
+  (30b).
 - **Azione di testo**: testo da 14 o 16, peso 500, inchiostro principale,
   eventualmente con una freccia. Mai colorata, mai spaziata.
 - **Lista** (D3): un foglio solo, cioè un gruppo di pietra piatta con le righe
