@@ -242,7 +242,21 @@ export async function getTransactions(opts: {
 		query = query.or(`account_id.eq.${conto},to_account_id.eq.${conto}`);
 	}
 
-	if (periodo && periodo !== "tutto") {
+	if (periodo === "mese") {
+		/*
+		 * Il mese di calendario in corso, chiuso da entrambi i lati: gli stessi
+		 * due confini del bucket del mese di `getDashboardTotals` (stessa
+		 * costruzione, stesso orologio del processo). La home ne mostra le somme
+		 * e le sue parti aprono questa lista (Fase 30b, D14): con un confine
+		 * diverso la lista che si apre non sommerebbe il numero toccato. Il
+		 * limite superiore serve per la stessa ragione: un movimento datato il
+		 * mese prossimo non sta nel bucket della home.
+		 */
+		const now = new Date();
+		const from = new Date(now.getFullYear(), now.getMonth(), 1);
+		const to = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+		query = query.gte("date", from.toISOString()).lt("date", to.toISOString());
+	} else if (periodo && periodo !== "tutto") {
 		const from = new Date();
 		if (periodo === "7d") from.setDate(from.getDate() - 7);
 		else if (periodo === "30d") from.setDate(from.getDate() - 30);

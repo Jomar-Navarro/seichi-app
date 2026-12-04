@@ -104,19 +104,17 @@ async function passaImporto(page) {
 }
 
 /**
- * La cifra del Flusso in home. Il primo `p` con un "€" della pagina era il
- * Flusso finché era la prima card del carosello; ora la prima è il SALDO, e il
- * confronto 6 misurava la giacenza contro il flusso di /analisi. Si cerca la
- * cifra colorata (inchiostro verde o rosso) dentro il carosello: il saldo è
- * neutro di proposito (20a), quindi è l'unica che può essere.
- * ⚠️ Con un limite di tempo e senza sollevare: se un giorno la classe cambia,
+ * La cifra del Flusso in home: il paragrafo dopo l'etichetta «Flusso · mese»
+ * nel vetro «Saldo e flusso» (30b), come `homeFlow()` dei collaudi e2e.
+ * ⚠️ Con un limite di tempo e senza sollevare: se un giorno il markup cambia,
  * il confronto esce KO con NaN e i passi dopo girano lo stesso, invece di
  * fermare l'intero giro dopo 30 secondi.
  */
 async function homeFlowText(page) {
 	return page
-		.locator("div.snap-x p.text-midori-ink, div.snap-x p.text-aka-ink")
-		.first()
+		.getByRole("region", { name: "Saldo e flusso" })
+		.getByText(/^Flusso · /)
+		.locator("xpath=following-sibling::p[1]")
 		.innerText({ timeout: 5000 })
 		.catch(() => "");
 }
@@ -181,34 +179,25 @@ try {
 	(saldoTotale ? ko : ok).push(`${saldoTotale ? "KO " : "OK "} 1 "Saldo totale" non compare più`);
 	console.log("shot:", await shot(page, "home-flusso"));
 
-	/* ---------------------------------- 1-bis · carosello saldo / flusso */
+	/* ------------------------------- 1-bis · saldo e flusso, il vetro solo */
 	/*
-	 * Il carosello è due pagine in uno scroll con snap: prima il SALDO, poi il
-	 * FLUSSO. (La riga "per i saldi, scorri →" è stata tolta di proposito: vedi
-	 * il commento in `HomeHero`. A insegnare lo scorrimento sono i puntini.)
+	 * Dalla 30b saldo e flusso stanno in un vetro solo, senza carosello. La
+	 * spiegazione del saldo sta dietro un tocco sull'etichetta (D5): chiusa
+	 * all'inizio, aperta dopo il tocco.
 	 */
-	const track = page.locator("div.snap-x").first();
-	if (await track.isVisible().catch(() => false)) {
-		// I puntini sono comandi: ognuno deve portare il nome della card a cui
-		// porta, nello stesso ordine in cui le card compaiono.
-		const etichette = await track
-			.locator("xpath=following-sibling::div[1]//button")
-			.evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")));
-		const titoli = await track
-			.locator(":scope > div")
-			.evaluateAll((ds) => ds.map((d) => d.innerText.trim().split(/\s/)[0]));
-		const concordano = etichette.length === titoli.length && etichette.every((e, i) => titoli[i] === e);
-		(concordano ? ok : ko).push(
-			`${concordano ? "OK " : "KO "} 1 i puntini portano il nome della loro card — puntini ${JSON.stringify(etichette)}, card ${JSON.stringify(titoli)}`,
+	const hero = page.getByRole("region", { name: "Saldo e flusso" });
+	if (await hero.isVisible().catch(() => false)) {
+		await expectText(page, "conti attivi", "1b l'etichetta del saldo col conteggio");
+		const etichetta = hero.locator("button[aria-expanded]");
+		const primaChiusa = (await page.getByRole("note").count()) === 0;
+		await etichetta.click();
+		const poiAperta = await page.getByRole("note").isVisible().catch(() => false);
+		(primaChiusa && poiAperta ? ok : ko).push(
+			`${primaChiusa && poiAperta ? "OK " : "KO "} 1b la spiegazione del saldo dietro il tocco — chiusa all'inizio ${primaChiusa}, aperta dopo ${poiAperta}`,
 		);
-		await track.evaluate((el) => el.scrollTo({ left: el.clientWidth }));
-		await page.waitForTimeout(600);
-		await expectText(page, "Saldo", "1b la card del saldo");
-		await expectText(page, "conti attivi", "1b pastiglia col conteggio");
-		console.log("shot:", await shot(page, "carosello-saldo"));
-		await track.evaluate((el) => el.scrollTo({ left: 0 }));
-		await page.waitForTimeout(500);
-	} else ko.push("KO  1b carosello non trovato");
+		console.log("shot:", await shot(page, "saldo-spiegazione"));
+		await etichetta.click();
+	} else ko.push("KO  1b il vetro «Saldo e flusso» non trovato");
 
 	/* ------------------------------------------ 2 · selettore conti + saldo */
 	const chip = page.getByRole("button", { name: /tutti i conti|all accounts/i }).first();
@@ -419,7 +408,7 @@ try {
 	// modale, e solo dopo aver aggiunto un tipo: cioè una volta ogni due anni.
 	await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
 	await page.waitForLoadState("networkidle").catch(() => {});
-	await page.locator(".fab").first().click();
+	await page.locator("[data-fab]").first().click();
 	await page.waitForTimeout(700);
 	await expectText(page, "Trasferimento", "8 l'ultimo tipo c'è");
 	await expectText(page, "Disinvestimento", "8 il settimo tipo c'è (#52)");
@@ -473,7 +462,7 @@ try {
 	/* -------- 10 · risparmio: categoria E destinazione facoltativa, spiegata */
 	await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
 	await page.waitForLoadState("networkidle").catch(() => {});
-	await page.locator(".fab").first().click();
+	await page.locator("[data-fab]").first().click();
 	await page.waitForTimeout(700);
 	await page.getByText("Risparmio", { exact: true }).first().click();
 	await passaImporto(page);

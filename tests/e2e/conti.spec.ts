@@ -26,12 +26,17 @@ import { seedBasic } from "./support/seed";
  *        ogni tocco.
  */
 
-/** Il saldo della card in home: «€ 1800,00» → 1800. */
-async function homeBalance(page: Page, chip: string) {
-	const card = page.locator("div.relative.h-full").filter({ has: page.getByText(chip, { exact: true }) }).first();
-	const text = (await card.innerText()).replace(/\s+/g, " ");
+/**
+ * Il saldo nel vetro della home (30b): «€ 1800,00» → 1800. L'etichetta deve
+ * dire «Saldo · {conteggio}»; il primo importo del vetro è il saldo, il
+ * flusso viene dopo.
+ */
+async function homeBalance(page: Page, count: string) {
+	const hero = page.getByRole("region", { name: "Saldo e flusso" });
+	await expect(hero.getByText(`Saldo · ${count}`, { exact: true })).toBeVisible();
+	const text = (await hero.innerText()).replace(/\s+/g, " ");
 	const m = /€ ?(-?[\d.]+) ?,(\d{2})/.exec(text);
-	if (!m) throw new Error(`nessun importo nella card del saldo: ${text}`);
+	if (!m) throw new Error(`nessun importo nel vetro del saldo: ${text}`);
 	return Number(m[1].replace(/\./g, "") + "." + m[2]);
 }
 

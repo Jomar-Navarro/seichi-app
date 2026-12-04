@@ -69,15 +69,15 @@ test("un account nuovo vede la card; chiusa su un dispositivo, resta chiusa sull
 
 	await expect(card(page)).toBeVisible();
 	await expect(card(page).getByText("0 su 4")).toBeVisible();
-	// La voce aperta è la prima che manca, e la sua pietra lo dice.
+	// La voce aperta è la prima che manca, e il suo segno lo dice.
 	await expect(card(page).getByRole("heading", { name: "Imposta il saldo iniziale del conto" })).toBeVisible();
 	await expect(
 		card(page).getByRole("button", { name: "Passo 1: Imposta il saldo iniziale del conto, il prossimo" }),
 	).toHaveAttribute("aria-pressed", "true");
 
-	// Un'altra pietra apre la sua voce: la transazione, con il link dell'import.
+	// Un altro segno apre la sua voce: il movimento, con il link dell'import.
 	await card(page).getByRole("button", { name: /^Passo 2: / }).click();
-	await expect(card(page).getByRole("button", { name: "Aggiungi transazione" })).toBeVisible();
+	await expect(card(page).getByRole("button", { name: "Nuovo movimento" })).toBeVisible();
 	await expect(card(page).getByRole("link", { name: "Importa un estratto conto" })).toBeVisible();
 
 	const other = await browser.newContext({ baseURL: BASE_URL });
@@ -118,7 +118,7 @@ test("le voci si spuntano da sole; a voci fatte la card dice «completati» e si
 	await expect(card(page).getByText("2 su 4")).toBeVisible();
 	await expect(card(page).getByRole("heading", { name: "Imposta un budget" })).toBeVisible();
 	await expect(
-		card(page).getByRole("button", { name: "Passo 2: Registra la prima transazione, fatto" }),
+		card(page).getByRole("button", { name: "Passo 2: Registra il primo movimento, fatto" }),
 	).toBeVisible();
 	// Il passo porta alla sezione del budget, non in cima alle impostazioni.
 	await expect(card(page).getByRole("link", { name: "Imposta un budget" })).toHaveAttribute("href", "/impostazioni#budget");

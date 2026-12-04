@@ -195,14 +195,12 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 				// `z-50` quando aperto: senza, l'overlay (z-40) coprirebbe il bottone
 				// e il secondo tocco finirebbe sull'overlay. Funzionava per caso —
 				// chiudeva lo stesso — ma la campanella non era davvero un interruttore.
-				// Pastiglia 42px a raggio 14 come nel mockup: è un comando, quindi
-				// una tessera. Il tondo resta all'avatar, che è una persona. Da `lg:`
-				// raggio 15 (mockup desktop, issue #108), in coppia col coach.
-				className={`relative w-10.5 h-10.5 rounded-[14px] lg:rounded-[15px] flex items-center justify-center bg-surface card-shadow-ring active:opacity-80 cursor-pointer ${open ? "z-50" : ""}`}
+				// Pastiglia di pietra tonda da 44 (Fase 30b), in coppia col coach.
+				className={`relative w-11 h-11 rounded-full flex items-center justify-center surface-stone text-foreground active:opacity-80 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${open ? "z-50" : ""}`}
 				aria-label={unread > 0 ? plural(t.notifications.bellUnread, unread, locale) : t.notifications.title}
 				aria-expanded={open}
 			>
-				<Bell size={18} strokeWidth={1.6} className="text-secondary" />
+				<Bell size={20} strokeWidth={1.5} />
 				{/*
 					Il mockup mostra la campanella nuda, ma senza segnale non c'è motivo
 					di aprirla e il pannello muore. Oltre il nono il numero esatto
@@ -217,7 +215,7 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 				*/}
 				{unread > 0 && (
 					<span
-						className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full flex items-center justify-center text-[10px] font-semibold leading-none"
+						className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full flex items-center justify-center text-caption leading-none tabular-nums"
 						style={{ background: "var(--ink-aka)", color: "var(--on-accent)" }}
 					>
 						{unread > BADGE_MAX ? `${BADGE_MAX}+` : unread}

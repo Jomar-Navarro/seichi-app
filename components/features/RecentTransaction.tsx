@@ -1,177 +1,184 @@
 "use client";
-import Link from "next/link";
-import { Plus } from "lucide-react";
+
+import { Paperclip } from "lucide-react";
+import Button from "@/components/UI/Button";
+import SectionTitle from "@/components/UI/SectionTitle";
+import TextAction from "@/components/UI/TextAction";
+import { ListDay, ListRow, ListSheet, type RowTone } from "@/components/UI/List";
 import { ICON_MAP } from "@/lib/icon-map";
 import { GOAL_ICON_MAP } from "@/lib/goal-icons";
+import { parseLocalDate, toLocalISODate } from "@/lib/dates";
+import { capitalize, formatDate, relativeDayLabel } from "@/lib/i18n/format";
+import { DIRECTION_ARROW, amountSign, formatAmount } from "@/lib/transaction-utils";
+import { ArrowLeftRightIcon } from "@/lib/seichi-icons";
 import { useUIStore } from "@/store/useUIStore";
 import type { Transaction } from "@/types";
-import {
-	DIRECTION_ARROW,
-	TIPO_COLOR,
-	TIPO_INK,
-	amountSign,
-	formatDate,
-	formatAmount,
-} from "@/lib/transaction-utils";
-import { ArrowLeftRightIcon } from "@/lib/seichi-icons";
+import HideableAmount from "./HideableAmount";
 import { useI18n } from "./I18nProvider";
+import { useClientToday } from "./useClientNow";
 
-function EmptyState() {
-	const { openTransactionModal } = useUIStore();
-	const { t } = useI18n();
-	return (
-		<div className="flex flex-col items-center justify-center py-10 text-center">
-			<button
-				onClick={() => openTransactionModal()}
-				className="w-14 h-14 rounded-full bg-card card-shadow-ring flex items-center justify-center mb-4"
-			>
-				<Plus size={20} className="text-muted" />
-			</button>
-			<p className="font-semibold mb-1">{t.home.emptyTitle}</p>
-			<p className="text-sm text-muted max-w-xs leading-relaxed">
-				{t.home.emptyDescription}
-			</p>
-		</div>
-	);
-}
+/**
+ * Il tono di una riga è quello del TIPO (D13): l'icona dice il tipo, non la
+ * categoria. Fino alla 30b l'icona prendeva il colore della categoria, in una
+ * pastiglia tinta; ora una spesa è aka qualunque colore abbia la sua categoria.
+ * Il trasferimento è neutro: non entra né esce (v2 §5).
+ */
+const TONE: Record<string, RowTone> = {
+	entrata: "midori",
+	spesa: "aka",
+	investimento: "ao",
+	disinvestimento: "ao",
+	risparmio: "kin",
+	abbonamento: "murasaki",
+	trasferimento: "neutral",
+};
 
 interface RecentTransactionProps {
 	transactions: Transaction[];
-	/** Per nominare i conti di un trasferimento: vedi `TransactionList`. */
+	/** Quante ricevute ha ogni movimento, dalla stessa lettura (`withAttachmentCounts`). */
+	attachmentCounts?: Record<string, number>;
+	/** Per nominare i conti: il titolo di un trasferimento e il sottotitolo senza nota. */
 	accounts?: { id: string; name: string }[];
 	/**
-	 * Il conto selezionato in home, se uno solo. Decide il segno degli importi.
+	 * Il conto guardato in home, se uno solo. Decide il segno degli importi
+	 * (`amountSign`) e se il sottotitolo può dire il conto: con un conto
+	 * davanti lo direbbe a ogni riga uguale (D9).
 	 *
-	 * ⚠️ Le quattro card sopra restano una vista di FLUSSO e i trasferimenti non
-	 * ci entrano: qui invece compaiono, ed è voluto. Questa sezione è un
-	 * estratto del registro, non un totale — nasconderla farebbe sembrare che il
-	 * trasferimento appena registrato non sia mai avvenuto, che è la cosa
-	 * peggiore da comunicare subito dopo un salvataggio andato a buon fine.
+	 * ⚠️ Qui i trasferimenti compaiono, mentre il vetro sopra è una vista di
+	 * flusso dove non entrano: questa è un estratto del registro, e nascondere
+	 * un trasferimento appena registrato direbbe che non è mai avvenuto.
 	 */
 	viewedAccountId?: string | null;
-	/**
-	 * Classi sul contenitore, decise dalla PAGINA (issue #108): in home da `xl:`
-	 * la sezione diventa un subgrid della riga in fondo, così la card Analisi
-	 * accanto si allinea alla card della lista e non al suo titolo. Una stringa
-	 * attraversa il confine server→client; una funzione no (Fase 19).
-	 */
+	/** Classi sulla sezione, decise dalla pagina (la sua cella nella griglia). */
 	className?: string;
 }
 
+/**
+ * «Movimenti recenti»: gli ultimi cinque, sul **foglio unico** della v2 (D3),
+ * lo stesso di Movimenti, raggruppati per giorno. La riga è quella di §8 (D9):
+ * il titolo è la categoria, il sottotitolo la nota; senza nota il conto,
+ * quando la home guarda tutti i conti.
+ */
 export default function RecentTransaction({
 	transactions,
+	attachmentCounts = {},
 	accounts = [],
 	viewedAccountId = null,
-	className,
+	className = "",
 }: RecentTransactionProps) {
-	const { openEditModal } = useUIStore();
+	const { openEditModal, openTransactionModal } = useUIStore();
 	const { locale, t, currency } = useI18n();
+	const today = useClientToday();
 
 	const accountName = new Map(accounts.map((a) => [a.id, a.name]));
 
-	return (
-		<div className={className}>
-			{/*
-				Header — esterno al card.
-				⚠️ Da `lg:` altezza FISSATA (riga 22px + margine 13px = 35, come nel
-				mockup desktop): in home, a `xl:`, la riga del titolo è la prima traccia
-				del subgrid che allinea la card Analisi accanto.
-			*/}
-			<div className="flex items-center justify-between mb-3 lg:mb-3.25 lg:px-1">
-				<p className="font-semibold lg:text-[15px] lg:leading-5.5">{t.home.recentTitle}</p>
-				<Link
-					href="/transazioni"
-					// issue #69 — -m-2.5 p-2.5: area toccabile ~44px, link isolato a
-					// fine riga.
-					className="-m-2.5 p-2.5 text-sm font-medium lg:text-[12.5px]"
-					style={{ color: "var(--ink-midori)" }}
-				>
-					{t.home.seeAll}
-				</Link>
-			</div>
+	/*
+	 * Il titolo del giorno: «Oggi» e «Ieri» secondo il giorno del BROWSER
+	 * (`useClientToday`), che sul server non si conosce. Lì, e per gli altri
+	 * giorni, la data: «22 novembre». Le due parole le dà `Intl`.
+	 */
+	const yesterday = today ? toLocalISODate(new Date(parseLocalDate(today).getTime() - 86_400_000)) : null;
+	const dayLabel = (day: string) => {
+		if (day === today) return capitalize(relativeDayLabel(0, locale));
+		if (day === yesterday) return capitalize(relativeDayLabel(-1, locale));
+		return formatDate(day, locale);
+	};
 
-			{/*
-				Niente sfumatura in fondo: la lista NON scorre (la Home chiede 5
-				movimenti e li mostra tutti), quindi non c'è nulla da lasciar
-				intuire — ed è a questo che serve una sfumatura.
-			*/}
-			<div className="bg-card rounded-3xl overflow-hidden card-shadow-ring">
-				{transactions.length === 0 ? (
-					<div className="px-4 py-4">
-						<EmptyState />
+	// I movimenti arrivano già in ordine di data: i gruppi seguono l'ordine.
+	const days: { day: string; items: Transaction[] }[] = [];
+	for (const tx of transactions) {
+		const day = tx.date.slice(0, 10);
+		const group = days.at(-1);
+		if (group?.day === day) group.items.push(tx);
+		else days.push({ day, items: [tx] });
+	}
+
+	return (
+		<section aria-labelledby="home-recent-title" className={className}>
+			<SectionTitle
+				id="home-recent-title"
+				// `-my-3`: il bersaglio dell'azione è 44, la riga del titolo resta 24.
+				action={<TextAction href="/transazioni" className="-my-3">{t.home.seeAll}</TextAction>}
+			>
+				{t.home.recentTitle}
+			</SectionTitle>
+
+			{transactions.length === 0 ? (
+				<div className="surface-stone rounded-card flex flex-col items-center gap-4 px-5 py-7 text-center">
+					<div className="flex flex-col gap-1">
+						<p className="text-body font-semibold">{t.home.emptyTitle}</p>
+						<p className="text-note text-muted">{t.home.emptyDescription}</p>
 					</div>
-				) : (
-					<div className="flex flex-col">
-						{transactions.map((tx, i) => {
+					<Button variant="secondary" size="compact" onClick={() => openTransactionModal()}>
+						{t.nav.addTransaction}
+					</Button>
+				</div>
+			) : (
+				<ListSheet>
+					{days.map(({ day, items }) => (
+						<ListDay key={day} label={dayLabel(day)}>
+							{items.map((tx) => {
 								const isTransfer = tx.type === "trasferimento";
 								const cat = tx.categories;
-								// Icona e colore propri: un trasferimento non ha la categoria
-								// da cui gli altri li ereditano. Vedi `TransactionList`.
 								const Icon = isTransfer
 									? ArrowLeftRightIcon
 									: cat
 										? (ICON_MAP[cat.icon] ?? GOAL_ICON_MAP[cat.icon])
 										: null;
-								const color = isTransfer
-									? TIPO_COLOR.trasferimento
-									: `var(--color-${cat?.color ?? "kiri"})`;
-								const amountColor = TIPO_INK[tx.type] ?? "var(--text-primary)";
-								const toName = tx.to_account_id ? accountName.get(tx.to_account_id) : null;
 								const title = isTransfer
-									? `${accountName.get(tx.account_id) ?? "—"} ${DIRECTION_ARROW} ${toName ?? "—"}`
+									? `${accountName.get(tx.account_id) ?? "—"} ${DIRECTION_ARROW} ${
+											(tx.to_account_id && accountName.get(tx.to_account_id)) ?? "—"
+										}`
 									: (cat?.name ?? "—");
-								const isLast = i === transactions.length - 1;
-
 								/*
-									Da `lg:` le misure del mockup desktop (issue #108): riga 14/18,
-									tessera 38 a raggio 13, titolo 500, importo 14.5px. E un
-									velo al passaggio del mouse — solo da `lg:`, perché sul telefono
-									il tocco resta `active:opacity-75` e un `:hover` rimasto
-									appiccicato dopo il tap sarebbe un falso stato.
+									D9: la nota; senza nota il conto, solo guardando tutti i
+									conti. Un trasferimento senza nota ha una riga sola: i conti
+									li dice già il titolo.
 								*/
+								const subtitle =
+									tx.notes ||
+									(isTransfer || viewedAccountId ? undefined : accountName.get(tx.account_id));
+								const receipts = attachmentCounts[tx.id] ?? 0;
+
 								return (
-									<button
+									<ListRow
 										key={tx.id}
 										onClick={() => openEditModal(tx)}
-										className={`w-full flex items-center gap-3.5 px-4 py-3.5 text-left active:opacity-75 transition-opacity lg:px-4.5 lg:hover:bg-surface ${!isLast ? "border-b border-subtle" : ""}`}
-									>
-										<div
-											className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 lg:w-9.5 lg:h-9.5 lg:rounded-[13px]"
-											style={{
-												background: `color-mix(in srgb, ${color} 16%, transparent)`,
-											}}
-										>
-											{Icon ? (
-												<Icon size={17} style={{ color }} />
+										tone={TONE[tx.type] ?? "neutral"}
+										icon={
+											Icon ? (
+												<Icon size={22} strokeWidth={1.5} />
 											) : (
-												<span
-													className="w-2.5 h-2.5 rounded-full"
-													style={{ background: color }}
+												<span className="w-5.5 h-5.5 flex items-center justify-center">
+													<span className="w-2 h-2 rounded-full bg-current" />
+												</span>
+											)
+										}
+										title={title}
+										titleMark={
+											receipts > 0 ? (
+												<Paperclip
+													size={13}
+													strokeWidth={1.75}
+													role="img"
+													aria-label={t.home.withReceipt}
+													className="shrink-0 text-muted"
 												/>
-											)}
-										</div>
-										<div className="flex-1 min-w-0">
-											<p className="text-sm font-semibold truncate lg:font-medium">
-												{title}
-											</p>
-											<p className="text-xs text-muted mt-0.5 truncate lg:text-[11.5px] lg:mt-0.75">
-												{t.types[tx.type as keyof typeof t.types]} · {formatDate(tx.date, locale)}
-												{/* La destinazione di un risparmio si dice: vedi TransactionList. */}
-												{!isTransfer && toName && ` · ${DIRECTION_ARROW} ${toName}`}
-											</p>
-										</div>
-										<p
-											className="text-sm font-semibold shrink-0 lg:text-[14.5px]"
-											style={{ color: amountColor }}
-										>
-											{formatAmount(tx.amount, amountSign(tx, viewedAccountId), locale, currency)}
-										</p>
-									</button>
+											) : undefined
+										}
+										subtitle={subtitle}
+										amount={
+											<HideableAmount
+												value={formatAmount(tx.amount, amountSign(tx, viewedAccountId), locale, currency)}
+											/>
+										}
+									/>
 								);
 							})}
-					</div>
-				)}
-			</div>
-		</div>
+						</ListDay>
+					))}
+				</ListSheet>
+			)}
+		</section>
 	);
 }

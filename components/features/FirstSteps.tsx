@@ -26,10 +26,10 @@ export default async function FirstSteps({ promise }: { promise: Promise<FirstSt
 
 /**
  * Il posto della card mentre la RPC risponde: alto più o meno quanto la card,
- * così l'arrivo non spinge giù il Flusso. Compare solo a card aperta: a card
- * chiusa la home non apre nemmeno il Suspense. Il respiro è `zg-pulse`, che col
- * movimento ridotto si ferma (dichiarato in `globals.css`).
+ * così l'arrivo non spinge giù il vetro. Compare solo a card aperta: a card
+ * chiusa la home non apre nemmeno il Suspense. Pietra ferma, senza respiro,
+ * come lo scheletro della home (Fase 30b).
  */
 export function FirstStepsSkeleton() {
-	return <div aria-hidden="true" className="h-76 rounded-3xl zg-pulse bg-surface-elevated lg:h-66 lg:rounded-[28px]" />;
+	return <div aria-hidden="true" className="h-64 rounded-card surface-stone lg:h-56" />;
 }

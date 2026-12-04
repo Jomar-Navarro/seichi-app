@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from "react";
+import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
 
 /**
  * Il chip della v2 (§8): una pastiglia da 36 di altezza, testo da 14, per
@@ -29,6 +29,8 @@ interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "class
 	trailing?: ReactNode;
 	children: ReactNode;
 	className?: string;
+	/** Per riportare il fuoco sul chip che ha aperto una tendina (React 19: una prop). */
+	ref?: Ref<HTMLButtonElement>;
 }
 
 export default function Chip({ selected = false, dot, trailing, children, className = "", type = "button", ...rest }: ChipProps) {

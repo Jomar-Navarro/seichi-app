@@ -62,8 +62,14 @@ export const SEARCH_SCAN_LIMIT = 500;
  * `new Date()` senza scostamento e filtra **al giorno corrente**. Su una lista si
  * vedrebbe; dentro un file scaricato diventerebbe un CSV quasi vuoto che si legge
  * come "non hai movimenti".
+ *
+ * «mese» è il mese di calendario in corso, con gli stessi confini del mese
+ * della home (Fase 30b, D14): le parti del flusso in home aprono Movimenti
+ * filtrato su un tipo e su questo periodo, e le righe che si vedono devono
+ * sommare il numero appena toccato. Le altre finestre sono mobili e non lo
+ * farebbero: «30 giorni» il 24 novembre comprende una settimana di ottobre.
  */
-export const TRANSACTION_PERIODS = ["7d", "30d", "3m", "tutto"] as const;
+export const TRANSACTION_PERIODS = ["7d", "30d", "mese", "3m", "tutto"] as const;
 
 export type TransactionPeriod = (typeof TRANSACTION_PERIODS)[number];
 

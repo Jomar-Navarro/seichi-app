@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import Link from "next/link";
+import { Fragment, useState } from "react";
 import { Check } from "lucide-react";
+import Button from "@/components/UI/Button";
+import TextAction from "@/components/UI/TextAction";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useUIStore } from "@/store/useUIStore";
 import { fill } from "@/lib/i18n/format";
@@ -17,19 +18,6 @@ import { dismissFirstSteps } from "@/app/(main)/first-steps-actions";
 import { logClientError } from "@/lib/client-errors";
 
 /**
- * Le pietre di passaggio (tobi-ishi): ognuna con la sua forma e un piccolo
- * scarto in altezza, come un sentiero e non una fila di caselle. Lo scarto vale
- * solo sul telefono, dove le pietre stanno in riga; da `lg:` sono in colonna
- * accanto ai nomi, e una pietra fuori asse sembrerebbe un errore.
- */
-const STONES: Record<FirstStepKey, { w: number; h: number; radius: string; dy: string }> = {
-	balance: { w: 34, h: 28, radius: "46% 54% 50% 50% / 55% 48% 52% 45%", dy: "1px" },
-	transaction: { w: 30, h: 27, radius: "52% 48% 45% 55% / 48% 56% 44% 52%", dy: "-4px" },
-	budget: { w: 35, h: 29, radius: "50% 50% 55% 45% / 44% 52% 48% 56%", dy: "3px" },
-	goal: { w: 31, h: 26, radius: "55% 45% 48% 52% / 52% 46% 54% 48%", dy: "-2px" },
-};
-
-/**
  * Dove si fa ogni voce. La transazione non ha un indirizzo: apre il modale del
  * movimento, come il +. Il budget globale si imposta in Impostazioni, nella
  * sezione inline `GlobalBudgetSection` (anche sul telefono, non in una
@@ -41,19 +29,21 @@ const HREF: Record<Exclude<FirstStepKey, "transaction">, string> = {
 	goal: "/risparmi",
 };
 
-const CTA = "btn-primary inline-flex items-center h-11 px-5 rounded-full text-[15px] font-medium";
-
 /**
- * La card «Primi passi» in home (#163), design B «pietre di passaggio»: le
- * quattro voci come pietre, e per intero UNA voce sola — la prossima — con il
- * perché e il pulsante che la fa. Ogni pietra è un pulsante che mostra la sua
- * voce: l'ordine è un consiglio, non un obbligo.
+ * La card «Primi passi» in home (#163): le quattro voci come quattro segni, e
+ * per intero UNA voce sola — la prossima — con il perché e il bottone che la
+ * fa. Ogni segno è un bottone che mostra la sua voce: l'ordine è un consiglio,
+ * non un obbligo.
+ *
+ * Dalla 30b è un gruppo di pietra piatta (D12), i segni sono cerchi allineati
+ * su una riga e non più pietre sfalsate, e il comando è un bottone
+ * SECONDARIO: il principale della schermata è il «+» (v2 §8).
  *
  * Le voci si spuntano da sole dai dati (`first_steps()`); qui arriva solo la
  * fotografia. Dopo un salvataggio la home si rilegge da sé
  * (`DashboardRefresher`), e con lei la card.
  *
- * Un DOM solo per i due breakpoint: sul telefono le pietre in riga senza testo
+ * Un DOM solo per i due breakpoint: sul telefono i segni in riga senza testo
  * (il nome sta nell'`aria-label`), da `lg:` in colonna con i nomi a fianco e la
  * voce aperta a destra.
  */
@@ -71,8 +61,6 @@ export default function FirstStepsCard({ state }: { state: FirstStepsState }) {
 
 	const copy = t.firstSteps;
 	const finished = next === null;
-	// `selected` è `null` solo all'inizio, e solo a voci tutte fatte.
-	const showingFinished = selected === null;
 
 	async function dismiss() {
 		setError(null);
@@ -93,143 +81,123 @@ export default function FirstStepsCard({ state }: { state: FirstStepsState }) {
 	return (
 		<section
 			aria-labelledby="first-steps-title"
-			className="relative rounded-3xl overflow-hidden card-shadow-ring lg:rounded-[28px]"
+			className="surface-stone rounded-card flex flex-col gap-4 p-5 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-4 lg:p-6"
 		>
-			<div className="absolute inset-0 bg-surface backdrop-blur-md" />
-			<div className="relative flex flex-col gap-2.5 pt-3.5 pr-3 pb-5 pl-5 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-1 lg:pt-4 lg:pr-5 lg:pb-6 lg:pl-6.5">
-				<div className="flex items-center gap-3 min-h-11 lg:col-span-2">
-					<h2 id="first-steps-title" className="text-[15px] font-semibold text-secondary">
-						{copy.title}
-					</h2>
-					<p className="text-[13px] text-muted tabular-nums">
-						{fill(copy.progress, { done: firstStepsDoneCount(state), total: FIRST_STEP_KEYS.length })}
-					</p>
-					{/*
-						Il comando che chiude sta qui finché la voce aperta non è il
-						pannello «completati», che ha il suo «Chiudi» come pulsante
-						principale: due comandi uguali nella stessa card sarebbero uno
-						di troppo.
-					*/}
-					{!showingFinished && (
-						<button
-							type="button"
-							onClick={dismiss}
-							className="ml-auto h-11 px-2.5 text-sm text-muted"
-						>
-							{finished ? copy.close : copy.dismiss}
-						</button>
-					)}
-				</div>
+			<div className="flex items-baseline gap-3 lg:col-span-2">
+				<h2 id="first-steps-title" className="text-section">
+					{copy.title}
+				</h2>
+				<p className="text-note text-muted tabular-nums">
+					{fill(copy.progress, { done: firstStepsDoneCount(state), total: FIRST_STEP_KEYS.length })}
+				</p>
+			</div>
 
-				{error && (
-					<p role="alert" className="text-sm text-aka-ink lg:col-span-2">
-						{error}
-					</p>
-				)}
+			{error && (
+				<p role="alert" className="text-note text-aka-ink lg:col-span-2">
+					{error}
+				</p>
+			)}
 
-				<ul aria-label={copy.stepsLabel} className="flex items-center gap-0.5 lg:flex-col lg:items-stretch lg:gap-0">
-					{FIRST_STEP_KEYS.map((key, i) => {
-						const done = state.done[key];
-						const isSelected = selected === key;
-						const stone = STONES[key];
-						const label = copy.steps[key].label;
-						const aria = done ? copy.stepAriaDone : key === next ? copy.stepAriaNext : copy.stepAria;
-						return (
-							<li key={key}>
+			{/*
+				I quattro segni: fatto è un cerchio pieno midori con la spunta (il
+				colore dice «fatto», non un tipo: è la stessa scelta della v2 per un
+				requisito soddisfatto); quello che si guarda ha l'anello
+				dell'inchiostro principale; gli altri un anello sottile. Sul telefono
+				una linea li unisce, da `lg:` stanno in colonna con il nome.
+			*/}
+			<ul aria-label={copy.stepsLabel} className="flex items-center lg:flex-col lg:items-stretch">
+				{FIRST_STEP_KEYS.map((key, i) => {
+					const done = state.done[key];
+					const isSelected = selected === key;
+					const label = copy.steps[key].label;
+					const aria = done ? copy.stepAriaDone : key === next ? copy.stepAriaNext : copy.stepAria;
+					return (
+						<Fragment key={key}>
+							{i > 0 && <li aria-hidden className="flex-1 h-px bg-line lg:hidden" />}
+							<li>
 								<button
 									type="button"
 									onClick={() => setSelected(key)}
 									aria-pressed={isSelected}
 									aria-label={fill(aria, { n: i + 1, label })}
-									className="flex items-center justify-center w-11 h-11 rounded-xl lg:w-full lg:h-auto lg:min-h-11 lg:justify-start lg:gap-3 lg:text-left"
+									className="flex items-center justify-center w-11 h-11 -m-2 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground lg:m-0 lg:w-full lg:justify-start lg:gap-3 lg:rounded-inner lg:text-left"
 								>
-									{/*
-										Il riquadro fisso da `lg:` allinea i nomi: le pietre hanno
-										larghezze diverse, e in colonna ogni nome partiva da un x
-										diverso (visto negli scatti del collaudo).
-									*/}
-									<span aria-hidden="true" className="flex items-center justify-center shrink-0 lg:w-7">
-										<span
-											className={`flex items-center justify-center shrink-0 translate-y-(--dy) lg:translate-y-0 lg:scale-[0.72] ${
-												done ? "bg-midori" : isSelected ? "" : "bg-[color-mix(in_srgb,var(--text-muted)_38%,transparent)]"
-											} ${isSelected ? "ring-2 ring-foreground" : ""}`}
-											style={
-												{
-													width: stone.w,
-													height: stone.h,
-													borderRadius: stone.radius,
-													"--dy": stone.dy,
-												} as CSSProperties
-											}
-										>
-											{done && <Check size={14} strokeWidth={2.6} className="text-on-accent" />}
-										</span>
+									<span
+										aria-hidden="true"
+										className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${
+											done
+												? "bg-midori text-on-accent"
+												: isSelected
+													? "shadow-[inset_0_0_0_2px_var(--text-primary)]"
+													: "shadow-[inset_0_0_0_1px_var(--line-strong)]"
+										} ${done && isSelected ? "outline-2 outline-offset-2 outline-foreground" : ""}`}
+									>
+										{done && <Check size={16} strokeWidth={2} />}
 									</span>
 									<span
 										aria-hidden="true"
-										className={`hidden lg:inline text-sm ${
-											isSelected ? "font-semibold text-foreground" : done ? "text-muted" : "text-foreground"
+										className={`hidden lg:inline text-note ${
+											isSelected ? "font-medium text-foreground" : "text-muted"
 										}`}
 									>
 										{label}
 									</span>
 								</button>
 							</li>
-						);
-					})}
-				</ul>
+						</Fragment>
+					);
+				})}
+			</ul>
 
-				{/* `aria-live`: toccando una pietra cambia il testo qui, e lo screen reader lo legge. */}
-				<div
-					aria-live="polite"
-					className="flex flex-col gap-1.5 pt-1.5 pr-2 lg:pt-1 lg:pl-10 lg:pr-0 lg:shadow-[inset_1px_0_0_var(--border)]"
-				>
-					{selected === null ? (
-						<>
-							<h3 className="text-[21px] leading-tight font-semibold tracking-[-0.2px] lg:text-[23px]">
-								{copy.finishedTitle}
-							</h3>
-							<p className="text-[15px] leading-relaxed text-muted max-w-[34ch]">{copy.finishedText}</p>
-							<div className="flex pt-2">
-								<button type="button" onClick={dismiss} className={CTA}>
-									{copy.close}
-								</button>
-							</div>
-						</>
-					) : (
-						<>
+			{/* `aria-live`: toccando un segno cambia il testo qui, e lo screen reader lo legge. */}
+			<div aria-live="polite" className="flex flex-col gap-4 lg:pl-10 lg:shadow-[inset_1px_0_0_var(--line)]">
+				{selected === null ? (
+					<>
+						<div className="flex flex-col gap-1">
+							<h3 className="text-section">{copy.finishedTitle}</h3>
+							<p className="text-note text-muted">{copy.finishedText}</p>
+						</div>
+						<div className="flex">
+							<Button variant="secondary" size="compact" onClick={dismiss}>
+								{copy.close}
+							</Button>
+						</div>
+					</>
+				) : (
+					<>
+						<div className="flex flex-col gap-1">
 							{state.done[selected] && (
-								<p className="flex items-center gap-1.5 text-[13px] font-medium text-midori-ink">
-									<Check size={14} strokeWidth={2.2} aria-hidden="true" />
+								<p className="flex items-center gap-1.5 text-caption text-midori-ink">
+									<Check size={14} strokeWidth={2} aria-hidden="true" />
 									{copy.done}
 								</p>
 							)}
-							<h3 className="text-[21px] leading-tight font-semibold tracking-[-0.2px] lg:text-[23px]">
-								{copy.steps[selected].label}
-							</h3>
-							<p className="text-[15px] leading-relaxed text-muted max-w-[34ch]">{copy.steps[selected].why}</p>
-							<div className="flex flex-wrap items-center gap-x-4 pt-2">
-								{selected === "transaction" ? (
-									<button type="button" onClick={() => openTransactionModal()} className={CTA}>
-										{copy.steps.transaction.action}
-									</button>
-								) : (
-									<Link href={HREF[selected]} className={CTA}>
-										{copy.steps[selected].action}
-									</Link>
-								)}
-								{selected === "transaction" && !state.hasImport && (
-									<Link
-										href="/impostazioni/importa"
-										className="py-3 text-sm text-secondary underline underline-offset-3"
-									>
-										{copy.importLink}
-									</Link>
-								)}
-							</div>
-						</>
-					)}
-				</div>
+							<h3 className="text-section">{copy.steps[selected].label}</h3>
+							<p className="text-note text-muted">{copy.steps[selected].why}</p>
+						</div>
+						{/*
+							Il comando della voce, poi le azioni di testo. «Ho capito» sta qui
+							come nel canvas; l'import resta accanto al primo movimento, che è
+							un'altra strada per la stessa voce (`flex-wrap`: tre comandi su
+							un telefono stretto vanno a capo invece di stringersi).
+						*/}
+						<div className="flex flex-wrap items-center gap-x-4">
+							{selected === "transaction" ? (
+								<Button variant="secondary" size="compact" onClick={() => openTransactionModal()}>
+									{copy.steps.transaction.action}
+								</Button>
+							) : (
+								<Button variant="secondary" size="compact" href={HREF[selected]}>
+									{copy.steps[selected].action}
+								</Button>
+							)}
+							{selected === "transaction" && !state.hasImport && (
+								<TextAction href="/impostazioni/importa">{copy.importLink}</TextAction>
+							)}
+							<TextAction onClick={dismiss}>{finished ? copy.close : copy.dismiss}</TextAction>
+						</div>
+					</>
+				)}
 			</div>
 		</section>
 	);

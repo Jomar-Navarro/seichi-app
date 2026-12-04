@@ -181,7 +181,7 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 					<span className="text-xl font-medium text-muted">{decimal}</span>
 				</p>
 				{/* Stesso testo della card saldo in home: è lo STESSO numero, dalla
-				    stessa vista `account_balances` — vedi `AccountsBalanceCard`. */}
+				    stessa vista `account_balances` — vedi `HomeHero`. */}
 				<p className="text-xs text-muted mt-1">{t.accounts.balanceExplainOne}</p>
 
 				<div className="flex items-center justify-between mt-4 pt-4 border-t border-subtle">

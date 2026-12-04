@@ -8,7 +8,7 @@ import { money } from "./fixtures";
 
 /** Il modale del movimento, aperto dal FAB e portato oltre il passo dell'importo. */
 export async function newMovement(page: Page, typeLabel: string, amount: string) {
-	await page.locator(".fab").first().click();
+	await page.locator("[data-fab]").first().click();
 	await page.getByRole("button", { name: new RegExp(`^${typeLabel}`) }).first().click();
 	// Il passo dell'importo legge anche la tastiera fisica (28d): niente tasti
 	// a schermo da cercare, ed è lo stesso gesto di chi lo usa dal computer.
@@ -33,12 +33,13 @@ export async function choose(scope: Page | Locator, label: string, option: strin
 }
 
 /**
- * La cifra del Flusso in home: quella colorata (inchiostro verde o rosso) del
- * carosello. Il saldo accanto è neutro di proposito (20a), quindi non può
- * essere lui.
+ * La cifra del Flusso in home: la riga subito sotto l'etichetta «Flusso · mese»
+ * nel vetro (Fase 30b). Non per colore: un flusso a zero è neutro, come il
+ * saldo.
  */
 export async function homeFlow(page: Page) {
-	const text = await page.locator("div.snap-x p.text-midori-ink, div.snap-x p.text-aka-ink").first().innerText();
+	const label = page.getByRole("region", { name: "Saldo e flusso" }).getByText(/^Flusso · /);
+	const text = await label.locator("xpath=following-sibling::p[1]").innerText();
 	return money(text);
 }
 

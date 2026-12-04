@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useId } from "react";
+import { useState, useRef, useEffect, useId, type ReactNode } from "react";
 import Link from "next/link";
 import { Settings, LogOut, ChevronDown } from "lucide-react";
 import Avatar from "@/components/UI/Avatar";
@@ -15,8 +15,11 @@ interface ProfileMenuProps {
 	avatarUrl?: string | null;
 	/** Nome accanto all'avatar. */
 	name: string;
-	/** Riga sopra il nome — solo `header` ("Bentornato"). */
-	greeting?: string;
+	/**
+	 * Riga sopra il nome — solo `header`: il saluto per ora del giorno
+	 * (`HomeGreeting`), un componente perché l'ora è quella del browser.
+	 */
+	greeting?: ReactNode;
 	/** Riga sotto il nome — solo `sidebar` ("3 conti attivi"). */
 	subtitle?: string;
 	/**
@@ -132,23 +135,17 @@ export default function ProfileMenu({
 					aria-haspopup="menu"
 					aria-expanded={open}
 					aria-controls={open ? panelId : undefined}
-					className="flex items-center gap-2.75 w-full px-3 py-2.75 rounded-2xl bg-surface ring-border text-left cursor-pointer transition-colors hover:bg-surface-elevated active:opacity-80"
+					className="flex items-center gap-3 w-full h-14 px-3 rounded-inner surface-stone text-left cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-foreground"
 				>
-					<Avatar src={avatarUrl} initials={initials} size={32} rounded="rounded-[11px]" />
-					{/* `leading-tight` su entrambe le righe: con l'interlinea di
-					    default la colonna di testo supera i 32px dell'avatar e la
-					    card crescerebbe di tre pixel rispetto al segnaposto che la
-					    precede (`ProfileFooterSkeleton` in Sidebar.tsx) — un salto
-					    visibile a ogni caricamento a freddo. */}
-					<span className="min-w-0 flex-1">
-						<span className="block text-[12.5px] font-semibold leading-tight truncate">{name}</span>
-						{subtitle && (
-							<span className="block text-[10.5px] leading-tight text-disabled mt-px truncate">
-								{subtitle}
-							</span>
-						)}
+					{/* Le misure del canvas A2 (Fase 30b): avatar tondo da 36, nome
+					    e conteggio in due righe, alto 56 come il segnaposto
+					    (`ProfileFooterSkeleton` in Sidebar.tsx). */}
+					<Avatar src={avatarUrl} initials={initials} size={36} />
+					<span className="min-w-0 flex-1 flex flex-col">
+						<span className="text-note font-semibold truncate">{name}</span>
+						{subtitle && <span className="text-caption font-normal text-muted truncate">{subtitle}</span>}
 					</span>
-					<ChevronDown size={13} strokeWidth={1.8} className="text-disabled shrink-0" />
+					<ChevronDown size={16} strokeWidth={1.75} className="text-muted shrink-0" />
 				</button>
 
 				{open && (
@@ -190,16 +187,14 @@ export default function ProfileMenu({
 				aria-expanded={open}
 				aria-controls={open ? panelId : undefined}
 			>
-				<Avatar src={avatarUrl} initials={initials} size={42} className="card-shadow" />
-				<span className="text-left min-w-0">
-					{greeting && (
-						<span className="block text-xs text-muted leading-none">{greeting}</span>
-					)}
-					<span className="flex items-center gap-1.5 mt-1">
-						<span className="text-base font-semibold leading-none truncate max-w-36">
-							{name}
-						</span>
-						<ChevronDown size={11} className="text-muted shrink-0" />
+				{/* Le misure della v2 (Fase 30b): avatar da 44, il saluto in testo
+				    secondario, il nome come un titolo di sezione. */}
+				<Avatar src={avatarUrl} initials={initials} size={44} />
+				<span className="text-left min-w-0 flex flex-col gap-0.5">
+					{greeting && <span className="block text-note text-muted">{greeting}</span>}
+					<span className="flex items-center gap-1 text-section">
+						<span className="truncate max-w-48">{name}</span>
+						<ChevronDown size={16} strokeWidth={1.75} className="shrink-0" />
 					</span>
 				</span>
 			</button>

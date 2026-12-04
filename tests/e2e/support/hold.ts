@@ -241,7 +241,7 @@ export async function openHeld(page: Page, path: string): Promise<HeldPage> {
 	// agganciasse i gestori, e il pannello non si apriva. Il segno è di React:
 	// un nodo idratato porta le sue props in una chiave `__reactProps$…`.
 	await page.waitForFunction(() => {
-		const fab = document.querySelector(".fab");
+		const fab = document.querySelector("[data-fab]");
 		return fab !== null && Object.keys(fab).some((key) => key.startsWith("__reactProps$"));
 	});
 

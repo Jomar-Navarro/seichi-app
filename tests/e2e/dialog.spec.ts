@@ -8,7 +8,7 @@ import { seedBasic } from "./support/seed";
  *
  * ⚠️ Il difetto che custodisce: il wizard del movimento e i fogli non si
  * dichiaravano dialog. Nel collaudo di #162 e #163 un `getByRole("dialog")`
- * dopo il tocco su «Aggiungi transazione» contava zero dialog, con il pannello
+ * dopo il tocco su «Nuovo movimento» (allora «Aggiungi transazione») contava zero dialog, con il pannello
  * aperto a schermo. Lo sfondo restava raggiungibile col Tab, Esc non chiudeva
  * niente, e alla chiusura il fuoco finiva sul `<body>`.
  *
@@ -66,7 +66,7 @@ test("il wizard è un dialog: nome, fuoco, sfondo inerte, Esc e il fuoco che tor
 	await open(page, "/?conto=");
 
 	// Aperto da tastiera, come chi non usa il mouse.
-	const fab = page.getByRole("button", { name: "Aggiungi transazione" }).filter({ visible: true }).first();
+	const fab = page.getByRole("button", { name: "Nuovo movimento" }).filter({ visible: true }).first();
 	await fab.focus();
 	await page.keyboard.press("Enter");
 

@@ -226,3 +226,18 @@ graffetta.
   si aprono dalla home ma non fanno parte di questa scheda.
 - Il modale «Nuovo movimento»: ha la sua scheda.
 - Il movimento delle animazioni (Fase 29).
+
+## 8. Com'è andata nel codice (30b, #242)
+
+Ogni **[cambia]** qui sopra è fatto. Le decisioni prese strada facendo e gli
+scostamenti dal canvas, con il perché, stanno in
+`docs/storia/fase-30b-home.md`; in breve:
+
+- le parti del flusso aprono Movimenti sul periodo nuovo **«Questo mese»**,
+  che somma esattamente il numero toccato («30 giorni» non lo farebbe);
+- il bottone secondario dentro una card è da **44** (v2 §8);
+- «Importa un estratto conto» resta accanto a «Ho capito» nel passo del primo
+  movimento;
+- il sottotitolo di Analisi dice il simbolo della valuta, non «in euro»;
+- le barre di Analisi hanno il raggio pieno, il vetro sul telefono 20 di
+  padding, il numero sulla campanella resta sull'inchiostro aka.

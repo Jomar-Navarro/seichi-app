@@ -47,7 +47,7 @@ test("un salvataggio che chiude il wizard si annuncia, e la regione resta viva s
 
 	// Il controllo ha senso solo se il wizard ha davvero reso inerte la pagina:
 	// il + sta fuori dal pannello, e deve esserlo.
-	expect(await insideInert(page, ".fab")).toBe(true);
+	expect(await insideInert(page, "[data-fab]")).toBe(true);
 	// La regione no, o l'annuncio partirebbe muto.
 	expect(await insideInert(page, "[data-dialog-keep-alive]")).toBe(false);
 

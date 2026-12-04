@@ -6,7 +6,7 @@ paths:
 
 # Stili: Zen Glass, temi, Tailwind
 
-Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-18-tema`, `issue-081-firefox-bordi`,
+Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-30b-home`, `fase-18-tema`, `issue-081-firefox-bordi`,
 `issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
 `fase-28-responsive`, `fase-28e-desktop`.
 
@@ -66,7 +66,8 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
 1. **Il testo ha sei misure**, classi che portano interlinea e peso:
    `text-hero` 40, `text-title` 28, `text-section` 18, `text-body` 16,
    `text-note` 14, `text-caption` 12; più `text-amount` e
-   `text-amount-summary`, solo nel pannello del movimento. Niente
+   `text-amount-summary`, solo nel pannello del movimento, e `text-hero-cents`,
+   i centesimi del saldo in home. Niente
    `text-[13px]`, niente mezzi pixel, niente sotto i 12. Perché: 30 misure
    scritte a mano erano la prima causa dell'effetto «generato».
    - Le misure di Tailwind (xs, sm, base…) restano solo nelle schermate non
@@ -93,6 +94,9 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    - `components/UI/legacy/` tiene i pezzi di prima finché le loro schermate non
      passano alla v2.
    - `/pezzi` li mostra nei due temi affiancati, solo in `next dev`.
+   - Il secondario dentro una card è `size="compact"`, 44 (v2 §8).
+   - Ogni cifra della home passa da `HideableAmount`, o l'occhio la lascia
+     scoperta (`fase-30b-home`).
 6. **I comandi non sono colorati**: l'inchiostro principale, riconoscibili dalla
    forma. Il colore dice un tipo o uno stato; il rosso solo per ciò che perde
    dati e non si annulla (`CommandRow` con `tone="danger"`).

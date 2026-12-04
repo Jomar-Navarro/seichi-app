@@ -461,6 +461,13 @@
 	--text-hero--font-weight: 600;
 	/* «un leggero stringimento sulle cifre protagoniste» (v2 §4), dal canvas */
 	--text-hero--letter-spacing: -0.8px;
+	/* I centesimi della cifra protagonista, ridotti (v2 §5): 24 nel canvas della
+	   home, fissati nella 30b. Stessa interlinea della cifra, così le due parti
+	   stanno sulla stessa linea di base; la spaziatura torna a zero. */
+	--text-hero-cents: 24px;
+	--text-hero-cents--line-height: 44px;
+	--text-hero-cents--font-weight: 600;
+	--text-hero-cents--letter-spacing: 0px;
 	--text-title: 28px;
 	--text-title--line-height: 34px;
 	--text-title--font-weight: 600;
