@@ -96,8 +96,8 @@ const SIZES = [
 function buildSvg(width, height, dark) {
 	const gradient = dark ? GRADIENT_DARK : GRADIENT_LIGHT;
 	const midori = dark ? MIDORI_DARK : MIDORI_LIGHT;
-	const badgeFill = dark ? "rgba(236,240,248,0.13)" : "rgba(255,255,255,0.7)";
-	const ring = dark ? "rgba(230,233,239,0.12)" : "rgba(70,62,48,0.1)";
+	const badgeFill = dark ? "rgba(236,230,218,0.11)" : "rgba(255,255,255,0.7)";
+	const ring = dark ? "rgba(236,230,218,0.12)" : "rgba(70,62,48,0.1)";
 
 	// Badge e raggio d'angolo scalati sulla larghezza, stessa proporzione
 	// di 64px su 414px logici (~15.5%) usata da BootSplash.
