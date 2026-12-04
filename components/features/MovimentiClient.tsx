@@ -156,6 +156,8 @@ export default function MovimentiClient({
 	userId,
 	initialConto,
 	contoFromUrl,
+	initialTipo = "",
+	initialPeriodo = DEFAULT_PERIODO,
 }: {
 	userId: string;
 	/**
@@ -169,11 +171,18 @@ export default function MovimentiClient({
 	initialConto: string;
 	/** Da dove veniva `initialConto`: decide cosa fare se il conto non esiste più. */
 	contoFromUrl: boolean;
+	/**
+	 * Tipo e periodo con cui la pagina si apre, dall'URL già validato: le parti
+	 * del flusso in home portano qui (Fase 30b, D14). Letti al montaggio, come
+	 * il conto: dopo, i filtri sono della pagina.
+	 */
+	initialTipo?: string;
+	initialPeriodo?: string;
 }) {
 	const { t } = useI18n();
 	const [search, setSearch] = useState("");
-	const [tipo, setTipo] = useState("");
-	const [periodo, setPeriodo] = useState(DEFAULT_PERIODO);
+	const [tipo, setTipo] = useState(initialTipo);
+	const [periodo, setPeriodo] = useState(initialPeriodo);
 	const [conto, setConto] = useState(initialConto);
 	const [categoria, setCategoria] = useState("");
 
@@ -183,7 +192,7 @@ export default function MovimentiClient({
 	const [initialPage] = useState(() =>
 		recallPage(
 			userId,
-			filtersKey({ tipo: "", periodo: DEFAULT_PERIODO, conto: initialConto, categoria: "" }),
+			filtersKey({ tipo: initialTipo, periodo: initialPeriodo, conto: initialConto, categoria: "" }),
 		),
 	);
 	const [transactions, setTransactions] = useState<Transaction[]>(initialPage?.transactions ?? []);

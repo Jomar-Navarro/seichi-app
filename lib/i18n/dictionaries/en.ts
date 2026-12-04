@@ -73,11 +73,12 @@ export const en: Dictionary = {
 	nav: {
 		home: "Home",
 		transactions: "Transactions",
+		accounts: "Accounts",
 		goals: "Goals",
 		investments: "Investments",
 		analytics: "Analytics",
 		settings: "Settings",
-		addTransaction: "Add transaction",
+		addTransaction: "New transaction",
 	},
 
 	// Le chiavi restano i valori del database — si traduce solo ciò che si legge.
@@ -438,16 +439,35 @@ export const en: Dictionary = {
 	},
 
 	home: {
-		greeting: "Welcome back",
+		greeting: {
+			morning: "Good morning",
+			afternoon: "Good afternoon",
+			evening: "Good evening",
+		},
+		heroLabel: "Balance and flow",
+		balanceNoteAll: "The sum of your active accounts' balances. Archived ones stay out.",
+		balanceNoteOne: "This account's balance, today.",
 		flowTitle: "Flow",
-		flowExplain: "money in minus money out this month — not your account balances",
-		cards: {
+		parts: {
 			income: "Income",
 			expenses: "Spending",
-			investments: "Investments",
-			savings: "Savings",
-			savingsWithProgress: "Savings · {pct}%",
+			subscriptions: "Subscriptions",
 		},
+		partLink: "{label} in {month}: open the transactions",
+		savedTitle: "Put aside",
+		savings: "Savings",
+		investments: "Investments",
+		goalsProgress: "{pct}% of targets",
+		analyticsTitle: "Analytics",
+		trendSubtitle: "Flow over the last six months ({symbol})",
+		trendAria: "Flow over the last six months: {values}",
+		trendAriaHidden: "Flow over the last six months, amounts hidden",
+		recentTitle: "Recent transactions",
+		seeAll: "See all →",
+		emptyTitle: "No transactions yet",
+		emptyDescription: "Your latest five will show up here.",
+		withReceipt: "With receipt",
+	},
 		analyticsTitle: "Analytics",
 		analyticsSubtitle: "Charts and statistics",
 		recentTitle: "Recent transactions",
@@ -474,7 +494,7 @@ export const en: Dictionary = {
 			transaction: {
 				label: "Record your first transaction",
 				why: "Even one purchase from today: the month's Flow starts there.",
-				action: "Add transaction",
+				action: "New transaction",
 			},
 			budget: {
 				label: "Set a budget",
@@ -627,6 +647,7 @@ export const en: Dictionary = {
 		periods: {
 			"7d": "7 days",
 			"30d": "30 days",
+			mese: "This month",
 			"3m": "3 months",
 			tutto: "All time",
 		},

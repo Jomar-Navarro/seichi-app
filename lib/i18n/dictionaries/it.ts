@@ -120,16 +120,16 @@ export const it = {
 	/** Barra di navigazione in fondo. */
 	nav: {
 		home: "Home",
-		transactions: "Transazioni",
+		transactions: "Movimenti",
+		accounts: "Conti",
 		goals: "Obiettivi",
 		investments: "Investimenti",
-		// analytics/settings: solo la sidebar da `lg:` in su (Fase 28a) — sulla
-		// pillola mobile Analisi e Impostazioni restano fuori per scelta
-		// (Fase 20a). Stessi valori già in uso altrove (analyticsTitle,
-		// profileMenu.settings/settings.title): non una nuova traduzione.
+		// investments/analytics/settings: solo la barra laterale da `lg:` (D11):
+		// sul telefono Investimenti e Analisi si aprono dalle loro card in home,
+		// Impostazioni dal menu del profilo.
 		analytics: "Analisi",
 		settings: "Impostazioni",
-		addTransaction: "Aggiungi transazione",
+		addTransaction: "Nuovo movimento",
 	},
 
 	/**
@@ -724,36 +724,55 @@ export const it = {
 	},
 
 	home: {
-		greeting: "Bentornato",
 		/**
-		 * ⚠️ Non è più "Saldo totale" (Fase 20a), e non è una rinomina: la cifra
-		 * grande è un'altra. Era entrate meno tutto il resto su TUTTA la storia,
-		 * cioè un surrogato di "quanto ho" costruito quando i conti non
-		 * esistevano; ora quella domanda ha una risposta vera nella pagina conti,
-		 * e due schermate che rispondono diversamente sono la configurazione
-		 * peggiore. La home dichiara ciò che è sempre stata: una vista di FLUSSO.
-		 *
-		 * `flowTitle` si compone col mese: "Flusso · giugno".
+		 * Il saluto per ora del giorno (#172, Fase 30b): neutro, mentre
+		 * «Bentornato» aveva un genere. L'ora è quella del browser, non del
+		 * server, che è in UTC: lo sceglie `HomeGreeting`.
 		 */
+		greeting: {
+			morning: "Buongiorno",
+			afternoon: "Buon pomeriggio",
+			evening: "Buonasera",
+		},
+		/** La card di vetro: il nome della regione per lo screen reader. */
+		heroLabel: "Saldo e flusso",
+		/**
+		 * La spiegazione dietro un tocco sull'etichetta «Saldo» (D5): una frase
+		 * sola, senza la precisazione dopo un trattino lungo di prima.
+		 */
+		balanceNoteAll: "Somma dei saldi dei conti attivi. Quelli archiviati restano fuori.",
+		balanceNoteOne: "Il saldo di questo conto, oggi.",
+		/** `flowTitle` si compone col mese: «Flusso · novembre». */
 		flowTitle: "Flusso",
 		/**
-		 * ⚠️ "uscite" e non "spese". Il numero sottrae anche gli abbonamenti, che
-		 * nella tassonomia dell'app sono un tipo a sé e non hanno una card: dire
-		 * "spese" escluderebbe l'affitto dalla frase mentre è dentro al calcolo.
+		 * Le parti del flusso, sotto il totale (D14). «Spese» e non «Uscite»:
+		 * le uscite sono spese più abbonamenti (glossario), e qui stanno separate.
 		 */
-		flowExplain: "entrate meno uscite di questo mese — non il saldo dei tuoi conti",
-		/**
-		 * ⚠️ "Spese" e non `t.types.spesa` ("Uscite"): le card della home e il
-		 * filtro dei movimenti usano due parole diverse già in italiano.
-		 */
-		cards: {
+		parts: {
 			income: "Entrate",
 			expenses: "Spese",
-			investments: "Investimenti",
-			savings: "Risparmi",
-			/** Quando ci sono obiettivi con un traguardo: "Risparmi · 42%". */
-			savingsWithProgress: "Risparmi · {pct}%",
+			subscriptions: "Abbonamenti",
 		},
+		/** Il nome di una parte che si tocca: dice dove porta. */
+		partLink: "{label} di {month}: apri i movimenti",
+		savedTitle: "Messi da parte",
+		savings: "Risparmi",
+		investments: "Investimenti",
+		/** Sotto la barra dei risparmi, quando esistono obiettivi con un traguardo. */
+		goalsProgress: "{pct}% dei traguardi",
+		analyticsTitle: "Analisi",
+		/** Il simbolo fra parentesi: le cifre sopra le barre non lo ripetono. */
+		trendSubtitle: "Flusso degli ultimi sei mesi ({symbol})",
+		/** Il grafico per lo screen reader: «giugno 1.120, luglio 980…». */
+		trendAria: "Flusso degli ultimi sei mesi: {values}",
+		trendAriaHidden: "Flusso degli ultimi sei mesi, importi nascosti",
+		recentTitle: "Movimenti recenti",
+		seeAll: "Vedi tutti →",
+		emptyTitle: "Ancora nessun movimento",
+		emptyDescription: "Qui compariranno gli ultimi cinque.",
+		/** Il nome della graffetta di una riga con ricevuta. */
+		withReceipt: "Con ricevuta",
+	},
 		analyticsTitle: "Analisi",
 		analyticsSubtitle: "Grafici e statistiche",
 		recentTitle: "Transazioni recenti",
@@ -797,9 +816,9 @@ export const it = {
 				action: "Imposta il saldo",
 			},
 			transaction: {
-				label: "Registra la prima transazione",
-				why: "Anche una sola spesa di oggi: il Flusso del mese comincia da lì.",
-				action: "Aggiungi transazione",
+				label: "Registra il primo movimento",
+				why: "Anche una sola spesa di oggi: il flusso del mese comincia da lì.",
+				action: "Nuovo movimento",
 			},
 			budget: {
 				label: "Imposta un budget",
@@ -815,7 +834,7 @@ export const it = {
 		/** Solo sulla voce della transazione, e solo finché non c'è un import. */
 		importLink: "Importa un estratto conto",
 		finishedTitle: "Primi passi completati",
-		finishedText: "Saldo, transazioni, budget e traguardo sono impostati.",
+		finishedText: "Saldo, movimenti, budget e traguardo sono impostati.",
 		close: "Chiudi",
 	},
 
@@ -1099,6 +1118,7 @@ export const it = {
 		periods: {
 			"7d": "7 giorni",
 			"30d": "30 giorni",
+			mese: "Questo mese",
 			"3m": "3 mesi",
 			tutto: "Tutto",
 		},

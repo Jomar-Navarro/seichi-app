@@ -86,8 +86,12 @@ interface ListRowProps {
 	 * niente, e la riga ha una linea sola (D9). La scelta è del chiamante.
 	 */
 	subtitle?: string;
-	/** Già formattato da `formatMoney()`, con il suo segno. */
-	amount: string;
+	/**
+	 * Già formattato da `formatMoney()`, con il suo segno. Un nodo e non solo
+	 * una stringa perché la home lo passa dentro `HideableAmount`, che l'occhio
+	 * copre (Fase 30b).
+	 */
+	amount: ReactNode;
 	href?: string;
 	onClick?: () => void;
 }

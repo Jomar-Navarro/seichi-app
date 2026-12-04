@@ -64,6 +64,20 @@ interface UIStore {
 	 */
 	announcement: { text: string; id: number } | null;
 	announce: (text: string) => void;
+	/**
+	 * L'occhio della home (Fase 30b): nasconde TUTTI gli importi della pagina,
+	 * non solo la cifra accanto a cui sta. Le cifre stanno in pezzi diversi —
+	 * il vetro, «Messi da parte», le barre di Analisi, la lista — e alcuni sono
+	 * server component, che leggono l'occhio attraverso `HideableAmount`.
+	 *
+	 * Vive qui e non in uno `useState` della card per due ragioni: è uno stato
+	 * di più componenti fratelli, e sopravvive al rimontaggio della home a ogni
+	 * cambio di conto (il Suspense ha una `key`). Chi ha coperto lo schermo non
+	 * deve vederlo scoprirsi da solo cambiando conto. Non si salva fra una
+	 * visita e l'altra: è un gesto del momento, non una preferenza.
+	 */
+	amountsHidden: boolean;
+	toggleAmountsHidden: () => void;
 }
 
 /** Quanto resta nella regione un annuncio: abbastanza per essere letto in coda ad altro. */
@@ -84,6 +98,8 @@ export const useUIStore = create<UIStore>((set) => {
 		fullScreenActive: false,
 		viewedAccountId: null,
 		announcement: null,
+		amountsHidden: false,
+		toggleAmountsHidden: () => set((s) => ({ amountsHidden: !s.amountsHidden })),
 		// ⚠️ `=== true`, non il valore così com'è (#117). Passata come handler
 		// nudo (`onClick={openTransactionModal}`) la funzione riceve il MouseEvent
 		// come `recurring`: un oggetto, cioè vero, e "Ripeti" partiva acceso — il

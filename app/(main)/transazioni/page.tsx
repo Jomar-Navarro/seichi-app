@@ -1,6 +1,8 @@
 import MovimentiClient from "@/components/features/MovimentiClient";
 import { getSelectedAccount } from "@/lib/accounts-server";
 import { getSessionUser } from "@/lib/auth";
+import { TRANSACTION_PERIODS } from "@/lib/transaction-utils";
+import { TRANSACTION_TYPES } from "@/types";
 
 /**
  * Movimenti (#148): un server component sottilissimo davanti alla lista.
@@ -23,6 +25,12 @@ import { getSessionUser } from "@/lib/auth";
  * dati li chiede il client, in una richiesta sola (`getMovimentiData`), e
  * rientrando mostra subito quelli che aveva.
  *
+ * `?tipo=` e `?periodo=` sono i filtri con cui la pagina si apre: li scrivono
+ * le parti del flusso in home (Fase 30b, D14), che aprono la lista dei
+ * movimenti che sommano il numero toccato. Un valore che non è un tipo o un
+ * periodo dell'elenco si ignora: è un link, non un dato, e «nessun filtro» è
+ * la degradazione onesta di una lista.
+ *
  * ⚠️ Nessuna `key` su `MovimentiClient`: un `revalidatePath` dopo un
  * salvataggio rende di nuovo questo componente, e con una `key` legata al conto
  * la lista si rimonterebbe perdendo i filtri appena scelti.
@@ -30,9 +38,9 @@ import { getSessionUser } from "@/lib/auth";
 export default async function MovimentiPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ conto?: string }>;
+	searchParams: Promise<{ conto?: string; tipo?: string; periodo?: string }>;
 }) {
-	const { conto } = await searchParams;
+	const { conto, tipo, periodo } = await searchParams;
 	const [user, selected] = await Promise.all([getSessionUser(), getSelectedAccount(conto)]);
 
 	return (
@@ -40,6 +48,8 @@ export default async function MovimentiPage({
 			userId={user?.id ?? ""}
 			initialConto={selected.id ?? ""}
 			contoFromUrl={selected.fromUrl}
+			initialTipo={TRANSACTION_TYPES.some((type) => type.id === tipo) ? tipo : undefined}
+			initialPeriodo={(TRANSACTION_PERIODS as readonly (string | undefined)[]).includes(periodo) ? periodo : undefined}
 		/>
 	);
 }

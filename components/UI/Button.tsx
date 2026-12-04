@@ -12,15 +12,22 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
  * Alto 52 sul telefono e 44 dal computer (`lg:`), raggio pieno, testo da 16 a
  * 500, minuscolo di frase: l'etichetta la scrive il dizionario così com'è.
  *
+ * `size="compact"` lo tiene a 44 a ogni larghezza: solo per un bottone DENTRO
+ * un gruppo (Primi passi, lo stato vuoto di una lista), dove uno da 52 pesa
+ * quanto il contenuto che accompagna. Deciso con Jomar nella 30b, guardando il
+ * canvas della home, e scritto nella v2 §8.
+ *
  * Con `href` è un link (next/link), altrimenti un `<button>`, `type="button"`
  * se non detto altro: un bottone dentro un form che invia per sbaglio è il
  * difetto più facile da non vedere.
  */
 
 type Variant = "primary" | "secondary";
+type Size = "regular" | "compact";
 
 interface CommonProps {
 	variant?: Variant;
+	size?: Size;
 	/** Un'icona Lucide a 20, prima dell'etichetta. */
 	icon?: ReactNode;
 	children: ReactNode;
@@ -33,8 +40,13 @@ type AsButton = CommonProps & { href?: undefined } & Omit<ButtonHTMLAttributes<H
 
 export type ButtonProps = AsLink | AsButton;
 
+const SIZE: Record<Size, string> = {
+	regular: "h-13 lg:h-11 px-6",
+	compact: "h-11 px-5",
+};
+
 const BASE =
-	"inline-flex items-center justify-center gap-2.5 h-13 lg:h-11 px-6 rounded-full text-body font-medium select-none transition-opacity active:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+	"inline-flex items-center justify-center gap-2.5 rounded-full text-body font-medium select-none transition-opacity active:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 
 const VARIANT: Record<Variant, string> = {
 	primary: "bg-cta text-cta-text",
@@ -42,8 +54,8 @@ const VARIANT: Record<Variant, string> = {
 };
 
 export default function Button(props: ButtonProps) {
-	const { variant = "primary", icon, children, className = "" } = props;
-	const classes = `${BASE} ${VARIANT[variant]} ${className}`;
+	const { variant = "primary", size = "regular", icon, children, className = "" } = props;
+	const classes = `${BASE} ${SIZE[size]} ${VARIANT[variant]} ${className}`;
 
 	if (props.href !== undefined) {
 		return (
@@ -65,6 +77,6 @@ export default function Button(props: ButtonProps) {
 /** Gli attributi nativi, senza le prop del pezzo; `type` di default `"button"`. */
 function buttonAttributes(props: AsButton): ButtonHTMLAttributes<HTMLButtonElement> {
 	const attributes: Record<string, unknown> = { ...props };
-	for (const own of ["variant", "icon", "children", "className", "href"]) delete attributes[own];
+	for (const own of ["variant", "size", "icon", "children", "className", "href"]) delete attributes[own];
 	return { ...(attributes as ButtonHTMLAttributes<HTMLButtonElement>), type: props.type ?? "button" };
 }
