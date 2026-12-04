@@ -69,6 +69,8 @@ export default function BottomNav() {
 					type="button"
 					onClick={() => openTransactionModal()}
 					aria-label={t.nav.addTransaction}
+					// Il collaudo trova il «+» da qui (`newMovement`, `hold.ts`).
+					data-fab
 					className="justify-self-center w-14 h-14 rounded-full flex items-center justify-center bg-cta text-cta-text shadow-[var(--shadow-glass)] cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 				>
 					<Plus size={24} strokeWidth={1.75} aria-hidden />

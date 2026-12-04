@@ -71,8 +71,8 @@ test("il + durante lo scheletro propone il conto guardato", async ({ page, accou
 			if (c.skeleton) {
 				await held.holding;
 				// Lo scheletro della home, e niente ancora del contenuto vero.
-				await expect(page.locator(".zg-pulse").filter({ visible: true }).first()).toBeVisible();
-				await expect(page.getByText("Transazioni recenti")).toHaveCount(0);
+				await expect(page.locator('[data-skeleton="home"]')).toBeVisible();
+				await expect(page.getByText("Movimenti recenti")).toHaveCount(0);
 			}
 			await newMovement(page, "Uscita", "12");
 			// `soft`: un giro dice quali pagine sbagliano, non solo la prima.

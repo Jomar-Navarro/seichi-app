@@ -123,7 +123,7 @@ test("lo yen dalle impostazioni: niente decimali, né a schermo né nei campi", 
 
 	// Il gemello in euro: il tastierino ha la virgola.
 	await open(page, "/?conto=");
-	await page.locator(".fab").first().click();
+	await page.locator("[data-fab]").first().click();
 	await page.getByRole("button", { name: /^Uscita/ }).first().click();
 	const keypadSep = page.getByRole("button", { name: ",", exact: true }).filter({ visible: true });
 	await expect(keypadSep).toHaveCount(1);
@@ -180,7 +180,7 @@ test("lo yen dalle impostazioni: niente decimali, né a schermo né nei campi", 
 	await open(page, "/?conto=");
 
 	// Il tastierino non ha la virgola, e la tastiera fisica non la scrive.
-	await page.locator(".fab").first().click();
+	await page.locator("[data-fab]").first().click();
 	await page.getByRole("button", { name: /^Uscita/ }).first().click();
 	await expect(keypadSep, "in yen il tastierino non ha la virgola").toHaveCount(0);
 	await page.keyboard.type("1500,5");

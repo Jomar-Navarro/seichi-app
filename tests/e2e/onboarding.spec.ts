@@ -35,7 +35,7 @@ test("registrazione, abbandono dopo le preferenze, poi fine dell'onboarding", as
 		// L'abbandono: niente categorie, si va in home dall'indirizzo.
 		await open(page, "/");
 		await expect(page).toHaveURL(/\/$/);
-		await page.locator(".fab").first().click();
+		await page.locator("[data-fab]").first().click();
 		await page.getByRole("button", { name: /Uscita/ }).first().click();
 		await page.getByRole("button", { name: "1", exact: true }).filter({ visible: true }).last().click();
 		await page.getByRole("button", { name: "Continua" }).filter({ visible: true }).first().click();
