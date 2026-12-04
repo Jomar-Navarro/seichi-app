@@ -30,10 +30,13 @@ const PUBLIC_PATHS = [
 	// messaggio onesto. Vedi anche il matcher in proxy.ts per le rotte PWA
 	// che non passano proprio da qui (manifest, icone, service worker).
 	"/~offline",
-	// Fase 30 (#241) — il catalogo dei pezzi della v2: non legge né scrive
-	// dati, e fuori da `next dev` risponde 404 (`app/pezzi/page.tsx`). Qui
-	// perché lo si guardi senza un account, nei due temi, per gli screenshot.
-	"/pezzi",
+	// Fase 30 (#241) — il catalogo dei pezzi della v2, che non legge né scrive
+	// dati: pubblico perché lo si guardi senza un account, per gli screenshot.
+	// Solo in `next dev`, l'unico ambiente in cui la pagina esiste
+	// (`app/pezzi/page.tsx` risponde 404 altrove): in produzione il prefisso
+	// non è pubblico, così una rotta futura che cominci per `/pezzi` non lo
+	// diventa per sbaglio.
+	...(process.env.NODE_ENV === "development" ? ["/pezzi"] : []),
 ];
 
 export async function updateSession(request: NextRequest) {

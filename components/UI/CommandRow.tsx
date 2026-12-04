@@ -22,7 +22,7 @@ import type { ReactNode } from "react";
 
 export type CommandTrailing = "page" | "menu" | "none";
 
-interface CommandRowProps {
+interface CommonProps {
 	/** Lucide a 22, tratto 1,5: il colore lo mette la riga. */
 	icon?: ReactNode;
 	label: string;
@@ -37,12 +37,19 @@ interface CommandRowProps {
 	 * Uscire non è pericoloso.
 	 */
 	tone?: "default" | "danger";
-	href?: string;
-	onClick?: () => void;
+	/** Spenta: si vede, non si usa, e lo screen reader lo dice. */
 	disabled?: boolean;
 	/** Per una riga che apre una tendina: `aria-haspopup` e `aria-expanded`. */
 	expanded?: boolean;
 }
+
+/*
+ * Una riga apre una pagina (`href`), fa qualcosa sul posto (`onClick`) o mostra
+ * soltanto (nessuno dei due): mai entrambi, perché un `onClick` accanto a un
+ * `href` non partirebbe mai.
+ */
+type CommandRowProps = CommonProps &
+	({ href: string; onClick?: never } | { href?: never; onClick: () => void } | { href?: never; onClick?: never });
 
 export default function CommandRow({
 	icon,
@@ -102,6 +109,11 @@ export default function CommandRow({
 		);
 	}
 	// <span> e non <div>: una riga statica può stare dentro un <button> (es.
-	// «Esci»), che accetta solo phrasing content.
-	return <span className={classes}>{content}</span>;
+	// «Esci»), che accetta solo phrasing content. Una riga con `href` spenta
+	// arriva qui: `aria-disabled` dice che c'è un comando e non si può usare.
+	return (
+		<span className={classes} aria-disabled={disabled || undefined}>
+			{content}
+		</span>
+	);
 }

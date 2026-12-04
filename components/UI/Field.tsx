@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 
 /**
  * Il campo della v2 (§8): l'etichetta sopra (14 a 500), la casella alta 52 con
@@ -17,6 +17,10 @@ import { useId, type InputHTMLAttributes, type ReactNode } from "react";
  *
  * `leading` e `trailing` stanno dentro la casella: il simbolo della valuta di
  * un importo, il bottone che mostra una password.
+ *
+ * Tutta la casella è il bersaglio: un tocco sul margine o sul simbolo della
+ * valuta porta il fuoco all'`<input>`, come se fosse stato toccato lui. Un
+ * tocco su un controllo di `trailing` resta suo.
  */
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "id"> {
@@ -30,12 +34,27 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "classN
 	className?: string;
 }
 
-export default function Field({ label, id, error, hint, leading, trailing, className = "", ...input }: FieldProps) {
+export default function Field({
+	label,
+	id,
+	error,
+	hint,
+	leading,
+	trailing,
+	className = "",
+	"aria-describedby": callerDescribedBy,
+	...input
+}: FieldProps) {
 	const generated = useId();
 	const inputId = id ?? generated;
 	const hintId = `${inputId}-hint`;
 	const errorId = `${inputId}-error`;
-	const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined;
+	// Quello del chiamante si aggiunge, non sostituisce: l'errore e l'aiuto
+	// devono restare legati al campo anche quando una pagina ne lega un altro.
+	const describedBy =
+		[error ? errorId : null, hint ? hintId : null, callerDescribedBy ?? null].filter(Boolean).join(" ") ||
+		undefined;
+	const inputRef = useRef<HTMLInputElement>(null);
 
 	return (
 		<div className={`flex flex-col gap-2 ${className}`}>
@@ -44,14 +63,24 @@ export default function Field({ label, id, error, hint, leading, trailing, class
 			</label>
 			<div
 				data-invalid={error ? "true" : undefined}
-				className="field-ring flex items-center gap-2 h-13 px-4 rounded-inner bg-field text-foreground"
+				onClick={(e) => {
+					// Solo i tocchi sulla casella stessa o su `leading`, non quelli su un
+					// controllo di `trailing` (che ha il suo gesto) né sull'input. Un
+					// click e non un mousedown: iOS apre la tastiera con `focus()` solo
+					// dentro un gesto che finisce, e il click lo è.
+					const target = e.target as HTMLElement;
+					if (target.closest("button, a, input, select, textarea")) return;
+					inputRef.current?.focus();
+				}}
+				className="field-ring flex items-center gap-2 h-13 px-4 rounded-inner bg-field text-foreground cursor-text"
 			>
 				{leading && <span className="shrink-0 text-body text-muted">{leading}</span>}
 				<input
+					{...input}
+					ref={inputRef}
 					id={inputId}
 					aria-invalid={error ? true : undefined}
 					aria-describedby={describedBy}
-					{...input}
 					className="flex-1 min-w-0 h-full bg-transparent text-body text-foreground placeholder:text-muted outline-none disabled:opacity-50"
 				/>
 				{trailing}
