@@ -182,7 +182,12 @@ function Balance({ amount, hidden }: { amount: number; hidden: boolean }) {
 	return (
 		<>
 			{sign ? `${sign} ${symbol} ${integer}` : `${symbol} ${integer}`}
-			{decimal && <span className="text-hero-cents text-muted">{decimal}</span>}
+			{/*
+				`leading-none`: allineati alla linea di base nel `flex` del padre, i
+				centesimi con la loro interlinea da 44 scendevano ~6px sotto il box
+				del numero grande, e il vetro si accorciava chiudendo l'occhio.
+			*/}
+			{decimal && <span className="text-hero-cents leading-none text-muted">{decimal}</span>}
 		</>
 	);
 }
