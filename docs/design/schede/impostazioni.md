@@ -67,6 +67,11 @@ Ci si arriva dal menu del profilo in home (telefono) e dalla barra laterale
   tinto di rosso con il suo titolo.
 - **Le parole di v2 §10**: «Importa movimenti», «Movimenti ricorrenti».
   **[cambia]** Oggi «Importa transazioni», «Transazioni ricorrenti».
+  Insieme alle due voci cambiano i testi che le nominano o le accompagnano,
+  o direbbero un nome che non c'è più: il titolo della pagina dell'import,
+  l'errore sulla categoria con regole ricorrenti («…eliminala in
+  "Transazioni ricorrenti"»), la nota dell'export e l'avviso
+  dell'eliminazione dell'account («Perderai per sempre transazioni…»).
 
 ## 3. Cosa c'è, dall'alto in basso (telefono, 414 px)
 
