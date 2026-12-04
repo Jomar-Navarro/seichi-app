@@ -16,12 +16,13 @@ paths:
   - "app/**/conti/**"
   - "app/**/transazioni/**"
   - "components/features/HomeHero.tsx"
-  - "components/features/FlowCard.tsx"
+  - "components/features/HomeSaved.tsx"
+  - "components/features/HomeTrend.tsx"
+  - "components/features/HideableAmount.tsx"
   - "components/features/BudgetCards.tsx"
   - "components/features/GlobalBudgetSection.tsx"
   - "components/features/InvestimentiTab.tsx"
   - "components/features/*Chart.tsx"
-  - "components/UI/SummaryCard.tsx"
   - "components/UI/TransactionForm.tsx"
 ---
 

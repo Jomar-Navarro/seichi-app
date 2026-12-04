@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Check, ArrowRight } from "lucide-react";
+import HideableAmount from "@/components/features/HideableAmount";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import { formatMoney, plural } from "@/lib/i18n/format";
@@ -219,8 +220,9 @@ function AccountRow({
 				</span>
 				<span className="block text-[11px] text-muted">{sublabel}</span>
 			</span>
+			{/* Anche qui l'occhio della home copre i saldi (Fase 30b). */}
 			<span className="text-sm font-semibold text-foreground shrink-0">
-				{formatMoney(amount, { locale, currency, decimals: 2 })}
+				<HideableAmount value={formatMoney(amount, { locale, currency, decimals: 2 })} />
 			</span>
 		</button>
 	);

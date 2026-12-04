@@ -777,9 +777,9 @@ export const it = {
 	/**
 	 * La card «Primi passi» in home (#163, design B «pietre di passaggio»).
 	 *
-	 * ⚠️ «transazione» e non «movimento»: la card sta in home, accanto al
-	 * pulsante + («Aggiungi transazione») e a «Transazioni recenti». Il
-	 * pulsante della voce è la STESSA etichetta del +, perché fa la stessa cosa.
+	 * «movimento», come la home dalla 30b: accanto al + («Nuovo movimento») e
+	 * a «Movimenti recenti». Il pulsante della voce è la STESSA etichetta del
+	 * +, perché fa la stessa cosa.
 	 *
 	 * ⚠️ `progress` è «2 su 4», non «2 di 4 fatti»: «1 di 4 fatti» non concorda.
 	 */
