@@ -135,23 +135,17 @@ export default function ProfileMenu({
 					aria-haspopup="menu"
 					aria-expanded={open}
 					aria-controls={open ? panelId : undefined}
-					className="flex items-center gap-2.75 w-full px-3 py-2.75 rounded-2xl bg-surface ring-border text-left cursor-pointer transition-colors hover:bg-surface-elevated active:opacity-80"
+					className="flex items-center gap-3 w-full h-14 px-3 rounded-inner surface-stone text-left cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-foreground"
 				>
-					<Avatar src={avatarUrl} initials={initials} size={32} rounded="rounded-[11px]" />
-					{/* `leading-tight` su entrambe le righe: con l'interlinea di
-					    default la colonna di testo supera i 32px dell'avatar e la
-					    card crescerebbe di tre pixel rispetto al segnaposto che la
-					    precede (`ProfileFooterSkeleton` in Sidebar.tsx) — un salto
-					    visibile a ogni caricamento a freddo. */}
-					<span className="min-w-0 flex-1">
-						<span className="block text-[12.5px] font-semibold leading-tight truncate">{name}</span>
-						{subtitle && (
-							<span className="block text-[10.5px] leading-tight text-disabled mt-px truncate">
-								{subtitle}
-							</span>
-						)}
+					{/* Le misure del canvas A2 (Fase 30b): avatar tondo da 36, nome
+					    e conteggio in due righe, alto 56 come il segnaposto
+					    (`ProfileFooterSkeleton` in Sidebar.tsx). */}
+					<Avatar src={avatarUrl} initials={initials} size={36} />
+					<span className="min-w-0 flex-1 flex flex-col">
+						<span className="text-note font-semibold truncate">{name}</span>
+						{subtitle && <span className="text-caption font-normal text-muted truncate">{subtitle}</span>}
 					</span>
-					<ChevronDown size={13} strokeWidth={1.8} className="text-disabled shrink-0" />
+					<ChevronDown size={16} strokeWidth={1.75} className="text-muted shrink-0" />
 				</button>
 
 				{open && (

@@ -119,6 +119,8 @@ export const it = {
 
 	/** Barra di navigazione in fondo. */
 	nav: {
+		/** Il nome della barra in basso e della barra laterale, per lo screen reader. */
+		label: "Navigazione principale",
 		home: "Home",
 		transactions: "Movimenti",
 		accounts: "Conti",

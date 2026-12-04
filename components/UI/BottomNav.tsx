@@ -5,114 +5,76 @@ import { usePathname } from "next/navigation";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useNavHidden } from "./useNavVisibility";
-import {
-	HomeIcon,
-	ReceiptIcon,
-	PiggyBankIcon,
-	TrendingUpIcon,
-} from "@/lib/seichi-icons";
+import { NAV_ITEMS, isNavActive } from "./navItems";
 
-// I `href` restano in italiano: sono identificatori di route, non testo letto
-// dall'utente. La `key` del dizionario è ciò che cambia lingua.
-const NAV_ITEMS = [
-	{ href: "/", icon: HomeIcon, key: "home" },
-	{ href: "/transazioni", icon: ReceiptIcon, key: "transactions" },
-	{ href: "/risparmi", icon: PiggyBankIcon, key: "goals" },
-	{ href: "/investimenti", icon: TrendingUpIcon, key: "investments" },
-] as const;
+const BAR_ITEMS = NAV_ITEMS.filter((item) => item.bar);
 
+/**
+ * La barra in basso del telefono (Fase 30b, D11): vetro sospeso sopra il fondo,
+ * a 16 dai lati e 24 dal bordo più la safe area, cinque colonne uguali —
+ * Home, Movimenti, il «+», Conti, Obiettivi.
+ *
+ * - Il «+» è il bottone principale della schermata (v2 §8): pieno,
+ *   nell'inchiostro principale, al centro e un poco più grande delle voci. Non
+ *   esce più sopra la barra: dentro i suoi 68 ci sta, e la barra può
+ *   ritagliare il suo vetro senza tagliarlo.
+ * - La voce attiva si riconosce dal fondo e dal peso del testo, senza pallini.
+ *
+ * Sparisce insieme alla barra laterale (`useNavHidden`): rotte-documento e
+ * flussi a schermo intero, come il wizard del PIN.
+ *
+ * ⚠️ `no-print`: un elemento fisso in stampa si ripete su ogni foglio (23b).
+ */
 export default function BottomNav() {
 	const { openTransactionModal } = useUIStore();
 	const pathname = usePathname();
 	const { t } = useI18n();
-	// Le rotte-documento e il flusso a schermo intero (wizard PIN) sono in
-	// `useNavVisibility.ts`, condiviso con `Sidebar.tsx` (Fase 28a): le due
-	// barre devono sparire esattamente insieme, o una futura rotta o un
-	// futuro flusso ne aggiornerebbe una sola.
 	const hidden = useNavHidden();
 
 	if (hidden) return null;
 
-	return (
-		<>
-			{/*
-				Blur overlay — sfuma il contenuto dietro la nav, edge-to-edge.
-
-				⚠️ `no-print` su entrambi gli elementi fissi (Fase 23b): la barra è
-				`fixed`, e un elemento fisso in stampa non compare una volta — si
-				ripete su OGNI foglio, perché ogni pagina è un nuovo viewport.
-			*/}
-			<div
-				className="no-print lg:hidden fixed bottom-0 left-0 right-0 h-28 pointer-events-none z-39 backdrop-blur-2xl"
-				style={{
-					WebkitMaskImage:
-						"linear-gradient(to top, black 35%, transparent 100%)",
-					maskImage: "linear-gradient(to top, black 35%, transparent 100%)",
-					// Sfuma verso il fondo pagina, che cambia col tema: cablato al
-					// blu notte era una macchia scura sulla carta chiara.
-					background:
-						"linear-gradient(to top, color-mix(in srgb, var(--background-secondary) 96%, transparent) 0%, color-mix(in srgb, var(--background-secondary) 40%, transparent) 50%, transparent 100%)",
-				}}
-			/>
-			{/*
-				issue #81 — l'anello sostituisce il bordo (box-shadow-ring), ma qui
-				NON si può aggiungere `overflow-hidden`: il FAB al centro esce sopra
-				questa barra con `-translate-y-4.5`, e ritagliare lo taglierebbe a
-				metà. Il ritaglio di `backdrop-filter` sull'angolo resta quindi un
-				residuo aperto, deliberatamente — è la stessa ragione per cui questa
-				barra era già esclusa dal giro precedente.
-			*/}
-			<div
-				className="no-print lg:hidden fixed left-[50%] translate-[-50%] min-w-88 flex items-center justify-between py-2 px-4 rounded-3xl z-40 bg-surface backdrop-blur-[26px] box-shadow-ring h-16"
-				// issue #86 — `bottom-0` metteva la pillola a filo del bordo reale
-				// dello schermo: su un device con home indicator finiva dietro la
-				// sua zona di gesto. `env()` la solleva di quel tanto; su un device
-				// senza notch/indicator vale 0 e il comportamento resta identico a
-				// prima (flush al bordo, com'era voluto).
-				style={{ bottom: "env(safe-area-inset-bottom)" }}
+	const link = ({ href, icon: Icon, key }: (typeof BAR_ITEMS)[number]) => {
+		const active = isNavActive(pathname, href);
+		return (
+			<Link
+				key={href}
+				href={href}
+				aria-current={active ? "page" : undefined}
+				className={`h-13 mx-0.5 rounded-full flex flex-col items-center justify-center gap-1 text-caption focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
+					active ? "bg-selected font-semibold text-foreground" : "text-muted"
+				}`}
 			>
-				{NAV_ITEMS.slice(0, 2).map(({ href, icon: Icon, key }) => {
-					const active = pathname === href;
-					return (
-						<Link
-							key={href}
-							href={href}
-							// issue #69 — -my-1 py-1: la barra è alta 64px e il contenuto
-							// (icona+etichetta) solo ~36, quindi c'è margine sopra/sotto
-							// per portare l'area toccabile a 44px senza spostare nulla.
-							className={`-my-1 py-1 flex flex-col items-center gap-0.5 w-13.5 ${active ? "text-foreground" : "text-muted"}`}
-						>
-							<Icon size={20} />
-							<span className="text-[10px] font-medium">{t.nav[key]}</span>
-						</Link>
-					);
-				})}
+				<Icon size={20} strokeWidth={1.5} aria-hidden />
+				{t.nav[key]}
+			</Link>
+		);
+	};
 
+	return (
+		/*
+			TRE livelli (issue #81, `stili.md`): il guscio arrotonda e ritaglia e
+			porta il materiale di ciò che galleggia (fondo e ombra: un'ombra non la
+			ritaglia il proprio `overflow`), il vetro sfoca, il contenuto sta sopra.
+		*/
+		<nav
+			aria-label={t.nav.label}
+			className="no-print lg:hidden fixed left-4 right-4 z-40 h-17 rounded-full overflow-hidden surface-float"
+			// 24 dal bordo, più la zona del gesto di un telefono con l'indicatore (#86).
+			style={{ bottom: "calc(24px + env(safe-area-inset-bottom))" }}
+		>
+			<div aria-hidden className="absolute inset-0 backdrop-blur-xl" />
+			<div className="relative h-full px-2 grid grid-cols-5 items-center">
+				{BAR_ITEMS.slice(0, 2).map(link)}
 				<button
+					type="button"
 					onClick={() => openTransactionModal()}
 					aria-label={t.nav.addTransaction}
-					className="w-13.5 h-13.5 mb-1 rounded-2xl shrink-0 fab flex items-center justify-center cursor-pointer -translate-y-4.5"
+					className="justify-self-center w-14 h-14 rounded-full flex items-center justify-center bg-cta text-cta-text shadow-[var(--shadow-glass)] cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 				>
-					<Plus />
+					<Plus size={24} strokeWidth={1.75} aria-hidden />
 				</button>
-
-				{NAV_ITEMS.slice(2).map(({ href, icon: Icon, key }) => {
-					const active = pathname === href;
-					return (
-						<Link
-							key={href}
-							href={href}
-							// issue #69 — -my-1 py-1: la barra è alta 64px e il contenuto
-							// (icona+etichetta) solo ~36, quindi c'è margine sopra/sotto
-							// per portare l'area toccabile a 44px senza spostare nulla.
-							className={`-my-1 py-1 flex flex-col items-center gap-0.5 w-13.5 ${active ? "text-foreground" : "text-muted"}`}
-						>
-							<Icon size={20} />
-							<span className="text-[10px] font-medium">{t.nav[key]}</span>
-						</Link>
-					);
-				})}
+				{BAR_ITEMS.slice(2).map(link)}
 			</div>
-		</>
+		</nav>
 	);
 }

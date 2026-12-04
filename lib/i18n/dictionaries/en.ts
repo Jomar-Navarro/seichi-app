@@ -71,6 +71,7 @@ export const en: Dictionary = {
 	},
 
 	nav: {
+		label: "Main navigation",
 		home: "Home",
 		transactions: "Transactions",
 		accounts: "Accounts",
