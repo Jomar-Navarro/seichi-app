@@ -72,7 +72,10 @@ test("il + durante lo scheletro propone il conto guardato", async ({ page, accou
 				await held.holding;
 				// Lo scheletro della home, e niente ancora del contenuto vero.
 				await expect(page.locator('[data-skeleton="home"]')).toBeVisible();
-				await expect(page.getByText("Movimenti recenti")).toHaveCount(0);
+				// Per ruolo, non per testo: il contenuto può essere già arrivato
+				// nel `<div hidden>` dello stream, in attesa dello scambio che il
+				// proxy trattiene. Lì è HTML fermo, né visibile né idratato.
+				await expect(page.getByRole("heading", { name: "Movimenti recenti" })).toHaveCount(0);
 			}
 			await newMovement(page, "Uscita", "12");
 			// `soft`: un giro dice quali pagine sbagliano, non solo la prima.
