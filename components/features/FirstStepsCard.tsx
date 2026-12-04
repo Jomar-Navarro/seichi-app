@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import Link from "next/link";
 import { Check } from "lucide-react";
 import Button from "@/components/UI/Button";
 import TextAction from "@/components/UI/TextAction";

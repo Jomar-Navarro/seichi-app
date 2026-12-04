@@ -467,13 +467,6 @@ export const en: Dictionary = {
 		emptyDescription: "Your latest five will show up here.",
 		withReceipt: "With receipt",
 	},
-		analyticsTitle: "Analytics",
-		analyticsSubtitle: "Charts and statistics",
-		recentTitle: "Recent transactions",
-		seeAll: "See all →",
-		emptyTitle: "No transactions yet",
-		emptyDescription: "Add your first one to get started.",
-	},
 
 	firstSteps: {
 		title: "First steps",
