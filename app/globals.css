@@ -175,6 +175,48 @@
 	--fab-shadow:
 		rgba(70, 62, 48, 0.28) 0px 16px 40px,
 		rgba(255, 255, 255, 0.9) 0px 1px 0px inset;
+
+	/* ---------- Zen Glass v2 (Fase 30, #241) ----------
+	   I materiali di `docs/design/zen-glass-v2.md` §3, con i valori dei canvas
+	   approvati su Claude Design (home, Impostazioni, «Dove l'app si presenta»):
+	   gli stessi in tutti e tre, presi da lì e non reinventati. Li usano i pezzi
+	   di `components/UI/` attraverso le utility `surface-*` e le classi qui
+	   sotto; i token di prima restano finché le schermate non passano alla v2. */
+
+	/* Vetro: la cosa più importante della schermata, una sola (D12). */
+	--glass: rgba(252, 250, 245, 0.86);
+	--shadow-glass:
+		0 1px 0 rgba(255, 255, 255, 0.9) inset,
+		0 2px 4px rgba(74, 62, 40, 0.05),
+		0 18px 40px rgba(74, 62, 40, 0.12),
+		inset 0 0 0 1px rgba(74, 62, 40, 0.06);
+	/* Pietra piatta: i gruppi. Solo l'anello, nessuna ombra. */
+	--stone: rgba(249, 246, 240, 0.5);
+	/* Ciò che galleggia sopra la pagina: barra in basso, menu. */
+	--float: rgba(249, 246, 240, 0.82);
+	--shadow-float:
+		0 12px 32px rgba(74, 62, 40, 0.14),
+		inset 0 0 0 1px rgba(74, 62, 40, 0.08);
+	/* I pannelli: pieni, perché sotto c'è il velo. */
+	--sheet: #f7f4ee;
+	--shadow-sheet:
+		0 -12px 40px rgba(74, 62, 40, 0.16),
+		inset 0 1px 0 rgba(255, 255, 255, 0.9);
+	--scrim: rgba(51, 55, 61, 0.3);
+
+	/* L'anello di una superficie a riposo, e quello di una scelta fatta. */
+	--ring: rgba(74, 62, 40, 0.1);
+	--ring-selected: rgba(74, 62, 40, 0.22);
+	/* Le linee: il divisore fra le righe, e quella che si deve vedere (la
+	   casella vuota, la sottolineatura di un'etichetta che si tocca). */
+	--line: rgba(74, 62, 40, 0.1);
+	--line-strong: rgba(74, 62, 40, 0.32);
+	/* Il fondo di ciò che è scelto: un chip, la voce attiva della navigazione. */
+	--selected: #e6dfd2;
+	/* Il binario vuoto di un progresso. */
+	--track: rgba(74, 62, 40, 0.14);
+	/* Il fondo di un campo. */
+	--field: rgba(255, 255, 255, 0.6);
 }
 
 /* ============================================================
@@ -372,6 +414,80 @@ html {
  * 100vh` qui batteva silenziosamente `min-h-lvh`, vanificando l'intento di
  * seguire il viewport dinamico invece della toolbar espansa di Safari.
  */
+
+	/* Zen Glass v2 (Fase 30). Vetro e pietra NON sono colori: si usano
+	   attraverso `surface-glass` e `surface-stone`, che portano anche l'anello
+	   e l'ombra, così un materiale non si compone a metà. */
+	--color-sheet: var(--sheet);
+	--color-scrim: var(--scrim);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-selected: var(--selected);
+	--color-track: var(--track);
+	--color-field: var(--field);
+
+	/*
+	 * D1 — Geist, applicato davvero. `app/layout.tsx` carica il font e mette
+	 * `--font-geist-sans` su `<html>`, ma fino alla Fase 30 nessuna regola la
+	 * leggeva: sullo schermo c'era il font di sistema, diverso su ogni
+	 * dispositivo. La preflight di Tailwind dà a `html` la famiglia
+	 * `--font-sans`, quindi basta questa riga. `inline` perché la variabile la
+	 * definisce la classe di next/font su `<html>`, non questo foglio.
+	 * Dopo Geist, i caratteri di sistema: i due ideogrammi 整地 non sono in
+	 * Geist e cadono sul font giapponese del dispositivo, come vuole la v2 §4.
+	 */
+	--font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+	--font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/*
+ * La scala della v2 (`docs/design/zen-glass-v2.md` §4 e §7, Fase 30 #241).
+ *
+ * Sei misure di testo, ognuna con la sua interlinea e, dove la v2 lo fissa, il
+ * suo peso: una classe dice il ruolo intero, non una misura da comporre.
+ * `text-body` e `text-note` non hanno peso, perché la riga lo sceglie (400 il
+ * testo, 500 i titoli delle righe). Le due misure dell'importo sono l'unica
+ * eccezione della v2, e servono solo al pannello del movimento.
+ *
+ * ⚠️ I nomi non coincidono con quelli dei colori: `text-secondary` è già un
+ * colore, ed è per questo che la misura del testo secondario si chiama `note`.
+ *
+ * Le misure di Tailwind (xs, sm, base, lg…) restano finché le schermate non
+ * passano alla v2, una per PR; a fase chiusa si tolgono.
+ */
+@theme {
+	--text-hero: 40px;
+	--text-hero--line-height: 44px;
+	--text-hero--font-weight: 600;
+	/* «un leggero stringimento sulle cifre protagoniste» (v2 §4), dal canvas */
+	--text-hero--letter-spacing: -0.8px;
+	--text-title: 28px;
+	--text-title--line-height: 34px;
+	--text-title--font-weight: 600;
+	--text-section: 18px;
+	--text-section--line-height: 24px;
+	--text-section--font-weight: 600;
+	--text-body: 16px;
+	--text-body--line-height: 22px;
+	--text-note: 14px;
+	--text-note--line-height: 20px;
+	--text-caption: 12px;
+	--text-caption--line-height: 16px;
+	--text-caption--font-weight: 500;
+	--text-amount: 76px;
+	--text-amount--line-height: 80px;
+	--text-amount--font-weight: 700;
+	--text-amount-summary: 56px;
+	--text-amount-summary--line-height: 62px;
+	--text-amount-summary--font-weight: 700;
+
+	/* I raggi: 24 per card, gruppi, pannelli e modali; 12 per gli elementi
+	   interni; il pieno è `rounded-full`. Il 28 è solo del vetro, l'unica
+	   superficie che deve spiccare (D12): un raggio più largo la fa leggere
+	   come un'altra cosa, non come un gruppo più grande. */
+	--radius-card: 24px;
+	--radius-inner: 12px;
+	--radius-glass: 28px;
 body {
 	background: var(--background);
 	background-attachment: fixed;
@@ -553,6 +669,65 @@ body {
 }
 
 /*
+/* ============================================================
+   ZEN GLASS v2 — i tre livelli di superficie (D12, Fase 30)
+   ============================================================ */
+
+/*
+ * Una superficie è un oggetto o un gruppo, mai una sezione. Il raggio non sta
+ * nell'utility: la pietra serve anche a chip e pastiglie, che sono rotonde.
+ * Tutte usano l'anello, mai un bordo (issue #81).
+ *
+ * Il vetro della pagina NON sfoca il fondo: sotto c'è il gradiente fermo della
+ * carta (D8), e a 0,86 di opacità una sfocatura non cambierebbe un pixel,
+ * mentre `backdrop-filter` aprirebbe un contesto di impilamento (vedi
+ * `stili.md`). La sfocatura serve solo a ciò che galleggia sopra il contenuto
+ * che scorre, e lì la mette il componente, nei tre livelli della regola.
+ */
+@utility surface-glass {
+	background: var(--glass);
+	box-shadow: var(--shadow-glass);
+}
+
+@utility surface-stone {
+	background: var(--stone);
+	box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+@utility surface-float {
+	background: var(--float);
+	box-shadow: var(--shadow-float);
+}
+
+@utility surface-sheet {
+	background: var(--sheet);
+	box-shadow: var(--shadow-sheet);
+}
+
+/* Una scelta fatta: un chip, la voce attiva. Il fondo e un anello più deciso. */
+@utility surface-selected {
+	background: var(--selected);
+	box-shadow: inset 0 0 0 1px var(--ring-selected);
+}
+
+/*
+ * L'anello di un campo. Lo stato riscrive l'anello intero, non aggiunge un
+ * bordo (v2 §8): il fuoco lo porta all'inchiostro principale, l'errore
+ * all'inchiostro aka. L'errore vince sul fuoco: chi corregge deve continuare a
+ * vedere dove sta l'errore finché non è corretto.
+ */
+@utility field-ring {
+	box-shadow: inset 0 0 0 1px var(--ring);
+	&:focus-within {
+		box-shadow: inset 0 0 0 1.5px var(--text-primary);
+	}
+	/* Un attributo dati e non `aria-invalid`: l'anello sta sul contenitore del
+	   campo, che non è un controllo; `aria-invalid` lo porta l'`<input>`. */
+	&[data-invalid="true"] {
+		box-shadow: inset 0 0 0 1.5px var(--ink-aka);
+	}
+}
+
  * Movimento ridotto (issue #153): gli aloni stanno fermi. L'opacità è la media
  * del respiro (0.6–0.88): con il solo `animation: none` tornerebbero a 1, più
  * accesi di quanto il disegno li mostri mai.

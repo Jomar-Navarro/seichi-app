@@ -244,6 +244,15 @@ const definite = new Set(
 	[...css.matchAll(/^[ \t]*(--[a-zA-Z0-9_-]+)[ \t]*:/gm)].map((m) => m[1]),
 );
 
+// Le variabili dei font le definisce next/font, con la classe che il root
+// layout mette su `<html>` (`variable: "--font-geist-sans"`), e globals.css le
+// legge da `--font-sans` (D1, Fase 30). Si leggono dalla chiamata, non da un
+// elenco: rinominata là, la variabile tornerebbe orfana e l'audit lo direbbe.
+const LAYOUT = join(ROOT, "app/layout.tsx");
+for (const m of readFileSync(LAYOUT, "utf8").matchAll(/\bvariable:[ \t]*["'](--[a-zA-Z0-9_-]+)["']/g)) {
+	definite.add(m[1]);
+}
+
 const usate = new Map(); // nome → [file:riga]
 // Variabili definite NEL COMPONENTE, come chiave di uno `style` inline
 // (`{ "--group-tint": … }`) e lette dallo stesso elemento o da un figlio — la
