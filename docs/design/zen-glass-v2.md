@@ -130,8 +130,10 @@ Tre materiali, ognuno con un ruolo:
   spenta. Fondo bruno quasi nero, superfici di pietra scura, testo color carta;
   gli accenti sono gli stessi del chiaro, schiariti quanto basta per il
   contrasto, senza cambiare tinta (il verde resta salvia, non diventa menta).
-  Valori indicativi, da fissare nel mockup misurando il contrasto: fondo
-  `#1b1a18`, superficie `#24221f`, testo `#ece6da`, testo secondario `#a59d8e`.
+  I valori sono quelli dei canvas approvati, misurati nella 30a (#241): fondo
+  `#1b1a18`, testo `#ece6da`, testo secondario `#a59d8e`, accenti `#93ad85`,
+  `#d0907a`, `#8fa7c9`, `#cba86a`, `#a891d9`, tutti sopra 4,5:1 sulle
+  superfici scure.
 
 ## 7. Ritmo
 
@@ -140,14 +142,19 @@ Tre materiali, ognuno con un ruolo:
 - **Fra una sezione e l'altra**: 32. Fra il titolo di sezione e il suo
   contenuto: 12.
 - **Dentro una card**: 20 sul telefono, 24 sul computer.
-- **Raggi, tre in tutto**: 24 per card, pannelli e modali; 12 per gli elementi
-  interni (campi, icone, tasti); pieno per pastiglie e chip.
+- **Raggi, tre più quello del vetro**: 24 per card, pannelli e modali; 12 per
+  gli elementi interni (campi, icone, tasti); pieno per pastiglie e chip. Il
+  vetro (§3) ha 28, ed è l'unico: un raggio più largo lo fa leggere come
+  un'altra cosa, non come un gruppo più grande. Corretto nella 30a (#241): la
+  prima stesura diceva «tre in tutto» qui e dava 28 al vetro in §3, e il
+  mockup approvato della home usa 28.
 - **Bersagli di tocco** di almeno 44×44, anche quando il disegno è più piccolo.
 
 ## 8. I pezzi, uno per tipo
 
 Ogni pezzo qui sotto esiste in una forma sola. Una schermata li compone; non ne
-inventa.
+inventa. Nel codice stanno in `components/UI/` dalla 30a (#241), con i nomi
+in `.claude/rules/stili.md`.
 
 - **Bottone principale**: pieno, nell'inchiostro principale (scuro sul chiaro,
   chiaro sullo scuro), testo nel colore della carta, raggio pieno, alto 52 sul

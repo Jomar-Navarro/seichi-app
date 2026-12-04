@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { AlertCircle } from "lucide-react";
-import Button from "@/components/UI/Button";
+import Button from "@/components/UI/legacy/Button";
 import { useI18n } from "@/components/features/I18nProvider";
 
 export default function AuthCodeErrorPage() {

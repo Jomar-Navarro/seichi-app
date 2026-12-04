@@ -1,6 +1,6 @@
 import { getAccount } from "../actions";
 import AccountDetailClient from "@/components/features/AccountDetailClient";
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import { getDictionary } from "@/lib/i18n/server";
 
 /**

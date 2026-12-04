@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import ExportPanel from "@/components/features/ExportPanel";
 import ArchiveDownload from "@/components/features/ArchiveDownload";
 import ForgetExportError from "@/components/features/ForgetExportError";

@@ -60,10 +60,10 @@ const SPROUT_PATHS = [
 // stesso motivo di generate-pwa-icons.mjs: Node puro, fuori dalla build,
 // non può importare un modulo TypeScript.
 const MIDORI_LIGHT = "#6f8a63";
-const MIDORI_DARK = "#67b89a";
+const MIDORI_DARK = "#93ad85";
 // I tre stop del gradiente di --background in globals.css, per tema.
 const GRADIENT_LIGHT = ["#f5f1e8", "#ece6da", "#e6dfd1"];
-const GRADIENT_DARK = ["#1a2436", "#151d2b", "#101723"];
+const GRADIENT_DARK = ["#24211d", "#1b1a18", "#151412"];
 
 const OUT_DIR = join(process.cwd(), "public", "splash");
 
@@ -96,8 +96,8 @@ const SIZES = [
 function buildSvg(width, height, dark) {
 	const gradient = dark ? GRADIENT_DARK : GRADIENT_LIGHT;
 	const midori = dark ? MIDORI_DARK : MIDORI_LIGHT;
-	const badgeFill = dark ? "rgba(236,240,248,0.13)" : "rgba(255,255,255,0.7)";
-	const ring = dark ? "rgba(230,233,239,0.12)" : "rgba(70,62,48,0.1)";
+	const badgeFill = dark ? "rgba(236,230,218,0.11)" : "rgba(255,255,255,0.7)";
+	const ring = dark ? "rgba(236,230,218,0.12)" : "rgba(70,62,48,0.1)";
 
 	// Badge e raggio d'angolo scalati sulla larghezza, stessa proporzione
 	// di 64px su 414px logici (~15.5%) usata da BootSplash.

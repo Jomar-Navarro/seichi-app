@@ -6,13 +6,14 @@ paths:
 
 # Stili: Zen Glass, temi, Tailwind
 
-Storia: `docs/storia/zen-glass-origine`, `fase-18-tema`, `issue-081-firefox-bordi`,
+Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-18-tema`, `issue-081-firefox-bordi`,
 `issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
 `fase-28-responsive`, `fase-28e-desktop`.
 
 L'estetica è il minimalismo giapponese: vetro satinato, pietra, carta di riso.
-Ombre soffuse, mai nere; mai effetti cyber o plastica. Raggi di 24-32px per card
-e modali, 12px per gli elementi interni.
+Ombre soffuse, mai nere; mai effetti cyber o plastica. La direzione è
+`docs/design/zen-glass-v2.md` (Fase 30): le regole qui sotto ne sono la parte
+che vive nel codice.
 
 ## Token
 
@@ -27,8 +28,13 @@ valori chiari.
 --color-murasaki #8a6fc4 /* ricorrenti, abbonamenti */
 --ink-midori #5c7350 --ink-aka #96543d --ink-ao #4c6588 --ink-kin #7f6229
 --ink-murasaki #6b4fa8 --ink-kiri #6b6558      /* gli stessi, come TESTO */
---on-accent #ffffff  /* in .dark: #131a28 */
+--on-accent #ffffff  /* in .dark: #1b1a18 */
 ```
+
+Il tema scuro è *sumi* (D2): fondo `#1b1a18`, testo `#ece6da`, secondario
+`#a59d8e`, accenti `#93ad85 #d0907a #8fa7c9 #cba86a #a891d9`, tutti sopra 4,5:1
+sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
+`<html>`, il manifest, gli splash): si cambiano insieme.
 
 1. **Accento ≠ inchiostro.**
    - Gli accenti servono a riempimenti, pastiglie, icone e grafici, dove basta
@@ -54,6 +60,42 @@ valori chiari.
 5. **Il tema lo decidono due cookie** (la scelta e il valore risolto), letti dal
    root layout, così il primo byte è già giusto. Niente `localStorage`, niente
    `suppressHydrationWarning`.
+
+## La v2: scala, superfici, pezzi
+
+1. **Il testo ha sei misure**, classi che portano interlinea e peso:
+   `text-hero` 40, `text-title` 28, `text-section` 18, `text-body` 16,
+   `text-note` 14, `text-caption` 12; più `text-amount` e
+   `text-amount-summary`, solo nel pannello del movimento. Niente
+   `text-[13px]`, niente mezzi pixel, niente sotto i 12. Perché: 30 misure
+   scritte a mano erano la prima causa dell'effetto «generato».
+   - Le misure di Tailwind (xs, sm, base…) restano solo nelle schermate non
+     ancora passate alla v2.
+2. **Tre raggi**, più quello del vetro: `rounded-card` 24, `rounded-inner` 12,
+   `rounded-full`; `rounded-glass` 28 solo sul vetro.
+3. **Spaziature in multipli di 4** (4, 8, 12, 16, 24, 32, 48): in Tailwind 1, 2,
+   3, 4, 6, 8, 12. Fra due sezioni 32, fra titolo e contenuto 12.
+4. **Tre livelli di superficie** (D12), con le utility che portano fondo,
+   anello e ombra insieme:
+   - `surface-glass`: la cosa più importante della schermata, una sola;
+   - `surface-stone`: i gruppi, solo l'anello;
+   - nessuna superficie per titoli e intestazioni.
+
+   Per ciò che galleggia `surface-float` e `surface-sheet`; per una scelta fatta
+   `surface-selected`; per un campo `field-ring`. Vetro e pietra non sono
+   colori: niente `bg-` per loro, o si compone un materiale a metà.
+5. **Un pezzo per tipo, in `components/UI/`**: `Button` (principale e
+   secondario), `TextAction`, `SectionTitle`, `PageHeader`, `GlassCard` e
+   `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay` e `ListRow`
+   (`List.tsx`), `CommandRow`, `Chip` e `ChipRow`, `Field`, `Checkbox` e
+   `CheckMark`, `ProgressBar`. Una schermata li compone e non ne inventa; una
+   seconda forma si giustifica per iscritto nella v2, o non esiste.
+   - `components/UI/legacy/` tiene i pezzi di prima finché le loro schermate non
+     passano alla v2.
+   - `/pezzi` li mostra nei due temi affiancati, solo in `next dev`.
+6. **I comandi non sono colorati**: l'inchiostro principale, riconoscibili dalla
+   forma. Il colore dice un tipo o uno stato; il rosso solo per ciò che perde
+   dati e non si annulla (`CommandRow` con `tone="danger"`).
 
 ## Bordi, ombre, livelli
 
@@ -87,10 +129,10 @@ valori chiari.
 2. **Non nominare in un commento del codice una classe che non deve esistere**:
    i commenti sono scansionati e la rigenerano. I `.md`, `.claude`, `scripts`,
    `supabase` e i test sono esclusi (`@source not` in `globals.css`).
-3. **Queste classi non esistono**: `text-md` (la scala è xs, sm, base, lg, xl),
-   `text-primary`, `bg-glass-border`.
+3. **Queste classi non esistono**: `text-md`, `text-primary`, `bg-glass-border`,
+   `bg-stone` e `bg-glass` (si usano le utility `surface-*`).
 4. **`npm run audit:tokens` fa quattro controlli**:
-   - A: `var()` non definite;
+   - A: `var()` non definite (quelle di next/font si leggono da `app/layout.tsx`);
    - B: classi non generate, misurate su una build di produzione;
    - C: inchiostri non mappati in `@theme inline`;
    - D: classi incollate a `${`.

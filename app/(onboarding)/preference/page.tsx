@@ -10,7 +10,7 @@ import {
 	SwissFranc,
 	Sprout,
 } from "lucide-react";
-import Button from "@/components/UI/Button";
+import Button from "@/components/UI/legacy/Button";
 import Select from "@/components/UI/Select";
 import OnboardingProgress from "@/components/UI/OnboardingProgress";
 import { CURRENCIES, DEFAULT_LOCALE, LOCALE_LABELS, type Currency } from "@/lib/i18n/config";

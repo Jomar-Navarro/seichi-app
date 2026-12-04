@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import ImportFlow from "@/components/features/ImportFlow";
 import LoadError from "@/components/UI/LoadError";
 import { listImports } from "./actions";

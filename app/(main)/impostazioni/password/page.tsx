@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import PasswordChangeForm from "@/components/features/PasswordChangeForm";
 import { getAccountContext } from "@/lib/account";
 import { getI18n } from "@/lib/i18n/server";

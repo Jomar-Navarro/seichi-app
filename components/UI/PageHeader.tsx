@@ -1,52 +1,49 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { getDictionary } from "@/lib/i18n/server";
+import type { ReactNode } from "react";
+import { useI18n } from "@/components/features/I18nProvider";
+
+/**
+ * L'intestazione di pagina della v2 (§8): il titolo di pagina (28 a 600) a
+ * sinistra, al massimo un comando a destra.
+ *
+ * La freccia indietro c'è solo nelle pagine di secondo livello, quindi solo se
+ * arriva `backHref`. Come nel canvas di Impostazioni è una freccia nuda, senza
+ * pastiglia: il bersaglio è 44×44 e sporge di 12 a sinistra, così la freccia
+ * disegnata si allinea al margine della pagina come il titolo delle pagine
+ * senza freccia.
+ *
+ * Client component per leggere da sé il nome della freccia: così si usa da una
+ * pagina server come da un pannello client, senza passare il dizionario.
+ */
 
 interface PageHeaderProps {
 	title: string;
-	/** Dove porta la freccia indietro */
-	backHref: string;
-	/** Colore del titolo — usato dalla zona pericolo (`var(--color-aka)`) */
-	tone?: string;
+	/** Dove porta la freccia indietro; senza, la freccia non c'è. */
+	backHref?: string;
+	/** Il comando di destra, uno solo. */
+	action?: ReactNode;
 	className?: string;
 }
 
-/**
- * Intestazione condivisa da impostazioni e sottopagine: freccia + titolo.
- *
- * È async perché legge il dizionario per la sola `aria-label` della freccia — il
- * titolo lo passa il chiamante. Resta un server component: nessuna delle pagine
- * che lo usa è interattiva.
- *
- * Da `lg:` (issue #108) il titolo segue la scala desktop di tutte le pagine —
- * 30px, tracking negativo — e la freccia prende il raggio del mockup. Vale anche
- * per le sottopagine di /impostazioni e per `/conti/[id]`, che restano strette:
- * cambia la misura del titolo, non la larghezza della pagina.
- */
-export default async function PageHeader({ title, backHref, tone, className = "mb-6" }: PageHeaderProps) {
-	const t = await getDictionary();
+export default function PageHeader({ title, backHref, action, className = "" }: PageHeaderProps) {
+	const { t } = useI18n();
 
 	return (
-		<div className={`flex items-center gap-3.5 ${className}`}>
-			<Link
-				href={backHref}
-				// issue #69 — w-11 h-11 (44px): area toccabile minima, isolata a
-				// sinistra del titolo, l'icona resta 17px.
-				// ⚠️ Resta 44px anche da `lg:`, contro i 40 del mockup desktop:
-				// `lg:` non vuol dire mouse — un iPad Pro in verticale è largo 1024px
-				// e usa il layout con la sidebar col dito. Del mockup si prende il
-				// solo raggio.
-				className="w-11 h-11 rounded-xl lg:rounded-[14px] flex items-center justify-center bg-control ring-border shrink-0 active:opacity-80"
-				aria-label={t.common.back}
-			>
-				<ChevronLeft size={17} className="text-secondary" />
-			</Link>
-			<h1
-				className="text-[22px] lg:text-[30px] lg:tracking-[-0.6px] font-semibold"
-				style={tone ? { color: tone } : undefined}
-			>
-				{title}
-			</h1>
+		<div className={`flex items-center gap-1 ${className}`}>
+			{backHref && (
+				<Link
+					href={backHref}
+					aria-label={t.common.back}
+					className="w-11 h-11 -ml-3 shrink-0 flex items-center justify-center rounded-full text-foreground active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+				>
+					<ChevronLeft size={24} strokeWidth={1.75} aria-hidden />
+				</Link>
+			)}
+			<h1 className="text-title flex-1 min-w-0">{title}</h1>
+			{action}
 		</div>
 	);
 }
