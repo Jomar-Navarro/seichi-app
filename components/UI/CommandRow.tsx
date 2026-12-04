@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
+
+/**
+ * La riga di un elenco di comandi della v2 (§8): Impostazioni, menu.
+ *
+ * L'icona a 22, al tratto, in testo secondario; il titolo da 16 a 500; il
+ * valore in testo secondario a destra; in fondo il segno della D17, che dice
+ * cosa succede prima del tocco:
+ *
+ * - `"page"`: «›», apre una pagina (di norma con `href`);
+ * - `"menu"`: «⌄», apre una tendina sul posto;
+ * - `"none"`: niente, il comando si usa lì (un campo, dei chip, «Esci»).
+ *
+ * Il segno non si sceglie a gusto: segue ciò che la riga fa. Per questo è
+ * obbligatorio, e non dedotto da `href`, che non distingue una tendina da un
+ * comando immediato.
+ *
+ * Va dentro uno `StoneGroup`, che mette i divisori. Alta almeno 56.
+ */
+
+export type CommandTrailing = "page" | "menu" | "none";
+
+interface CommandRowProps {
+	/** Lucide a 22, tratto 1,5: il colore lo mette la riga. */
+	icon?: ReactNode;
+	label: string;
+	/** Una seconda riga sotto il titolo, in testo secondario. */
+	subtitle?: string;
+	/** Il valore attuale, a destra: «Italiano», «Attivo», un conteggio. */
+	value?: ReactNode;
+	trailing: CommandTrailing;
+	/**
+	 * `danger` solo per ciò che perde dati e non si annulla (v2 §6): eliminare
+	 * l'account, un conto, un import. Colora il titolo nell'inchiostro aka.
+	 * Uscire non è pericoloso.
+	 */
+	tone?: "default" | "danger";
+	href?: string;
+	onClick?: () => void;
+	disabled?: boolean;
+	/** Per una riga che apre una tendina: `aria-haspopup` e `aria-expanded`. */
+	expanded?: boolean;
+}
+
+export default function CommandRow({
+	icon,
+	label,
+	subtitle,
+	value,
+	trailing,
+	tone = "default",
+	href,
+	onClick,
+	disabled,
+	expanded,
+}: CommandRowProps) {
+	const content = (
+		<>
+			{icon && (
+				<span aria-hidden className="shrink-0 flex text-muted">
+					{icon}
+				</span>
+			)}
+			<span className="flex-1 min-w-0 flex flex-col text-left">
+				<span className={`text-body font-medium truncate ${tone === "danger" ? "text-aka-ink" : ""}`}>{label}</span>
+				{subtitle && <span className="text-note text-muted truncate">{subtitle}</span>}
+			</span>
+			{/* `!= null` e non `&&`: un conteggio a 0 resterebbe uno `0` nudo. */}
+			{value != null && <span className="shrink-0 max-w-[50%] truncate text-body text-muted">{value}</span>}
+			{trailing === "page" && <ChevronRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
+			{trailing === "menu" && <ChevronDown aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
+		</>
+	);
+
+	const classes = [
+		"flex items-center gap-3.5 w-full min-h-14 px-5 py-3 text-foreground",
+		"focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
+		disabled ? "opacity-50" : "",
+	].join(" ");
+
+	if (href && !disabled) {
+		return (
+			<Link href={href} className={`${classes} active:bg-selected`}>
+				{content}
+			</Link>
+		);
+	}
+	if (onClick) {
+		return (
+			<button
+				type="button"
+				onClick={onClick}
+				disabled={disabled}
+				aria-haspopup={trailing === "menu" ? "listbox" : undefined}
+				aria-expanded={trailing === "menu" ? expanded : undefined}
+				className={`${classes} enabled:active:bg-selected enabled:cursor-pointer`}
+			>
+				{content}
+			</button>
+		);
+	}
+	// <span> e non <div>: una riga statica può stare dentro un <button> (es.
+	// «Esci»), che accetta solo phrasing content.
+	return <span className={classes}>{content}</span>;
+}
