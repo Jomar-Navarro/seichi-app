@@ -21,7 +21,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
 import { APP_LOCK_ENABLED_COOKIE } from "@/lib/app-lock";
 import Avatar from "@/components/UI/Avatar";
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import SettingsRow, { SettingsGroup } from "@/components/UI/SettingsRow";
 import PreferencesSection from "@/components/features/PreferencesSection";
 import ThemeSection from "@/components/features/ThemeSection";

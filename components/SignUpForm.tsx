@@ -3,7 +3,7 @@ import { useState, useActionState } from "react";
 import { signInWithFacebook, signup } from "@/app/(auth)/sign/action";
 import PasswordField from "@/components/PasswordField";
 import { Mail, User, MailCheck } from "lucide-react";
-import Button from "@/components/UI/Button";
+import Button from "@/components/UI/legacy/Button";
 import { GoogleIcon, FacebookIcon } from "@/components/icons";
 import Input from "@/components/UI/Input";
 import SignTab from "./UI/SignTab";

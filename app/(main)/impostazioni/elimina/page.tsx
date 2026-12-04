@@ -1,4 +1,4 @@
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import DeleteAccountFlow from "@/components/features/DeleteAccountFlow";
 import { getAccountContext } from "@/lib/account";
 import { getI18n } from "@/lib/i18n/server";

@@ -1,4 +1,4 @@
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import ProfileEditor from "@/components/features/ProfileEditor";
 import { getAccountContext } from "@/lib/account";
 import { getI18n } from "@/lib/i18n/server";

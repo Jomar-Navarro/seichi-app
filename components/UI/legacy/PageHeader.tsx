@@ -1,3 +1,6 @@
+// Fase 30 (#241): il pezzo di prima della v2, tenuto finché le sue schermate
+// non passano alla v2; poi si cancella. Il pezzo nuovo sta in `components/UI/`.
+
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/server";

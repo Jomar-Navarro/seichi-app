@@ -1,6 +1,6 @@
 import { getRecurringRules } from "../../action";
 import RecurringManager from "@/components/features/RecurringManager";
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import LoadError from "@/components/UI/LoadError";
 import JobHealthNotice from "@/components/features/JobHealthNotice";
 import { getI18n } from "@/lib/i18n/server";

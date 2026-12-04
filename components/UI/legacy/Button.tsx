@@ -1,3 +1,6 @@
+// Fase 30 (#241): il pezzo di prima della v2, tenuto finché le sue schermate
+// non passano alla v2; poi si cancella. Il pezzo nuovo sta in `components/UI/`.
+
 interface ButtonProps {
 	title: string;
 	icon?: React.ReactNode;

@@ -6,7 +6,7 @@ import { Mail } from "lucide-react";
 import PasswordField from "@/components/PasswordField";
 import { GoogleIcon, FacebookIcon } from "@/components/icons";
 import Input from "@/components/UI/Input";
-import Button from "@/components/UI/Button";
+import Button from "@/components/UI/legacy/Button";
 import SignTab from "@/components/UI/SignTab";
 import BrandHeader from "./UI/BrandHeader";
 import { signInWithGoogle } from "@/app/(auth)/sign/action";

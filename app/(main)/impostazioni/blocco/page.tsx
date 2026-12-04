@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import AppLockSettings from "@/components/features/AppLockSettings";
 import AppLockPageShell from "@/components/features/AppLockPageShell";
 import { getI18n } from "@/lib/i18n/server";

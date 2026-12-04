@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import Button from "@/components/UI/Button";
+import Button from "@/components/UI/legacy/Button";
 import BrandHeader from "@/components/UI/BrandHeader";
 import OnboardingProgress from "@/components/UI/OnboardingProgress";
 import { useI18n } from "@/components/features/I18nProvider";

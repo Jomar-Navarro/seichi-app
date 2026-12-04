@@ -1,6 +1,6 @@
 import { getCategories } from "../actions";
 import CategoryManager from "@/components/features/CategoryManager";
-import PageHeader from "@/components/UI/PageHeader";
+import PageHeader from "@/components/UI/legacy/PageHeader";
 import LoadError from "@/components/UI/LoadError";
 import { getI18n } from "@/lib/i18n/server";
 

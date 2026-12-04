@@ -10,7 +10,7 @@ import {
 	BarChart2, TrendingUp, Bitcoin, PiggyBank,
 	Play, Music, Dumbbell, Zap, KeyRound,
 } from "lucide-react";
-import Button from "@/components/UI/Button";
+import Button from "@/components/UI/legacy/Button";
 import Card from "@/components/UI/card";
 import OnboardingProgress from "@/components/UI/OnboardingProgress";
 import { useI18n } from "@/components/features/I18nProvider";
