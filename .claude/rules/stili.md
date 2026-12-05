@@ -6,7 +6,7 @@ paths:
 
 # Stili: Zen Glass, temi, Tailwind
 
-Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-30b-home`, `fase-18-tema`, `issue-081-firefox-bordi`,
+Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-30b-home`, `fase-30c-movimenti`, `fase-18-tema`, `issue-081-firefox-bordi`,
 `issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
 `fase-28-responsive`, `fase-28e-desktop`.
 
@@ -90,7 +90,7 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    secondario), `TextAction`, `SectionTitle`, `PageHeader`, `GlassCard` e
    `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay` e `ListRow`
    (`List.tsx`), `CommandRow`, `Chip` e `ChipRow`, `Field`, `Checkbox` e
-   `CheckMark`, `ProgressBar`. Una schermata li compone e non ne inventa; una
+   `CheckMark`, `ProgressBar`, `ChoiceMenu`. Una schermata li compone e non ne inventa; una
    seconda forma si giustifica per iscritto nella v2, o non esiste.
    - `components/UI/legacy/` tiene i pezzi di prima finché le loro schermate non
      passano alla v2.
@@ -116,7 +116,7 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    guscio (`overflow-hidden`, anello, ombra), il vetro (`absolute inset-0`,
    `backdrop-blur`, senza raggio proprio), il contenuto.
 3. **`overflow-x-auto` ritaglia anche in verticale**: ombre e tendine `absolute`.
-   - Una barra di chip va a capo con `flex-wrap`.
+   - Una riga di chip scorre (`ChipRow`), con tendine `fixed` (`ChoiceMenu`).
    - In un carosello il padding va sulle pagine, non sul contenitore.
 4. **`backdrop-filter` crea un contesto di impilamento**: nessuno z-index scritto
    dentro una card di vetro ne esce, e il livello lo alza il chiamante.
