@@ -621,12 +621,11 @@ export const en: Dictionary = {
 			delete: "Delete transaction",
 		},
 		emptyTitle: "No transactions yet",
-		emptyDescription:
-			"Your income and spending will show up here as soon as you record your first one.",
+		emptyDescription: "Your income and spending will show up here from the first transaction.",
+		importAction: "Import a bank statement",
 		emptyFilteredTitle: "No transactions match these filters",
 		emptyFilteredDescription:
 			"Try widening the period, or picking a different account or type.",
-		addAction: "Add transaction",
 		searchPlaceholder: "Search transactions",
 		/** ⚠️ Era "All": ambiguo accanto al filtro categoria — vedi la nota in it.ts. */
 		filterAll: "All types",

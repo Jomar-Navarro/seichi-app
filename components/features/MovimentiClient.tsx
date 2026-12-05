@@ -7,7 +7,6 @@ import { getBudgetOverview } from "@/app/(main)/budget-actions";
 import FilterBar from "@/components/features/Filterbar";
 import TransactionList from "@/components/features/TransactionList";
 import BudgetCards from "@/components/features/BudgetCards";
-import LoadError from "@/components/UI/LoadError";
 import { useUIStore } from "@/store/useUIStore";
 import { useViewedAccount } from "@/components/features/ViewedAccount";
 import { rememberAccount } from "@/lib/accounts";
@@ -205,6 +204,12 @@ export default function MovimentiClient({
 	const [budgets, setBudgets] = useState<BudgetOverview | null>(() => recallBudgets(userId));
 	const [loading, setLoading] = useState(!initialPage);
 	/*
+	 * «Carica altri» in viaggio. Non è `loading`: quello mette lo scheletro al
+	 * posto della lista, e fino alla 30c leggere la seconda pagina toglieva di
+	 * vista la prima per tutta l'attesa.
+	 */
+	const [loadingMore, setLoadingMore] = useState(false);
+	/*
 	 * ⚠️ A schermo c'è la copia e la sua versione aggiornata è in viaggio (#148).
 	 * Non è `loading` — niente scheletro — ma "carica altri" va spento: la sua
 	 * richiesta numerata scarterebbe per sempre quella dell'aggiornamento, e la
@@ -282,6 +287,8 @@ export default function MovimentiClient({
 				setHasMore(remembered.hasMore);
 				setAttachmentCounts(remembered.attachmentCounts);
 				setLoading(false);
+			} else if (append) {
+				setLoadingMore(true);
 			} else {
 				setLoading(true);
 			}
@@ -404,6 +411,7 @@ export default function MovimentiClient({
 			} finally {
 				if (myRequest === requestId.current && !restarting) {
 					setLoading(false);
+					setLoadingMore(false);
 					setRefreshing(false);
 				}
 			}
@@ -556,55 +564,42 @@ export default function MovimentiClient({
 					</div>
 				)}
 
-				{loadError === "page" ? (
-					<LoadError message={t.transactions.loadError} onRetry={reload} />
-				) : (
-					<TransactionList
-						transactions={filtered}
-						loading={loading}
-						filtered={hasFilters}
-						attachmentCounts={attachmentCounts}
-						accounts={accounts}
-						/*
-							⚠️ `conto || null` e non `conto`: la stringa vuota significa
-							"tutti i conti", e passata così com'è farebbe credere ad
-							`amountSign()` che un conto sia selezionato.
-						*/
-						viewedAccountId={conto || null}
-					/>
-				)}
+				<TransactionList
+					transactions={filtered}
+					loading={loading}
+					failed={loadError === "page"}
+					onRetry={reload}
+					filtered={hasFilters}
+					onResetFilters={resetFilters}
+					/*
+						Nascosto mentre si cerca, dove non c'è paginazione: cercando,
+						`hasMore` dice che il tetto delle righe SCANDITE è stato
+						raggiunto, e lo dice la nota qui sotto.
+					*/
+					hasMore={hasMore && !searching}
+					onLoadMore={loadMore}
+					loadingMore={loadingMore}
+					loadMoreDisabled={refreshing}
+					loadMoreFailed={loadError === "more"}
+					attachmentCounts={attachmentCounts}
+					accounts={accounts}
+					/*
+						⚠️ `conto || null` e non `conto`: la stringa vuota significa
+						"tutti i conti", e passata così com'è farebbe credere ad
+						`amountSign()` che un conto sia selezionato.
+					*/
+					viewedAccountId={conto || null}
+				/>
 
 				{/*
 					⚠️ Cercando, `hasMore` NON significa "ci sono altri risultati": il
 					tetto vale sulle righe SCANDITE, non sulle corrispondenze. Senza
 					questa riga il troncamento sarebbe SILENZIOSO.
 				*/}
-				{hasMore && searching && (
-					<p className="mt-4 px-1 text-[11.5px] text-disabled leading-relaxed">
+				{hasMore && searching && loadError !== "page" && (
+					<p className="mt-4 text-caption font-normal text-muted">
 						{fill(t.transactions.searchScanLimit, { n: SEARCH_SCAN_LIMIT })}
 					</p>
-				)}
-
-				{loadError === "more" && (
-					<p role="alert" className="mt-4 px-1 text-[11.5px] leading-snug text-aka-ink">
-						{t.transactions.loadError}
-					</p>
-				)}
-
-				{/*
-					⚠️ `hasMore` arriva dal SERVER, che lo sa avendo chiesto una riga in
-					più: dedurlo dal client sarebbe falso proprio quando il totale è un
-					multiplo esatto della pagina. Nascosto mentre si cerca, dove non c'è
-					paginazione.
-				*/}
-				{hasMore && !searching && loadError !== "page" && (
-					<button
-						onClick={loadMore}
-						disabled={loading || refreshing}
-						className="w-full mt-4 py-3 rounded-2xl bg-card ring-border text-sm font-medium text-secondary disabled:opacity-50"
-					>
-						{loading ? t.common.loading : t.transactions.loadMore}
-					</button>
 				)}
 			</div>
 		</div>

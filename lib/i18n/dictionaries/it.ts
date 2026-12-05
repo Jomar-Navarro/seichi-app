@@ -1046,9 +1046,14 @@ export const it = {
 			deleteConfirm: "Conferma eliminazione",
 			delete: "Elimina movimento",
 		},
-		emptyTitle: "Nessuna transazione ancora",
-		emptyDescription:
-			"Le tue entrate e uscite appariranno qui non appena registrerai il primo movimento.",
+		/** «Movimento», non «transazione» (D4, #251): la parola della barra e del titolo. */
+		emptyTitle: "Ancora nessun movimento",
+		emptyDescription: "Le tue entrate e uscite compariranno qui dal primo movimento.",
+		/**
+		 * Accanto a «Nuovo movimento» nella lista vuota (30c): chi arriva con uno
+		 * storico in banca comincia da lì, non dal primo movimento a mano.
+		 */
+		importAction: "Importa un estratto conto",
 		/**
 		 * ⚠️ Voci SEPARATE per la lista vuota CON i filtri attivi.
 		 * Riusare quelle sopra diceva "non hai ancora registrato nulla" a chi ha
@@ -1060,7 +1065,6 @@ export const it = {
 		emptyFilteredTitle: "Nessun movimento con questi filtri",
 		emptyFilteredDescription:
 			"Prova ad allargare il periodo, o a scegliere un altro conto o tipo.",
-		addAction: "Aggiungi movimento",
 		searchPlaceholder: "Cerca movimenti",
 		/**
 		 * ⚠️ Era "Tutte", ed è diventato ambiguo aggiungendo il filtro CATEGORIA
