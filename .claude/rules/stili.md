@@ -40,7 +40,8 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    - Gli accenti servono a riempimenti, pastiglie, icone e grafici, dove basta
      un contrasto di 3:1.
    - Il testo colorato usa l'inchiostro: `text-aka-ink`, `TIPO_INK` accanto a
-     `TIPO_COLOR`, `budgetInk()` accanto a `budgetColor()`.
+     `TIPO_COLOR`; un budget dà un tono solo (`budgetTone()`), da cui la barra
+     prende l'accento e la cifra l'inchiostro.
    - In scuro gli inchiostri coincidono con gli accenti, tranne `--ink-kiri`.
 2. **Sopra un riempimento d'accento va `--on-accent`, mai `#fff`**: gli accenti
    invertono la luminosità fra i due temi.

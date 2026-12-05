@@ -822,7 +822,10 @@ export const en: Dictionary = {
 		variableExpenses: "Variable spending",
 		/** ⚠️ "fixed OUTFLOWS": vedi la nota in it.ts — "fixed" da solo non dice cosa. */
 		fixedThisMonth: "fixed outflows this month {amount}",
-		acrossAllAccounts: "budgets count every account, not just the one you filtered",
+		acrossAllAccounts: "Across all accounts: a budget doesn't belong to one account.",
+		ofLimit: " of {amount}",
+		overBy: ", over by {amount}",
+		showAll: "Show all budgets",
 	},
 
 	/** Il coach (Fase 24b). Vedi la nota in it.ts: qui è tutta cornice. */

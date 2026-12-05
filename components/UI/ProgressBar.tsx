@@ -10,7 +10,11 @@
  * `label`, e allora è un `progressbar` con il suo valore.
  */
 
-export type ProgressTone = "midori" | "aka" | "ao" | "kin" | "murasaki";
+/**
+ * `kiri` è il neutro: un budget a riposo (30c), che non dice ancora niente.
+ * Gli altri sono gli accenti dei tipi.
+ */
+export type ProgressTone = "midori" | "aka" | "ao" | "kin" | "murasaki" | "kiri";
 
 // Classi per intero: lo scanner di Tailwind legge il testo, non il codice.
 const FILL: Record<ProgressTone, string> = {
@@ -19,6 +23,7 @@ const FILL: Record<ProgressTone, string> = {
 	ao: "bg-ao",
 	kin: "bg-kin",
 	murasaki: "bg-murasaki",
+	kiri: "bg-kiri",
 };
 
 interface ProgressBarProps {

@@ -6,7 +6,7 @@ import { SEARCH_SCAN_LIMIT, TRANSACTIONS_PAGE_SIZE } from "@/lib/transaction-uti
 import { getBudgetOverview } from "@/app/(main)/budget-actions";
 import { TransactionFilters, TransactionSearch } from "@/components/features/MovimentiFilters";
 import TransactionList from "@/components/features/TransactionList";
-import BudgetCards from "@/components/features/BudgetCards";
+import BudgetGroup from "@/components/features/BudgetGroup";
 import { useUIStore } from "@/store/useUIStore";
 import { useViewedAccount } from "@/components/features/ViewedAccount";
 import { rememberAccount } from "@/lib/accounts";
@@ -548,7 +548,7 @@ export default function MovimentiClient({
 				onReset={hasFilters ? resetFilters : undefined}
 			/>
 			<div className="mt-5">
-				{budgets && <BudgetCards overview={budgets} accountFiltered={Boolean(conto)} />}
+				{budgets && <BudgetGroup overview={budgets} accountFiltered={Boolean(conto)} className="mb-8" />}
 
 				{loadError === "refresh" && (
 					<div role="alert" className="mb-3 flex items-center gap-3 px-1">

@@ -1526,7 +1526,17 @@ export const it = {
 		 * toglierebbe di vista i budget a chi filtra. Resta, e lo dichiara — la
 		 * stessa mossa già fatta sulla FlowCard e su /analisi.
 		 */
-		acrossAllAccounts: "i budget valgono su tutti i conti, non solo su quello filtrato",
+		acrossAllAccounts: "Su tutti i conti: il budget non appartiene a un conto.",
+		/**
+		 * La coda della riga di un budget (30c), dopo la cifra spesa: «€ 265,40
+		 * di € 300», e oltre il limite «€ 131,50, sforato di € 11,50». Lo spazio
+		 * e la virgola iniziali sono parte della frase: la cifra spesa sta
+		 * davanti, in un altro inchiostro.
+		 */
+		ofLimit: " di {amount}",
+		overBy: ", sforato di {amount}",
+		/** Con più di tre budget se ne vedono tre (30c): il resto si apre qui. */
+		showAll: "Mostra tutti i budget",
 	},
 
 	/**
