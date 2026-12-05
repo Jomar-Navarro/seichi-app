@@ -115,7 +115,8 @@ export default function TransactionSheet({
 							: cat
 								? (ICON_MAP[cat.icon] ?? GOAL_ICON_MAP[cat.icon])
 								: null;
-						const toName = tx.to_account_id ? (accountName.get(tx.to_account_id) ?? "—") : null;
+						// Senza nome (i conti non sono ancora arrivati) la destinazione si tace.
+						const toName = tx.to_account_id ? (accountName.get(tx.to_account_id) ?? null) : null;
 						/*
 							Il titolo di un trasferimento è la DIREZIONE: senza, due
 							trasferimenti dello stesso importo nello stesso giorno sono righe

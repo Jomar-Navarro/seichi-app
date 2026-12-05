@@ -115,13 +115,18 @@ export default function TransactionList({
  * con `zg-pulse`, la pulsazione unica che il movimento ridotto ferma (#153).
  */
 export function TransactionListSkeleton({ rows = 5 }: { rows?: number }) {
+	const { t } = useI18n();
 	return (
-		<div aria-hidden className="surface-stone rounded-card overflow-hidden pb-1 zg-pulse">
-			<div className="px-5 pt-4 pb-1">
+		<div className="surface-stone rounded-card overflow-hidden pb-1 zg-pulse">
+			{/* Le forme sono un disegno; ai lettori di schermo lo stato si dice. */}
+			<p role="status" className="sr-only">
+				{t.common.loading}
+			</p>
+			<div aria-hidden className="px-5 pt-4 pb-1">
 				<div className="h-4 w-16 rounded-full bg-track" />
 			</div>
 			{Array.from({ length: rows }).map((_, i) => (
-				<div key={i}>
+				<div key={i} aria-hidden>
 					{i > 0 && <div className="h-px ml-14 bg-line" />}
 					<div className="flex items-center gap-3.5 px-5 py-3">
 						<div className="w-5.5 h-5.5 rounded-full bg-track shrink-0" />

@@ -63,7 +63,15 @@ export default function ChoiceMenu({
 
 	// La posizione si prende una volta, all'apertura: il menu si chiude se il
 	// comando si sposta.
-	const [place] = useState(() => {
+	const [place] = useState<{
+		left: number;
+		width: number;
+		top?: number;
+		bottom?: number;
+		/** Dov'era il comando all'apertura: se si sposta, il menu si chiude. */
+		anchorTop: number;
+		anchorLeft: number;
+	}>(() => {
 		const rect = anchor.getBoundingClientRect();
 		const menuWidth = Math.min(
 			window.innerWidth - EDGE * 2,
@@ -73,9 +81,10 @@ export default function ChoiceMenu({
 		const needed = Math.min(MAX_HEIGHT, options.length * OPTION_HEIGHT + MENU_PADDING);
 		const below = window.innerHeight - rect.bottom - NAV_CLEARANCE;
 		const above = rect.top - 8;
+		const at = { anchorTop: rect.top, anchorLeft: rect.left };
 		return below < needed && above > below
-			? { left, width: menuWidth, bottom: window.innerHeight - rect.top + 8 }
-			: { left, width: menuWidth, top: rect.bottom + 8 };
+			? { ...at, left, width: menuWidth, bottom: window.innerHeight - rect.top + 8 }
+			: { ...at, left, width: menuWidth, top: rect.bottom + 8 };
 	});
 
 	// #165 — Esc chiude il menu e riporta il fuoco al comando.
@@ -86,17 +95,28 @@ export default function ChoiceMenu({
 		const current = Math.max(0, options.findIndex((o) => o.value === selected));
 		optionRefs.current[current]?.focus();
 
-		// In cattura: lo scorrimento di un contenitore non risale fino alla
-		// finestra. Quello del menu stesso (le categorie) non lo chiude.
+		/*
+		 * In cattura: lo scorrimento di un contenitore non risale fino alla
+		 * finestra. Quello del menu stesso (le categorie) non lo chiude.
+		 *
+		 * ⚠️ Si chiude solo se il COMANDO si è spostato, non a ogni evento: un
+		 * evento di scorrimento arriva al fotogramma dopo, e uno scorrimento
+		 * finito mentre il menu si apriva (il fuoco portato in vista da
+		 * tastiera, un tocco a fine inerzia) lo richiudeva appena aperto.
+		 * Trovato nella review, riaprendo la tendina dopo un Tab.
+		 */
 		const onScroll = (e: Event) => {
 			if (e.target instanceof Node && menuRef.current?.contains(e.target)) return;
+			const now = anchor.getBoundingClientRect();
+			if (Math.abs(now.top - place.anchorTop) < 1 && Math.abs(now.left - place.anchorLeft) < 1) return;
 			onClose(false);
 		};
+		const onResize = () => onClose(false);
 		document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-		window.addEventListener("resize", onScroll);
+		window.addEventListener("resize", onResize);
 		return () => {
 			document.removeEventListener("scroll", onScroll, { capture: true });
-			window.removeEventListener("resize", onScroll);
+			window.removeEventListener("resize", onResize);
 		};
 		// Solo al montaggio: il menu si apre su una scelta, e non la insegue.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,6 +151,19 @@ export default function ChoiceMenu({
 				<div
 					role="listbox"
 					aria-label={label}
+					/*
+					 * Il fuoco che esce dal menu (Tab) lo chiude: un menu aperto senza
+					 * il fuoco resterebbe sopra la pagina mentre la tastiera è altrove.
+					 * Chiude solo se il fuoco va su un ALTRO elemento. ⚠️ Un
+					 * `relatedTarget` nullo non basta: Safari, iOS compreso, non dà il
+					 * fuoco a un bottone toccato, e il tocco su una voce arriverebbe
+					 * come un fuoco perso nel nulla, chiudendo il menu prima del clic.
+					 */
+					onBlur={(e) => {
+						const to = e.relatedTarget;
+						if (!(to instanceof Node) || menuRef.current?.contains(to)) return;
+						onClose(false);
+					}}
 					className="relative p-2 overflow-y-auto overscroll-contain scrollbar-none"
 					style={{ maxHeight: MAX_HEIGHT }}
 				>
@@ -145,6 +178,9 @@ export default function ChoiceMenu({
 								type="button"
 								role="option"
 								aria-selected={isSelected}
+								// Fuori dal giro del Tab (pattern listbox): fra le voci si va con
+								// le frecce, e Tab esce dal menu, che si chiude.
+								tabIndex={-1}
 								onKeyDown={(e) => onOptionKey(e, i)}
 								onClick={() => {
 									onClose(true);

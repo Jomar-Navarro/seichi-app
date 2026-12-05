@@ -91,6 +91,39 @@ rispondeva allo stesso stato con lo scheletro: per tutta la lettura della
 pagina dopo, la prima spariva. Ora è `loadingMore`, separato. Il dettaglio di
 un conto lo evitava già, passando `loading && transactions.length === 0`.
 
+### La review
+
+Fatta sul branch finito; cinque difetti, tutti corretti e riguardati
+nell'app vera (dev server, account usa e getta, eliminato):
+
+- **«Sforato di € 0».** Lo stato è `sforato` già al 100% (`budgetStatus`),
+  e la coda della riga seguiva lo stato: un budget esattamente al limite
+  diceva «sforato di € 0». Ora la coda guarda l'importo (`remaining < 0`);
+  barra e inchiostro restano quelli dello stato. Controprova: con la
+  condizione vecchia il controllo «Alimentari al limite dice "di € 220"»
+  torna rosso.
+- **La tendina richiusa appena aperta.** Si chiudeva a ogni evento di
+  scorrimento, e un evento arriva al fotogramma dopo: uno scorrimento finito
+  mentre si apriva (il fuoco portato in vista da tastiera) la richiudeva.
+  Ora si chiude solo se il comando si è spostato. Visto riaprendo la tendina
+  dopo un Tab, che falliva prima della correzione.
+- **Tab restava nel menu.** Ogni voce era nel giro del Tab, quindi Tab
+  passava alla voce dopo e il menu restava aperto. Le voci sono `tabIndex
+  -1` (pattern listbox: si scorre con le frecce), e un fuoco che esce dal
+  menu lo chiude. ⚠️ Solo un fuoco che va su un altro elemento: Safari non dà
+  il fuoco a un bottone toccato, e un `relatedTarget` nullo chiuderebbe il
+  menu prima del clic sulla voce.
+- **«→ —»** per un risparmio spostato finché i conti non sono arrivati: ora
+  la destinazione senza nome si tace, come faceva la vecchia lista.
+- **I nomi accessibili**: le righe della colonna si leggevano «Periodo30
+  giorni»; ora «Periodo: 30 giorni», come i chip. Lo scheletro dice
+  «Caricamento…» ai lettori di schermo invece di essere solo nascosto.
+
+Le due decisioni lasciate aperte sono prese: **la rotta resta
+`/transazioni`** (un indirizzo che è già nei dati non si cambia senza
+rinvii, e il guadagno è solo nel nome), e **le uscite fisse restano** sotto
+le spese variabili.
+
 ### Il collaudo
 
 Con `collauda-app`, su una build di produzione, prima su master e poi sul

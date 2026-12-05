@@ -122,7 +122,12 @@ function BudgetRow({
 }) {
 	const { locale, t, currency } = useI18n();
 	const tone = budgetTone(budget.status);
-	const sforato = budget.status === "sforato";
+	/*
+	 * ⚠️ «Oltre» e non «sforato»: lo stato è sforato già AL limite (dal 100%,
+	 * `budgetStatus`), e lì la coda direbbe «sforato di € 0». Al limite la barra
+	 * è piena e rossa, e la coda resta «di € 300».
+	 */
+	const over = budget.remaining < 0;
 	/*
 	 * I centesimi dove ci sono: lo speso li ha quasi sempre, un limite di
 	 * solito è tondo («€ 300», non «€ 300,00»).
@@ -142,7 +147,7 @@ function BudgetRow({
 					<span className={`font-semibold ${SPENT_INK[tone]}`}>{money(budget.spent)}</span>
 					<span className="text-muted">
 						{/* Oltre il limite, di quanto: il limite si legge già nella barra piena. */}
-						{sforato
+						{over
 							? fill(t.budget.overBy, { amount: money(-budget.remaining) })
 							: fill(t.budget.ofLimit, { amount: money(budget.amount) })}
 					</span>

@@ -270,6 +270,8 @@ export function TransactionFilters({
 							type="button"
 							aria-haspopup="listbox"
 							aria-expanded={open?.key === f.key}
+							// Lo stesso nome del chip: due span affiancati si leggerebbero «Periodo30 giorni».
+							aria-label={fill(t.transactions.filterChipLabel, { name: f.name, value: f.value })}
 							onClick={(e) => toggle(f.key, e.currentTarget)}
 							className={`w-full min-h-13 flex items-center justify-between gap-3 px-5 text-note text-foreground text-left cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
 								i > 0 ? "shadow-[inset_0_1px_0_var(--line)]" : ""
