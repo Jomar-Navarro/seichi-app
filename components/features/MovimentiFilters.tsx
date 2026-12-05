@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import Chip, { ChipRow } from "@/components/UI/Chip";
 import ChoiceMenu, { type ChoiceMenuOption } from "@/components/UI/ChoiceMenu";
@@ -147,6 +147,7 @@ export function TransactionFilters({
 	 * letto durante il render.
 	 */
 	const [open, setOpen] = useState<{ key: FilterKey; anchor: HTMLElement } | null>(null);
+	const titleId = useId();
 
 	const periodoOptions = TRANSACTION_PERIODS.map((id) => ({ value: id, label: t.transactions.periods[id] }));
 
@@ -260,8 +261,8 @@ export function TransactionFilters({
 
 	if (layout === "column") {
 		return (
-			<section aria-labelledby="movimenti-filters-title" className={className}>
-				<SectionTitle id="movimenti-filters-title">{t.transactions.filtersTitle}</SectionTitle>
+			<section aria-labelledby={titleId} className={className}>
+				<SectionTitle id={titleId}>{t.transactions.filtersTitle}</SectionTitle>
 				<div className="surface-stone rounded-card overflow-hidden">
 					{filters.map((f, i) => (
 						<button

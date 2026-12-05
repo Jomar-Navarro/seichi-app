@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import ProgressBar from "@/components/UI/ProgressBar";
 import SectionTitle from "@/components/UI/SectionTitle";
 import TextAction from "@/components/UI/TextAction";
@@ -46,6 +46,8 @@ export default function BudgetGroup({
 }) {
 	const { locale, t, currency } = useI18n();
 	const [expanded, setExpanded] = useState(false);
+	// La pagina lo monta due volte, una per larghezza: l'id del titolo non si ripete.
+	const titleId = useId();
 	const { global, perCategory, fixedOutflowsThisMonth } = overview;
 	// Il globale sempre per primo, poi le categorie.
 	const budgets = [...(global ? [global] : []), ...perCategory];
@@ -61,8 +63,8 @@ export default function BudgetGroup({
 	const shown = expanded ? budgets : budgets.slice(0, VISIBLE);
 
 	return (
-		<section aria-labelledby="movimenti-budget-title" className={className}>
-			<SectionTitle id="movimenti-budget-title">
+		<section aria-labelledby={titleId} className={className}>
+			<SectionTitle id={titleId}>
 				{t.budget.sectionTitle}
 				<span className="ms-2 text-note font-normal text-muted">{windowOf(titlePeriod)}</span>
 			</SectionTitle>
