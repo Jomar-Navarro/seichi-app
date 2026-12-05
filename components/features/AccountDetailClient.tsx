@@ -7,7 +7,7 @@ import { getAccountOptions } from "@/app/(main)/conti/actions";
 import { TRANSACTIONS_PAGE_SIZE } from "@/lib/transaction-utils";
 import AccountSheet from "./AccountSheet";
 import TransactionList from "./TransactionList";
-import LoadError from "@/components/UI/LoadError";
+import SectionTitle from "@/components/UI/SectionTitle";
 import { useI18n } from "./I18nProvider";
 import { useViewedAccount } from "./ViewedAccount";
 import { useUIStore } from "@/store/useUIStore";
@@ -217,36 +217,27 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 				reversibilità senza darle una casa stabile è metà del lavoro.
 			*/}
 
-			<p className="text-xs font-medium tracking-wide text-muted mt-6 mb-2.5 ml-1">
-				{t.transactions.title}
-			</p>
-			{loadError === "page" ? (
-				<LoadError message={t.transactions.loadError} onRetry={() => loadPage(0, false)} />
-			) : (
+			{/*
+				La lista unica di Movimenti (30c, D3), col titolo di sezione della v2
+				al posto dell'etichetta (#170). Il conto è quello della pagina, quindi
+				i segni sono quelli del suo estratto e il sottotitolo non lo ripete.
+			*/}
+			<section aria-labelledby="account-transactions-title" className="mt-8">
+				<SectionTitle id="account-transactions-title">{t.transactions.title}</SectionTitle>
 				<TransactionList
 					transactions={transactions}
 					loading={loading && transactions.length === 0}
+					failed={loadError === "page"}
+					onRetry={() => loadPage(0, false)}
+					hasMore={hasMore && loadError !== "page"}
+					onLoadMore={loadMore}
+					loadingMore={loading && transactions.length > 0}
+					loadMoreFailed={loadError === "more"}
 					attachmentCounts={attachmentCounts}
 					accounts={accounts}
 					viewedAccountId={account.id}
 				/>
-			)}
-
-			{loadError === "more" && (
-				<p role="alert" className="mt-4 px-1 text-[11.5px] leading-snug text-aka-ink">
-					{t.transactions.loadError}
-				</p>
-			)}
-
-			{hasMore && loadError !== "page" && (
-				<button
-					onClick={loadMore}
-					disabled={loading}
-					className="w-full mt-4 py-3 rounded-2xl bg-card ring-border text-sm font-medium text-secondary disabled:opacity-50"
-				>
-					{loading ? t.common.loading : t.transactions.loadMore}
-				</button>
-			)}
+			</section>
 
 			{sheetOpen && (
 				<AccountSheet

@@ -35,33 +35,21 @@ export function budgetStatus(spent: number, amount: number): BudgetStatus {
 }
 
 /**
- * Colore della barra e degli importi: neutro → ambra → rosso.
+ * Il tono di un budget: neutro → ambra → rosso. Ne discendono la barra
+ * (l'accento) e la cifra spesa (l'inchiostro), che il componente scrive come
+ * classi intere (`stili.md`). Una funzione sola per i due, o la barra e la
+ * cifra direbbero due stati diversi alla prima modifica.
  *
- * ⚠️ Lo stato "ok" NON usa il colore della categoria, anche se il mockup lo
- * faceva. Ogni categoria con un budget è di tipo `spesa`, e tutte le spese
+ * ⚠️ Lo stato "ok" NON usa il colore della categoria, anche se il primo mockup
+ * lo faceva. Ogni categoria con un budget è di tipo `spesa`, e tutte le spese
  * hanno colore `aka`: la scala sarebbe diventata rosso → ambra → rosso, cioè
- * illeggibile sotto l'80%. In un mockup non si vede, perché c'è una sola card
- * sforata e nessuna progressione da seguire.
+ * illeggibile sotto l'80%.
  *
- * L'identità della categoria resta comunque sulla card: la porta la pastiglia
- * dell'icona, che il colore ce l'ha.
+ * Fino alla 30c erano due funzioni, `budgetColor()` e `budgetInk()`, che
+ * restituivano variabili CSS per uno `style` inline.
  */
-export function budgetColor(status: BudgetStatus): string {
-	if (status === "sforato") return "var(--color-aka)";
-	if (status === "soglia") return "var(--color-kin)";
-	return "var(--color-kiri)";
-}
-
-/**
- * Gli stessi stati, per il TESTO — l'importo speso.
- *
- * `budgetColor` colora la barra, che è un riempimento e sull'accento ci sta
- * bene. La cifra no: in tema chiaro l'accento la porterebbe a ~3,4:1, cioè
- * meno leggibile del denominatore neutro che le sta accanto. Sarebbe il numero
- * che il rosso esiste apposta per far notare.
- */
-export function budgetInk(status: BudgetStatus): string {
-	if (status === "sforato") return "var(--ink-aka)";
-	if (status === "soglia") return "var(--ink-kin)";
-	return "var(--ink-kiri)";
+export function budgetTone(status: BudgetStatus): "kiri" | "kin" | "aka" {
+	if (status === "sforato") return "aka";
+	if (status === "soglia") return "kin";
+	return "kiri";
 }

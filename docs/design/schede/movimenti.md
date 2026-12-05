@@ -8,6 +8,10 @@
 > Il contenuto descritto è quello dell'app di oggi (2026-11-24); le differenze
 > volute sono segnate **[cambia]**, e quelle che cambiano cosa fa l'app, non
 > solo come appare, **[cambia cosa fa]**: si confermano guardando il mockup.
+>
+> **Nel codice dalla 30c (#243).** Gli scostamenti voluti dal canvas e le
+> decisioni prese leggendo (le uscite fisse restano, la rotta resta
+> `/transazioni`) sono in `docs/storia/fase-30c-movimenti.md`.
 
 ---
 

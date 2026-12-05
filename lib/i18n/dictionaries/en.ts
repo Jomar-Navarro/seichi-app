@@ -621,16 +621,24 @@ export const en: Dictionary = {
 			delete: "Delete transaction",
 		},
 		emptyTitle: "No transactions yet",
-		emptyDescription:
-			"Your income and spending will show up here as soon as you record your first one.",
+		emptyDescription: "Your income and spending will show up here from the first transaction.",
+		importAction: "Import a bank statement",
 		emptyFilteredTitle: "No transactions match these filters",
 		emptyFilteredDescription:
 			"Try widening the period, or picking a different account or type.",
-		addAction: "Add transaction",
 		searchPlaceholder: "Search transactions",
 		/** ⚠️ Era "All": ambiguo accanto al filtro categoria — vedi la nota in it.ts. */
 		filterAll: "All types",
 		filterAllCategories: "All categories",
+		clearSearch: "Clear search",
+		filtersTitle: "Filters",
+		filterNames: {
+			period: "Period",
+			account: "Account",
+			type: "Type",
+			category: "Category",
+		},
+		filterChipLabel: "{name}: {value}",
 		resetFilters: "Clear filters",
 		loadMore: "Load more",
 		refreshFailed: "Couldn't refresh the list: what you see may be out of date.",
@@ -814,7 +822,10 @@ export const en: Dictionary = {
 		variableExpenses: "Variable spending",
 		/** ⚠️ "fixed OUTFLOWS": vedi la nota in it.ts — "fixed" da solo non dice cosa. */
 		fixedThisMonth: "fixed outflows this month {amount}",
-		acrossAllAccounts: "budgets count every account, not just the one you filtered",
+		acrossAllAccounts: "Across all accounts: a budget doesn't belong to one account.",
+		ofLimit: " of {amount}",
+		overBy: ", over by {amount}",
+		showAll: "Show all budgets",
 	},
 
 	/** Il coach (Fase 24b). Vedi la nota in it.ts: qui è tutta cornice. */

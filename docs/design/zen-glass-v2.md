@@ -188,6 +188,10 @@ in `.claude/rules/stili.md`.
   testo, non un colore più acceso.
 - **Chip e filtri**: pastiglie da 36 di altezza (44 di bersaglio), testo da 14,
   su una riga che scorre in orizzontale invece di andare a capo.
+- **Tendina** (30c): l'elenco che un chip o una riga di filtro apre sotto di
+  sé, pietra che galleggia (`surface-float`), voci alte 44 da 16, la scelta
+  attuale a 500 con la spunta nell'inchiostro principale. Si apre `fixed`,
+  perché la riga che scorre la taglierebbe, e si chiude allo scorrimento.
 - **Pannelli**: dal basso sul telefono, centrati sul computer; titolo in alto a
   sinistra, chiusura in alto a destra, il bottone principale in fondo.
 - **Campi**: alti 52, testo da 16 (o iOS ingrandisce), etichetta sopra da 14.

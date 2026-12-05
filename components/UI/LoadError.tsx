@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import Button from "@/components/UI/Button";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/features/I18nProvider";
 
@@ -18,8 +19,12 @@ interface LoadErrorProps {
 	 * `inline` sta sotto un campo di un modulo (#150): frase e «Riprova» sulla
 	 * stessa riga, perché il resto del modulo resta usabile e non deve sparire
 	 * sotto un blocco alto quanto mezzo schermo.
+	 * `group` prende il posto di una lista della v2 (Fase 30c): lo stesso gruppo
+	 * di pietra in cui starebbero le righe, con la frase e il secondario
+	 * compatto, come lo stato vuoto accanto (v2 §8). Le altre due forme restano
+	 * finché le loro schermate non passano alla v2.
 	 */
-	variant?: "block" | "inline";
+	variant?: "block" | "inline" | "group";
 	className?: string;
 }
 
@@ -47,6 +52,20 @@ export default function LoadError({
 	function retry() {
 		if (onRetry) onRetry();
 		else startTransition(() => router.refresh());
+	}
+
+	if (variant === "group") {
+		return (
+			<div
+				role="alert"
+				className={`surface-stone rounded-card flex flex-col items-center gap-4 px-6 py-8 text-center ${className}`}
+			>
+				<p className="text-body font-medium">{message}</p>
+				<Button variant="secondary" size="compact" onClick={retry} disabled={pending}>
+					{pending ? t.common.loading : t.common.retry}
+				</Button>
+			</div>
+		);
 	}
 
 	if (variant === "inline") {

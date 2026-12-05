@@ -1046,9 +1046,14 @@ export const it = {
 			deleteConfirm: "Conferma eliminazione",
 			delete: "Elimina movimento",
 		},
-		emptyTitle: "Nessuna transazione ancora",
-		emptyDescription:
-			"Le tue entrate e uscite appariranno qui non appena registrerai il primo movimento.",
+		/** «Movimento», non «transazione» (D4, #251): la parola della barra e del titolo. */
+		emptyTitle: "Ancora nessun movimento",
+		emptyDescription: "Le tue entrate e uscite compariranno qui dal primo movimento.",
+		/**
+		 * Accanto a «Nuovo movimento» nella lista vuota (30c): chi arriva con uno
+		 * storico in banca comincia da lì, non dal primo movimento a mano.
+		 */
+		importAction: "Importa un estratto conto",
 		/**
 		 * ⚠️ Voci SEPARATE per la lista vuota CON i filtri attivi.
 		 * Riusare quelle sopra diceva "non hai ancora registrato nulla" a chi ha
@@ -1060,7 +1065,6 @@ export const it = {
 		emptyFilteredTitle: "Nessun movimento con questi filtri",
 		emptyFilteredDescription:
 			"Prova ad allargare il periodo, o a scegliere un altro conto o tipo.",
-		addAction: "Aggiungi movimento",
 		searchPlaceholder: "Cerca movimenti",
 		/**
 		 * ⚠️ Era "Tutte", ed è diventato ambiguo aggiungendo il filtro CATEGORIA
@@ -1075,6 +1079,24 @@ export const it = {
 		filterAll: "Tutti i tipi",
 		/** L'opzione "tutte" del filtro categoria (#9). */
 		filterAllCategories: "Tutte le categorie",
+		/** Svuota il campo di ricerca: il bottone «×» dentro il campo (30c). */
+		clearSearch: "Svuota la ricerca",
+		/**
+		 * La colonna dei filtri sul computer (30c): ogni riga dice la sua
+		 * dimensione a sinistra e la scelta a destra.
+		 */
+		filtersTitle: "Filtri",
+		filterNames: {
+			period: "Periodo",
+			account: "Conto",
+			type: "Tipo",
+			category: "Categoria",
+		},
+		/**
+		 * Il nome accessibile di un chip: a schermo c'è solo la scelta («30
+		 * giorni»), e un lettore di schermo deve sapere quale filtro apre.
+		 */
+		filterChipLabel: "{name}: {value}",
 		/**
 		 * ⚠️ "Azzera filtri" e non "Cancella": cancellare suggerisce di perdere
 		 * dei dati, e qui non si perde niente — si torna allo stato con cui la
@@ -1504,7 +1526,17 @@ export const it = {
 		 * toglierebbe di vista i budget a chi filtra. Resta, e lo dichiara — la
 		 * stessa mossa già fatta sulla FlowCard e su /analisi.
 		 */
-		acrossAllAccounts: "i budget valgono su tutti i conti, non solo su quello filtrato",
+		acrossAllAccounts: "Su tutti i conti: il budget non appartiene a un conto.",
+		/**
+		 * La coda della riga di un budget (30c), dopo la cifra spesa: «€ 265,40
+		 * di € 300», e oltre il limite «€ 131,50, sforato di € 11,50». Lo spazio
+		 * e la virgola iniziali sono parte della frase: la cifra spesa sta
+		 * davanti, in un altro inchiostro.
+		 */
+		ofLimit: " di {amount}",
+		overBy: ", sforato di {amount}",
+		/** Con più di tre budget se ne vedono tre (30c): il resto si apre qui. */
+		showAll: "Mostra tutti i budget",
 	},
 
 	/**

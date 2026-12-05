@@ -4,10 +4,10 @@ import { getTransactions } from "@/app/(main)/action";
 import { getMovimentiData } from "@/app/(main)/transazioni/actions";
 import { SEARCH_SCAN_LIMIT, TRANSACTIONS_PAGE_SIZE } from "@/lib/transaction-utils";
 import { getBudgetOverview } from "@/app/(main)/budget-actions";
-import FilterBar from "@/components/features/Filterbar";
+import { TransactionFilters, TransactionSearch } from "@/components/features/MovimentiFilters";
 import TransactionList from "@/components/features/TransactionList";
-import BudgetCards from "@/components/features/BudgetCards";
-import LoadError from "@/components/UI/LoadError";
+import BudgetGroup from "@/components/features/BudgetGroup";
+import TextAction from "@/components/UI/TextAction";
 import { useUIStore } from "@/store/useUIStore";
 import { useViewedAccount } from "@/components/features/ViewedAccount";
 import { rememberAccount } from "@/lib/accounts";
@@ -205,6 +205,12 @@ export default function MovimentiClient({
 	const [budgets, setBudgets] = useState<BudgetOverview | null>(() => recallBudgets(userId));
 	const [loading, setLoading] = useState(!initialPage);
 	/*
+	 * «Carica altri» in viaggio. Non è `loading`: quello mette lo scheletro al
+	 * posto della lista, e fino alla 30c leggere la seconda pagina toglieva di
+	 * vista la prima per tutta l'attesa.
+	 */
+	const [loadingMore, setLoadingMore] = useState(false);
+	/*
 	 * ⚠️ A schermo c'è la copia e la sua versione aggiornata è in viaggio (#148).
 	 * Non è `loading` — niente scheletro — ma "carica altri" va spento: la sua
 	 * richiesta numerata scarterebbe per sempre quella dell'aggiornamento, e la
@@ -282,6 +288,8 @@ export default function MovimentiClient({
 				setHasMore(remembered.hasMore);
 				setAttachmentCounts(remembered.attachmentCounts);
 				setLoading(false);
+			} else if (append) {
+				setLoadingMore(true);
 			} else {
 				setLoading(true);
 			}
@@ -404,6 +412,7 @@ export default function MovimentiClient({
 			} finally {
 				if (myRequest === requestId.current && !restarting) {
 					setLoading(false);
+					setLoadingMore(false);
 					setRefreshing(false);
 				}
 			}
@@ -514,98 +523,115 @@ export default function MovimentiClient({
 		tipo || conto || categoria || search.trim() || periodo !== DEFAULT_PERIODO,
 	);
 
+	/*
+	 * Filtri e budget si montano due volte, una per forma (`stili.md`): fino a
+	 * `xl:` chip in riga e budget sopra la lista, da `xl:` la colonna di destra.
+	 * La copia nascosta è `display: none`, fuori dal Tab e dai lettori di
+	 * schermo. Lo stato dei filtri è della pagina, quindi le due copie dicono
+	 * la stessa cosa.
+	 */
+	const filterProps = {
+		periodo,
+		defaultPeriodo: DEFAULT_PERIODO,
+		conto,
+		tipo,
+		categoria,
+		accounts,
+		categories,
+		onPeriodoChange: setPeriodo,
+		onContoChange: changeConto,
+		onTipoChange: setTipo,
+		onCategoriaChange: setCategoria,
+		onReset: hasFilters ? resetFilters : undefined,
+	};
+
 	// issue #86 — l'unica pagina di `(main)` che scorre su un contenitore
 	// INTERNO invece che sul documento: `scrollbar-none` sull'`<html>` non la
-	// raggiunge, va ripetuta qui. Da `lg:` la pagina è LARGA (`max-w-6xl`, #108).
+	// raggiunge, va ripetuta qui. Da `lg:` il contenitore delle pagine (`stili.md`).
 	return (
 		<div className="flex flex-col flex-1 px-5 pt-8 pb-34 overflow-y-auto scrollbar-none lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-6xl lg:mx-auto lg:w-full">
-			<h1 className="text-2xl font-semibold mb-5 lg:text-[30px] lg:tracking-[-0.6px]">
-				{t.transactions.title}
-			</h1>
-			<FilterBar
-				search={search}
-				tipo={tipo}
-				periodo={periodo}
-				conto={conto}
-				categoria={categoria}
-				accounts={accounts}
-				categories={categories}
-				onSearchChange={setSearch}
-				onTipoChange={setTipo}
-				onPeriodoChange={setPeriodo}
-				onContoChange={changeConto}
-				onCategoriaChange={setCategoria}
-				onReset={hasFilters ? resetFilters : undefined}
-			/>
-			<div className="mt-5">
-				{budgets && <BudgetCards overview={budgets} accountFiltered={Boolean(conto)} />}
+			{/*
+				Da `xl:` due colonne (scheda §4): a sinistra, circa due terzi, titolo,
+				ricerca e lista; a destra filtri e budget, che restano a vista mentre
+				la lista scorre (`sticky`, nel contenitore che scorre).
+			*/}
+			<div className="xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-x-7 xl:items-start">
+				<div className="flex flex-col">
+					<h1 className="text-title">{t.transactions.title}</h1>
+					<TransactionSearch value={search} onChange={setSearch} className="mt-5" />
+					<TransactionFilters layout="row" className="mt-2 xl:hidden" {...filterProps} />
 
-				{loadError === "refresh" && (
-					<div role="alert" className="mb-3 flex items-center gap-3 px-1">
-						<p className="flex-1 text-[11.5px] leading-snug text-aka-ink">
-							{t.transactions.refreshFailed}
-						</p>
-						<button
-							type="button"
-							onClick={reload}
-							// issue #69 — almeno 44px di altezza.
-							className="shrink-0 min-h-11 px-4 rounded-full text-[12.5px] font-medium bg-surface card-shadow-ring text-secondary active:opacity-80 cursor-pointer"
-						>
-							{t.common.retry}
-						</button>
+					{budgets && (
+						<BudgetGroup
+							overview={budgets}
+							accountFiltered={Boolean(conto)}
+							className="mt-6 xl:hidden"
+						/>
+					)}
+
+					<div className="mt-6">
+						{/*
+							La copia ricordata è a schermo e il suo aggiornamento è fallito
+							(#148): le righe restano, e la pagina dice che potrebbero essere
+							vecchie. «Riprova» è un comando, nell'inchiostro principale.
+						*/}
+						{loadError === "refresh" && (
+							<div role="alert" className="mb-3 flex items-center gap-3">
+								<p className="flex-1 text-note text-aka-ink">{t.transactions.refreshFailed}</p>
+								<TextAction onClick={reload} className="shrink-0">
+									{t.common.retry}
+								</TextAction>
+							</div>
+						)}
+
+						<TransactionList
+							transactions={filtered}
+							loading={loading}
+							failed={loadError === "page"}
+							onRetry={reload}
+							filtered={hasFilters}
+							onResetFilters={resetFilters}
+							/*
+								Nascosto mentre si cerca, dove non c'è paginazione: cercando,
+								`hasMore` dice che il tetto delle righe SCANDITE è stato
+								raggiunto, e lo dice la nota qui sotto.
+							*/
+							hasMore={hasMore && !searching}
+							onLoadMore={loadMore}
+							loadingMore={loadingMore}
+							loadMoreDisabled={refreshing}
+							loadMoreFailed={loadError === "more"}
+							attachmentCounts={attachmentCounts}
+							accounts={accounts}
+							/*
+								⚠️ `conto || null` e non `conto`: la stringa vuota significa
+								"tutti i conti", e passata così com'è farebbe credere ad
+								`amountSign()` che un conto sia selezionato.
+							*/
+							viewedAccountId={conto || null}
+						/>
+
+						{/*
+							⚠️ Cercando, `hasMore` NON significa "ci sono altri risultati": il
+							tetto vale sulle righe SCANDITE, non sulle corrispondenze. Senza
+							questa riga il troncamento sarebbe SILENZIOSO.
+						*/}
+						{hasMore && searching && loadError !== "page" && (
+							<p className="mt-4 text-caption font-normal text-muted">
+								{fill(t.transactions.searchScanLimit, { n: SEARCH_SCAN_LIMIT })}
+							</p>
+						)}
 					</div>
-				)}
-
-				{loadError === "page" ? (
-					<LoadError message={t.transactions.loadError} onRetry={reload} />
-				) : (
-					<TransactionList
-						transactions={filtered}
-						loading={loading}
-						filtered={hasFilters}
-						attachmentCounts={attachmentCounts}
-						accounts={accounts}
-						/*
-							⚠️ `conto || null` e non `conto`: la stringa vuota significa
-							"tutti i conti", e passata così com'è farebbe credere ad
-							`amountSign()` che un conto sia selezionato.
-						*/
-						viewedAccountId={conto || null}
-					/>
-				)}
+				</div>
 
 				{/*
-					⚠️ Cercando, `hasMore` NON significa "ci sono altri risultati": il
-					tetto vale sulle righe SCANDITE, non sulle corrispondenze. Senza
-					questa riga il troncamento sarebbe SILENZIOSO.
+					La colonna di destra parte all'altezza della ricerca (titolo 34 + 20),
+					come nel canvas, così i filtri si leggono accanto a ciò che filtrano.
 				*/}
-				{hasMore && searching && (
-					<p className="mt-4 px-1 text-[11.5px] text-disabled leading-relaxed">
-						{fill(t.transactions.searchScanLimit, { n: SEARCH_SCAN_LIMIT })}
-					</p>
-				)}
-
-				{loadError === "more" && (
-					<p role="alert" className="mt-4 px-1 text-[11.5px] leading-snug text-aka-ink">
-						{t.transactions.loadError}
-					</p>
-				)}
-
-				{/*
-					⚠️ `hasMore` arriva dal SERVER, che lo sa avendo chiesto una riga in
-					più: dedurlo dal client sarebbe falso proprio quando il totale è un
-					multiplo esatto della pagina. Nascosto mentre si cerca, dove non c'è
-					paginazione.
-				*/}
-				{hasMore && !searching && loadError !== "page" && (
-					<button
-						onClick={loadMore}
-						disabled={loading || refreshing}
-						className="w-full mt-4 py-3 rounded-2xl bg-card ring-border text-sm font-medium text-secondary disabled:opacity-50"
-					>
-						{loading ? t.common.loading : t.transactions.loadMore}
-					</button>
-				)}
+				<div className="hidden xl:flex xl:flex-col xl:gap-8 xl:pt-13.5 xl:sticky xl:top-0">
+					<TransactionFilters layout="column" {...filterProps} />
+					{budgets && <BudgetGroup overview={budgets} accountFiltered={Boolean(conto)} />}
+				</div>
 			</div>
 		</div>
 	);
