@@ -4,7 +4,7 @@ import { getTransactions } from "@/app/(main)/action";
 import { getMovimentiData } from "@/app/(main)/transazioni/actions";
 import { SEARCH_SCAN_LIMIT, TRANSACTIONS_PAGE_SIZE } from "@/lib/transaction-utils";
 import { getBudgetOverview } from "@/app/(main)/budget-actions";
-import FilterBar from "@/components/features/Filterbar";
+import { TransactionFilters, TransactionSearch } from "@/components/features/MovimentiFilters";
 import TransactionList from "@/components/features/TransactionList";
 import BudgetCards from "@/components/features/BudgetCards";
 import { useUIStore } from "@/store/useUIStore";
@@ -530,18 +530,20 @@ export default function MovimentiClient({
 			<h1 className="text-2xl font-semibold mb-5 lg:text-[30px] lg:tracking-[-0.6px]">
 				{t.transactions.title}
 			</h1>
-			<FilterBar
-				search={search}
-				tipo={tipo}
+			<TransactionSearch value={search} onChange={setSearch} />
+			<TransactionFilters
+				layout="row"
+				className="mt-3"
 				periodo={periodo}
+				defaultPeriodo={DEFAULT_PERIODO}
 				conto={conto}
+				tipo={tipo}
 				categoria={categoria}
 				accounts={accounts}
 				categories={categories}
-				onSearchChange={setSearch}
-				onTipoChange={setTipo}
 				onPeriodoChange={setPeriodo}
 				onContoChange={changeConto}
+				onTipoChange={setTipo}
 				onCategoriaChange={setCategoria}
 				onReset={hasFilters ? resetFilters : undefined}
 			/>

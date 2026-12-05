@@ -1079,6 +1079,24 @@ export const it = {
 		filterAll: "Tutti i tipi",
 		/** L'opzione "tutte" del filtro categoria (#9). */
 		filterAllCategories: "Tutte le categorie",
+		/** Svuota il campo di ricerca: il bottone «×» dentro il campo (30c). */
+		clearSearch: "Svuota la ricerca",
+		/**
+		 * La colonna dei filtri sul computer (30c): ogni riga dice la sua
+		 * dimensione a sinistra e la scelta a destra.
+		 */
+		filtersTitle: "Filtri",
+		filterNames: {
+			period: "Periodo",
+			account: "Conto",
+			type: "Tipo",
+			category: "Categoria",
+		},
+		/**
+		 * Il nome accessibile di un chip: a schermo c'è solo la scelta («30
+		 * giorni»), e un lettore di schermo deve sapere quale filtro apre.
+		 */
+		filterChipLabel: "{name}: {value}",
 		/**
 		 * ⚠️ "Azzera filtri" e non "Cancella": cancellare suggerisce di perdere
 		 * dei dati, e qui non si perde niente — si torna allo stato con cui la

@@ -45,6 +45,8 @@ const SAME_IN_BOTH = new Set<string>([
 	"settings.groups.budget",
 	"analytics.report.title",
 	"coach.title",
+	// Solo segnaposto e punteggiatura: «{name}: {value}».
+	"transactions.filterChipLabel",
 	"presetCategories.freelance.title",
 	"presetCategories.bonus.title",
 	"presetCategories.streaming.title",

@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { useDismissLayer } from "./useDialog";
+
+/**
+ * La tendina di un filtro (Fase 30c): un elenco di scelte che si apre sotto il
+ * comando che l'ha aperto, un chip o una riga di un gruppo.
+ *
+ * ⚠️ `position: fixed`, con le coordinate prese all'apertura, e non `absolute`:
+ * i chip stanno in una riga che scorre in orizzontale e le righe in un gruppo
+ * con `overflow-hidden`, e tutti e due ritaglierebbero un menu `absolute`
+ * (`stili.md`). È la scelta di `RowMenu`, per la stessa ragione; il menu si
+ * chiude a ogni scorrimento, anche di un contenitore interno (la lista di
+ * Movimenti scorre dentro la pagina, non nella finestra), o resterebbe
+ * sospeso mentre il comando se ne va.
+ *
+ * Si monta aperto e si smonta chiuso: lo decide il chiamante, che tiene il
+ * riferimento al comando per riportarci il fuoco.
+ */
+
+export interface ChoiceMenuOption {
+	value: string;
+	label: string;
+}
+
+/** Lo spazio della `BottomNav` in fondo alla finestra, come in `RowMenu`. */
+const NAV_CLEARANCE = 112;
+const OPTION_HEIGHT = 44;
+const MENU_PADDING = 16;
+/** Oltre, le voci scorrono dentro il menu: le categorie possono essere decine. */
+const MAX_HEIGHT = 320;
+/** La larghezza minima, per un chip più stretto delle sue voci. */
+const MIN_WIDTH = 224;
+const EDGE = 16;
+
+interface ChoiceMenuProps {
+	/** Il comando che ha aperto il menu: decide dove si apre, e riprende il fuoco. */
+	anchor: HTMLElement;
+	/** `anchor`: largo quanto il comando (una riga); `auto`: almeno `MIN_WIDTH` (un chip). */
+	width?: "anchor" | "auto";
+	/** Il nome dell'elenco per i lettori di schermo: «Periodo». */
+	label: string;
+	options: ChoiceMenuOption[];
+	selected: string;
+	onSelect: (value: string) => void;
+	/** Chiude il menu; `refocus` se il fuoco deve tornare al comando. */
+	onClose: (refocus: boolean) => void;
+}
+
+export default function ChoiceMenu({
+	anchor,
+	width = "auto",
+	label,
+	options,
+	selected,
+	onSelect,
+	onClose,
+}: ChoiceMenuProps) {
+	const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+	const menuRef = useRef<HTMLDivElement>(null);
+
+	// La posizione si prende una volta, all'apertura: il menu si chiude se il
+	// comando si sposta.
+	const [place] = useState(() => {
+		const rect = anchor.getBoundingClientRect();
+		const menuWidth = Math.min(
+			window.innerWidth - EDGE * 2,
+			width === "anchor" ? rect.width : Math.max(rect.width, MIN_WIDTH),
+		);
+		const left = Math.min(Math.max(EDGE, rect.left), window.innerWidth - EDGE - menuWidth);
+		const needed = Math.min(MAX_HEIGHT, options.length * OPTION_HEIGHT + MENU_PADDING);
+		const below = window.innerHeight - rect.bottom - NAV_CLEARANCE;
+		const above = rect.top - 8;
+		return below < needed && above > below
+			? { left, width: menuWidth, bottom: window.innerHeight - rect.top + 8 }
+			: { left, width: menuWidth, top: rect.bottom + 8 };
+	});
+
+	// #165 — Esc chiude il menu e riporta il fuoco al comando.
+	useDismissLayer(true, () => onClose(true));
+
+	useEffect(() => {
+		// All'apertura il fuoco va sulla scelta attuale: da tastiera si parte da lì.
+		const current = Math.max(0, options.findIndex((o) => o.value === selected));
+		optionRefs.current[current]?.focus();
+
+		// In cattura: lo scorrimento di un contenitore non risale fino alla
+		// finestra. Quello del menu stesso (le categorie) non lo chiude.
+		const onScroll = (e: Event) => {
+			if (e.target instanceof Node && menuRef.current?.contains(e.target)) return;
+			onClose(false);
+		};
+		document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+		window.addEventListener("resize", onScroll);
+		return () => {
+			document.removeEventListener("scroll", onScroll, { capture: true });
+			window.removeEventListener("resize", onScroll);
+		};
+		// Solo al montaggio: il menu si apre su una scelta, e non la insegue.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	function onOptionKey(e: React.KeyboardEvent, index: number) {
+		const last = options.length - 1;
+		const to =
+			e.key === "ArrowDown" ? Math.min(last, index + 1)
+			: e.key === "ArrowUp" ? Math.max(0, index - 1)
+			: e.key === "Home" ? 0
+			: e.key === "End" ? last
+			: null;
+		if (to === null) return;
+		e.preventDefault();
+		optionRefs.current[to]?.focus();
+	}
+
+	return (
+		<>
+			{/* Il tocco fuori chiude il menu, senza velo: la lista resta leggibile
+			    sotto, ed è lei che il filtro sta per cambiare. */}
+			<div aria-hidden className="fixed inset-0 z-45" onClick={() => onClose(false)} />
+			{/* Tre livelli (`stili.md`): il guscio ritaglia e fa fondo e ombra
+			    (`surface-float`), il vetro sfoca senza un raggio suo. */}
+			<div
+				ref={menuRef}
+				className="fixed z-46 rounded-card overflow-hidden surface-float"
+				style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom }}
+			>
+				<div aria-hidden className="absolute inset-0 backdrop-blur-xl" />
+				<div
+					role="listbox"
+					aria-label={label}
+					className="relative p-2 overflow-y-auto overscroll-contain scrollbar-none"
+					style={{ maxHeight: MAX_HEIGHT }}
+				>
+					{options.map((option, i) => {
+						const isSelected = option.value === selected;
+						return (
+							<button
+								key={option.value}
+								ref={(el) => {
+									optionRefs.current[i] = el;
+								}}
+								type="button"
+								role="option"
+								aria-selected={isSelected}
+								onKeyDown={(e) => onOptionKey(e, i)}
+								onClick={() => {
+									onClose(true);
+									if (!isSelected) onSelect(option.value);
+								}}
+								className={`w-full min-h-11 flex items-center justify-between gap-3 px-3 rounded-inner text-body text-left text-foreground cursor-pointer active:bg-selected focus-visible:bg-selected outline-none ${
+									isSelected ? "font-medium" : "font-normal"
+								}`}
+							>
+								<span className="truncate">{option.label}</span>
+								{/* La spunta nell'inchiostro principale: un comando, non un tipo (v2 §6). */}
+								{isSelected && <Check size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />}
+							</button>
+						);
+					})}
+				</div>
+			</div>
+		</>
+	);
+}

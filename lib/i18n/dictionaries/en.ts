@@ -630,6 +630,15 @@ export const en: Dictionary = {
 		/** ⚠️ Era "All": ambiguo accanto al filtro categoria — vedi la nota in it.ts. */
 		filterAll: "All types",
 		filterAllCategories: "All categories",
+		clearSearch: "Clear search",
+		filtersTitle: "Filters",
+		filterNames: {
+			period: "Period",
+			account: "Account",
+			type: "Type",
+			category: "Category",
+		},
+		filterChipLabel: "{name}: {value}",
 		resetFilters: "Clear filters",
 		loadMore: "Load more",
 		refreshFailed: "Couldn't refresh the list: what you see may be out of date.",

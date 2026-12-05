@@ -93,10 +93,19 @@ function moveInRadioGroup(e: KeyboardEvent<HTMLDivElement>) {
 export function ChipRow({
 	children,
 	className = "",
+	bleed = false,
 	...aria
 }: {
 	children: ReactNode;
 	className?: string;
+	/**
+	 * La riga scorre fino al bordo dello schermo invece di fermarsi al margine
+	 * di pagina (Movimenti, 30c): un chip che esce si vede tagliato dal bordo,
+	 * e si capisce che la riga continua. Il primo chip resta allineato al
+	 * margine, perché il margine diventa il padding della riga. Vale dentro il
+	 * contenitore delle pagine (20 sul telefono, 40 da `lg:`).
+	 */
+	bleed?: boolean;
 	role?: string;
 	"aria-label"?: string;
 	"aria-labelledby"?: string;
@@ -105,7 +114,7 @@ export function ChipRow({
 		<div
 			{...aria}
 			onKeyDown={aria.role === "radiogroup" ? moveInRadioGroup : undefined}
-			className={`flex gap-2 -mx-1 px-1 overflow-x-auto scrollbar-none ${className}`}
+			className={`flex gap-2 overflow-x-auto scrollbar-none ${bleed ? "-mx-5 px-5 lg:-mx-10 lg:px-10" : "-mx-1 px-1"} ${className}`}
 		>
 			{children}
 		</div>
