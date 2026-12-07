@@ -19,7 +19,7 @@ ricordato, splash) sono nella sezione 5 di `SKILL.md`.
 4. **Il bottone di una riga può contenere nome, tipo e importo concatenati**
    (`"Trade RepublicConto€ 864,33"`): niente ancoraggi `^…$`.
 5. **Le etichette si leggono dal dizionario, non a memoria**: il tipo `spesa` a
-   schermo è «Uscita».
+   schermo è «Spesa» (fino alla 30d era «Uscita»).
 
 ## Attese
 

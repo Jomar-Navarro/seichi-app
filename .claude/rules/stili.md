@@ -6,7 +6,7 @@ paths:
 
 # Stili: Zen Glass, temi, Tailwind
 
-Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-30b-home`, `fase-30c-movimenti`, `fase-18-tema`, `issue-081-firefox-bordi`,
+Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-30b-home`, `fase-30c-movimenti`, `fase-30d-pannello`, `fase-18-tema`, `issue-081-firefox-bordi`,
 `issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
 `fase-28-responsive`, `fase-28e-desktop`.
 
@@ -67,8 +67,8 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
 1. **Il testo ha sei misure**, classi che portano interlinea e peso:
    `text-hero` 40, `text-title` 28, `text-section` 18, `text-body` 16,
    `text-note` 14, `text-caption` 12; più `text-amount` e
-   `text-amount-summary`, solo nel pannello del movimento, e `text-hero-cents`,
-   i centesimi del saldo in home. Niente
+   `text-amount-summary` (e i loro `-symbol`, `-cents`) solo nel pannello,
+   `text-hero-cents` i centesimi del saldo in home. Niente
    `text-[13px]`, niente mezzi pixel, niente sotto i 12. Perché: 30 misure
    scritte a mano erano la prima causa dell'effetto «generato».
    - Le misure di Tailwind (xs, sm, base…) restano solo nelle schermate non
@@ -89,9 +89,9 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
 5. **Un pezzo per tipo, in `components/UI/`**: `Button` (principale e
    secondario), `TextAction`, `SectionTitle`, `PageHeader`, `GlassCard` e
    `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay` e `ListRow`
-   (`List.tsx`), `CommandRow`, `Chip` e `ChipRow`, `Field`, `Checkbox` e
-   `CheckMark`, `ProgressBar`, `ChoiceMenu`. Una schermata li compone e non ne inventa; una
-   seconda forma si giustifica per iscritto nella v2, o non esiste.
+   (`List.tsx`), `CommandRow`, `Chip` e `ChipRow`, `Field`, `SelectField`,
+   `Checkbox` e `CheckMark`, `ProgressBar`, `ChoiceMenu`. Una schermata li
+   compone e non ne inventa; una seconda forma si giustifica nella v2.
    - `components/UI/legacy/` tiene i pezzi di prima finché le loro schermate non
      passano alla v2.
    - `/pezzi` li mostra nei due temi affiancati, solo in `next dev`.
@@ -100,7 +100,8 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
      scoperta (`fase-30b-home`).
 6. **I comandi non sono colorati**: l'inchiostro principale, riconoscibili dalla
    forma. Il colore dice un tipo o uno stato; il rosso solo per ciò che perde
-   dati e non si annulla (`CommandRow` con `tone="danger"`).
+   dati e non si annulla (`CommandRow` con `tone="danger"`; pieno, `Button
+   variant="danger"`, solo per eliminare un movimento).
 
 ## Bordi, ombre, livelli
 

@@ -157,8 +157,9 @@ verdi.
   selettore conti della home (#111). `getByText(…).first()` prende la copia
   nascosta. Si cerca per ruolo (`getByRole`, che salta i nascosti) o con
   `.filter({ visible: true })` **prima** di `.first()`.
-- ⚠️ **Il modale del movimento si apre sul passo dell'importo**: per arrivare
-  al form serve un tasto e "Continua" (`passaImporto` nel driver).
+- ⚠️ **Un movimento NUOVO passa dal passo dell'importo**: per arrivare al
+  form serve un tasto e "Continua" (`passaImporto` nel driver). Uno
+  ESISTENTE si apre sui dettagli (30d); l'importo è sul riepilogo in cima.
 - ⚠️ **Il tocco su un conto apre `/conti/[id]`** (#62); "Modifica" sta lì.
 - ⚠️ **Il tastierino del PIN in un contesto `hasTouch` si preme con `tap()`**,
   non `click()`: deduplica pointerdown e click (il click fantasma della 26a),

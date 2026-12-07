@@ -193,3 +193,21 @@ Il telefono è 414 × 896, il pannello sopra la home velata. Il computer è
 - Le tendine aperte (categoria, conto, data): si disegnano come il selettore del
   conto della home.
 - Il movimento di apertura e chiusura del pannello (Fase 29).
+
+---
+
+## 12. Com'è andata nel codice (30d, #244)
+
+Tutto il segnato **[cambia]** e **[cambia cosa fa]** è fatto; il perché di
+ogni scelta è in `docs/storia/fase-30d-pannello.md`. Quattro punti non seguiti
+alla lettera, con la ragione:
+
+- §4, **gli importi rapidi sostituiscono**, non sommano: la frase descriveva
+  l'app di prima senza segnare un cambio, e la sostituzione è una scelta della
+  #86. Se si vuole la somma, è un [cambia cosa fa] da decidere.
+- §5, **le frequenze** restano «Settimanale, Mensile, Annuale», le voci
+  condivise con le regole ricorrenti.
+- §6, **un movimento con un importo non salvabile** (centesimi in yen, #171)
+  si apre sull'importo e non sui dettagli: lì si vede perché «Salva» è spento.
+- Dal canvas: la data finisce con «⌄» e non con «›» (si apre sotto, D17), e le
+  etichette dei campi sono quelle di `Field`.
