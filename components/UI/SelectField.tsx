@@ -1,0 +1,124 @@
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import ChoiceMenu from "./ChoiceMenu";
+import LoadError from "./LoadError";
+import type { OptionsLoad } from "./Select";
+import { useI18n } from "@/components/features/I18nProvider";
+import { fill } from "@/lib/i18n/format";
+
+/**
+ * Il campo a scelta della v2 (§8, «Campi»), nato con il pannello del movimento
+ * (30d): la stessa forma di `Field` (etichetta da 14 sopra, casella alta 52 col
+ * testo da 16, raggio 12, `field-ring`), che apre la tendina della 30c
+ * (`ChoiceMenu`) larga quanto il campo.
+ *
+ * Sostituisce, nelle schermate passate alla v2, la variante `compact` di
+ * `Select`, che resta alle altre finché non passano anche loro.
+ *
+ * ⚠️ Lo stato della lettura (#150) sta qui, come in `Select`: finché le scelte
+ * arrivano il campo dice «Caricamento…» e non si apre (mai «nessuna
+ * categoria» prima che la lettura sia arrivata); se la lettura fallisce dice
+ * «Non disponibile», con la frase e «Riprova» sotto.
+ *
+ * Dentro un dialogo la tendina, che è `fixed`, sta nel contesto di
+ * impilamento del dialogo e gli resta sopra senza un livello suo.
+ */
+
+export interface SelectFieldOption {
+	value: string;
+	label: string;
+	/** Mostrata nella casella quando la voce è scelta: l'icona della categoria o del conto. */
+	icon?: ReactNode;
+}
+
+interface SelectFieldProps {
+	/** L'etichetta sopra la casella; compone anche «Seleziona {etichetta}». */
+	label: string;
+	options: SelectFieldOption[];
+	selected: string;
+	onChange: (value: string) => void;
+	load?: OptionsLoad;
+	/** Una frase che aiuta, sotto la casella (non un avviso). */
+	hint?: string;
+}
+
+export default function SelectField({ label, options, selected, onChange, load, hint }: SelectFieldProps) {
+	const { t } = useI18n();
+	// Il comando che ha aperto la tendina, o `null` da chiusa: come in
+	// `MovimentiFilters`, l'ancora viaggia nello stato e non in un ref letto
+	// durante il render.
+	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+	const open = anchor !== null;
+	const labelId = useId();
+	const hintId = useId();
+	const current = options.find((o) => o.value === selected);
+	const waiting = load?.status === "loading";
+	const failed = load?.status === "failed";
+
+	const shown = waiting
+		? t.common.loading
+		: failed
+			? t.common.unavailable
+			: current
+				? current.label
+				: fill(t.common.selectPlaceholder, { field: label.toLowerCase() });
+
+	return (
+		<div className="flex flex-col gap-2">
+			<span id={labelId} className="text-note font-medium text-foreground">
+				{label}
+			</span>
+			<button
+				type="button"
+				aria-haspopup="listbox"
+				aria-expanded={open}
+				// «Categoria: Alimentari», come i chip della 30c.
+				aria-labelledby={`${labelId} ${labelId}-value`}
+				aria-describedby={hint ? hintId : undefined}
+				disabled={waiting || failed}
+				onClick={(e) => {
+					const trigger = e.currentTarget;
+					setAnchor((a) => (a ? null : trigger));
+				}}
+				className="field-ring flex items-center gap-3 h-13 px-4 rounded-inner bg-field text-body text-left text-foreground enabled:cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+			>
+				{current?.icon && !waiting && !failed && (
+					<span aria-hidden className="shrink-0 flex">
+						{current.icon}
+					</span>
+				)}
+				<span
+					id={`${labelId}-value`}
+					className={`flex-1 min-w-0 truncate ${current && !waiting && !failed ? "" : "text-muted"}`}
+				>
+					{shown}
+				</span>
+				<ChevronDown size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted" />
+			</button>
+			{hint && (
+				<p id={hintId} className="text-note text-muted">
+					{hint}
+				</p>
+			)}
+			{failed && load.failedMessage !== null && (
+				<LoadError variant="inline" message={load.failedMessage} onRetry={load.retry} />
+			)}
+			{anchor && (
+				<ChoiceMenu
+					anchor={anchor}
+					width="anchor"
+					label={label}
+					options={options}
+					selected={selected}
+					onSelect={onChange}
+					onClose={(refocus) => {
+						setAnchor(null);
+						if (refocus) anchor.focus();
+					}}
+				/>
+			)}
+		</div>
+	);
+}
