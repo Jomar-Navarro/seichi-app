@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { amountSign, categoryTypeFor, formatAmount, formatDate } from "./transaction-utils";
+import { TRANSACTION_TYPES } from "@/types";
+import { amountSign, categoryTypeFor, formatAmount, formatDate, TYPE_GROUPS } from "./transaction-utils";
 
 const tx = (type: string, account_id = "A", to_account_id: string | null = null) => ({
 	type,
@@ -87,5 +88,13 @@ describe("formatDate delle liste", () => {
 
 	it("oltre, la data", () => {
 		expect(formatDate("2026-08-15", "it")).toBe("15 agosto");
+	});
+});
+
+describe("TYPE_GROUPS", () => {
+	it("mette ogni tipo di movimento in un gruppo, una volta sola", () => {
+		const grouped = TYPE_GROUPS.flatMap((g) => [...g.types]);
+		expect([...grouped].sort()).toEqual(TRANSACTION_TYPES.map((t) => t.id).sort());
+		expect(new Set(grouped).size).toBe(grouped.length);
 	});
 });

@@ -124,7 +124,8 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
    (`components/UI/RowMenu.tsx`), mai una `<select>` nativa invisibile: il menu
    che apre è quello del sistema operativo, non il design. `RowMenu` porta
    `aria-haspopup`, `role="option"`, frecce, Esc e il fuoco sulla scelta
-   attuale. In un modulo la scelta è `Select`. Perché: #171
+   attuale. In un modulo la scelta è `SelectField` (v2, 30d), o `Select`
+   compatto nei moduli non ancora passati. Perché: #171
    (`issue-171-valuta`).
 6. **Un pannello che si chiude dopo una scrittura riuscita lo annuncia** con
    `announce(t.announce.…)` (`components/UI/Announcer.tsx`), prima di

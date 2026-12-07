@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { TransactionType, Transaction, Frequency, Account } from "@/types";
 import {
 	optionsLoad,
@@ -8,12 +8,17 @@ import {
 	useCategoryRows,
 } from "@/components/UI/useClientRows";
 import { useRouter } from "next/navigation";
-import { Pencil, Check, Trash2, Repeat, ChevronRight } from "lucide-react";
-import Select, { type Option } from "@/components/UI/Select";
+import { Repeat } from "lucide-react";
+import type { Option } from "@/components/UI/Select";
+import SelectField from "@/components/UI/SelectField";
+import Field from "@/components/UI/Field";
+import Button from "@/components/UI/Button";
+import TextAction from "@/components/UI/TextAction";
 import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
 import FrequencySelector from "@/components/UI/FrequencySelector";
 import { SwitchVisual } from "@/components/UI/Switch";
 import { categoryTypeFor, TIPO_INK } from "@/lib/transaction-utils";
+import { currencySymbol, formatMoney, splitAmount } from "@/lib/i18n/format";
 import AttachmentPicker, {
 	type AttachmentPickerHandle,
 } from "@/components/features/AttachmentPicker";
@@ -31,7 +36,7 @@ import { useI18n } from "@/components/features/I18nProvider";
 import NotesCounter from "@/components/UI/NotesCounter";
 import { limitNotesInput } from "@/lib/notes";
 import { useScrollFocusedIntoView } from "@/components/UI/useScrollFocusedIntoView";
-import { parseAmountInput } from "@/lib/amount";
+import { decimalSeparator, parseAmountInput } from "@/lib/amount";
 import { canRepeat, recurringRuleHref } from "@/lib/recurring";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { scrollBehavior } from "@/lib/motion";
@@ -47,39 +52,24 @@ import { logClientError } from "@/lib/client-errors";
  * copie sono coesistite: sbagliato, e già stavano divergendo (`min` e il comando
  * "svuota" esistevano solo nella nuova). Ora il picker è uno solo.
  */
-/*
- * Fase 28d — condivisa con `TransactionModal.tsx` (che importa già questo
- * file per il componente stesso). Il bottone "Continua" del passo "importo"
- * e il "Salva movimento" del passo "dettagli" sono lo STESSO bottone di
- * chiusura del wizard, ripetuto in due punti: `fixed` sotto `lg:` (ancorato
- * al viewport, comportamento mobile), `absolute` sopra (dentro la card
- * centrata — l'antenato posizionato più vicino è sempre il div "contenuto"
- * `relative` del passo). Una costante sola evita che i due bottoni
- * divergano alla prossima modifica fatta su un solo file.
+/**
+ * Il fondo del pannello (30d, scheda §2): il bottone principale di ogni passo,
+ * con sopra le frasi che riguardano quel bottone (salvataggio fallito, nessun
+ * conto, ricorrenza salvata a metà).
+ *
+ * ⚠️ Nel flusso del pannello, ultimo figlio della colonna, e non più `fixed`:
+ * il contenuto che scorre gli sta sopra e non sotto, quindi resta sempre
+ * visibile senza riservargli spazio a mano, e una frase d'errore accanto al
+ * bottone non finisce sotto la piega del form (prima andava riportata in
+ * vista con `scrollIntoView`). Lo usano il passo dell'importo e i dettagli.
  */
-export const WIZARD_FOOTER_BUTTON_CLASS =
-	"fixed lg:absolute left-6 right-6 py-4 rounded-2xl btn-primary font-semibold flex items-center justify-center gap-2 disabled:opacity-40";
-export const WIZARD_FOOTER_BUTTON_STYLE = {
-	bottom: "max(1.625rem, env(safe-area-inset-bottom))",
-} as const;
-/*
- * In modifica il fondo è una RIGA: il cestino accanto a «Salva modifiche»,
- * nella stessa posizione e con lo stesso stile del bottone singolo. Prima
- * «Elimina movimento» stava in fondo al contenuto che scorre, staccato dal
- * gesto con cui si chiude il pannello.
- */
-const WIZARD_FOOTER_ROW_CLASS = "fixed lg:absolute left-6 right-6 flex gap-2";
-const WIZARD_FOOTER_ROW_PRIMARY_CLASS =
-	"flex-1 py-4 rounded-2xl btn-primary font-semibold flex items-center justify-center gap-2 disabled:opacity-40";
-/*
- * issue #81 — anello (box-shadow), non bordo: il colore è traslucido (40%).
- * Fondo SOLIDO (`bg-deep`): il bottone galleggia sopra il contenuto che scorre,
- * e su `bg-card`, traslucido, si leggerebbe il testo sotto.
- */
-const DELETE_RING_STYLE = {
-	boxShadow: "color-mix(in srgb, var(--color-aka) 40%, transparent) 0px 0px 0px 1px inset",
-	color: "var(--ink-aka)",
-} as const;
+export function WizardFooter({ children }: { children: ReactNode }) {
+	return (
+		<div className="shrink-0 flex flex-col gap-3 px-5 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_var(--line)] lg:px-7 lg:pt-4 lg:pb-6">
+			{children}
+		</div>
+	);
+}
 
 interface TransactionFormProps {
 	selectedType: TransactionType;
@@ -110,6 +100,8 @@ interface TransactionFormProps {
 	 * gesto non è finito — vedi `handleClose` in `TransactionModal`.
 	 */
 	onWrite: (createdId?: string | null) => void;
+	/** Il riepilogo in cima riporta al tastierino (30d). */
+	onEditAmount: () => void;
 }
 
 export default function TransactionForm({
@@ -118,6 +110,7 @@ export default function TransactionForm({
 	amount,
 	createdId,
 	onWrite,
+	onEditAmount,
 }: TransactionFormProps) {
 	const { t, locale, currency } = useI18n();
 	const isEditing = !!transaction;
@@ -237,7 +230,6 @@ export default function TransactionForm({
 	const saveError = saveErrorState?.type === selectedType.id ? saveErrorState.text : null;
 	const setSaveError = (text: string | null) =>
 		setSaveErrorState(text === null ? null : { type: selectedType.id, text });
-	const saveErrorRef = useRef<HTMLParagraphElement>(null);
 	/*
 	 * Le ricevute scelte prima che il movimento esista (Fase 22) vivono nel
 	 * BROWSER finché non c'è un id a cui appenderle — e vivono dentro il picker,
@@ -258,7 +250,6 @@ export default function TransactionForm({
 	 * ricorrenza» una seconda volta creerebbe una seconda regola.
 	 */
 	const [ruleSavedNotGenerated, setRuleSavedNotGenerated] = useState(false);
-	const ruleNoticeRef = useRef<HTMLParagraphElement>(null);
 	/*
 	 * issue #69 — questo form vive dentro il foglio `fixed` di
 	 * `TransactionModal` (non `BottomSheetShell`: ha markup suo, vedi
@@ -269,18 +260,17 @@ export default function TransactionForm({
 	const scrollRef = useRef<HTMLDivElement>(null);
 	useScrollFocusedIntoView(scrollRef);
 	/*
-	 * La frase d'errore sta in fondo al contenuto che scorre, e il bottone che
-	 * l'ha provocata è fisso: su un form lungo resterebbe sotto la piega, e il
-	 * tocco sembrerebbe di nuovo non aver fatto niente.
+	 * La frase della ricevuta non allegata sta sotto la casella, dentro il form
+	 * che scorre, e il bottone che l'ha provocata è nel fondo: su un form lungo
+	 * resterebbe sotto la piega, e il tocco sembrerebbe non aver fatto niente.
+	 * Le altre frasi stanno nel fondo, accanto al bottone, e non ne hanno bisogno.
 	 */
+	const attachmentErrorRef = useRef<HTMLParagraphElement>(null);
 	useEffect(() => {
-		if (saveError) saveErrorRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
-	}, [saveError]);
-	useEffect(() => {
-		if (ruleSavedNotGenerated) {
-			ruleNoticeRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
+		if (attachmentError) {
+			attachmentErrorRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
 		}
-	}, [ruleSavedNotGenerated]);
+	}, [attachmentError]);
 	const { closeTransactionModal, notifyTransactionSaved, recurringDefault } =
 		useUIStore();
 	const router = useRouter();
@@ -563,7 +553,7 @@ export default function TransactionForm({
 					]
 				: [];
 
-	const categoryOptions = buildCategoryOptions(effectiveCategoryList);
+	const categoryOptions = buildCategoryOptions(effectiveCategoryList, undefined, 18);
 
 	/*
 	 * ⚠️ L'icona usa `accountColor`, che prende il colore CUSTOM del conto se c'è
@@ -595,7 +585,8 @@ export default function TransactionForm({
 		return {
 			value: a.id,
 			label: a.name,
-			icon: <Icon size={14} style={{ color }} />,
+			// D16: l'icona di un conto ha il colore del conto.
+			icon: <Icon size={18} strokeWidth={1.5} style={{ color }} />,
 		};
 	};
 
@@ -635,106 +626,99 @@ export default function TransactionForm({
 		...destinationOptions,
 	];
 
+	const ink = TIPO_INK[selectedType.id] ?? "var(--ink-kiri)";
+	const typeLabel = t.transactionTypes[selectedType.id].label;
+	const dateLabelId = useId();
+	const noAccounts = accountRows.load.status === "ready" && effectiveAccountList.length === 0;
+
 	return (
 		<>
-			{/*
-				⚠️ Il bottone di salvataggio è `fixed`, come "Continua" nel passo
-				"importo" di `TransactionModal` — stessa posizione, stesso motivo:
-				prima era l'ultimo elemento dello scroll, quindi su un form con
-				ricorrenza + ricevute finiva sotto la piega e bisognava scorrere
-				fino in fondo per salvare. `pb-24` sul contenitore che scorre
-				riserva lo spazio sotto, o l'ultimo campo (o il comando elimina)
-				resterebbe nascosto dietro il bottone.
-			*/}
 			<div
 				ref={scrollRef}
-				className="flex flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none pb-24"
+				className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none px-5 pb-6 lg:px-7"
 			>
-			<div className="flex flex-col gap-2 mb-3">
-				{/*
-					Categoria — assente sui trasferimenti, dove la posizione la prende
-					il conto di destinazione. Era previsto fin dalla 20a: "che cosa" e
-					"da dove" sono due domande vicine, e un trasferimento la prima non
-					se la pone.
-				*/}
-				{/*
-					`load` (#150): la categoria è facoltativa, quindi una lettura fallita
-					non spegne il salvataggio, ma va detta. Il selettore vuoto avrebbe
-					detto «non hai categorie di questo tipo».
-				*/}
-				{!isTransfer && (
-					<Select
-						title={t.transactions.form.category}
-						variant="compact"
-						options={categoryOptions}
-						selected={categoryId ?? ""}
-						onChange={(val) => setCategoryId(val)}
-						load={optionsLoad(categoryRows, t.categories.loadError)}
+				<div className="flex flex-col gap-4">
+					{/*
+						Il riepilogo (scheda §5): il tipo e la stessa cifra del tastierino,
+						più piccola. Toccarlo riporta all'importo: in modifica il pannello
+						si apre qui, e l'importo resta a un tocco (scheda §6).
+					*/}
+					<button
+						type="button"
+						onClick={onEditAmount}
+						// Come la cifra a schermo: un importo non valido si dice com'è
+						// scritto, mai come uno zero (vedi `AmountSummary`).
+						aria-label={`${t.transactions.form.changeAmount}: ${typeLabel}, ${
+							parsedAmount.status === "ok"
+								? formatMoney(parsedAmount.value, { locale, currency, decimals: 2 })
+								: `${currencySymbol(currency, locale)} ${amount || "0"}`
+						}`}
+						className="self-center mb-1 px-3 py-1 rounded-inner flex flex-col items-center gap-0.5 cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:outline-foreground"
+					>
+						<span className="text-caption" style={{ color: ink }}>
+							{typeLabel}
+						</span>
+						<AmountSummary amount={amount} />
+					</button>
+
+					{/*
+						Categoria — assente sui trasferimenti, dove il posto lo prendono i
+						due conti: «che cosa» e «da dove» sono due domande vicine, e un
+						trasferimento la prima non se la pone.
+						`load` (#150): la categoria è facoltativa, quindi una lettura
+						fallita non spegne il salvataggio, ma va detta.
+					*/}
+					{!isTransfer && (
+						<SelectField
+							label={t.transactions.form.category}
+							options={categoryOptions}
+							selected={categoryId ?? ""}
+							onChange={(val) => setCategoryId(val)}
+							load={optionsLoad(categoryRows, t.categories.loadError)}
+						/>
+					)}
+
+					{/*
+						⚠️ `fieldLabel` («Conto»), NON il titolo della pagina («Conti»): il
+						campo compone «Seleziona {etichetta}», e «Seleziona conti» su una
+						scelta singola è la trappola della Fase 19. Su un trasferimento
+						«Conto di partenza»: accanto a «Conto di arrivo», «Conto» da solo
+						non direbbe quale dei due.
+					*/}
+					<SelectField
+						label={isTransfer ? t.transactions.form.fromAccount : t.accounts.fieldLabel}
+						options={accountOptions}
+						selected={accountId ?? ""}
+						// Una destinazione ora identica all'origine sparisce da sé: vedi
+						// `toAccountId`, che la deriva.
+						onChange={(val) => setAccountId(val)}
+						load={optionsLoad(accountRows, t.accounts.loadError)}
 					/>
-				)}
 
-				{/*
-					⚠️ `fieldLabel` ("Conto"), NON `title` ("Conti").
-					`Select` costruisce il segnaposto come `Seleziona {title minuscolo}`,
-					quindi il titolo PLURALE della pagina produceva "Seleziona conti" su
-					un campo a scelta singola — la trappola della Fase 19 ("Seleziona
-					category", "Nuova investimento") reintrodotta riusando un titolo di
-					pagina dove serve un'etichetta di campo.
+					{/*
+						La destinazione: obbligatoria sui trasferimenti, facoltativa su
+						risparmi e investimenti («Sposta su un conto»), assente altrove.
 
-					Su un trasferimento diventa "Dal conto": accanto a "Al conto" la
-					parola "Conto" da sola non direbbe quale dei due.
-				*/}
-				<Select
-					title={isTransfer ? t.transactions.form.fromAccount : t.accounts.fieldLabel}
-					variant="compact"
-					options={accountOptions}
-					selected={accountId ?? ""}
-					// Una destinazione ora identica all'origine sparisce da sé: vedi
-					// `toAccountId`, che la deriva.
-					onChange={(val) => setAccountId(val)}
-					load={optionsLoad(accountRows, t.accounts.loadError)}
-				/>
-
-				{/*
-					Destinazione. Obbligatoria sui trasferimenti, facoltativa su
-					risparmi e investimenti, assente altrove.
-				*/}
-				{canHaveDestination && (
-					<div>
-						<Select
-							title={t.transactions.form.toAccount}
-							variant="compact"
+						⚠️ La frase sotto c'è solo dove è FACOLTATIVA, ed è lì che serve:
+						senza, l'utente registrerebbe il risparmio E il trasferimento, il
+						doppio conteggio che la 20b esiste per rendere impossibile.
+					*/}
+					{canHaveDestination && (
+						<SelectField
+							label={isTransfer ? t.transactions.form.toAccount : t.transactions.form.moveTo}
 							options={isTransfer ? destinationOptions : destinationOptionsWithNone}
 							selected={toAccountId ?? ""}
 							onChange={(val) => setToAccountId(val || null)}
 							// Le stesse righe dell'origine: la frase d'errore la dice già
 							// quel campo, qui basta «Non disponibile».
 							load={optionsLoad(accountRows, null)}
+							hint={isTransfer ? undefined : t.transactions.form.destinationHint}
 						/>
-						{/*
-							⚠️ La riga di spiegazione c'è solo dove la destinazione è
-							FACOLTATIVA, ed è lì che serve: su un trasferimento il campo si
-							spiega da sé, mentre su un risparmio "Al conto" non dice cosa
-							cambia — e ciò che cambia è precisamente il motivo per cui il
-							campo esiste. Senza, l'utente registrerebbe il risparmio E il
-							trasferimento, cioè il doppio conteggio che la 20b esiste per
-							rendere impossibile.
-						*/}
-						{!isTransfer && (
-							<p className="mt-1.5 ml-1 text-[11px] text-disabled leading-relaxed">
-								{t.transactions.form.destinationHint}
-							</p>
-						)}
-					</div>
-				)}
+					)}
 
-				{/* Descrizione */}
-				<div>
-					<p className="text-xs text-muted mb-1.5">{t.transactions.form.description}</p>
-					<div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-card ring-border">
-						<Pencil size={14} className="text-muted shrink-0" />
-						<input
-							type="text"
+					<div>
+						<Field
+							label={t.transactions.form.description}
 							placeholder={t.transactions.form.descriptionPlaceholder}
 							value={description ?? ""}
 							// #220 — si ferma a 255 caratteri contati come li conta
@@ -743,278 +727,218 @@ export default function TransactionForm({
 								const typed = e.target.value;
 								setDescription((prev) => limitNotesInput(prev ?? "", typed));
 							}}
-							// issue #69 — text-base: sotto i 16px iOS zooma da solo al focus.
-							className="bg-transparent text-base flex-1 outline-none placeholder:text-muted"
+						/>
+						{/* Compare solo vicino al limite. */}
+						<NotesCounter value={description ?? ""} />
+					</div>
+
+					{/* La data: il selettore dell'app, non il calendario del browser
+					    (Fase 19), nella forma dei campi. */}
+					<div className="flex flex-col gap-2">
+						<span id={dateLabelId} className="text-note font-medium text-foreground">
+							{t.transactions.form.date}
+						</span>
+						<DatePicker
+							variant="field"
+							labelledBy={dateLabelId}
+							value={date.toLocaleDateString("sv-SE")}
+							// Mezzogiorno, non mezzanotte: attorno al cambio dell'ora legale
+							// una data costruita a mezzanotte può ricadere nel giorno prima.
+							onChange={(iso) => setDate(new Date(`${iso}T12:00:00`))}
 						/>
 					</div>
-					<NotesCounter value={description ?? ""} />
-				</div>
 
-				{/* Data */}
-				<div>
-					<p className="text-xs text-muted mb-1.5">{t.transactions.form.date}</p>
-					{/* Lo stesso picker di GoalSheet e RecurringSheet: qui viveva la copia
-					    originale, ora estratta in components/UI/DatePicker.tsx. */}
-					<DatePicker
-						value={date.toLocaleDateString("sv-SE")}
-						// Mezzogiorno, non mezzanotte: attorno al cambio ora legale una
-						// data costruita a mezzanotte può ricadere nel giorno prima.
-						onChange={(iso) => setDate(new Date(`${iso}T12:00:00`))}
-					/>
-				</div>
-			</div>
+					{/*
+						Ripeti — solo per un movimento nuovo, e solo per i tipi che una
+						regola può avere (`canRepeat()`, lo specchio di
+						`recurring_rules_type_check`: né trasferimento né disinvestimento).
+						Offrirlo e poi far fallire il salvataggio sarebbe peggio che non
+						offrirlo.
 
-			{/*
-				Ripeti — solo nuovi movimenti, e mai sui trasferimenti.
-				⚠️ `recurring_rules_type_check` non ammette `trasferimento`, e la
-				divergenza con `transactions_type_check` è deliberata (vedi la
-				`20260815`): una ricorrente di trasferimento è una funzionalità nuova,
-				non un allineamento dimenticato. Finché non c'è, il comando non deve
-				esserci — offrirlo e poi far fallire il salvataggio sarebbe peggio che
-				non offrirlo.
-			*/}
-			{/*
-				E non sui tipi che una regola non può avere: `canRepeat()` è lo
-				specchio di `recurring_rules_type_check`, che esclude anche il
-				disinvestimento — prima "Ripeti" gli veniva offerto (#122).
-			*/}
-			{!exists && repeatable && (
-				<div className="mb-3">
-					<p className="text-xs text-muted mb-1.5">{t.transactions.form.recurringSection}</p>
-					<button
-						type="button"
-						onClick={() => setIsRecurring((v) => !v)}
-						aria-pressed={isRecurring}
-						className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-card ring-border"
-					>
-						<Repeat size={14} className="text-muted shrink-0" />
-						<span className="text-sm flex-1 text-left">{t.transactions.form.repeat}</span>
-						{/*
-							Il DISEGNO di <Switch> senza il suo comando: questa riga è già
-							un <button>, e annidarci dentro il bottone role="switch" del
-							componente sarebbe markup interattivo dentro markup interattivo.
-							Il comando resta la riga.
-							Acceso il binario è l'accento del tipo, non la CTA — quindi il
-							pomello va su --on-accent: gli accenti invertono la luminosità
-							fra i temi e un pomello fisso ci sparirebbe sopra da un lato.
-						*/}
-						<SwitchVisual
-							checked={isRecurring}
-							on={{ track: selectedType.color, knob: "var(--on-accent)" }}
-						/>
-					</button>
-					{isRecurring && (
-						<div className="mt-2">
-							<FrequencySelector
-								value={frequency}
-								onChange={setFrequency}
-								color={selectedType.color}
-								ink={TIPO_INK[selectedType.id] ?? "var(--ink-kiri)"}
+						**[cambia]** della 30d: niente più l'etichetta «Ricorrenti» sopra
+						un solo interruttore; la riga si spiega da sé. Tutta la riga è
+						l'interruttore (`role="switch"`), e dentro c'è il solo disegno:
+						un interruttore dentro un bottone sarebbe un comando nel comando.
+						Acceso, il binario è l'accento del tipo e il pomello `--on-accent`.
+					*/}
+					{!exists && repeatable && (
+						<>
+							<button
+								type="button"
+								role="switch"
+								aria-checked={isRecurring}
+								onClick={() => setIsRecurring((v) => !v)}
+								className="field-ring h-13 pl-4 pr-3 rounded-inner bg-field flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+							>
+								<Repeat size={18} strokeWidth={1.5} aria-hidden className="text-muted shrink-0" />
+								<span className="flex-1 text-body text-foreground">{t.transactions.form.repeat}</span>
+								<SwitchVisual checked={isRecurring} on={{ track: selectedType.color, knob: "var(--on-accent)" }} />
+							</button>
+							{isRecurring && <FrequencySelector variant="segmented" value={frequency} onChange={setFrequency} color={selectedType.color} />}
+						</>
+					)}
+
+					{/*
+						Le ricevute (Fase 22), anche in CREAZIONE: la foto scelta prima di
+						salvare resta nel browser e si carica subito dopo, nello stesso
+						gesto. Il caso vero è fotografare lo scontrino mentre si registra
+						la spesa.
+
+						Né su un trasferimento (non c'è uno scontrino per aver spostato
+						denaro fra due conti propri) né con Ripeti acceso (una regola non
+						è un movimento): vedi `receiptsOffered`. Montato ma nascosto su un
+						trasferimento IN CREAZIONE, così chi ci passa per sbaglio e torna a
+						una spesa ritrova le foto scelte (#122); su uno esistente no.
+					*/}
+					{(!isTransfer || !isEditing) && (
+						<>
+							<AttachmentPicker
+								transactionId={transaction?.id ?? createdId}
+								ref={pickerRef}
+								onWrite={() => onWrite()}
+								hidden={!receiptsOffered}
+								hiddenNote={isTransfer ? t.transactions.form.receiptsNotOnTransfer : null}
 							/>
+							{recurring && <p className="text-note text-muted">{t.transactions.form.receiptsNotOnRule}</p>}
+							{attachmentError && (
+								<p ref={attachmentErrorRef} role="alert" className="text-note text-aka-ink">
+									{attachmentError}
+								</p>
+							)}
+						</>
+					)}
+
+					{/*
+						#222 — un movimento generato da una regola porta alla regola, in
+						fondo ai dettagli (scheda §5). Senza regola (eliminata: la FK
+						annulla `recurring_rule_id`) non c'è. Il nome del tipo non dice che
+						il movimento viene da una regola: lo dice questa azione, e la frase
+						sotto dice che la regola scrive solo i movimenti futuri.
+					*/}
+					{transaction?.recurring_rule_id && (
+						<div className="flex flex-col">
+							<TextAction
+								onClick={() => openRule(transaction.recurring_rule_id!)}
+								disabled={isSaving}
+								// La frase sotto è parte del gesto: lo screen reader la legge col bottone.
+								describedBy={ruleHintId}
+								className="self-start"
+							>
+								{t.transactions.form.editRule}
+							</TextAction>
+							<p id={ruleHintId} className="text-note text-muted">
+								{t.transactions.form.editRuleHint}
+							</p>
 						</div>
 					)}
 				</div>
-			)}
+			</div>
 
-			{/*
-				#222 — un movimento generato da una regola porta alla regola. Senza
-				regola (eliminata: la FK annulla `recurring_rule_id`) la riga non c'è.
-				Il titolo del pannello («Ricorrente») è il TIPO abbonamento, non dice
-				che il movimento viene da una regola: lo dice questa riga.
-			*/}
-			{transaction?.recurring_rule_id && (
-				<div className="mb-3">
-					<p className="text-xs text-muted mb-1.5">{t.transactions.form.recurringSection}</p>
-					<button
-						type="button"
-						onClick={() => openRule(transaction.recurring_rule_id!)}
-						disabled={isSaving}
-						// La riga sotto è parte del gesto: lo screen reader la legge col bottone.
-						aria-describedby={ruleHintId}
-						className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-card ring-border disabled:opacity-50"
-					>
-						<Repeat size={14} className="text-muted shrink-0" />
-						<span className="text-sm flex-1 text-left">{t.transactions.form.editRule}</span>
-						<ChevronRight size={16} className="text-muted shrink-0" />
-					</button>
-					{/* Chi cambia l'importo della regola si aspetterebbe di vederlo
-					    cambiare anche qui: la regola scrive solo i movimenti futuri. */}
-					<p id={ruleHintId} className="mt-1.5 text-[11px] text-muted leading-relaxed">
-						{t.transactions.form.editRuleHint}
+			<WizardFooter>
+				{/*
+					⚠️ Senza conti il bottone resta spento PER SEMPRE, e senza questa
+					frase non lo dice nessuno (chi non ha una riga in `accounts`). Solo a
+					lettura ARRIVATA (#150): mentre i conti arrivano la lista è vuota
+					anche per chi li ha. E solo se non resta un conto su cui scrivere: in
+					modifica un movimento su un conto archiviato il suo conto ce l'ha.
+				*/}
+				{noAccounts && <p className="text-note text-center text-aka-ink">{t.accounts.errors.none}</p>}
+
+				{saveError && (
+					<p role="alert" className="text-note text-center text-aka-ink">
+						{saveError}
 					</p>
-				</div>
-			)}
+				)}
 
-			{/*
-				Ricevute (Fase 22, issue #36).
+				{/*
+					#173 — kin, non aka: non è un errore, la regola è salvata. Il rosso
+					direbbe «non è successo niente», che è falso. `role="status"`: il
+					pannello resta aperto, e la frase la legge anche lo screen reader.
+				*/}
+				{ruleSavedNotGenerated && (
+					<p role="status" className="text-note text-center text-kin-ink">
+						{t.transactions.form.ruleSavedNotGenerated}
+					</p>
+				)}
 
-				⚠️ Funziona anche in CREAZIONE, e la prima stesura no. La foto scelta
-				prima di salvare resta nel browser e viene caricata subito dopo, dentro
-				lo stesso gesto: il caso reale è fotografare lo scontrino MENTRE si
-				registra la spesa, quindi obbligare a salvare e riaprire metteva un
-				ostacolo proprio sul percorso più frequente.
-
-				Restano scartate le due alternative peggiori: un percorso temporaneo da
-				spostare (due scritture, con un orfano se la seconda fallisce) e un
-				salvataggio di nascosto per ottenere l'id (scrive un movimento che
-				l'utente non ha confermato).
-
-				⚠️ Niente ricevute su un TRASFERIMENTO: non c'è uno scontrino per
-				aver spostato denaro fra due conti propri. Né su una regola
-				ricorrente: vedi `receiptsOffered`.
-			*/}
-			{/*
-				Montato anche su un trasferimento IN CREAZIONE, ma nascosto: chi
-				passa per sbaglio dal trasferimento e torna a una spesa ritrova le
-				foto scelte (#122). Su un trasferimento esistente non si monta
-				proprio — non avrebbe niente da leggere.
-			*/}
-			{(!isTransfer || !isEditing) && (
-				<>
-					<AttachmentPicker
-						transactionId={transaction?.id ?? createdId}
-						ref={pickerRef}
-						onWrite={() => onWrite()}
-						hidden={!receiptsOffered}
-						hiddenNote={isTransfer ? t.transactions.form.receiptsNotOnTransfer : null}
-					/>
-					{recurring && (
-						<p className="mt-5 mb-5 text-[11px] text-disabled leading-relaxed">
-							{t.transactions.form.receiptsNotOnRule}
-						</p>
-					)}
-					{attachmentError && (
-						<p role="alert" className="mt-1.5 text-[11.5px] text-aka-ink">
-							{attachmentError}
-						</p>
-					)}
-				</>
-			)}
-
-			{/*
-				⚠️ Senza conti il bottone resta spento PER SEMPRE, e senza questa riga
-				non lo dice nessuno.
-
-				Capita a chi non ha una riga in `accounts` — registrato prima del
-				backfill della `20260814` e mai ripassato dall'onboarding, oppure
-				vittima di un errore transitorio di `ensureFirstAccount`. Digiti
-				l'importo, la tastiera risponde, e il salvataggio non si accende mai.
-				È lo stesso difetto corretto in `AccountSheet` per l'ultimo conto —
-				bottone visibile ma spento **con la ragione scritta sotto** — e non
-				era stato portato qui.
-
-				⚠️⚠️ Solo a lettura ARRIVATA (#150). Prima bastava `accountList` vuoto,
-				che è anche lo stato mentre i conti stanno arrivando: la frase
-				compariva a chi i conti li aveva, su ogni rete lenta. E solo se non
-				resta un conto su cui scrivere — nessuno attivo e nessuno già scelto:
-				in modifica un movimento su un conto archiviato il suo conto ce l'ha.
-			*/}
-			{accountRows.load.status === "ready" && effectiveAccountList.length === 0 && (
-				<p className="mt-2 text-[11.5px] text-center leading-relaxed" style={{ color: "var(--ink-aka)" }}>
-					{t.accounts.errors.none}
-				</p>
-			)}
-
-			{saveError && (
-				<p ref={saveErrorRef} role="alert" className="mt-2 text-[11.5px] text-center leading-relaxed text-aka-ink">
-					{saveError}
-				</p>
-			)}
-
-			{/*
-				#173 — ambra, non rosso: non è un errore, la regola è salvata. Il
-				rosso in questa app vuol dire «uscite», e qui direbbe «non è
-				successo niente», che è falso. `role="status"`: il pannello resta
-				aperto, e la frase la legge anche lo screen reader.
-			*/}
-			{ruleSavedNotGenerated && (
-				<p ref={ruleNoticeRef} role="status" className="mt-2 text-[11.5px] text-center leading-relaxed text-kin-ink">
-					{t.transactions.form.ruleSavedNotGenerated}
-				</p>
-			)}
-
-		</div>
-
-		{/*
-			`fixed`, non l'ultimo elemento dello scroll — stessa posizione del
-			"Continua" del passo "importo": `left-6 right-6` ripete il `px-6`
-			del foglio (qui non è dentro quel contenitore) e il fondo rispetta
-			la stessa safe-area. Classe e stile condivisi con quel bottone —
-			vedi `WIZARD_FOOTER_BUTTON_CLASS` qui sopra.
-		*/}
-		{ruleSavedNotGenerated ? (
-			// #173 — la regola esiste: l'unico gesto rimasto è chiudere.
-			<button
-				onClick={closeTransactionModal}
-				className={WIZARD_FOOTER_BUTTON_CLASS}
-				style={WIZARD_FOOTER_BUTTON_STYLE}
-			>
-				<Check size={18} />
-				{t.common.close}
-			</button>
-		) : isEditing ? (
-			<div className={WIZARD_FOOTER_ROW_CLASS} style={WIZARD_FOOTER_BUTTON_STYLE}>
-				{isDeleteConfirm ? (
-					<>
-						<button
-							onClick={() => setIsDeleteConfirm(false)}
-							className="flex-1 py-4 rounded-2xl bg-deep ring-border text-sm font-semibold whitespace-nowrap"
-						>
+				{ruleSavedNotGenerated ? (
+					// #173 — la regola esiste: l'unico gesto rimasto è chiudere.
+					<Button onClick={closeTransactionModal} className="w-full">
+						{t.common.close}
+					</Button>
+				) : isEditing && isDeleteConfirm ? (
+					/*
+						La conferma, nello stesso posto (scheda §5): «Annulla» secondario e
+						«Elimina movimento» pieno aka, l'unico bottone pieno rosso dell'app.
+					*/
+					<div className="flex gap-3">
+						<Button variant="secondary" onClick={() => setIsDeleteConfirm(false)} className="flex-1 whitespace-nowrap">
 							{t.common.cancel}
-						</button>
+						</Button>
+						<Button variant="danger" onClick={handleDelete} disabled={isSaving} className="flex-1 whitespace-nowrap">
+							{isSaving ? t.common.deleting : t.transactions.form.delete}
+						</Button>
+					</div>
+				) : isEditing ? (
+					/*
+						«Elimina» è un'azione di testo nell'inchiostro aka, a sinistra
+						(scheda §5): un secondo bottone pieno accanto a «Salva modifiche»
+						farebbe due principali. Il primo tocco chiede conferma.
+					*/
+					<div className="flex items-center gap-3">
 						<button
-							onClick={handleDelete}
-							disabled={isSaving}
-							// Niente icona e una riga sola: con l'icona, sul telefono la frase andava
-							// a capo e la riga del fondo si alzava.
-							className="flex-1 py-4 rounded-2xl text-sm font-semibold whitespace-nowrap disabled:opacity-40"
-							// `--on-accent`, non "#fff": vedi CLAUDE.md, Fase 18.
-							style={{ background: "var(--color-aka)", color: "var(--on-accent)" }}
-						>
-							{t.transactions.form.deleteConfirm}
-						</button>
-					</>
-				) : (
-					<>
-						{/* Solo l'icona, accanto al gesto principale: il nome lo dice
-						    `aria-label`, e il secondo tocco chiede conferma. */}
-						<button
+							type="button"
 							onClick={() => setIsDeleteConfirm(true)}
 							disabled={isSaving}
-							aria-label={t.transactions.form.delete}
-							title={t.transactions.form.delete}
-							className="shrink-0 w-14 rounded-2xl bg-deep flex items-center justify-center disabled:opacity-40"
-							style={DELETE_RING_STYLE}
+							className="h-13 lg:h-11 px-3 -ml-3 rounded-full text-body font-medium text-aka-ink cursor-pointer disabled:opacity-50 active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 						>
-							<Trash2 size={18} />
+							{t.common.delete}
 						</button>
-						<button
-							onClick={handleSave}
-							disabled={!isValid || isSaving}
-							className={WIZARD_FOOTER_ROW_PRIMARY_CLASS}
-						>
-							<Check size={18} />
-							{t.transactions.form.saveChanges}
-						</button>
-					</>
+						<Button onClick={handleSave} disabled={!isValid || isSaving} className="flex-1">
+							{isSaving ? t.common.saving : t.transactions.form.saveChanges}
+						</Button>
+					</div>
+				) : (
+					<Button onClick={handleSave} disabled={!isValid || isSaving} className="w-full">
+						{/* `exists` e non `isEditing`: creato il movimento, «Salva» lo aggiorna. */}
+						{isSaving
+							? t.common.saving
+							: exists
+								? t.transactions.form.saveChanges
+								: recurring
+									? t.transactions.form.createRecurring
+									: t.transactions.form.save}
+					</Button>
 				)}
-			</div>
-		) : (
-			<button
-				onClick={handleSave}
-				disabled={!isValid || isSaving}
-				className={WIZARD_FOOTER_BUTTON_CLASS}
-				style={WIZARD_FOOTER_BUTTON_STYLE}
-			>
-				<Check size={18} />
-				{/* `exists` e non `isEditing`: creato il movimento, "Salva" lo aggiorna. */}
-				{exists
-					? t.transactions.form.saveChanges
-					: recurring
-						? t.transactions.form.createRecurring
-						: t.transactions.form.save}
-			</button>
-		)}
-	</>
+			</WizardFooter>
+		</>
+	);
+}
+
+/**
+ * La cifra del riepilogo (scheda §5): 56 a 700, il simbolo a 28 in testo
+ * secondario, i centesimi a 32. Dal valore letto, non dalla stringa scritta:
+ * qui l'importo è finito, e «42,8» si legge «42,80».
+ */
+function AmountSummary({ amount }: { amount: string }) {
+	const { locale, currency } = useI18n();
+	const parsed = parseAmountInput(amount, locale, currency);
+	/*
+	 * Un importo che non si può salvare (i centesimi di un movimento riaperto
+	 * in yen, #171) si mostra com'è scritto, non come zero: lo zero sarebbe un
+	 * terzo numero, falso. Il pannello in quel caso si apre sull'importo, che
+	 * dice perché; qui ci si arriva solo tornando indietro.
+	 */
+	const sep = decimalSeparator(locale);
+	const { integer, decimal } =
+		parsed.status === "ok"
+			? splitAmount(parsed.value, { locale, currency })
+			: (([i, d]) => ({ integer: i || "0", decimal: d !== undefined ? `${sep}${d}` : "" }))(amount.split(sep));
+	return (
+		<span className="flex items-baseline whitespace-nowrap tabular-nums text-amount-summary text-foreground">
+			<span className="mr-2 text-amount-summary-symbol text-muted">{currencySymbol(currency, locale)}</span>
+			{integer}
+			{decimal && <span className="text-amount-summary-cents">{decimal}</span>}
+		</span>
 	);
 }

@@ -27,8 +27,8 @@ export default function NotesCounter({ value }: { value: string }) {
 		<p
 			className={
 				n >= NOTES_MAX
-					? "mt-1 text-right text-[11px] tabular-nums text-kin-ink"
-					: "mt-1 text-right text-[11px] tabular-nums text-muted"
+					? "mt-1 text-right text-caption font-normal tabular-nums text-kin-ink"
+					: "mt-1 text-right text-caption font-normal tabular-nums text-muted"
 			}
 		>
 			<span aria-hidden="true">{fill(t.common.notesCounter, { n, max: NOTES_MAX })}</span>

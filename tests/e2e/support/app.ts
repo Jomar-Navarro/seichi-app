@@ -17,19 +17,29 @@ export async function newMovement(page: Page, typeLabel: string, amount: string)
 }
 
 /**
- * Il bottone di un `Select` compatto, trovato dalla sua ETICHETTA («Conto»,
+ * Il bottone di un campo a scelta, trovato dalla sua ETICHETTA («Conto»,
  * «Conto di arrivo»): porta il valore scelto o il segnaposto, e la tendina è
- * sua sorella nello stesso contenitore.
+ * sua sorella nello stesso contenitore. Vale per il `Select` compatto e per il
+ * `SelectField` della v2 (pannello del movimento, 30d).
  */
 export function field(scope: Page | Locator, label: string) {
 	return scope.getByText(label, { exact: true }).filter({ visible: true }).first().locator("..").getByRole("button").first();
 }
 
-/** Una scelta in un `Select` compatto, nella pagina o dentro una card. */
+/**
+ * Una scelta in un campo a scelta, nella pagina o dentro una card: le voci del
+ * `Select` compatto sono bottoni in una tendina `absolute`, quelle del
+ * `SelectField` opzioni di un `listbox` (`ChoiceMenu`).
+ */
 export async function choose(scope: Page | Locator, label: string, option: string) {
 	const trigger = field(scope, label);
 	await trigger.click();
-	await trigger.locator("..").locator("div.absolute").getByRole("button", { name: option, exact: true }).click();
+	const box = trigger.locator("..");
+	await box
+		.locator("div.absolute")
+		.getByRole("button", { name: option, exact: true })
+		.or(box.getByRole("listbox").getByRole("option", { name: option, exact: true }))
+		.click();
 }
 
 /**

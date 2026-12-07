@@ -21,7 +21,13 @@ interface CommonProps {
 
 type TextActionProps =
 	| (CommonProps & { href: string; onClick?: undefined })
-	| (CommonProps & { href?: undefined; onClick: () => void; disabled?: boolean });
+	| (CommonProps & {
+			href?: undefined;
+			onClick: () => void;
+			disabled?: boolean;
+			/** L'id della frase che spiega il gesto, letta col bottone (30d). */
+			describedBy?: string;
+	  });
 
 export default function TextAction(props: TextActionProps) {
 	const { children, size = "note", className = "" } = props;
@@ -41,6 +47,7 @@ export default function TextAction(props: TextActionProps) {
 			type="button"
 			onClick={props.onClick}
 			disabled={props.disabled}
+			aria-describedby={props.describedBy}
 			className={`${classes} disabled:opacity-50 enabled:cursor-pointer`}
 		>
 			{children}

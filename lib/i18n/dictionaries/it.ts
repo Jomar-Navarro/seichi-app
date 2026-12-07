@@ -694,18 +694,23 @@ export const it = {
 	},
 
 	/**
-	 * I cinque tipi nel selettore del modale transazione.
+	 * I sette tipi di movimento: il primo passo del pannello, la colonna «Tipo»
+	 * dell'export, le destinazioni dell'import.
 	 *
-	 * ⚠️ Non è `typesSingular`: lì `abbonamento` è "Abbonamento", qui è
-	 * "Ricorrente". Sono due parole diverse per lo stesso tipo, già prima della
-	 * traduzione, e unificarle sarebbe stato riscrivere il testo italiano.
+	 * Non è `typesSingular`, che ha solo i cinque tipi di categoria; dalla 30d
+	 * i nomi coincidono dove si sovrappongono.
 	 */
 	transactionTypes: {
-		spesa: { label: "Uscita", description: "Spese e acquisti quotidiani" },
+		/**
+		 * «Spesa» e «Abbonamento», non «Uscita» e «Ricorrente» (30d, scheda del
+		 * pannello §3): «uscite» nel glossario sono spese e abbonamenti insieme, e
+		 * la ricorrenza è l'interruttore «Ripeti», che vale per ogni tipo.
+		 */
+		spesa: { label: "Spesa", description: "Acquisti di ogni giorno" },
 		entrata: { label: "Entrata", description: "Stipendio, rimborsi, regali" },
-		risparmio: { label: "Risparmio", description: "Accantonamenti e obiettivi" },
+		risparmio: { label: "Risparmio", description: "Verso un obiettivo" },
 		investimento: { label: "Investimento", description: "Mercati, fondi, portafoglio" },
-		abbonamento: { label: "Ricorrente", description: "Abbonamenti e pagamenti fissi" },
+		abbonamento: { label: "Abbonamento", description: "Pagamenti che si ripetono" },
 		/**
 		 * ⚠️ "torna sul conto" fa il lavoro che nella riga sopra fa "fra i tuoi
 		 * conti": dice ciò che il tipo NON è. Vendere non è guadagnare — è
@@ -718,11 +723,11 @@ export const it = {
 			description: "Vendi: il capitale torna sul conto",
 		},
 		/**
-		 * ⚠️ "fra i tuoi conti" e non "sposta denaro": la descrizione deve dire
-		 * anche ciò che il tipo NON fa. Un trasferimento non è una spesa, e
-		 * l'unico modo di comunicarlo in una riga è nominare i due estremi.
+		 * ⚠️ I due estremi, non "sposta denaro": la descrizione deve dire anche
+		 * ciò che il tipo NON fa. Un trasferimento non è una spesa, e l'unico modo
+		 * di comunicarlo in una riga è nominare da dove e verso dove.
 		 */
-		trasferimento: { label: "Trasferimento", description: "Sposta denaro fra i tuoi conti" },
+		trasferimento: { label: "Trasferimento", description: "Da un tuo conto a un altro" },
 	},
 
 	home: {
@@ -979,13 +984,27 @@ export const it = {
 		modalNew: "Nuovo movimento",
 		modalEdit: "Modifica movimento",
 		modalTypeQuestion: "Che tipo di movimento vuoi registrare?",
+		/**
+		 * I gruppi del primo passo (30d): gli stessi nomi della home. I primi tre
+		 * cambiano il flusso del mese, i secondi tre sono «Messi da parte», il
+		 * trasferimento sposta denaro e basta.
+		 */
+		typeGroups: {
+			flow: "Nel flusso",
+			setAside: "Messi da parte",
+			between: "Fra i tuoi conti",
+		},
 
 		/** Il form dentro il modale. */
 		form: {
 			amount: "Importo",
 			category: "Categoria",
 			description: "Descrizione",
-			descriptionPlaceholder: "Es. Trenord, Esselunga...",
+			descriptionPlaceholder: "Es. Trenord, Esselunga…",
+			/** Il riepilogo in cima ai dettagli: toccarlo riporta al tastierino (30d). */
+			changeAmount: "Cambia l'importo",
+			/** Il nome del tasto che cancella l'ultima cifra, per i lettori di schermo. */
+			deleteDigit: "Cancella",
 			date: "Data",
 			/**
 			 * Le due estremità di un trasferimento (Fase 20b). Dove il conto è uno
@@ -1016,8 +1035,9 @@ export const it = {
 			 * senza questa riga l'utente registra il risparmio E il trasferimento,
 			 * cioè il doppio conteggio.
 			 */
-			destinationHint: "il denaro si sposta davvero su quel conto, e l'obiettivo avanza lo stesso",
-			recurringSection: "Ricorrenti",
+			/** «Sposta su un conto», non «Conto di arrivo»: qui la destinazione è facoltativa (30d). */
+			moveTo: "Sposta su un conto",
+			destinationHint: "Il denaro si sposta davvero su quel conto, e l'obiettivo avanza lo stesso.",
 			repeat: "Ripeti",
 			/** #222 — dal pannello di un movimento generato alla sua regola. */
 			editRule: "Modifica la ricorrenza",

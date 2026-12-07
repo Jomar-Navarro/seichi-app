@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { formatDate, weekdayInitials } from "@/lib/i18n/format";
 import { useDismissLayer } from "./useDialog";
@@ -52,6 +52,17 @@ interface DatePickerProps {
 	 */
 	placeholder?: string;
 	className?: string;
+	/**
+	 * `field`: la casella dei campi della v2 (30d), alta 52 col testo da 16 e
+	 * il calendario su `surface-float`. Il default resta la forma di prima per
+	 * le schermate non ancora passate (`GoalSheet`, `RecurringSheet`).
+	 *
+	 * Il segno in fondo è «⌄» e non «›» (D17): il calendario si apre sotto il
+	 * campo, come una tendina, non porta a una pagina.
+	 */
+	variant?: "legacy" | "field";
+	/** Con `field`: l'id dell'etichetta visibile, che nomina il comando. */
+	labelledBy?: string;
 }
 
 /** ISO locale "YYYY-MM-DD" — `toISOString()` slitterebbe di fuso. */
@@ -65,7 +76,10 @@ export default function DatePicker({
 	min,
 	placeholder,
 	className = "rounded-2xl px-4 py-3 bg-card ring-border",
+	variant = "legacy",
+	labelledBy,
 }: DatePickerProps) {
+	const isField = variant === "field";
 	const { locale, t } = useI18n();
 	const selected = value ? new Date(`${value}T12:00:00`) : null;
 	const [open, setOpen] = useState(false);
@@ -107,14 +121,22 @@ export default function DatePicker({
 				ref={triggerRef}
 				type="button"
 				aria-expanded={open}
+				aria-labelledby={labelledBy ? `${labelledBy} ${labelledBy}-value` : undefined}
 				onClick={() => {
 					setViewDate(selected ?? new Date());
 					setOpen((p) => !p);
 				}}
-				className={`w-full flex items-center gap-3 ${className}`}
+				className={
+					isField
+						? "w-full flex items-center gap-3 field-ring h-13 px-4 rounded-inner bg-field text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+						: `w-full flex items-center gap-3 ${className}`
+				}
 			>
-				<Calendar size={14} className="text-muted shrink-0" />
-				<span className={`text-sm flex-1 text-left ${selected ? "" : "text-muted"}`}>
+				<Calendar size={isField ? 18 : 14} strokeWidth={isField ? 1.5 : 2} className="text-muted shrink-0" />
+				<span
+					id={labelledBy ? `${labelledBy}-value` : undefined}
+					className={`${isField ? "text-body" : "text-sm"} flex-1 text-left ${selected ? "" : "text-muted"}`}
+				>
 					{selected
 						? formatDate(selected, locale, {
 								day: "numeric",
@@ -123,11 +145,19 @@ export default function DatePicker({
 							})
 						: (placeholder ?? "—")}
 				</span>
-				<ChevronRight size={14} className="text-muted" />
+				{isField ? (
+					<ChevronDown size={18} strokeWidth={1.75} aria-hidden className="text-muted shrink-0" />
+				) : (
+					<ChevronRight size={14} className="text-muted" />
+				)}
 			</button>
 
 			{open && (
-				<div className="absolute top-full mt-1 left-0 right-0 z-20 rounded-2xl bg-deep ring-border p-3">
+				<div
+					className={`absolute top-full left-0 right-0 z-20 p-3 ${
+						isField ? "mt-2 rounded-card surface-float" : "mt-1 rounded-2xl bg-deep ring-border"
+					}`}
+				>
 					<div className="flex items-center justify-between mb-2">
 						{/*
 							issue #69 — w-11 h-11 -m-2: 44px di area toccabile senza

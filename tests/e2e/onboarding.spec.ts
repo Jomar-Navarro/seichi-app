@@ -36,7 +36,7 @@ test("registrazione, abbandono dopo le preferenze, poi fine dell'onboarding", as
 		await open(page, "/");
 		await expect(page).toHaveURL(/\/$/);
 		await page.locator("[data-fab]").first().click();
-		await page.getByRole("button", { name: /Uscita/ }).first().click();
+		await page.getByRole("button", { name: /^Spesa/ }).first().click();
 		await page.getByRole("button", { name: "1", exact: true }).filter({ visible: true }).last().click();
 		await page.getByRole("button", { name: "Continua" }).filter({ visible: true }).first().click();
 		await expect(page.getByText("Conto principale").filter({ visible: true }).first()).toBeVisible();

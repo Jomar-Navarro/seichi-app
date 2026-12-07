@@ -22,7 +22,13 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
  * difetto più facile da non vedere.
  */
 
-type Variant = "primary" | "secondary";
+/**
+ * `danger`: pieno nell'accento aka, testo `--on-accent`. Esiste per un posto
+ * solo, la conferma dell'eliminazione di un movimento (30d, scheda §5): è
+ * l'unico bottone pieno rosso dell'app, perché eliminare un movimento non si
+ * annulla (v2 §6). Altrove il rosso è un `CommandRow` con `tone="danger"`.
+ */
+type Variant = "primary" | "secondary" | "danger";
 type Size = "regular" | "compact";
 
 interface CommonProps {
@@ -51,6 +57,7 @@ const BASE =
 const VARIANT: Record<Variant, string> = {
 	primary: "bg-cta text-cta-text",
 	secondary: "surface-stone text-foreground",
+	danger: "bg-aka text-on-accent",
 };
 
 export default function Button(props: ButtonProps) {

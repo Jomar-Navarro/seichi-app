@@ -20,6 +20,8 @@ export type CategoryOptionSource = Pick<Category, "id" | "name" | "icon" | "colo
 export function buildCategoryOptions(
 	categories: CategoryOptionSource[],
 	noneLabel?: string,
+	/** 14 nei moduli di prima, 18 nella casella dei campi della v2 (30d). */
+	iconSize = 14,
 ): Option[] {
 	const options: Option[] = categories.map((c) => {
 		const Icon = ICON_MAP[c.icon] ?? GOAL_ICON_MAP[c.icon];
@@ -27,7 +29,7 @@ export function buildCategoryOptions(
 			value: c.id,
 			label: c.name,
 			icon: Icon ? (
-				<Icon size={14} style={{ color: `var(--color-${c.color})` }} />
+				<Icon size={iconSize} strokeWidth={iconSize > 14 ? 1.5 : 2} style={{ color: `var(--color-${c.color})` }} />
 			) : (
 				<span
 					className="w-2.5 h-2.5 rounded-full inline-block"

@@ -24,7 +24,9 @@ test("il trasferimento sposta il saldo, non il totale né il Flusso", async ({ p
 	await expect(field(page, "Conto di partenza")).toHaveText("Conto principale");
 	await choose(page, "Conto di arrivo", "Revolut");
 	await page.getByRole("button", { name: "Salva movimento" }).click();
-	await expect(page.getByRole("button", { name: "Salva movimento" })).toHaveCount(0);
+	// Il pannello chiuso, non il nome del bottone: durante il salvataggio dice
+	// «Salvataggio…», e il nome sparirebbe prima che la riga esista.
+	await expect(page.getByRole("dialog")).toHaveCount(0);
 
 	const rows = await account.rest<{ type: string; amount: number; account_id: string; to_account_id: string; category_id: string | null }[]>(
 		"GET",
