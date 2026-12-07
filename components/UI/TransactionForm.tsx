@@ -36,7 +36,7 @@ import { useI18n } from "@/components/features/I18nProvider";
 import NotesCounter from "@/components/UI/NotesCounter";
 import { limitNotesInput } from "@/lib/notes";
 import { useScrollFocusedIntoView } from "@/components/UI/useScrollFocusedIntoView";
-import { parseAmountInput } from "@/lib/amount";
+import { decimalSeparator, parseAmountInput } from "@/lib/amount";
 import { canRepeat, recurringRuleHref } from "@/lib/recurring";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { scrollBehavior } from "@/lib/motion";
@@ -814,6 +814,8 @@ export default function TransactionForm({
 							<TextAction
 								onClick={() => openRule(transaction.recurring_rule_id!)}
 								disabled={isSaving}
+								// La frase sotto è parte del gesto: lo screen reader la legge col bottone.
+								describedBy={ruleHintId}
 								className="self-start"
 							>
 								{t.transactions.form.editRule}
@@ -915,8 +917,17 @@ export default function TransactionForm({
 function AmountSummary({ amount }: { amount: string }) {
 	const { locale, currency } = useI18n();
 	const parsed = parseAmountInput(amount, locale, currency);
-	const value = parsed.status === "ok" ? parsed.value : 0;
-	const { integer, decimal } = splitAmount(value, { locale, currency });
+	/*
+	 * Un importo che non si può salvare (i centesimi di un movimento riaperto
+	 * in yen, #171) si mostra com'è scritto, non come zero: lo zero sarebbe un
+	 * terzo numero, falso. Il pannello in quel caso si apre sull'importo, che
+	 * dice perché; qui ci si arriva solo tornando indietro.
+	 */
+	const sep = decimalSeparator(locale);
+	const { integer, decimal } =
+		parsed.status === "ok"
+			? splitAmount(parsed.value, { locale, currency })
+			: (([i, d]) => ({ integer: i || "0", decimal: d !== undefined ? `${sep}${d}` : "" }))(amount.split(sep));
 	return (
 		<span className="flex items-baseline whitespace-nowrap tabular-nums text-amount-summary text-foreground">
 			<span className="mr-2 text-amount-summary-symbol text-muted">{currencySymbol(currency, locale)}</span>

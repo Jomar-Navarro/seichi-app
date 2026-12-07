@@ -75,7 +75,17 @@ function TransactionModalContent() {
 	 * data o la nota, e prima per arrivarci si attraversava l'importo
 	 * (ricognizione B6). L'importo resta a un tocco, sul riepilogo in cima.
 	 */
-	const [step, setStep] = useState<Step>(editingTransaction ? "form" : "type");
+	/*
+	 * Tranne quando l'importo del movimento non si può salvare così com'è (i
+	 * centesimi riaperti in yen, #171): allora si apre sull'importo, che dice
+	 * perché e come correggerlo. Sui dettagli «Salva» sarebbe spento senza una
+	 * ragione a schermo.
+	 */
+	const [step, setStep] = useState<Step>(() => {
+		if (!editingTransaction) return "type";
+		const initial = parseAmountInput(formatAmountInput(editingTransaction.amount, locale), locale, currency);
+		return initial.status === "ok" ? "form" : "amount";
+	});
 	/*
 	 * ⚠️ Il form, una volta raggiunto, RESTA MONTATO (#122) e si nasconde negli
 	 * altri passi. Smontarlo a ogni «indietro» perdeva categoria, conto, nota,
