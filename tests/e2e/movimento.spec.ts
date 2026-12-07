@@ -227,10 +227,14 @@ test("la modifica si apre sui dettagli, e l'importo è a un tocco", async ({ pag
 	await expect(movement.getByRole("button", { name: "Continua" })).toHaveCount(0);
 
 	await movement.getByRole("button", { name: /^Cambia l'importo/ }).click();
-	await expect(movement.getByRole("button", { name: "Continua" })).toBeVisible();
-	await page.keyboard.press("Backspace");
-	await page.keyboard.press("Backspace");
-	await page.keyboard.type("31");
+	// I tasti a schermo e non la tastiera fisica: il loro gesto passa da React,
+	// e non dipende da quando l'ascoltatore su `window` si attacca. «23» è
+	// intero, quindi il campo parte da «23» (due tasti da cancellare).
+	const keypad = (name: string) => movement.getByRole("button", { name, exact: true });
+	await keypad("Cancella").click();
+	await keypad("Cancella").click();
+	await keypad("3").click();
+	await keypad("1").click();
 	await movement.getByRole("button", { name: "Continua" }).click();
 	await choose(movement, "Categoria", "Alimentari");
 	await movement.getByRole("button", { name: "Salva modifiche" }).click();
