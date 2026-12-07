@@ -646,7 +646,13 @@ export default function TransactionForm({
 					<button
 						type="button"
 						onClick={onEditAmount}
-						aria-label={`${t.transactions.form.changeAmount}: ${typeLabel}, ${formatMoney(parsedAmount.status === "ok" ? parsedAmount.value : 0, { locale, currency, decimals: 2 })}`}
+						// Come la cifra a schermo: un importo non valido si dice com'è
+						// scritto, mai come uno zero (vedi `AmountSummary`).
+						aria-label={`${t.transactions.form.changeAmount}: ${typeLabel}, ${
+							parsedAmount.status === "ok"
+								? formatMoney(parsedAmount.value, { locale, currency, decimals: 2 })
+								: `${currencySymbol(currency, locale)} ${amount || "0"}`
+						}`}
 						className="self-center mb-1 px-3 py-1 rounded-inner flex flex-col items-center gap-0.5 cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:outline-foreground"
 					>
 						<span className="text-caption" style={{ color: ink }}>

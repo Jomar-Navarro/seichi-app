@@ -37,15 +37,16 @@ export default function FrequencySelector({
 
 	if (variant === "segmented") {
 		return (
-			<div role="radiogroup" aria-label={t.recurring.frequency} className="grid grid-cols-3 gap-1 p-1 rounded-card surface-stone">
+			// Bottoni con `aria-pressed`, non `radio`: un gruppo di radio promette le
+			// frecce e un solo posto nel giro del Tab, e questi sono tre bottoni.
+			<div role="group" aria-label={t.recurring.frequency} className="grid grid-cols-3 gap-1 p-1 rounded-card surface-stone">
 				{FREQUENCIES.map((f) => {
 					const selected = value === f;
 					return (
 						<button
 							key={f}
 							type="button"
-							role="radio"
-							aria-checked={selected}
+							aria-pressed={selected}
 							onClick={() => onChange(f)}
 							className={`h-11 rounded-inner text-note cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
 								selected ? "surface-selected font-medium text-foreground" : "text-muted"
