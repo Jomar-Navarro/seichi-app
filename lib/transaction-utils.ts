@@ -98,6 +98,21 @@ export function categoryTypeFor(transactionType: string): string {
 	return transactionType === "disinvestimento" ? "investimento" : transactionType;
 }
 
+/**
+ * I tre gruppi del primo passo del pannello (30d, scheda §3), con gli stessi
+ * nomi della home: i primi tre cambiano il flusso del mese, i secondi tre sono
+ * «Messi da parte», il trasferimento sposta denaro e basta.
+ *
+ * ⚠️ Ogni tipo di `TRANSACTION_TYPES` sta in un gruppo, una volta sola: lo
+ * controlla un test. Un ottavo tipo dimenticato qui sparirebbe dal pannello
+ * senza un errore.
+ */
+export const TYPE_GROUPS = [
+	{ key: "flow", types: ["spesa", "entrata", "abbonamento"] },
+	{ key: "setAside", types: ["risparmio", "investimento", "disinvestimento"] },
+	{ key: "between", types: ["trasferimento"] },
+] as const;
+
 export const TIPO_COLOR: Record<string, string> = {
 	entrata:      "var(--color-midori)",
 	spesa:        "var(--color-aka)",
