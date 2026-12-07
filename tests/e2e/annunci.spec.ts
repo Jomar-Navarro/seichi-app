@@ -58,9 +58,9 @@ test("un salvataggio che chiude il wizard si annuncia, e la regione resta viva s
 	// Con «Ripeti» acceso si scrive una regola, e l'annuncio dice quella.
 	await newMovement(page, "Spesa", "9");
 	await choose(page, "Categoria", "Alimentari");
-	const repeat = page.getByRole("button", { name: "Ripeti" });
+	const repeat = page.getByRole("switch", { name: "Ripeti" });
 	await repeat.click();
-	await expect(repeat).toHaveAttribute("aria-pressed", "true");
+	await expect(repeat).toHaveAttribute("aria-checked", "true");
 	await page.getByRole("button", { name: "Crea ricorrenza" }).click();
 	await expect(wizard).toHaveCount(0);
 	await expect(region(page)).toHaveText("Ricorrenza creata.");

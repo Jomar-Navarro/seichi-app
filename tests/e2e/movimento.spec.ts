@@ -151,21 +151,22 @@ test("la ricerca ignora gli spazi in coda", async ({ page, account }) => {
 
 /**
  * Eliminare un movimento si fa dal fondo del pannello, accanto a «Salva
- * modifiche» (#224, chiesto da Jomar).
+ * modifiche» (#224, chiesto da Jomar; nella forma della 30d).
  *
  * ⚠️ Il difetto che custodisce: «Elimina movimento» stava in fondo al
  * contenuto che scorre, staccato dal gesto con cui si chiude il pannello, e
- * su un movimento con le ricevute andava cercato sotto la piega. Ora sta nella
- * riga fissa del fondo, sempre sullo schermo; il primo tocco chiede conferma
- * nella stessa riga, e «Annulla» la ritira senza toccare niente.
+ * su un movimento con le ricevute andava cercato sotto la piega. Ora «Elimina»
+ * è un'azione di testo nella riga del fondo, sempre sullo schermo; il primo
+ * tocco chiede conferma nella stessa riga («Elimina movimento», pieno aka), e
+ * «Annulla» la ritira senza toccare niente.
  *
  * Nessun altro scenario elimina un movimento: questo è anche il collaudo del
  * gesto in sé.
  *
- * Controprova: rimettere il cestino in fondo al contenuto che scorre (fuori
- * dalla riga fissa): cade «sta nella riga del fondo, accanto al salvataggio».
+ * Controprova: rimettere «Elimina» in fondo al contenuto che scorre (fuori
+ * dal fondo): cade «sta nella riga del fondo, accanto al salvataggio».
  */
-test("il cestino sta accanto a «Salva modifiche», chiede conferma ed elimina", async ({ page, account }) => {
+test("«Elimina» sta accanto a «Salva modifiche», chiede conferma ed elimina", async ({ page, account }) => {
 	const s = await seedBasic(account);
 	await insertMovements(account, [
 		{ type: "spesa", amount: 23, account_id: s.accounts.principale, category_id: s.cat("Ristoranti") },
@@ -176,26 +177,65 @@ test("il cestino sta accanto a «Salva modifiche», chiede conferma ed elimina",
 
 	await page.getByRole("button", { name: /Ristoranti/ }).first().click();
 	const movement = page.getByRole("dialog", { name: "Modifica movimento" });
-	await movement.getByRole("button", { name: "Continua" }).click();
 
-	const trash = movement.getByRole("button", { name: "Elimina movimento" });
+	const remove = movement.getByRole("button", { name: "Elimina", exact: true });
 	const save = movement.getByRole("button", { name: "Salva modifiche" });
-	await expect(trash).toBeInViewport();
+	await expect(remove).toBeInViewport();
 	await expect(save).toBeInViewport();
-	// Sta nella riga del fondo, accanto al salvataggio: stesso genitore, stessa
-	// altezza sullo schermo.
-	const [t, v] = [await trash.boundingBox(), await save.boundingBox()];
-	expect(t && v && Math.abs(t.y - v.y) < 2 && t.x < v.x, "sta nella riga del fondo, accanto al salvataggio").toBe(true);
+	// Sta nella riga del fondo, accanto al salvataggio: stessa altezza sullo
+	// schermo, a sinistra.
+	const [r, v] = [await remove.boundingBox(), await save.boundingBox()];
+	expect(r && v && Math.abs(r.y + r.height / 2 - (v.y + v.height / 2)) < 2 && r.x < v.x, "sta nella riga del fondo, accanto al salvataggio").toBe(true);
 
 	// «Annulla» ritira la conferma senza toccare niente.
-	await trash.click();
+	await remove.click();
 	await movement.getByRole("button", { name: "Annulla" }).click();
 	await expect(save).toBeVisible();
 	expect(await account.rest<unknown[]>("GET", "transactions?select=id")).toHaveLength(2);
 
-	await trash.click();
-	await movement.getByRole("button", { name: "Conferma eliminazione" }).click();
+	await remove.click();
+	await movement.getByRole("button", { name: "Elimina movimento" }).click();
 	await expect(movement).toHaveCount(0);
 	const left = await account.rest<{ amount: number }[]>("GET", "transactions?select=amount");
 	expect(left.map((r) => Number(r.amount))).toEqual([7]);
+});
+
+/**
+ * Un movimento esistente si apre sui dettagli, e l'importo è a un tocco
+ * (30d, scheda §6: [cambia cosa fa]).
+ *
+ * ⚠️ Il difetto che custodisce: toccare una riga apriva il pannello sul
+ * tastierino, e per correggere la categoria (il caso più frequente) si
+ * attraversava l'importo (ricognizione B6). Ora il pannello si apre sul
+ * riepilogo e i campi; toccare la cifra riporta al tastierino, e «Continua»
+ * torna ai dettagli con l'importo nuovo.
+ *
+ * Controprova: aprire un movimento esistente sul passo «amount»: cade «si
+ * apre sui dettagli».
+ */
+test("la modifica si apre sui dettagli, e l'importo è a un tocco", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	await insertMovements(account, [
+		{ type: "spesa", amount: 23, account_id: s.accounts.principale, category_id: s.cat("Ristoranti") },
+	]);
+	await login(page, account);
+	await open(page, "/?conto=");
+
+	await page.getByRole("button", { name: /Ristoranti/ }).first().click();
+	const movement = page.getByRole("dialog", { name: "Modifica movimento" });
+	await expect(field(movement, "Categoria"), "si apre sui dettagli").toHaveText("Ristoranti");
+	await expect(movement.getByRole("button", { name: "Continua" })).toHaveCount(0);
+
+	await movement.getByRole("button", { name: /^Cambia l'importo/ }).click();
+	await expect(movement.getByRole("button", { name: "Continua" })).toBeVisible();
+	await page.keyboard.press("Backspace");
+	await page.keyboard.press("Backspace");
+	await page.keyboard.type("31");
+	await movement.getByRole("button", { name: "Continua" }).click();
+	await choose(movement, "Categoria", "Alimentari");
+	await movement.getByRole("button", { name: "Salva modifiche" }).click();
+	await expect(movement).toHaveCount(0);
+
+	const rows = await account.rest<{ amount: number; category_id: string }[]>("GET", "transactions?select=amount,category_id");
+	expect(rows.map((r) => ({ ...r, amount: Number(r.amount) }))).toEqual([{ amount: 31, category_id: s.cat("Alimentari") }]);
 });

@@ -76,7 +76,7 @@ async function guastoNelForm(page: Page, account: TestAccount) {
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Alimentari");
 	await wizard.getByPlaceholder("Es. Trenord, Esselunga...").fill(GUASTO);
-	await wizard.getByRole("button", { name: "Ripeti" }).click();
+	await wizard.getByRole("switch", { name: "Ripeti" }).click();
 	await wizard.getByRole("button", { name: "Crea ricorrenza" }).click();
 
 	// L'avviso si legge: dentro il pannello rimasto aperto, e sullo schermo.
@@ -113,7 +113,7 @@ test("la ricorrenza che si genera chiude il pannello come sempre", async ({ page
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Alimentari");
 	await wizard.getByPlaceholder("Es. Trenord, Esselunga...").fill("Box");
-	await wizard.getByRole("button", { name: "Ripeti" }).click();
+	await wizard.getByRole("switch", { name: "Ripeti" }).click();
 	await wizard.getByRole("button", { name: "Crea ricorrenza" }).click();
 	await expect(wizard).toHaveCount(0);
 	await expect(page.locator("[data-dialog-keep-alive]")).toHaveText("Ricorrenza creata.");
