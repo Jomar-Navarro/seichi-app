@@ -26,7 +26,7 @@ import { seedBasic } from "./support/seed";
  *        diretto della regola, che passa.
  */
 
-const DESCRIZIONE = "Es. Trenord, Esselunga...";
+const DESCRIZIONE = "Es. Trenord, Esselunga…";
 
 test("la descrizione si ferma a 255 caratteri, e il contatore lo dice", async ({ page, account }) => {
 	await seedBasic(account);

@@ -75,7 +75,7 @@ async function guastoNelForm(page: Page, account: TestAccount) {
 	await newMovement(page, "Spesa", "37");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Alimentari");
-	await wizard.getByPlaceholder("Es. Trenord, Esselunga...").fill(GUASTO);
+	await wizard.getByPlaceholder("Es. Trenord, Esselunga…").fill(GUASTO);
 	await wizard.getByRole("switch", { name: "Ripeti" }).click();
 	await wizard.getByRole("button", { name: "Crea ricorrenza" }).click();
 
@@ -112,7 +112,7 @@ test("la ricorrenza che si genera chiude il pannello come sempre", async ({ page
 	await newMovement(page, "Spesa", "37");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Alimentari");
-	await wizard.getByPlaceholder("Es. Trenord, Esselunga...").fill("Box");
+	await wizard.getByPlaceholder("Es. Trenord, Esselunga…").fill("Box");
 	await wizard.getByRole("switch", { name: "Ripeti" }).click();
 	await wizard.getByRole("button", { name: "Crea ricorrenza" }).click();
 	await expect(wizard).toHaveCount(0);

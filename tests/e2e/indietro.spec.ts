@@ -41,7 +41,7 @@ test("col visore aperto, Indietro chiude il visore; poi il wizard; poi lascia la
 	await newMovement(page, "Spesa", "12");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Ristoranti");
-	const description = wizard.getByPlaceholder("Es. Trenord, Esselunga...");
+	const description = wizard.getByPlaceholder("Es. Trenord, Esselunga…");
 	await description.fill("Pizza al taglio");
 
 	await wizard.locator('input[type="file"]').setInputFiles({ name: "scontrino.png", mimeType: "image/png", buffer: PNG_1X1 });

@@ -84,7 +84,7 @@ test("un guasto in una server action arriva a Sentry, senza nota, importo, email
 		await newMovement(page, "Spesa", "37,45");
 		const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 		await choose(page, "Categoria", "Alimentari");
-		await wizard.getByPlaceholder("Es. Trenord, Esselunga...").fill(NOTA);
+		await wizard.getByPlaceholder("Es. Trenord, Esselunga…").fill(NOTA);
 		await wizard.getByRole("button", { name: "Salva movimento" }).click();
 		// L'utente vede la frase generica, non il testo di Postgres.
 		await expect(wizard.getByRole("alert")).toBeVisible();
