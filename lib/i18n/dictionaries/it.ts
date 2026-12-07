@@ -1037,7 +1037,6 @@ export const it = {
 			 */
 			/** «Sposta su un conto», non «Conto di arrivo»: qui la destinazione è facoltativa (30d). */
 			moveTo: "Sposta su un conto",
-			recurringSection: "Ricorrenti",
 			destinationHint: "Il denaro si sposta davvero su quel conto, e l'obiettivo avanza lo stesso.",
 			repeat: "Ripeti",
 			/** #222 — dal pannello di un movimento generato alla sua regola. */

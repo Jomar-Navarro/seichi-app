@@ -484,24 +484,30 @@
 	--text-amount: 76px;
 	--text-amount--line-height: 80px;
 	--text-amount--font-weight: 700;
+	--text-amount--letter-spacing: -2.4px;
 	--text-amount-summary: 56px;
 	--text-amount-summary--line-height: 62px;
 	--text-amount-summary--font-weight: 700;
+	--text-amount-summary--letter-spacing: -1.6px;
 	/* Le due parti minori delle cifre del pannello (30d, scheda §4 e §5): il
 	   simbolo in testo secondario a 600 e i centesimi, con l'interlinea della
 	   cifra, così le tre parti stanno sulla stessa linea di base. */
 	--text-amount-symbol: 36px;
 	--text-amount-symbol--line-height: 80px;
 	--text-amount-symbol--font-weight: 600;
+	--text-amount-symbol--letter-spacing: 0px;
 	--text-amount-cents: 44px;
 	--text-amount-cents--line-height: 80px;
 	--text-amount-cents--font-weight: 700;
+	--text-amount-cents--letter-spacing: -1px;
 	--text-amount-summary-symbol: 28px;
 	--text-amount-summary-symbol--line-height: 62px;
 	--text-amount-summary-symbol--font-weight: 600;
+	--text-amount-summary-symbol--letter-spacing: 0px;
 	--text-amount-summary-cents: 32px;
 	--text-amount-summary-cents--line-height: 62px;
 	--text-amount-summary-cents--font-weight: 700;
+	--text-amount-summary-cents--letter-spacing: -0.6px;
 
 	/* I raggi: 24 per card, gruppi, pannelli e modali; 12 per gli elementi
 	   interni; il pieno è `rounded-full`. Il 28 è solo del vetro, l'unica

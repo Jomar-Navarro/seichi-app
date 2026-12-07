@@ -611,7 +611,6 @@ export const en: Dictionary = {
 			toAccount: "Destination account",
 			noDestination: "None",
 			moveTo: "Move to an account",
-			recurringSection: "Recurring",
 			destinationHint: "The money really moves to that account, and the goal still moves forward.",
 			repeat: "Repeat",
 			editRule: "Edit the recurring rule",
