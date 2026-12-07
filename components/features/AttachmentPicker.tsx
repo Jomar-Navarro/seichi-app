@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import Image from "next/image";
-import { Paperclip, Trash2, X } from "lucide-react";
+import { Paperclip, X } from "lucide-react";
 import DashedBorder from "@/components/UI/DashedBorder";
 import {
 	ATTACHMENT_MAX_BYTES,
@@ -434,160 +434,93 @@ export default function AttachmentPicker({
 	// Dopo tutti gli hook: lo stato — la coda — resta vivo anche da nascosto.
 	if (hidden) {
 		return pendenti.length > 0 && hiddenNote ? (
-			<p className="mt-5 mb-5 text-[11px] text-aka-ink leading-relaxed">{hiddenNote}</p>
+			<p className="text-note text-aka-ink">{hiddenNote}</p>
 		) : null;
 	}
 
 	return (
-		// ⚠️ `mb-5` oltre a `mt-5`: senza, il limite ("JPG, PNG o WebP · massimo
-		// 2 MB") finisce appoggiato al tastierino, e una riga di servizio incollata
-		// ai tasti si legge come parte di essi.
-		<div className="mt-5 mb-5">
-			<div className="flex items-center justify-between mb-2.5">
-				<span className="text-[13px] font-medium text-secondary">
-					{t.attachments.title}
-				</span>
+		// La forma dei campi della v2 (30d): l'etichetta come quella di `Field`,
+		// le caselle da 88 a raggio 12, la frase di servizio sotto.
+		<div className="flex flex-col gap-2">
+			<div className="flex items-center justify-between">
+				<span className="text-note font-medium text-foreground">{t.attachments.title}</span>
 				{/* Senza l'elenco letto il totale non si conosce: meglio niente che un
 				    numero che si legge come completo. */}
 				{totale > 0 && !loadError && (
-					<span className="text-[11.5px] text-disabled">
-						{plural(t.attachments.count, totale, locale)}
-					</span>
+					<span className="text-note text-muted">{plural(t.attachments.count, totale, locale)}</span>
 				)}
 			</div>
 
 			{loading ? (
-				<p className="text-[12.5px] text-disabled">{t.common.loading}</p>
+				<p className="text-note text-muted">{t.common.loading}</p>
 			) : (
-				<div className="flex flex-wrap gap-2.5">
-					{items.map((a) => (
-						<div key={a.id} className="relative">
-							<button
-								type="button"
-								// Il visore vuole un url CERTO: `a.url` è nullable (file sparito
-								// dal bucket), e la guardia qui è ciò che rende il tipo onesto
-								// invece di costringere il visore ad accettare `null`.
-								onClick={() => a.url && setZoomed({ url: a.url })}
-								className="w-20 h-20 rounded-xl overflow-hidden bg-input ring-border flex items-center justify-center"
-								aria-label={t.attachments.open}
-							>
-								{a.url ? (
-									<Image
-										src={a.url}
-										alt=""
-										width={80}
-										height={80}
-										className="w-full h-full object-cover"
-										unoptimized
-									/>
-								) : (
-									// ⚠️ Una riga senza file si MOSTRA come rotta invece di
-									// sparire: nasconderla darebbe un elenco che non corrisponde
-									// a ciò che il database contiene, e nessun modo di ripulirlo.
-									<span className="text-[10px] text-disabled px-1 text-center leading-tight">
-										{t.attachments.missing}
-									</span>
-								)}
-							</button>
-
-							{/*
-								⚠️ Due tocchi, come "Archivia" nella pagina conti: il primo arma
-								la conferma nello stato locale, il secondo rimuove. Una ricevuta
-								cancellata non torna, e il bersaglio qui è un quadratino da 20px
-								nell'angolo di una miniatura.
-
-								issue #69 — residuo dichiarato, non corretto: le miniature sono
-								affiancate con solo gap-2.5 (10px) e il cestino sporge già di
-								6px nel corner (-top-1.5 -right-1.5), quindi restano ~4px
-								prima di toccare la miniatura vicina — non c'è margine per
-								arrivare a 44px senza far leggere il cestino di una miniatura
-								come se appartenesse a quella accanto. La conferma in due
-								tocchi è la mitigazione per un bersaglio piccolo, non 44px.
-							*/}
-							<button
-								type="button"
-								disabled={pending}
-								onClick={() =>
-									confirming === a.id ? remove(a.id) : setConfirming(a.id)
-								}
-								onBlur={() => setConfirming((c) => (c === a.id ? null : c))}
-								className={`absolute -top-1.5 -right-1.5 rounded-full flex items-center justify-center ring-border ${
-									confirming === a.id
-										? "px-2 h-6 bg-aka text-[10px] font-semibold"
-										: "w-6 h-6 bg-card"
-								}`}
-								style={confirming === a.id ? { color: "var(--on-accent)" } : undefined}
-								aria-label={t.attachments.remove}
-							>
-								{confirming === a.id ? t.common.confirm : <Trash2 size={12} />}
-							</button>
-						</div>
-					))}
-
+				<div className="flex flex-wrap gap-3">
 					{/*
-						Le foto scelte ma non ancora caricate. Si vedono uguali alle altre
-						— stessa miniatura, stesso cestino — perché per chi guarda sono già
-						"la ricevuta di questo movimento": la differenza (esiste una riga
-						nel database?) riguarda noi, non lui.
-					*/}
-					{pendenti.map((p) => (
-						<div key={p.key} className="relative">
-							<button
-								type="button"
-								onClick={() => setZoomed({ url: p.preview })}
-								className="w-20 h-20 rounded-xl overflow-hidden bg-input ring-border"
-								aria-label={t.attachments.open}
-							>
-								{/*
-									⚠️ `<img>` e non `next/image`: la sorgente è un `blob:` locale,
-									che l'ottimizzatore non può né scaricare né validare contro
-									`remotePatterns`. Non è una scorciatoia — è l'unico modo di
-									mostrare un file che non ha ancora un URL.
-								*/}
-								{/* eslint-disable-next-line @next/next/no-img-element */}
-								<img src={p.preview} alt="" className="w-full h-full object-cover" />
-							</button>
-							<button
-								type="button"
-								onClick={() =>
-									confirming === p.key ? scarta(p.key) : setConfirming(p.key)
-								}
-								onBlur={() => setConfirming((c) => (c === p.key ? null : c))}
-								className={`absolute -top-1.5 -right-1.5 rounded-full flex items-center justify-center ring-border ${
-									confirming === p.key
-										? "px-2 h-6 bg-aka text-[10px] font-semibold"
-										: "w-6 h-6 bg-card"
-								}`}
-								style={confirming === p.key ? { color: "var(--on-accent)" } : undefined}
-								aria-label={t.attachments.remove}
-							>
-								{confirming === p.key ? t.common.confirm : <Trash2 size={12} />}
-							</button>
-						</div>
-					))}
+						Il comando prima delle miniature (canvas della 30d): resta allo
+						stesso posto quante che siano le ricevute.
 
+						Il tratteggio è un SVG (`DashedBorder`): un `border-dashed` su un
+						angolo arrotondato è il difetto di Firefox della #81. A riposo
+						`text-muted`, come ogni comando quieto (#126).
+					*/}
 					<button
 						type="button"
 						disabled={pending}
 						onClick={() => inputRef.current?.click()}
-						// issue #126 — due difetti dello stesso riquadro:
-						// 1) `border border-dashed border-subtle` su un angolo arrotondato
-						//    è il difetto Firefox della #81 (bordo traslucido + raggio).
-						//    Un `box-shadow` non sa disegnare un tratteggio, quindi la
-						//    correzione è `DashedBorder` (lo stesso SVG di
-						//    `DashedAddButton`, condiviso invece di ricopiato), non l'anello.
-						// 2) `text-disabled` era applicato a riposo: il comando è ATTIVO
-						//    (`disabled:opacity-50` già copre lo stato davvero
-						//    disabilitato durante `pending`), quindi a riposo vuole
-						//    `text-muted` come ogni altro comando quieto dell'app.
-						className="relative w-20 h-20 rounded-xl flex flex-col items-center justify-center gap-1 text-muted disabled:opacity-50"
+						className="relative w-22 h-22 rounded-inner flex flex-col items-center justify-center gap-1 text-muted cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-foreground"
 					>
 						<DashedBorder radius={12} />
-						<Paperclip size={16} />
-						<span className="text-[10px] leading-tight text-center px-1">
+						<Paperclip size={18} strokeWidth={1.5} aria-hidden />
+						<span className="text-caption text-center px-1">
 							{pending ? t.attachments.uploading : t.attachments.add}
 						</span>
 					</button>
+
+					{items.map((a) => (
+						<Thumb
+							key={a.id}
+							confirming={confirming === a.id}
+							disabled={pending}
+							// Il visore vuole un url CERTO: `a.url` è nullable (file sparito
+							// dal bucket), e la guardia qui rende il tipo onesto.
+							onOpen={() => a.url && setZoomed({ url: a.url })}
+							onRemove={() => (confirming === a.id ? remove(a.id) : setConfirming(a.id))}
+							onRemoveBlur={() => setConfirming((c) => (c === a.id ? null : c))}
+						>
+							{a.url ? (
+								<Image src={a.url} alt="" width={88} height={88} className="w-full h-full object-cover" unoptimized />
+							) : (
+								// ⚠️ Una riga senza file si MOSTRA come rotta invece di
+								// sparire: nasconderla darebbe un elenco diverso da ciò che il
+								// database contiene, e nessun modo di ripulirlo.
+								<span className="text-caption text-muted px-1 text-center">{t.attachments.missing}</span>
+							)}
+						</Thumb>
+					))}
+
+					{/*
+						Le foto scelte ma non ancora caricate si vedono uguali alle altre:
+						per chi guarda sono già «la ricevuta di questo movimento». La
+						differenza (esiste una riga nel database?) riguarda noi.
+					*/}
+					{pendenti.map((p) => (
+						<Thumb
+							key={p.key}
+							confirming={confirming === p.key}
+							onOpen={() => setZoomed({ url: p.preview })}
+							onRemove={() => (confirming === p.key ? scarta(p.key) : setConfirming(p.key))}
+							onRemoveBlur={() => setConfirming((c) => (c === p.key ? null : c))}
+						>
+							{/*
+								⚠️ `<img>` e non `next/image`: la sorgente è un `blob:` locale,
+								che l'ottimizzatore non può scaricare né validare contro
+								`remotePatterns`. È l'unico modo di mostrare un file che non ha
+								ancora un URL.
+							*/}
+							{/* eslint-disable-next-line @next/next/no-img-element */}
+							<img src={p.preview} alt="" className="w-full h-full object-cover" />
+						</Thumb>
+					))}
 				</div>
 			)}
 
@@ -599,15 +532,74 @@ export default function AttachmentPicker({
 				onChange={(e) => pick(e.target.files?.[0] ?? null)}
 			/>
 
-			<p className="mt-2 text-[11px] text-disabled">
+			<p className="text-caption font-normal text-muted">
 				{fill(t.attachments.hint, { max: ATTACHMENT_MAX_BYTES / 1024 / 1024 })}
 			</p>
 
-			{loadError && <p className="mt-1.5 text-[11.5px] text-aka-ink">{loadError}</p>}
-			{error && <p className="mt-1.5 text-[11.5px] text-aka-ink">{error}</p>}
+			{loadError && <p className="text-note text-aka-ink">{loadError}</p>}
+			{error && <p className="text-note text-aka-ink">{error}</p>}
 
 			{/* Schermo intero: uno scontrino a 80px non si legge. */}
 			{zoomed?.url && <ReceiptViewer url={zoomed.url} onClose={() => setZoomed(null)} />}
+		</div>
+	);
+}
+
+/**
+ * Una miniatura da 88 con la «×» nell'angolo (30d).
+ *
+ * ⚠️ Due tocchi per rimuovere, come «Archivia» nei conti: il primo arma la
+ * conferma, il secondo rimuove. Una ricevuta cancellata non torna.
+ *
+ * Il bersaglio della «×» è 44×44 DENTRO la miniatura, nell'angolo, con il
+ * disegno da 22: con le miniature da 80 e 10 di spazio la #69 l'aveva lasciato
+ * a 24 (un 44 sporgente sarebbe finito sulla miniatura accanto); a 88 ci sta.
+ */
+function Thumb({
+	children,
+	confirming,
+	disabled,
+	onOpen,
+	onRemove,
+	onRemoveBlur,
+}: {
+	children: ReactNode;
+	confirming: boolean;
+	disabled?: boolean;
+	onOpen: () => void;
+	onRemove: () => void;
+	onRemoveBlur: () => void;
+}) {
+	const { t } = useI18n();
+	return (
+		<div className="relative w-22 h-22">
+			<button
+				type="button"
+				onClick={onOpen}
+				aria-label={t.attachments.open}
+				className="w-full h-full rounded-inner overflow-hidden surface-stone flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground"
+			>
+				{children}
+			</button>
+			<button
+				type="button"
+				disabled={disabled}
+				onClick={onRemove}
+				onBlur={onRemoveBlur}
+				aria-label={t.attachments.remove}
+				className="absolute top-0 right-0 min-w-11 h-11 p-1.5 flex items-start justify-end cursor-pointer disabled:opacity-50 group focus-visible:outline-none"
+			>
+				{confirming ? (
+					// `--on-accent` sopra l'accento, mai il bianco (`stili.md`).
+					<span className="h-5.5 px-2 rounded-full flex items-center bg-aka text-on-accent text-caption group-focus-visible:outline-2 group-focus-visible:outline-foreground">
+						{t.common.confirm}
+					</span>
+				) : (
+					<span className="w-5.5 h-5.5 rounded-full flex items-center justify-center bg-cta text-cta-text group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-foreground">
+						<X size={12} strokeWidth={2.5} aria-hidden />
+					</span>
+				)}
+			</button>
 		</div>
 	);
 }
