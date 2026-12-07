@@ -19,17 +19,17 @@ test("il nuovo movimento propone il conto guardato", async ({ page, account }) =
 	await login(page, account);
 
 	await open(page, `/?conto=${s.accounts.revolut}`);
-	await newMovement(page, "Uscita", "12");
+	await newMovement(page, "Spesa", "12");
 	await expect(field(page, "Conto")).toHaveText("Revolut");
 
 	// Movimenti filtrata su Revolut dichiara anche lei il proprio conto.
 	await open(page, `/transazioni?conto=${s.accounts.revolut}`);
-	await newMovement(page, "Uscita", "12");
+	await newMovement(page, "Spesa", "12");
 	await expect(field(page, "Conto")).toHaveText("Revolut");
 
 	// «Tutti i conti»: nessun conto guardato, si propone il primo attivo.
 	await open(page, "/?conto=");
-	await newMovement(page, "Uscita", "12");
+	await newMovement(page, "Spesa", "12");
 	await expect(field(page, "Conto")).toHaveText("Conto principale");
 });
 
@@ -77,7 +77,7 @@ test("il + durante lo scheletro propone il conto guardato", async ({ page, accou
 				// proxy trattiene. Lì è HTML fermo, né visibile né idratato.
 				await expect(page.getByRole("heading", { name: "Movimenti recenti" })).toHaveCount(0);
 			}
-			await newMovement(page, "Uscita", "12");
+			await newMovement(page, "Spesa", "12");
 			// `soft`: un giro dice quali pagine sbagliano, non solo la prima.
 			await expect.soft(field(page, "Conto"), c.path).toHaveText(c.expected);
 		} finally {
@@ -101,7 +101,7 @@ test("indietro nel wizard non perde i campi", async ({ page, account }) => {
 	await login(page, account);
 	await open(page, "/?conto=");
 
-	await newMovement(page, "Uscita", "25");
+	await newMovement(page, "Spesa", "25");
 	await choose(page, "Categoria", "Ristoranti");
 	await page.getByPlaceholder(/^Es. Trenord/).fill("pranzo di lavoro");
 
@@ -109,7 +109,7 @@ test("indietro nel wizard non perde i campi", async ({ page, account }) => {
 	const back = page.locator("button:has(svg.lucide-chevron-left)").filter({ visible: true }).first();
 	await back.click();
 	await back.click();
-	await page.getByRole("button", { name: /^Uscita/ }).first().click();
+	await page.getByRole("button", { name: /^Spesa/ }).first().click();
 	await page.getByRole("button", { name: "Continua" }).filter({ visible: true }).first().click();
 
 	await expect(field(page, "Categoria")).toHaveText("Ristoranti");

@@ -47,7 +47,7 @@ test("l'export di un conto si rilegge con il lettore dell'import", async ({ page
 
 	const byNote = (n: string) => rows.find((r) => r[6] === n);
 	const types = rows.map((r) => r[1]).sort();
-	expect(types).toEqual(["Disinvestimento", "Trasferimento", "Uscita", "Uscita"]);
+	expect(types).toEqual(["Disinvestimento", "Trasferimento", "Spesa", "Spesa"]);
 	// La formula resta testo: l'apice davanti la disinnesca.
 	expect(byNote("'=1+1")).toBeTruthy();
 	expect(parseAmount(byNote("'=1+1")![5])).toBe(-12.5);

@@ -33,7 +33,7 @@ test("la descrizione si ferma a 255 caratteri, e il contatore lo dice", async ({
 	await login(page, account);
 	await open(page, "/?conto=");
 
-	await newMovement(page, "Uscita", "12");
+	await newMovement(page, "Spesa", "12");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Alimentari");
 	const field = wizard.getByPlaceholder(DESCRIZIONE);
@@ -85,7 +85,7 @@ test("una nota più lunga mandata a mano si ferma nell'action e nel database", a
 		return route.fallback();
 	});
 
-	await newMovement(page, "Uscita", "12");
+	await newMovement(page, "Spesa", "12");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Alimentari");
 	await wizard.getByPlaceholder(DESCRIZIONE).fill("Box");

@@ -91,7 +91,7 @@ test("Esc chiude solo lo strato in cima: tendina, poi visore, poi wizard", async
 	await login(page, account);
 	await open(page, "/?conto=");
 
-	await newMovement(page, "Uscita", "12");
+	await newMovement(page, "Spesa", "12");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await expect(wizard).toBeVisible();
 

@@ -72,7 +72,7 @@ async function guastoNelForm(page: Page, account: TestAccount) {
 	await login(page, account);
 	await open(page, "/?conto=");
 
-	await newMovement(page, "Uscita", "37");
+	await newMovement(page, "Spesa", "37");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Alimentari");
 	await wizard.getByPlaceholder("Es. Trenord, Esselunga...").fill(GUASTO);
@@ -109,7 +109,7 @@ test("la ricorrenza che si genera chiude il pannello come sempre", async ({ page
 	await login(page, account);
 	await open(page, "/?conto=");
 
-	await newMovement(page, "Uscita", "37");
+	await newMovement(page, "Spesa", "37");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Alimentari");
 	await wizard.getByPlaceholder("Es. Trenord, Esselunga...").fill("Box");

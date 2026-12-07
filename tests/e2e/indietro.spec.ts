@@ -38,7 +38,7 @@ test("col visore aperto, Indietro chiude il visore; poi il wizard; poi lascia la
 	await open(page, "/impostazioni");
 	await open(page, "/?conto=");
 
-	await newMovement(page, "Uscita", "12");
+	await newMovement(page, "Spesa", "12");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await choose(page, "Categoria", "Ristoranti");
 	const description = wizard.getByPlaceholder("Es. Trenord, Esselunga...");

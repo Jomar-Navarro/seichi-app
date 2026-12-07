@@ -40,7 +40,7 @@ test("un salvataggio che chiude il wizard si annuncia, e la regione resta viva s
 
 	await expect(region(page)).toHaveAttribute("role", "status");
 
-	await newMovement(page, "Uscita", "12");
+	await newMovement(page, "Spesa", "12");
 	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
 	await expect(wizard).toBeVisible();
 	await choose(page, "Categoria", "Ristoranti");
@@ -56,7 +56,7 @@ test("un salvataggio che chiude il wizard si annuncia, e la regione resta viva s
 	await expect(region(page)).toHaveText("Movimento salvato.");
 
 	// Con «Ripeti» acceso si scrive una regola, e l'annuncio dice quella.
-	await newMovement(page, "Uscita", "9");
+	await newMovement(page, "Spesa", "9");
 	await choose(page, "Categoria", "Alimentari");
 	const repeat = page.getByRole("button", { name: "Ripeti" });
 	await repeat.click();

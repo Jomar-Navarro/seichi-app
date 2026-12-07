@@ -426,17 +426,17 @@ export const en: Dictionary = {
 	},
 
 	transactionTypes: {
-		spesa: { label: "Expense", description: "Everyday spending and purchases" },
+		spesa: { label: "Expense", description: "Everyday purchases" },
 		entrata: { label: "Income", description: "Salary, refunds, gifts" },
-		risparmio: { label: "Saving", description: "Set-asides and goals" },
+		risparmio: { label: "Saving", description: "Towards a goal" },
 		investimento: { label: "Investment", description: "Markets, funds, portfolio" },
-		abbonamento: { label: "Recurring", description: "Subscriptions and fixed payments" },
+		abbonamento: { label: "Subscription", description: "Payments that repeat" },
 		/** Vedi la nota in it.ts: la descrizione dice anche ciò che il tipo NON è. */
 		disinvestimento: {
 			label: "Divestment",
 			description: "Sell: the capital returns to your account",
 		},
-		trasferimento: { label: "Transfer", description: "Move money between your accounts" },
+		trasferimento: { label: "Transfer", description: "From one of your accounts to another" },
 	},
 
 	home: {
@@ -591,20 +591,28 @@ export const en: Dictionary = {
 		modalNew: "New transaction",
 		modalEdit: "Edit transaction",
 		modalTypeQuestion: "What kind of transaction do you want to record?",
+		typeGroups: {
+			flow: "In your flow",
+			setAside: "Put aside",
+			between: "Between your accounts",
+		},
 
 		form: {
 			amount: "Amount",
 			category: "Category",
 			description: "Description",
-			descriptionPlaceholder: "e.g. Trainline, Tesco...",
+			descriptionPlaceholder: "e.g. Trainline, Tesco…",
+			changeAmount: "Change the amount",
+			deleteDigit: "Delete",
 			date: "Date",
 			// "Source/Destination account", not "From/To account": the placeholder is
 			// `Select {field}`, so "To account" produced "Select to account". See it.ts.
 			fromAccount: "Source account",
 			toAccount: "Destination account",
 			noDestination: "None",
-			destinationHint: "the money really moves to that account, and the goal still moves forward",
+			moveTo: "Move to an account",
 			recurringSection: "Recurring",
+			destinationHint: "The money really moves to that account, and the goal still moves forward.",
 			repeat: "Repeat",
 			editRule: "Edit the recurring rule",
 			editRuleHint: "Changes to the rule apply to upcoming transactions: this one stays as it is.",
