@@ -133,7 +133,13 @@ un `listbox`, «Ripeti» si cerca come `switch`, la modifica non passa più da
 custodisce l'apertura sui dettagli con l'importo a un tocco (scrive coi tasti
 a schermo, che passano da React, e non con la tastiera fisica, il cui
 ascoltatore si attacca dopo il render). Non girati in locale (Docker
-spento): li esegue la CI.
+spento): li esegue la CI, dove sono caduti due volte per gli scenari, non
+per l'app. Prima per sei segnaposto e un ordine dell'export rimasti alle
+parole vecchie (migrazione a campione: la ricerca era stata fatta sui nomi
+dei tipi, non sul segnaposto). Poi per una corsa nuova: il bottone ora dice
+«Salvataggio…» mentre salva, e due scenari che aspettavano la sparizione di
+«Salva movimento» leggevano il database prima della riga. Ora aspettano che
+il pannello sia chiuso.
 
 Non visti: lo stato «nessun conto», il salvataggio fallito e la ricevuta non
 allegata nella forma nuova (le frasi sono le stesse, spostate nel fondo), la

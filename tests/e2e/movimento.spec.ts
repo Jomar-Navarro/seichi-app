@@ -115,7 +115,9 @@ test("indietro nel wizard non perde i campi", async ({ page, account }) => {
 	await expect(field(page, "Categoria")).toHaveText("Ristoranti");
 	await expect(page.getByPlaceholder(/^Es. Trenord/)).toHaveValue("pranzo di lavoro");
 	await page.getByRole("button", { name: "Salva movimento" }).click();
-	await expect(page.getByRole("button", { name: "Salva movimento" })).toHaveCount(0);
+	// Il pannello chiuso, non il nome del bottone: durante il salvataggio dice
+	// «Salvataggio…», e il nome sparirebbe prima che la riga esista.
+	await expect(page.getByRole("dialog")).toHaveCount(0);
 
 	const rows = await account.rest<{ amount: number; category_id: string; notes: string; type: string }[]>(
 		"GET",
