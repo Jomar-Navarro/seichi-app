@@ -45,12 +45,15 @@ test("la pagina è un indice: titoli di sezione, PIN spento, un solo rosso", asy
 	await expect(page.getByText(/^Seichi · versione \d/)).toBeVisible();
 
 	// «Esci» è un comando e non spaventa; il rosso è solo sull'eliminazione.
+	// Lo `span` SENZA figli: senza sottotitolo il contenitore ha lo stesso testo
+	// dell'etichetta, viene prima nel documento e non porta il colore (era il KO
+	// della prima CI della #258).
 	const exit = await page.getByRole("button", { name: "Esci" }).filter({ visible: true }).first().evaluate((el) => {
-		const title = [...el.querySelectorAll("span")].find((s) => s.textContent === "Esci");
+		const title = [...el.querySelectorAll("span")].find((s) => s.children.length === 0 && s.textContent === "Esci");
 		return getComputedStyle(title ?? el).color;
 	});
 	const del = await page.getByRole("link", { name: "Elimina il tuo account" }).evaluate((el) => {
-		const title = [...el.querySelectorAll("span")].find((s) => s.textContent === "Elimina il tuo account");
+		const title = [...el.querySelectorAll("span")].find((s) => s.children.length === 0 && s.textContent === "Elimina il tuo account");
 		return getComputedStyle(title ?? el).color;
 	});
 	expect(exit, "«Esci» e l'eliminazione non hanno lo stesso colore").not.toBe(del);
