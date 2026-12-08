@@ -1,4 +1,4 @@
-import { Sprout } from "lucide-react";
+import Enso from "@/components/UI/Enso";
 
 /**
  * Velo di apertura — resta fermo un istante, poi si dissolve da sé
@@ -30,12 +30,14 @@ import { Sprout } from "lucide-react";
  * dispositivo con blocco attivo la sequenza è splash → (una volta svanito)
  * schermata di sblocco, mai il contrario.
  *
- * Badge e aloni sono gli STESSI di `AppLockScreen` (stesso Sprout, stessa
- * pastiglia di vetro, stessi `.circle-1`/`.circle-3`): un secondo momento a
- * schermo intero nello stesso linguaggio, non un elemento nuovo da imparare.
- * L'anello che pulsa riusa `zg-ring`, già in uso per l'attesa sull'avatar
- * (`ProfileEditor`) — qui con un solo giro, non a coppia sfalsata: il velo
- * sparisce prima che un secondo anello aggiungerebbe qualcosa.
+ * Dalla 30g il marchio è l'ensō da 72, da solo, senza riquadro: lo stesso del
+ * benvenuto e dello sblocco, e delle `apple-touch-startup-image`
+ * (`scripts/generate-pwa-splash.mjs`), che lo mettono nello stesso punto, così
+ * il passaggio dallo splash nativo a questo velo non fa saltare il segno.
+ * Gli aloni sono quelli di tutte le pagine dove l'app si presenta.
+ *
+ * Movimento ridotto: nessuna animazione propria oltre `zg-boot-out`, che resta
+ * (è una dissolvenza; vedi `stili.md`).
  */
 export default function BootSplash() {
 	return (
@@ -48,26 +50,11 @@ export default function BootSplash() {
 			<div className="circle-3" />
 
 			<div className="relative flex flex-col items-center gap-5.5">
-				<div className="relative w-16 h-16 flex items-center justify-center">
-					{/* Stessa classe usata da ProfileEditor per l'attesa sull'avatar
-					    (`border-2`, non una larghezza frazionaria mai vista altrove
-					    nel repo): un colore opaco è immune al bug Firefox dell'issue
-					    #81, quindi resta un `border` vero — nessun anello a `box-shadow`. */}
-					<span
-						className="absolute w-22 h-22 rounded-full border-2 zg-ring"
-						style={{ borderColor: "var(--color-midori)" }}
-					/>
-					<div className="relative w-16 h-16 rounded-3xl ring-border overflow-hidden">
-						<div className="absolute inset-0 bg-surface-elevated backdrop-blur-md" />
-						<div className="relative w-full h-full flex items-center justify-center">
-							<Sprout size={28} className="text-midori" />
-						</div>
-					</div>
-				</div>
+				<Enso size={72} decorative />
 
 				<div className="flex flex-col items-center gap-2">
-					<span className="text-[26px] font-semibold text-foreground">Seichi</span>
-					<span className="text-[13px] tracking-[0.22em] text-muted">整地</span>
+					<span className="text-title text-foreground">Seichi</span>
+					<span className="text-note text-muted">整地</span>
 				</div>
 			</div>
 		</div>

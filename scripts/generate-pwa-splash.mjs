@@ -50,17 +50,15 @@ import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-const SPROUT_PATHS = [
-	"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3",
-	"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4",
-	"M5 21h14",
-];
+const ENSO_PATH =
+	"M68.55 15.12L66.83 13.35L64.93 11.76L62.86 10.43L60.62 9.42L58.30 8.57L55.89 8.07L53.45 7.72L50.99 7.53L48.52 7.49L46.04 7.62L43.58 7.90L41.15 8.34L38.74 8.94L36.38 9.69L34.08 10.60L31.84 11.64L29.68 12.83L27.60 14.15L25.61 15.60L23.73 17.17L21.95 18.85L20.29 20.63L18.74 22.51L17.32 24.47L16.04 26.51L14.88 28.62L13.86 30.78L12.98 33.00L12.23 35.25L11.63 37.53L11.17 39.84L10.84 42.15L10.65 44.47L10.60 46.78L10.68 49.08L10.89 51.37L11.23 53.62L11.69 55.84L12.27 58.02L12.97 60.15L13.79 62.23L14.71 64.26L15.74 66.22L16.86 68.12L18.09 69.94L19.40 71.69L20.81 73.36L22.29 74.95L23.86 76.45L25.50 77.86L27.20 79.18L28.98 80.40L30.81 81.52L32.70 82.54L34.63 83.46L36.62 84.27L38.64 84.96L40.70 85.55L42.78 86.02L44.89 86.38L47.01 86.61L49.15 86.73L51.28 86.73L53.42 86.60L55.54 86.36L57.65 85.99L59.73 85.50L61.78 84.88L63.80 84.15L65.76 83.30L67.68 82.33L69.53 81.25L71.31 80.06L73.02 78.77L74.64 77.37L76.18 75.88L77.62 74.29L78.95 72.62L80.18 70.87L81.30 69.05L82.29 67.17L83.17 65.23L83.92 63.25L84.54 61.22L85.02 59.17L85.38 57.09L85.60 55.00L85.56 52.90L85.38 50.82L85.11 48.77L85.04 48.78L85.01 50.81L84.80 52.84L84.48 54.85L84.14 56.84L83.68 58.81L83.09 60.75L82.38 62.64L81.55 64.49L80.60 66.27L79.55 67.99L78.40 69.64L77.15 71.21L75.81 72.70L74.38 74.10L72.87 75.40L71.29 76.61L69.65 77.72L67.95 78.73L66.20 79.63L64.40 80.42L62.57 81.11L60.71 81.69L58.82 82.16L56.91 82.52L55.00 82.77L53.07 82.92L51.15 82.96L49.23 82.89L47.33 82.71L45.44 82.44L43.58 82.06L41.74 81.58L39.93 81.00L38.15 80.33L36.42 79.56L34.74 78.71L33.10 77.76L31.52 76.73L29.99 75.61L28.53 74.41L27.13 73.14L25.80 71.79L24.55 70.37L23.37 68.88L22.28 67.32L21.27 65.71L20.36 64.03L19.53 62.31L18.80 60.54L18.17 58.73L17.64 56.88L17.22 55.00L16.90 53.09L16.70 51.16L16.60 49.22L16.62 47.28L16.75 45.33L17.00 43.39L17.36 41.46L17.83 39.55L18.42 37.67L19.12 35.82L19.94 34.02L20.86 32.26L21.88 30.56L23.01 28.92L24.24 27.34L25.56 25.85L26.98 24.43L28.48 23.10L30.06 21.87L31.71 20.73L33.43 19.69L35.21 18.76L37.05 17.94L38.93 17.23L40.85 16.63L42.81 16.16L44.79 15.81L46.79 15.57L48.79 15.46L50.80 15.47L52.81 15.60L54.80 15.86L56.77 16.23L58.76 16.52L60.75 16.93L62.79 17.26L64.89 17.57L67.04 17.95A1.60 1.60 0 0 0 68.55 15.12Z";
 
 // Stessi valori di lib/pwa-icon.ts / app/manifest.ts — duplicati qui per lo
 // stesso motivo di generate-pwa-icons.mjs: Node puro, fuori dalla build,
 // non può importare un modulo TypeScript.
-const MIDORI_LIGHT = "#6f8a63";
-const MIDORI_DARK = "#93ad85";
+// L'inchiostro (--text-primary) dei due temi: l'ensō non è mai in un accento.
+const INK_LIGHT = "#33373d";
+const INK_DARK = "#ece6da";
 // I tre stop del gradiente di --background in globals.css, per tema.
 const GRADIENT_LIGHT = ["#f5f1e8", "#ece6da", "#e6dfd1"];
 const GRADIENT_DARK = ["#24211d", "#1b1a18", "#151412"];
@@ -87,7 +85,7 @@ const SIZES = [
 /**
  * Sfondo (gradiente radiale approssimato — SVG non ha un'ellisse nativa per
  * `radial-gradient`, un cerchio generoso è visivamente equivalente a questa
- * scala) + badge Sprout in pastiglia di vetro, centrato al 46% dell'altezza
+ * scala) + l'ensō da solo, senza riquadro (Fase 30g), centrato al 46% dell'altezza
  * — non al 50%: è dove il badge si trova DAVVERO dentro `BootSplash.tsx`
  * una volta che il gruppo badge+testo (che quello sì è centrato per
  * intero) si assesta. Allineare i due evita un salto verticale visibile
@@ -95,22 +93,14 @@ const SIZES = [
  */
 function buildSvg(width, height, dark) {
 	const gradient = dark ? GRADIENT_DARK : GRADIENT_LIGHT;
-	const midori = dark ? MIDORI_DARK : MIDORI_LIGHT;
-	const badgeFill = dark ? "rgba(236,230,218,0.11)" : "rgba(255,255,255,0.7)";
-	const ring = dark ? "rgba(236,230,218,0.12)" : "rgba(70,62,48,0.1)";
+	const ink = dark ? INK_DARK : INK_LIGHT;
 
-	// Badge e raggio d'angolo scalati sulla larghezza, stessa proporzione
-	// di 64px su 414px logici (~15.5%) usata da BootSplash.
-	const badge = width * 0.155;
-	const radius = badge * 0.375; // 24/64 di BootSplash
+	// L'ensō è largo ~17% della larghezza logica: 72 su 414, come nello
+	// sblocco e nel benvenuto (`Enso size={72}`), e come in `BootSplash`.
+	const mark = width * 0.174;
+	const scale = mark / 100;
 	const cx = width / 2;
 	const cy = height * 0.46;
-
-	const iconScale = (badge * 0.62) / 24; // stesso fattore "fraction" di generate-pwa-icons.mjs
-	const iconOffset = (badge - 24 * iconScale) / 2;
-	const paths = SPROUT_PATHS.map(
-		(d) => `<path d="${d}" fill="none" stroke="${midori}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`,
-	).join("");
 
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 		<defs>
@@ -121,9 +111,7 @@ function buildSvg(width, height, dark) {
 			</radialGradient>
 		</defs>
 		<rect width="${width}" height="${height}" fill="url(#bg)" />
-		<rect x="${cx - badge / 2}" y="${cy - badge / 2}" width="${badge}" height="${badge}" rx="${radius}"
-			fill="${badgeFill}" stroke="${ring}" stroke-width="1" />
-		<g transform="translate(${cx - badge / 2 + iconOffset} ${cy - badge / 2 + iconOffset}) scale(${iconScale})">${paths}</g>
+		<g transform="translate(${cx - mark / 2} ${cy - mark / 2}) scale(${scale})"><path d="${ENSO_PATH}" fill="${ink}" /></g>
 	</svg>`;
 }
 
