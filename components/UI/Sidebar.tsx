@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import Button from "./Button";
+import Enso from "./Enso";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "@/components/features/I18nProvider";
 import ProfileMenu from "@/components/features/ProfileMenu";
@@ -107,26 +108,8 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 					href="/"
 					className="flex items-center gap-3 px-2 shrink-0 rounded-inner focus-visible:outline-2 focus-visible:outline-foreground"
 				>
-					<span className="w-9 h-9 rounded-inner surface-stone flex items-center justify-center shrink-0">
-						{/*
-							L'ensō (D7), il segno di Seichi: un solo gesto, con lo spazio
-							lasciato aperto. Il tratto del canvas; il disegno definitivo del
-							marchio arriva con la 30g. `aria-hidden`: il nome lo dà
-							«Seichi» accanto.
-						*/}
-						<svg
-							width="22"
-							height="22"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2.2"
-							strokeLinecap="round"
-							aria-hidden="true"
-						>
-							<path d="M19.6 9.2A8 8 0 1 0 17.2 18.1" />
-						</svg>
-					</span>
+					{/* L'ensō (D7), il marchio definitivo della 30g: nell'inchiostro, senza tessera. */}
+					<Enso size={36} decorative className="shrink-0" />
 					{/* «Seichi» e 整地 non si traducono: sono il nome (`brand` in it.ts). */}
 					<span className="flex flex-col min-w-0">
 						<span className="text-body font-semibold">Seichi</span>
