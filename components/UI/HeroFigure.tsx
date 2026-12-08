@@ -34,7 +34,7 @@ export function ExplainLabel({ label, note, className = "" }: ExplainLabelProps)
 				type="button"
 				onClick={() => setOpen((o) => !o)}
 				aria-expanded={open}
-				aria-controls={noteId}
+				aria-controls={open ? noteId : undefined}
 				className="self-start py-3 -my-3 text-note text-muted text-left underline decoration-dotted decoration-line-strong underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground rounded-inner"
 			>
 				{label}

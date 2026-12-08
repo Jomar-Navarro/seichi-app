@@ -447,8 +447,8 @@ async function hasAnyMovement(
  * riga della lista `/conti`. Farlo per ogni riga costerebbe 4×N query a ogni
  * apertura della pagina (N conti attivi), sulla stessa pagina per cui questo
  * progetto ha già dimezzato le richieste della home (vedi "Costo delle
- * richieste a Supabase"). Il vassoio dello swipe mostra sempre "Archivia"; se
- * il conto risulta eliminabile, "Elimina" compare DENTRO il foglio.
+ * richieste a Supabase"). Il foglio si apre da «Modifica» nel dettaglio del
+ * conto (30e): "Archivia" c'è sempre, "Elimina" solo se la risposta è sì.
  */
 export async function canDeleteAccount(
 	id: string,

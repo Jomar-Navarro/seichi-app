@@ -109,11 +109,11 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 
 			{balance && (
 				<>
-						<div className="flex flex-col pr-10 lg:pr-0">
-							{/* L'etichetta che si tocca (D5) e la cifra: gli stessi pezzi di Conti (30e). */}
-							<ExplainLabel label={balance.label} note={balance.note} />
-							<HeroAmount amount={balance.amount} hidden={hidden} className="mt-1.5" />
-						</div>
+					<div className="flex flex-col pr-10 lg:pr-0">
+						{/* L'etichetta che si tocca (D5) e la cifra: gli stessi pezzi di Conti (30e). */}
+						<ExplainLabel label={balance.label} note={balance.note} />
+						<HeroAmount amount={balance.amount} hidden={hidden} className="mt-1.5" />
+					</div>
 
 					{/* La linea: orizzontale sul telefono, verticale fra le colonne dal computer. */}
 					<div aria-hidden className="h-px my-5 bg-line lg:h-auto lg:my-0 lg:self-stretch" />
