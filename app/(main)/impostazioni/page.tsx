@@ -12,6 +12,7 @@ import Avatar from "@/components/UI/Avatar";
 import CommandRow from "@/components/UI/CommandRow";
 import PageHeader from "@/components/UI/PageHeader";
 import { StoneGroup } from "@/components/UI/Surface";
+import PinLockStatus from "@/components/features/PinLockStatus";
 import PreferencesSection from "@/components/features/PreferencesSection";
 import GlobalBudgetSection from "@/components/features/GlobalBudgetSection";
 import { signOut } from "./actions";
@@ -60,9 +61,9 @@ export default async function ImpostazioniPage() {
 
 	// Fase 26a — il PIN vero non lascia mai questo dispositivo (localStorage),
 	// ma il flag "un PIN è configurato" è nel cookie apposta per questo: farlo
-	// sapere anche a schermate che non sono la schermata di blocco. L'assenza
-	// del cookie vale «spento»: è un dato letto, non un valore che non si sa
-	// leggere, quindi la riga può dirlo (scheda, §9).
+	// sapere anche a schermate che non sono la schermata di blocco. È solo la
+	// copia del PIN (#125): `PinLockStatus` la usa per il primo disegno e nel
+	// browser decide con `localStorage`, o chi ha il PIN leggerebbe «Spento».
 	const pinEnabled = (await cookies()).get(APP_LOCK_ENABLED_COOKIE)?.value === "1";
 
 	return (
@@ -202,7 +203,7 @@ export default async function ImpostazioniPage() {
 							<CommandRow
 								icon={<Lock {...ICON} />}
 								label={t.settings.pinLock}
-								value={pinEnabled ? t.appLock.active : t.appLock.inactive}
+								value={<PinLockStatus serverEnabled={pinEnabled} />}
 								trailing="page"
 								href="/impostazioni/blocco"
 							/>

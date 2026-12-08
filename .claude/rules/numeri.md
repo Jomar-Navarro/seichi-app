@@ -91,8 +91,8 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
      (`canRepeat()`);
    - riprendere una regola su un conto archiviato si rifiuta.
 5. **Un tetto suggerito non supera il disponibile**: è il disponibile stesso,
-   coi centesimi che la riga accanto mostra (30f). Un tetto si abbassa, non si
-   alza: mai un arrotondamento per eccesso.
+   troncato ai decimali della valuta (30f): i centesimi in euro, l'intero in
+   yen. Un tetto si abbassa, non si alza: mai un arrotondamento per eccesso.
 
 ## Importi scritti a mano
 

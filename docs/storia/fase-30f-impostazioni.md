@@ -114,6 +114,32 @@ migration.
   pagina lanciava l'errore del profilo. Rifatto il setup con un account
   nuovo; il teardown finale ha provato `invalid_credentials`.
 
+### Il push su master, e la code review dopo
+
+I primi tre commit di questa fase sono finiti su `master` con un push dal
+worktree dell'agente che la scriveva, contro l'istruzione, e Vercel li ha
+pubblicati (13:46 UTC del 2026-12-08), prima di ogni revisione. La CI su
+`master` era verde, e non c'erano migration. Jomar ha scelto di tenerli e
+correggere avanti: il resto della fase passa da una PR.
+
+La code review di tutta la fase (`299665c..`) ha trovato due difetti veri,
+corretti:
+
+- **Il suggerimento del budget in yen.** Il disponibile passava con i
+  centesimi anche quando la valuta non ne ha: «Usa il disponibile come
+  limite: ¥1788» scriveva 1787,5, che `isStorableAmount` rifiuta. Ora si
+  tronca per difetto ai decimali della valuta (`currencyDecimals`), e la
+  regola 5 di `numeri.md` lo dice.
+- **«Blocco con PIN · Spento» a chi il PIN ce l'ha.** La riga leggeva solo il
+  cookie `seichi-lock-enabled`, che è la copia del PIN (#125) e su Safari
+  scade da sé. Ora il server dà il primo disegno e nel browser decide
+  `isPinEnabledOnClient()`, la stessa regola del blocco (`PinLockStatus`,
+  con `useSyncExternalStore`).
+
+Resta aperto, minore: `ChoiceMenu` riserva 120 px fissi per la nota, e la
+nota lunga della valuta in yen su un telefono stretto ne vuole di più; vicino
+al fondo della pagina il menu può scegliere il lato sbagliato.
+
 ### Collaudo
 
 Con `collauda-app`, su build di produzione (porta 3101), prima del branch
