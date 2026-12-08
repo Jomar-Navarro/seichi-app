@@ -605,10 +605,6 @@ body {
 	background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent) 0%, var(--paper) 45%);
 }
 
-@utility onboarding-blur {
-	background: var(--background-blur);
-}
-
 @utility modal-shadow {
 	box-shadow:
 		var(--shadow-drop) 0px -24px 70px,
