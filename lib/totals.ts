@@ -64,3 +64,19 @@ export function flussoDaTotali(
 export function disponibileDaTotali(entrate: number, usciteFisse: number): number {
 	return entrate - usciteFisse;
 }
+
+/**
+ * Il SALDO dei conti attivi: la somma dei saldi dei conti non archiviati.
+ *
+ * ⚠️ Lo mostrano la home e `/conti` (30e), con la stessa etichetta «Saldo · N
+ * conti attivi» e la stessa spiegazione: fino alla 30e ognuna lo sommava con il
+ * suo `reduce`. Gli archiviati restano fuori, ed è per questo che il numero si
+ * chiama «Saldo» e non «Saldo totale».
+ *
+ * Arrotondato al centesimo, con `|| 0`: i saldi arrivano come numeri in virgola
+ * mobile, e 100,10 + 200,20 − 300,30 non fa zero (`numeri.md`).
+ */
+export function saldoContiAttivi(accounts: readonly { balance: number; archived: boolean }[]): number {
+	const sum = accounts.reduce((total, a) => (a.archived ? total : total + a.balance), 0);
+	return Math.round(sum * 100) / 100 || 0;
+}

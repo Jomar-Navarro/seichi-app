@@ -42,7 +42,7 @@ export default function PageHeader({ title, backHref, action, className = "" }: 
 					<ChevronLeft size={24} strokeWidth={1.75} aria-hidden />
 				</Link>
 			)}
-			<h1 className="text-title flex-1 min-w-0">{title}</h1>
+			<h1 className="text-title flex-1 min-w-0 truncate">{title}</h1>
 			{action}
 		</div>
 	);

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRANSACTION_TYPES } from "@/types";
-import { amountSign, categoryTypeFor, formatAmount, formatDate, TYPE_GROUPS } from "./transaction-utils";
+import { amountSign, categoryTypeFor, formatAmount, formatBalance, formatDate, TYPE_GROUPS } from "./transaction-utils";
 
 const tx = (type: string, account_id = "A", to_account_id: string | null = null) => ({
 	type,
@@ -96,5 +96,15 @@ describe("TYPE_GROUPS", () => {
 		const grouped = TYPE_GROUPS.flatMap((g) => [...g.types]);
 		expect([...grouped].sort()).toEqual(TRANSACTION_TYPES.map((t) => t.id).sort());
 		expect(new Set(grouped).size).toBe(grouped.length);
+	});
+});
+
+describe("formatBalance — il saldo di un conto (30e)", () => {
+	it("negativo: il meno tipografico davanti al simbolo, come gli altri importi", () => {
+		expect(formatBalance(-12.4, "it", "EUR")).toBe("− € 12,40");
+	});
+	it("positivo e zero: nessun segno, il saldo è neutro", () => {
+		expect(formatBalance(3214.6, "it", "EUR")).toBe("€ 3214,60");
+		expect(formatBalance(0, "it", "EUR")).toBe("€ 0,00");
 	});
 });

@@ -1,11 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { GlassCard } from "@/components/UI/Surface";
-import { currencyDecimals, currencySymbol, formatNumber, splitAmount } from "@/lib/i18n/format";
+import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
+import { currencyDecimals, formatNumber } from "@/lib/i18n/format";
 import { formatAmount } from "@/lib/transaction-utils";
 import { useUIStore } from "@/store/useUIStore";
 import HideableAmount from "./HideableAmount";
@@ -70,8 +70,6 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 	const { t, locale, currency } = useI18n();
 	const hidden = useUIStore((s) => s.amountsHidden);
 	const toggleHidden = useUIStore((s) => s.toggleAmountsHidden);
-	const [noteOpen, setNoteOpen] = useState(false);
-	const noteId = useId();
 
 	const flowSign = flow > 0 ? "+" : flow < 0 ? "−" : null;
 	// L'inchiostro, non l'accento (stili.md); zero e coperto restano neutri.
@@ -112,28 +110,9 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 			{balance && (
 				<>
 					<div className="flex flex-col pr-10 lg:pr-0">
-						{/*
-							L'etichetta che si tocca (D5): una sottolineatura punteggiata, non
-							un link colorato. Il bottone è alto quanto la riga; il bersaglio
-							di 44 lo danno i 12 sopra e sotto.
-						*/}
-						<button
-							type="button"
-							onClick={() => setNoteOpen((o) => !o)}
-							aria-expanded={noteOpen}
-							aria-controls={noteId}
-							className="self-start py-3 -my-3 text-note text-muted text-left underline decoration-dotted decoration-line-strong underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground rounded-inner"
-						>
-							{balance.label}
-						</button>
-						{noteOpen && (
-							<p id={noteId} role="note" className="mt-2.5 px-3.5 py-3 rounded-inner surface-stone text-note text-foreground">
-								{balance.note}
-							</p>
-						)}
-						<p className="mt-1.5 flex items-baseline text-hero tabular-nums text-foreground">
-							<Balance amount={balance.amount} hidden={hidden} />
-						</p>
+						{/* L'etichetta che si tocca (D5) e la cifra: gli stessi pezzi di Conti (30e). */}
+						<ExplainLabel label={balance.label} note={balance.note} />
+						<HeroAmount amount={balance.amount} hidden={hidden} className="mt-1.5" />
 					</div>
 
 					{/* La linea: orizzontale sul telefono, verticale fra le colonne dal computer. */}
@@ -167,27 +146,5 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 				</div>
 			</div>
 		</GlassCard>
-	);
-}
-
-/**
- * La cifra protagonista: 40, con i centesimi ridotti a 24 nel testo secondario
- * (v2 §5). Coperta, il simbolo resta e le cifre diventano punti.
- */
-function Balance({ amount, hidden }: { amount: number; hidden: boolean }) {
-	const { locale, currency } = useI18n();
-	const symbol = currencySymbol(currency, locale);
-	if (hidden) return <>{`${symbol} ••••`}</>;
-	const { sign, integer, decimal } = splitAmount(amount, { locale, currency });
-	return (
-		<>
-			{sign ? `${sign} ${symbol} ${integer}` : `${symbol} ${integer}`}
-			{/*
-				`leading-none`: allineati alla linea di base nel `flex` del padre, i
-				centesimi con la loro interlinea da 44 scendevano ~6px sotto il box
-				del numero grande, e il vetro si accorciava chiudendo l'occhio.
-			*/}
-			{decimal && <span className="text-hero-cents leading-none text-muted">{decimal}</span>}
-		</>
 	);
 }

@@ -6,7 +6,7 @@ paths:
 
 # Stili: Zen Glass, temi, Tailwind
 
-Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-30b-home`, `fase-30c-movimenti`, `fase-30d-pannello`, `fase-18-tema`, `issue-081-firefox-bordi`,
+Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta`, `fase-30b-home`, `fase-30c-movimenti`, `fase-30d-pannello`, `fase-30e-conti`, `fase-18-tema`, `issue-081-firefox-bordi`,
 `issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
 `fase-28-responsive`, `fase-28e-desktop`.
 
@@ -90,8 +90,9 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    secondario), `TextAction`, `SectionTitle`, `PageHeader`, `GlassCard` e
    `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay` e `ListRow`
    (`List.tsx`), `CommandRow`, `Chip` e `ChipRow`, `Field`, `SelectField`,
-   `Checkbox` e `CheckMark`, `ProgressBar`, `ChoiceMenu`. Una schermata li
-   compone e non ne inventa; una seconda forma si giustifica nella v2.
+   `Checkbox` e `CheckMark`, `ProgressBar`, `ChoiceMenu`, `ExplainLabel` e
+   `HeroAmount` (`HeroFigure.tsx`). Una schermata li compone e non ne
+   inventa; una seconda forma si giustifica nella v2.
    - `components/UI/legacy/` tiene i pezzi di prima finché le loro schermate non
      passano alla v2.
    - `/pezzi` li mostra nei due temi affiancati, solo in `next dev`.
@@ -100,8 +101,10 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
      scoperta (`fase-30b-home`).
 6. **I comandi non sono colorati**: l'inchiostro principale, riconoscibili dalla
    forma. Il colore dice un tipo o uno stato; il rosso solo per ciò che perde
-   dati e non si annulla (`CommandRow` con `tone="danger"`; pieno, `Button
-   variant="danger"`, solo per eliminare un movimento).
+   dati e non si annulla (`CommandRow tone="danger"`; pieno, `Button
+   variant="danger"`, solo nella conferma di un'eliminazione).
+7. **Un comando con conferma è una `CommandRow`** con icona e frase, mai
+   testo nudo, che non sembra toccabile (`fase-30e-conti`).
 
 ## Bordi, ombre, livelli
 

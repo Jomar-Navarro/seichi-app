@@ -266,3 +266,13 @@ export function formatAmount(amount: number, sign: AmountSign, locale: Locale, c
 	});
 	return sign ? `${sign} ${money}` : money;
 }
+
+/**
+ * Il saldo di un conto (30e): neutro, con il «−» tipografico davanti al simbolo
+ * quando è negativo, come ogni altro importo di Seichi (v2 §5). `formatMoney`
+ * da solo scriveva «€ -12,40», col trattino di `Intl` dopo il simbolo, accanto
+ * al «− € 12,40» del vetro della stessa pagina.
+ */
+export function formatBalance(amount: number, locale: Locale, currency: string): string {
+	return formatAmount(amount, amount < 0 ? "−" : null, locale, currency);
+}

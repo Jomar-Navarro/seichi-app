@@ -13,6 +13,8 @@
 > **Mockup approvato da Jomar il 2026-12-01** (canvas «Seichi · Conti
 > (Fase 30)»), compresi i due [cambia cosa fa]: lo swipe esce (v2 D15) e un
 > conto archiviato si riattiva anche dal suo dettaglio.
+> **Fatta nella 30e (#245)**: gli scostamenti voluti dal canvas sono in
+> `docs/storia/fase-30e-conti.md`.
 
 ---
 

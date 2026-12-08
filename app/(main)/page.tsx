@@ -24,6 +24,7 @@ import { getSelectedAccount } from "@/lib/accounts-server";
 import { getI18n } from "@/lib/i18n/server";
 import { formatDate, plural, shortMonth } from "@/lib/i18n/format";
 import { logServerError } from "@/lib/errors";
+import { saldoContiAttivi } from "@/lib/totals";
 
 export default async function MainPage({
 	searchParams,
@@ -223,7 +224,7 @@ async function DashboardContent({
 						note: t.home.balanceNoteOne,
 					}
 				: {
-						amount: active.reduce((sum, a) => sum + a.balance, 0),
+						amount: saldoContiAttivi(accounts),
 						label: `${t.accounts.balanceHeading} · ${plural(t.accounts.activeCount, active.length, locale)}`,
 						note: t.home.balanceNoteAll,
 					};

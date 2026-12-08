@@ -849,15 +849,23 @@ export const it = {
 		fieldLabel: "Conto",
 		balanceHeading: "Saldo",
 		activeCount: { one: "{n} conto attivo", other: "{n} conti attivi" },
-		/** Card saldo nel carosello della home: cosa somma, detto esplicitamente. */
-		balanceExplainAll: "somma dei saldi sui conti attivi — gli archiviati restano fuori",
-		balanceExplainOne: "giacenza attuale di questo conto",
-		seeDetail: "Vedi il dettaglio dei conti",
+		/**
+		 * La spiegazione dietro «Saldo» nel conto (D5, 30e). Quella di `/conti` è
+		 * `home.balanceNoteAll`, la stessa frase della home: è lo stesso numero
+		 * dalla stessa vista.
+		 */
+		balanceNoteOne: "Quanto c'è adesso su questo conto: il saldo iniziale più i suoi movimenti.",
+		/** Sotto la cifra del conto: il fatto che la lista dei movimenti non mostra (#62). */
+		initialBalanceLine: "Saldo iniziale {amount}",
 
-		archivedSection: { one: "Archiviato · {n}", other: "Archiviati · {n}" },
-		/** Dice dove NON è finito il denaro, cioè perché il saldo sopra non lo include. */
-		archivedNote: "archiviato · fuori dal saldo",
-		reactivate: "riattiva",
+		/** La sezione degli archiviati in `/conti`: titolo e la frase sotto. */
+		archivedTitle: "Archiviati",
+		archivedHint: "Fuori dal saldo. I loro movimenti restano.",
+		/** Nel vetro di un conto archiviato, accanto a «Riattiva». */
+		archivedNote: "Archiviato: fuori dal saldo.",
+		reactivate: "Riattiva",
+		/** Lo stato vuoto della lista del conto: il «Nuovo movimento» parte da qui (#112). */
+		emptyMovements: "Ancora nessun movimento su questo conto",
 
 		/**
 		 * ⚠️ Etichette DECORATIVE, come `accounts.type` che le sceglie: servono a
@@ -901,14 +909,12 @@ export const it = {
 		 * che compaiono senza un movimento sembrano un'entrata, e se lo fossero
 		 * gonfierebbero i redditi del mese e ogni grafico.
 		 */
-		initialBalanceHint:
-			"Il punto di partenza di questo conto — non è mai un'entrata né una spesa.",
+		initialBalanceHint: "Il punto di partenza del conto. Non è un'entrata né una spesa.",
 		/**
 		 * In modifica il campo resta (Fase 20a): senza, un refuso sarebbe
 		 * irreparabile, perché il conto non si cancella e il saldo deriva da lì.
 		 */
-		initialBalanceEditHint:
-			"Cambiarlo sposta il saldo, non crea né entrate né spese.",
+		initialBalanceEditHint: "Cambiarlo sposta il saldo. Non crea entrate né spese.",
 		save: "Salva conto",
 		saving: "Salvataggio…",
 
@@ -918,16 +924,19 @@ export const it = {
 		 * movimenti reali. Un conto chiuso in banca non fa sparire ciò che ci hai
 		 * speso.
 		 */
-		archive: "Archivia",
+		archive: "Archivia il conto",
+		/** Sotto il comando, nella sua riga: cosa fa prima del tocco (30e). */
+		archiveHint: "Esce dal saldo. Si riattiva quando vuoi.",
+		/** Sotto il comando spento, sull'ultimo conto attivo: perché non si può. */
+		archiveLastHint: "È il tuo unico conto attivo.",
 		/**
-		 * ⚠️ DEVE essere diverso da `archive`, o il secondo passo è invisibile.
-		 * Prima erano entrambi "Archivia": il bottone non cambiava, e l'unico
-		 * segnale che la conferma fosse in attesa era un paragrafo comparso sotto.
-		 * Stesso schema di `GoalSheet` ("Elimina movimento" → "Conferma eliminazione").
+		 * ⚠️ La conferma è una DOMANDA con il nome del conto, al posto di «Salva
+		 * conto», con «Annulla» accanto (30e): con un'etichetta che cambiava sul
+		 * posto («Conferma archiviazione») non si capiva se il conto fosse già
+		 * archiviato o aspettasse un altro tocco.
 		 */
-		archiveConfirm: "Conferma archiviazione",
-		archiveBody:
-			"Sparirà dai selettori, ma i suoi movimenti restano e il suo storico resta consultabile.",
+		archiveQuestion: "Archiviare «{name}»?",
+		archiveBody: "Sparirà dai selettori. I suoi movimenti e il suo storico restano.",
 
 		/**
 		 * "Elimina", diverso da "Archivia" e visibile SOLO a zero movimenti
@@ -935,12 +944,19 @@ export const it = {
 		 * quindi cancellare non porta via alcuno storico — è la ragione per cui
 		 * questo comando può esistere accanto a uno che lo evita apposta.
 		 */
-		deleteConfirm: "Conferma eliminazione",
-		deleteBody:
-			"Non ha movimenti collegati: eliminarlo non fa sparire nulla, ma — a differenza di archiviare — non si può annullare.",
+		/** «Un comando dice cosa succede» (v2 §11): non il «Elimina» generico. */
+		delete: "Elimina il conto",
+		deleteHint: "Non ha movimenti. Non si annulla.",
+		deleteQuestion: "Eliminare «{name}»?",
+		deleteBody: "Non ha movimenti: eliminarlo non toglie niente, ma non si può annullare.",
 
 		emptyTitle: "Ancora nessun conto",
 		emptyDescription: "Aggiungi un conto per sapere dove si trova il tuo denaro.",
+		/**
+		 * Sotto la lista di `/conti` (30e): senza lo swipe, niente diceva che un
+		 * conto si gestisce aprendolo. Detto da Jomar guardando la pagina.
+		 */
+		listHint: "Tocca un conto per vederne i movimenti, modificarlo o archiviarlo.",
 
 		errors: {
 			nameRequired: "Dai un nome al conto.",
