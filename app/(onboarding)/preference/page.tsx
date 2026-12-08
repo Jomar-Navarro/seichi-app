@@ -1,70 +1,47 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { savePreferences } from "@/app/(onboarding)/actions";
-import {
-	Euro,
-	DollarSign,
-	PoundSterling,
-	JapaneseYen,
-	SwissFranc,
-	Sprout,
-} from "lucide-react";
-import Button from "@/components/UI/legacy/Button";
-import Select from "@/components/UI/Select";
+import AuthShell, { AuthHeading, Spacer } from "@/components/UI/AuthShell";
+import Button from "@/components/UI/Button";
+import Chip, { ChipRow } from "@/components/UI/Chip";
 import OnboardingProgress from "@/components/UI/OnboardingProgress";
-import { CURRENCIES, DEFAULT_LOCALE, LOCALE_LABELS, type Currency } from "@/lib/i18n/config";
+import SectionTitle from "@/components/UI/SectionTitle";
+import { StoneGroup } from "@/components/UI/Surface";
+import { CURRENCIES, LOCALE_LABELS, LOCALES, type Currency } from "@/lib/i18n/config";
+import { currencySymbol } from "@/lib/i18n/format";
 import { useI18n } from "@/components/features/I18nProvider";
+import { logClientError } from "@/lib/client-errors";
 
 /**
- * Solo l'icona: il nome viene da `t.settings.currencies`, l'elenco da
- * `CURRENCIES` (#171). Era una lista sua, senza il franco che le Impostazioni
- * offrivano: due elenchi della stessa cosa divergono. Il `Record` fa fallire
- * la compilazione a una valuta aggiunta senza icona.
+ * Lingua e valuta (30g): chip e righe al posto delle tendine, senza bandiere.
+ * Due e cinque opzioni si vedono tutte senza aprire niente, e una bandiera è un
+ * paese, non una lingua (l'inglese non è del Regno Unito).
+ *
+ * La lingua parte da quella che l'app sta già parlando (la negoziata dal
+ * browser); la valuta da euro. I `value` sono i tag canonici minuscoli, gli
+ * stessi che finiscono in `profiles.language` e nel cookie. L'etichetta di una
+ * lingua è l'endonimo e non si traduce: chi cerca l'inglese non riconosce la
+ * parola «Inglese».
+ *
+ * Le valute sono radio nativi dentro una riga: tastiera e screen reader
+ * funzionano come sempre, e il simbolo viene da `Intl` (`currencySymbol`).
  */
-const CURRENCY_ICONS: Record<Currency, React.ReactNode> = {
-	EUR: <Euro size={18} />,
-	USD: <DollarSign size={18} />,
-	GBP: <PoundSterling size={18} />,
-	CHF: <SwissFranc size={18} />,
-	JPY: <JapaneseYen size={18} />,
-};
-
-// I `value` sono i tag canonici minuscoli, gli stessi che finiscono in
-// `profiles.language` e nel cookie. Erano "IT"/"EN" e le impostazioni leggevano
-// minuscolo: la scelta dell'inglese si perdeva per strada senza dirlo.
-// L'etichetta è l'endonimo e non si traduce — chi cerca l'inglese non riconosce
-// la parola "Inglese".
-const languages = [
-	{
-		value: "it",
-		label: LOCALE_LABELS.it,
-		icon: <span className="text-base">🇮🇹</span>,
-	},
-	{
-		value: "en",
-		label: LOCALE_LABELS.en,
-		icon: <span className="text-base">🇬🇧</span>,
-	},
-];
-
 export default function PreferencePage() {
 	const router = useRouter();
-	const { t } = useI18n();
-	const currencies = CURRENCIES.map((value) => ({
-		value,
-		icon: CURRENCY_ICONS[value],
-		label: t.settings.currencies[value],
-	}));
-	const [currency, setCurrency] = useState("EUR");
-	const [language, setLanguage] = useState<string>(DEFAULT_LOCALE);
+	const { t, locale } = useI18n();
+	const [currency, setCurrency] = useState<Currency>("EUR");
+	const [language, setLanguage] = useState<string>(locale);
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const handleContinue = async () => {
 		setIsLoading(true);
 		setError(null);
-		// `catch` e non `finally`: vedi `handleComplete` in /category.
+		// `catch` e non `finally`: su un salvataggio riuscito il bottone deve
+		// restare spento fino alla navigazione. Una promise rifiutata (rete,
+		// sessione) invece lo lasciava spento per sempre, senza un messaggio.
 		try {
 			const result = await savePreferences(currency, language);
 			if ("error" in result) {
@@ -73,98 +50,75 @@ export default function PreferencePage() {
 				return;
 			}
 			router.push("/category");
-		} catch {
+		} catch (e) {
+			logClientError("[onboarding] preferenze:", e);
 			setError(t.common.genericError);
 			setIsLoading(false);
 		}
 	};
 
+	const p = t.onboarding.preference;
+
 	return (
-		<div className="shrink grow basis-0 flex flex-col lg:flex-row overflow-hidden">
-			{/* ── LEFT PANEL · desktop only ── */}
-			<div className="hidden lg:flex flex-col w-2/5 lg:p-10 xl:p-14 border-r border-subtle onboarding-blur">
-				<div className="flex items-center gap-2.5">
-					{/* ⚠️ TRE livelli — issue #81. Guscio → vetro → contenuto. */}
-					<div className="relative w-9 h-9 rounded-xl ring-border overflow-hidden shrink-0">
-						<div className="absolute inset-0 bg-surface-elevated backdrop-blur-md" />
-						<div className="relative w-full h-full flex items-center justify-center">
-							<Sprout size={18} className="text-midori" />
-						</div>
-					</div>
-					<span className="font-semibold text-sm">Seichi</span>
-				</div>
-
-				<div className="grow" />
-
-				<div>
-					<h4 className="uppercase tracking-[2.4px] text-xs text-muted mb-3">
-						{t.onboarding.preference.eyebrow}
-					</h4>
-					<h2 className="lg:text-5xl xl:text-6xl 2xl:text-7xl font-semibold mb-4 leading-[1.1]">
-						{t.onboarding.preference.headingLine1}
-						<br />{t.onboarding.preference.headingLine2}
-					</h2>
-					<p className="lg:text-sm xl:text-base text-muted leading-[1.65] max-w-xs">
-						{t.onboarding.preference.description}
-					</p>
-				</div>
+		<AuthShell center>
+			<OnboardingProgress step={2} t={t.onboarding} />
+			<div className="mt-8">
+				<AuthHeading title={p.heading} mark={false} />
 			</div>
 
-			{/* ── RIGHT PANEL ── */}
-			<div className="grow lg:grow-0 lg:w-3/5 flex flex-col overflow-auto scrollbar-none">
-				{/* Progress bar — true-centered at top */}
-				<div className="relative z-10 pt-8 lg:pt-10">
-					<OnboardingProgress currentStep={2} />
-				</div>
+			<section aria-labelledby="pref-language" className="mt-8">
+				<SectionTitle id="pref-language">{p.languageTitle}</SectionTitle>
+				<ChipRow role="radiogroup" aria-labelledby="pref-language">
+					{LOCALES.map((value) => (
+						<Chip
+							key={value}
+							role="radio"
+							aria-checked={language === value}
+							selected={language === value}
+							onClick={() => setLanguage(value)}
+						>
+							{LOCALE_LABELS[value]}
+						</Chip>
+					))}
+				</ChipRow>
+			</section>
 
-				{/* ── MOBILE ── */}
-				<div className="lg:hidden flex flex-col grow w-full max-w-md mx-auto px-6">
-					<div className="mt-8 mb-6">
-						<h4 className="uppercase tracking-[2.4px] text-xs text-muted mb-3">
-							{t.onboarding.preference.eyebrow}
-						</h4>
-						<h2 className="text-4xl font-semibold mb-3 leading-[1.1]">
-							{t.onboarding.preference.heading}
-						</h2>
-						<p className="text-muted leading-[1.65]">
-							{t.onboarding.preference.description}
-						</p>
-					</div>
-					<Select title={t.settings.preferences.currency} options={currencies} selected={currency} onChange={setCurrency} />
-					<Select title={t.settings.preferences.language} options={languages} selected={language} onChange={setLanguage} />
-					<div className="grow" />
-					{error && <p className="text-aka-ink text-sm text-center mb-3">{error}</p>}
-					<div className="pb-10">
-						<Button onClick={handleContinue} disabled={isLoading} title={isLoading ? t.common.saving : t.common.continue} variant="welcome" />
-					</div>
-				</div>
+			<section aria-labelledby="pref-currency" className="mt-8">
+				<SectionTitle id="pref-currency">{p.currencyTitle}</SectionTitle>
+				<StoneGroup divider="full">
+					{CURRENCIES.map((value) => (
+						<label
+							key={value}
+							className="relative flex items-center gap-3 min-h-13 px-5 text-body cursor-pointer has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-foreground"
+						>
+							<input
+								type="radio"
+								name="currency"
+								value={value}
+								checked={currency === value}
+								onChange={() => setCurrency(value)}
+								className="sr-only"
+							/>
+							<span className={`flex-1 ${currency === value ? "font-medium" : ""}`}>{t.settings.currencies[value]}</span>
+							<span className="text-muted">{currencySymbol(value, locale)}</span>
+							<span aria-hidden className="w-5 h-5 flex">
+								{currency === value && <Check size={20} strokeWidth={1.75} />}
+							</span>
+						</label>
+					))}
+				</StoneGroup>
+				<p className="mt-3 px-1 text-note text-muted">{p.currencyNote}</p>
+			</section>
 
-				{/* ── DESKTOP ── */}
-				<div className="hidden lg:flex flex-col grow px-14">
-					<div className="grow flex items-center justify-center py-8">
-						{/*
-							⚠️ NIENTE `overflow-hidden` — issue #81 (i quadrati di Firefox).
-							Questo pannello contiene DUE `Select`, e la loro tendina —
-							`max-h-[min(340px,50dvh)]` — è quasi certamente più alta del
-							pannello stesso, che qui è poco più di due righe di campo.
-							Ritagliarlo taglierebbe la lista delle valute a metà. Stessa
-							classe del riquadro categoria in `ImportFlow`: rimandato a un
-							giro che progetti la separazione arrotonda/scorre apposta.
-							Il BORDO invece si corregge comunque (`ring-border`, un
-							box-shadow): non serve `overflow-hidden` per ritagliarsi bene
-							in Firefox, solo lo sfocamento ne ha bisogno.
-						*/}
-						<div className="w-full max-w-lg xl:bg-surface xl:ring-border xl:rounded-2xl xl:px-10 xl:py-10 xl:backdrop-blur-sm">
-							<Select title={t.settings.preferences.currency} options={currencies} selected={currency} onChange={setCurrency} />
-							<Select title={t.settings.preferences.language} options={languages} selected={language} onChange={setLanguage} />
-						</div>
-					</div>
-					{error && <p className="text-aka-ink text-sm text-center w-full max-w-lg mx-auto mb-3">{error}</p>}
-					<div className="w-full max-w-lg mx-auto pb-14">
-						<Button onClick={handleContinue} disabled={isLoading} title={isLoading ? t.common.saving : t.common.continue} variant="welcome" />
-					</div>
-				</div>
-			</div>
-		</div>
+			<Spacer />
+			{error && (
+				<p role="alert" className="mb-3 text-note text-aka-ink">
+					{error}
+				</p>
+			)}
+			<Button onClick={handleContinue} disabled={isLoading}>
+				{isLoading ? t.common.saving : t.common.continue}
+			</Button>
+		</AuthShell>
 	);
 }

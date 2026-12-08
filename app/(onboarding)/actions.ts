@@ -186,31 +186,35 @@ export async function saveCategories(selected: string[]) {
 			name: t.presetCategories[v as keyof typeof t.presetCategories].title,
 		}));
 
-	if (rows.length > 0) {
-		// Solo i tipi delle scelte: una categoria di un altro tipo non può
-		// combaciare, e chi torna qui dopo mesi d'uso non deve scaricarle tutte.
-		const { data: existing, error: readError } = await supabase
-			.from("categories")
-			.select("type, name")
-			.eq("user_id", user.id)
-			.in("type", [...new Set(rows.map((r) => r.type))]);
+	// ⚠️ Zero categorie si rifiuta QUI, non solo nel bottone spento (30g, scheda
+	// §9): la action si raggiunge con una POST, e il cancello dell'onboarding
+	// (`(onboarding)/layout.tsx`) conta le categorie per decidere se è finito.
+	// Si conta dopo il filtro: una lista di chiavi che non esistono vale zero.
+	if (rows.length === 0) return { error: t.onboarding.category.needOne };
 
-		// ⚠️ Una lettura fallita non si tratta come "nessuna categoria": si
-		// inserirebbero doppioni di tutto ciò che l'utente ha già.
-		if (readError) {
-			logServerError("[onboarding] saveCategories, lettura:", readError.message);
+	// Solo i tipi delle scelte: una categoria di un altro tipo non può
+	// combaciare, e chi torna qui dopo mesi d'uso non deve scaricarle tutte.
+	const { data: existing, error: readError } = await supabase
+		.from("categories")
+		.select("type, name")
+		.eq("user_id", user.id)
+		.in("type", [...new Set(rows.map((r) => r.type))]);
+
+	// ⚠️ Una lettura fallita non si tratta come "nessuna categoria": si
+	// inserirebbero doppioni di tutto ciò che l'utente ha già.
+	if (readError) {
+		logServerError("[onboarding] saveCategories, lettura:", readError.message);
+		return { error: t.common.genericError };
+	}
+
+	const present = new Set((existing ?? []).map((c) => categoryKey(c.type, c.name)));
+	const missing = rows.filter((r) => !present.has(categoryKey(r.type, r.name)));
+
+	if (missing.length > 0) {
+		const { error } = await supabase.from("categories").insert(missing);
+		if (error) {
+			logServerError("[onboarding] saveCategories, inserimento:", error.message);
 			return { error: t.common.genericError };
-		}
-
-		const present = new Set((existing ?? []).map((c) => categoryKey(c.type, c.name)));
-		const missing = rows.filter((r) => !present.has(categoryKey(r.type, r.name)));
-
-		if (missing.length > 0) {
-			const { error } = await supabase.from("categories").insert(missing);
-			if (error) {
-				logServerError("[onboarding] saveCategories, inserimento:", error.message);
-				return { error: t.common.genericError };
-			}
 		}
 	}
 
