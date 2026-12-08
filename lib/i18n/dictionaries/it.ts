@@ -217,10 +217,15 @@ export const it = {
 		light: "chiaro",
 		dark: "scuro",
 		system: "sistema",
-		followsSystem: "segue il sistema",
-		/** La seconda metà si aggiunge solo dopo l'idratazione — vedi ThemeSection. */
-		followsSystemNow: "segue il sistema · ora {theme}",
-		always: "sempre {theme}",
+		/** Il nome della riga in Impostazioni (30f). */
+		label: "Tema",
+		/** Le tre scelte come chip: maiuscola di frase (v2 §4). */
+		choices: { light: "Chiaro", dark: "Scuro", system: "Sistema" },
+		/**
+		 * Accanto al titolo, solo con «Sistema» scelto: cosa sta dando il sistema.
+		 * Si aggiunge solo dopo l'idratazione — vedi ThemeSection.
+		 */
+		now: "ora {theme}",
 	},
 
 	/** Fase 25 — PWA: fallback offline, avviso di aggiornamento, suggerimento
@@ -268,6 +273,8 @@ export const it = {
 		disclaimer:
 			"Blocca solo la schermata su questo dispositivo, quando esci dall'app o lo schermo si spegne per più del tempo scelto. Non protegge i dati: la sessione resta quella di sempre, come per ogni app.",
 		active: "Attivo",
+		/** Il valore della riga in Impostazioni a PIN spento (30f). */
+		inactive: "Spento",
 		setPin: "Imposta PIN",
 		changePin: "Cambia PIN",
 		removePin: "Rimuovi PIN",
@@ -434,8 +441,8 @@ export const it = {
 		 * scrivendo ogni mese un movimento che non va da nessuna parte.
 		 */
 		categoryHasRecurring: {
-			one: "Questa categoria ha {n} regola ricorrente. Cambiale categoria o eliminala in \"Transazioni ricorrenti\", poi riprova.",
-			other: "Questa categoria ha {n} regole ricorrenti. Cambia loro categoria o eliminale in \"Transazioni ricorrenti\", poi riprova.",
+			one: "Questa categoria ha {n} regola ricorrente. Cambiale categoria o eliminala in \"Movimenti ricorrenti\", poi riprova.",
+			other: "Questa categoria ha {n} regole ricorrenti. Cambia loro categoria o eliminale in \"Movimenti ricorrenti\", poi riprova.",
 		},
 		/**
 		 * Il TIPO di una categoria usata non si cambia (#122): il tipo di un
@@ -1488,14 +1495,19 @@ export const it = {
 	},
 
 	budget: {
-		monthlyLimit: "Limite mensile",
-		variableOnly: "Solo spese variabili",
+		/**
+		 * La riga del limite in Impostazioni (30f): la parola del glossario nel
+		 * titolo, e «al mese» sotto. «Solo spese variabili» non serve più: lo dice
+		 * il titolo.
+		 */
+		variableSpending: "Spese variabili",
+		limitPerMonth: "Limite al mese",
 		/** Il campo vuoto significa "nessun limite", che è diverso da "limite zero". */
-		none: "nessuno",
-		limitAriaLabel: "Limite di spesa mensile",
-		perMonth: "/ mese",
-		fixedOutflows: "Uscite fisse previste",
-		fixedOutflowsHint: "Abbonamenti di questo mese, fuori dal limite",
+		none: "Nessuno",
+		limitAriaLabel: "Limite al mese delle spese variabili",
+		/** Le parole del glossario: «Uscite fisse», mai «previste». La frase si apre col tocco (D5). */
+		fixedOutflows: "Uscite fisse",
+		fixedOutflowsNote: "Gli abbonamenti di questo mese, già registrati e ancora da generare. Restano fuori dal limite.",
 		amountMustBePositive: "Inserisci un importo maggiore di zero",
 		/**
 		 * ⚠️ Senza `{reason}` dalla #124: il motivo era il testo grezzo di Postgres
@@ -1515,7 +1527,7 @@ export const it = {
 		 * entrate del mese. Vedi `getAvailableThisMonth()`.
 		 */
 		available: "Disponibile",
-		availableHint: "Entrate del mese meno uscite fisse",
+		availableNote: "Le entrate del mese meno le uscite fisse.",
 		/**
 		 * ⚠️ Compare quando il mese non ha ancora entrate registrate, ed è il caso
 		 * NORMALE nei primi giorni: senza questa riga «− € 52» si legge come un
@@ -1530,8 +1542,8 @@ export const it = {
 		 * variabili senza intaccare il mese. Nessuna percentuale di metodo — il
 		 * 50/30/20 non è calcolabile onestamente su questa tassonomia.
 		 */
-		useAvailable: "Imposta il limite a {amount}",
-		useAvailableHint: "Quanto resta dopo le uscite fisse — un tetto, non un consiglio",
+		useAvailable: "Usa il disponibile come limite: {amount}",
+		useAvailableHint: "Quanto resta dopo le uscite fisse. È un tetto, non un consiglio.",
 
 		/** Intestazione neutra: la finestra temporale la porta ogni card. */
 		sectionTitle: "Budget",
@@ -2006,7 +2018,7 @@ export const it = {
 
 		delete: {
 			warning:
-				"Questa azione è permanente. Perderai per sempre transazioni, obiettivi, categorie e regole ricorrenti — tutto. Non è possibile recuperare i dati dopo l'eliminazione.",
+				"Questa azione è permanente. Perderai per sempre movimenti, obiettivi, categorie e regole ricorrenti — tutto. Non è possibile recuperare i dati dopo l'eliminazione.",
 			typeEmail: "Digita il tuo indirizzo email per confermare",
 			/** Non contiene l'indirizzo: scriverlo qui ridurrebbe la conferma a un copia-incolla. */
 			emailPlaceholder: "il tuo indirizzo email",
@@ -2107,39 +2119,43 @@ export const it = {
 
 	settings: {
 		title: "Impostazioni",
-		editProfile: "modifica",
+		/** Il titolo della pagina del cambio email; la riga in Impostazioni è `email`. */
 		editEmail: "Modifica email",
+		email: "Email",
 		profilePhoto: "Foto profilo",
 
-		/** Le intestazioni di sezione — maiuscolate dal CSS, non qui. */
+		/**
+		 * I titoli dei gruppi (30f): titoli di sezione da 18, non etichette in
+		 * maiuscolo. «Categorie» è anche il titolo della sua pagina e il nome della
+		 * riga in «Dati».
+		 */
 		groups: {
-			appearance: "Aspetto",
+			account: "Account",
 			preferences: "Preferenze",
 			budget: "Budget",
 			categories: "Categorie",
-			automation: "Automazione",
-			/** Import (Fase 21) e, quando arriverà, export (Fase 23). */
 			data: "Dati",
 			security: "Sicurezza",
-			support: "Supporto",
-			dangerZone: "Zona pericolo",
 		},
 
-		importData: "Importa transazioni",
+		importData: "Importa movimenti",
 		/** Dalla #162 la pagina esporta anche l'archivio completo, non solo i movimenti. */
 		exportData: "Esporta dati",
-		/** Al posto di un conteggio che non si è potuto leggere: mai "0" (#124). */
-		countUnavailable: "non disponibile",
-		manageCategories: "Gestisci categorie",
-		recurringTransactions: "Transazioni ricorrenti",
+		recurringTransactions: "Movimenti ricorrenti",
 		/** Titolo della pagina dedicata: lì il contesto rende superfluo "Transazioni". */
 		recurringTitle: "Ricorrenti",
 		biometricLock: "Blocco biometrico",
 		pinLock: "Blocco con PIN",
+		/** Il titolo della pagina del cambio password; la riga in Impostazioni è `password`. */
 		changePassword: "Cambia password",
-		externalProvider: "Accedi con un provider esterno",
-		about: "Informazioni",
-		version: "versione {version}",
+		password: "Password",
+		/** Account entrato con un provider: la riga resta, spenta, e dice chi la gestisce. */
+		passwordManagedBy: "Gestita da {provider}",
+		passwordManagedByOther: "Gestita dal provider",
+		/** Nomi propri: uguali nelle due lingue. */
+		providers: { google: "Google", facebook: "Facebook" },
+		/** La didascalia in fondo alla pagina: non è una riga, non si tocca (v2 §2). */
+		version: "Seichi · versione {version}",
 		signOut: "Esci",
 		deleteAccount: "Elimina il tuo account",
 
@@ -2152,6 +2168,8 @@ export const it = {
 			 * deve saperlo prima, non scoprirlo davanti al saldo.
 			 */
 			currencyHint: "Cambia solo il simbolo: gli importi restano quelli che hai scritto, senza conversione.",
+			/** Una voce della tendina della valuta: «Euro (€)». */
+			currencyOption: "{name} ({symbol})",
 			/**
 			 * In coda all'avviso, per una valuta senza decimali (lo yen): lì la
 			 * frase sopra da sola non è vera a schermo, dove 12,50 si legge 13.
@@ -2173,7 +2191,7 @@ export const it = {
 
 	/** Import di transazioni da file — Fase 21. */
 	import: {
-		title: "Importa transazioni",
+		title: "Importa movimenti",
 		/**
 		 * Conti o categorie non letti (#124): senza, il flusso diceva "non hai
 		 * conti" e offriva di crearne uno — cioè un doppione.
@@ -2364,7 +2382,7 @@ export const it = {
 		 */
 		intro: "Scarica i tuoi movimenti in un file CSV, da aprire in Excel o in un foglio di calcolo.",
 		notBackup:
-			"Non è un backup: le ricevute restano fuori (sono nell'archivio completo, più in basso), e per rimettere dei dati dentro Seichi si passa da Importa transazioni.",
+			"Non è un backup: le ricevute restano fuori (sono nell'archivio completo, più in basso), e per rimettere dei dati dentro Seichi si passa da Importa movimenti.",
 		filters: "Cosa esportare",
 		/**
 		 * Le etichette dei quattro selettori.

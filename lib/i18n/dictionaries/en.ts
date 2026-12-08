@@ -117,9 +117,9 @@ export const en: Dictionary = {
 		light: "light",
 		dark: "dark",
 		system: "system",
-		followsSystem: "follows the system",
-		followsSystemNow: "follows the system · currently {theme}",
-		always: "always {theme}",
+		label: "Theme",
+		choices: { light: "Light", dark: "Dark", system: "System" },
+		now: "now {theme}",
 	},
 
 	pwa: {
@@ -148,6 +148,7 @@ export const en: Dictionary = {
 		disclaimer:
 			"Locks only the screen on this device, when you leave the app or the screen turns off for longer than the time you choose. It doesn't protect your data: your session stays the same, as with any app.",
 		active: "Active",
+		inactive: "Off",
 		setPin: "Set PIN",
 		changePin: "Change PIN",
 		removePin: "Remove PIN",
@@ -807,13 +808,12 @@ export const en: Dictionary = {
 	},
 
 	budget: {
-		monthlyLimit: "Monthly limit",
-		variableOnly: "Variable spending only",
-		none: "none",
-		limitAriaLabel: "Monthly spending limit",
-		perMonth: "/ month",
-		fixedOutflows: "Expected fixed outflows",
-		fixedOutflowsHint: "This month's subscriptions, outside the limit",
+		variableSpending: "Variable spending",
+		limitPerMonth: "Limit per month",
+		none: "None",
+		limitAriaLabel: "Monthly limit for variable spending",
+		fixedOutflows: "Fixed outflows",
+		fixedOutflowsNote: "This month's subscriptions, already recorded or still to be generated. They are outside the limit.",
 		amountMustBePositive: "Enter an amount greater than zero",
 		readFailed: "Could not read your budget. Please try again.",
 		/** ⚠️ Vedi it.ts: una scrittura fallita deve dirlo quanto una lettura. */
@@ -821,11 +821,11 @@ export const en: Dictionary = {
 
 		/** ⚠️ Mai "salary": vedi la nota in it.ts. Sono TUTTE le entrate del mese. */
 		available: "Available",
-		availableHint: "This month's income minus fixed outflows",
+		availableNote: "This month's income minus fixed outflows.",
 		/** ⚠️ Vedi it.ts: nei primi giorni del mese è il caso normale, non un guasto. */
 		availableNoIncome: "No income recorded this month",
-		useAvailable: "Set the limit to {amount}",
-		useAvailableHint: "What's left after fixed outflows — a ceiling, not advice",
+		useAvailable: "Use what's available as the limit: {amount}",
+		useAvailableHint: "What's left after fixed outflows. A ceiling, not advice.",
 
 		sectionTitle: "Budget",
 		variableExpenses: "Variable spending",
@@ -1191,34 +1191,31 @@ export const en: Dictionary = {
 
 	settings: {
 		title: "Settings",
-		editProfile: "edit",
 		editEmail: "Change email",
+		email: "Email",
 		profilePhoto: "Profile photo",
 
 		groups: {
-			appearance: "Appearance",
+			account: "Account",
 			preferences: "Preferences",
 			budget: "Budget",
 			categories: "Categories",
-			automation: "Automation",
 			data: "Data",
 			security: "Security",
-			support: "Support",
-			dangerZone: "Danger zone",
 		},
 
 		importData: "Import transactions",
 		exportData: "Export data",
-		countUnavailable: "unavailable",
-		manageCategories: "Manage categories",
 		recurringTransactions: "Recurring transactions",
 		recurringTitle: "Recurring",
 		biometricLock: "Biometric lock",
 		pinLock: "PIN lock",
 		changePassword: "Change password",
-		externalProvider: "You sign in with an external provider",
-		about: "About",
-		version: "version {version}",
+		password: "Password",
+		passwordManagedBy: "Managed by {provider}",
+		passwordManagedByOther: "Managed by your provider",
+		providers: { google: "Google", facebook: "Facebook" },
+		version: "Seichi · version {version}",
 		signOut: "Sign out",
 		deleteAccount: "Delete your account",
 
@@ -1226,6 +1223,7 @@ export const en: Dictionary = {
 			currency: "Currency",
 			language: "Language",
 			currencyHint: "Only the symbol changes: your amounts stay as you entered them, with no conversion.",
+			currencyOption: "{name} ({symbol})",
 			currencyHintNoDecimals: "This currency has no decimals: amounts with cents are shown rounded, and editing them means removing the cents.",
 		},
 		currencies: {

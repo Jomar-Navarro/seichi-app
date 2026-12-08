@@ -86,6 +86,7 @@ export async function getAccountContext(): Promise<AccountContext> {
 		// cambiare, né da usare per riautenticarsi. Da `user.identities`, cioè
 		// la stessa fonte che usa `deleteAccount()`.
 		hasPasswordIdentity: user.identities?.some((i) => i.provider === "email") ?? false,
+		externalProvider: user.identities?.find((i) => i.provider !== "email")?.provider ?? null,
 	};
 }
 

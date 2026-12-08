@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Lightbulb, Repeat, Wallet } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Gauge, Repeat, Wallet } from "lucide-react";
 import { getAvailableThisMonth, getGlobalBudget, setBudget } from "@/app/(main)/budget-actions";
 import { useI18n } from "@/components/features/I18nProvider";
-import { currencySymbol, fill, formatMoney } from "@/lib/i18n/format";
+import ExplainTerm from "@/components/UI/ExplainTerm";
+import { StoneGroup } from "@/components/UI/Surface";
+import TextAction from "@/components/UI/TextAction";
+import { currencySymbol, fill } from "@/lib/i18n/format";
 import { clientClock } from "@/lib/dates";
 import { amountErrorMessage, formatAmountInput, parseAmountInput, amountInputMode } from "@/lib/amount";
+import { formatBalance } from "@/lib/transaction-utils";
 import { logClientError } from "@/lib/client-errors";
 
 /**
- * Stesso involucro di PreferencesSection e SettingsGroup: card `bg-card`,
- * righe alte `h-15.5`, pastiglia icona `w-9 h-9`, valore a destra in
- * `text-[13px] text-muted`. Non usa SettingsRow perché il valore qui è un
- * campo scrivibile, non un testo — ma tutto il resto resta allineato.
+ * Il gruppo «Budget» di Impostazioni (30f): tre righe in uno `StoneGroup`,
+ * come quelle delle `CommandRow` (icona a 22 al tratto, titolo da 16 a 500,
+ * valore a destra), ma senza «›» né «⌄»: il limite è un campo che si scrive
+ * sul posto, le altre due righe mostrano soltanto. Non usa `CommandRow` perché
+ * il valore qui è un campo, e due delle righe hanno un nome che si tocca.
  *
  * ⚠️ Carica i dati da sé invece di riceverli dalla pagina, che è un server
  * component. I periodi di budget si calcolano sul fuso dell'UTENTE, e un server
@@ -58,6 +63,11 @@ export default function GlobalBudgetSection() {
 	 * eventi del browser.
 	 */
 	const suggerimentoPremuto = useRef(false);
+	/** Le due spiegazioni dietro un tocco (D5): chiuse a riposo, ognuna per sé. */
+	const [explainFixed, setExplainFixed] = useState(false);
+	const [explainAvailable, setExplainAvailable] = useState(false);
+	const fixedNoteId = useId();
+	const availableNoteId = useId();
 
 	useEffect(() => {
 		let cancelled = false;
@@ -184,218 +194,204 @@ export default function GlobalBudgetSection() {
 
 	const disabled = loading || saving || loadFailed;
 	const negative = available !== null && available < 0;
+	const symbol = currencySymbol(currency, locale);
 
 	/*
-	 * ⚠️ Il suggerimento compare SOLO quando un limite non c'è.
+	 * ⚠️ Il suggerimento è il disponibile stesso, con i centesimi che la riga
+	 * sopra mostra: un comando che dichiara un numero e ne applica un altro era
+	 * il difetto che qui ha portato all'euro intero per difetto, quando la card
+	 * arrotondava (#119). Ora la riga ha i centesimi, e il comando scrive
+	 * esattamente ciò che dice. Un tetto non supera il disponibile: è lui.
+	 * `available` è già un numero di centesimi interi; l'arrotondamento toglie
+	 * solo il rumore dei float.
 	 *
-	 * Proporlo a chi ne ha già impostato uno più basso significherebbe invitarlo
-	 * ad alzarlo — cioè a spendere di più — e quel limite più basso è una scelta
-	 * deliberata, non una svista da correggere. Il disponibile è un TETTO, non
-	 * un obiettivo da raggiungere: la differenza sta anche nel testo che
-	 * accompagna il bottone.
+	 * Compare quando il disponibile è positivo e diverso dal limite attuale
+	 * (scheda di Impostazioni, 30f). Prima compariva solo senza un limite, per
+	 * non invitare chi l'ha messo più basso ad alzarlo: il mockup approvato lo
+	 * mostra anche con un limite, e la frase che lo accompagna lo dice, «È un
+	 * tetto, non un consiglio».
 	 */
-	/*
-	 * ⚠️ Si propone l'euro INTERO PER DIFETTO, e la ragione si è vista solo
-	 * guardando lo schermo.
-	 *
-	 * La card arrotonda gli importi all'euro (`€ 52` per 51,90), quindi il
-	 * disponibile esatto 5855,68 si legge «€ 5856». Proponendo il valore esatto,
-	 * il bottone avrebbe detto «Imposta il limite a € 5856» e scritto nel campo
-	 * 5855.68: un comando che dichiara un numero e ne applica un altro.
-	 *
-	 * Per DIFETTO e non al più vicino: arrotondando si proporrebbe un tetto più
-	 * alto del disponibile reale — cioè un limite che, se speso tutto, manda il
-	 * mese in negativo. Un tetto si abbassa, non si alza.
-	 */
-	const proposta = available === null ? 0 : Math.floor(available);
+	const proposta = available === null ? 0 : Math.round(available * 100) / 100;
 	const suggestion =
-		!loading && !loadFailed && current === null && proposta >= 1 ? proposta : null;
+		!loading && !loadFailed && proposta > 0 && (current === null || Math.round(current * 100) !== Math.round(proposta * 100))
+			? proposta
+			: null;
 
-	/** Il valore mostrato a destra, con i due stati di lettura già gestiti. */
 	/**
+	 * Il valore mostrato a destra, con i due stati di lettura già gestiti.
+	 *
 	 * ⚠️ **Con i CENTESIMI**, contro l'abitudine del resto dell'app — che
-	 * arrotonda all'euro (`formatMoney` ha `decimals = 0` di default).
+	 * arrotonda all'euro (`formatMoney` ha `decimals = 0` di default). Le due
+	 * righe sono i due addendi di una sottrazione che l'utente deve poter rifare
+	 * a mente: arrotondate, mostravano «€ 52» e «€ 5856», che non tornano con le
+	 * entrate. La riga «uscite fisse» della HOME resta a euro interi, ed è
+	 * corretto: là è uno sguardo, qui è un conto.
 	 *
-	 * Qui le due righe non sono decorazione: sono i due addendi di una
-	 * sottrazione che l'utente deve poter rifare a mente. Arrotondate, la card
-	 * mostrava «€ 52» e «€ 5856» — che non tornano con le entrate — e soprattutto
-	 * il bottone sotto proponeva «€ 5855», un euro sotto il disponibile, senza
-	 * che nulla spiegasse perché. Due numeri adiacenti che differiscono di un
-	 * euro sono un attrito che si sono presi sia chi usa l'app sia il
-	 * code-review: col centesimo il floor si legge da sé.
-	 *
-	 * La riga «uscite fisse» della HOME resta a euro interi, ed è corretto: là è
-	 * uno sguardo, qui è un conto.
+	 * Il segno è il «−» tipografico davanti (`formatBalance`), come ogni importo.
 	 */
 	function readout(value: number) {
 		if (loading) return "…";
 		if (loadFailed) return "—";
-		return formatMoney(value, { locale, currency, decimals: 2 });
+		return formatBalance(value, locale, currency);
 	}
 
 	return (
 		<>
-			<div
-				className="rounded-[22px] bg-card card-shadow-ring overflow-hidden"
-				aria-busy={loading || saving}
-			>
-				{/*
-					<label> e non <div>: così un tocco ovunque sulla riga porta il fuoco
-					sul campo. L'input da solo sarebbe alto quanto una riga di testo,
-					molto sotto i 44px di area toccabile — la riga è alta almeno 62px.
-
-					⚠️ ALMENO (`min-h-15.5`), e i sottotitoli vanno a capo invece di
-					troncarsi (issue #114). Non sono dati, sono la spiegazione del
-					numero accanto, e troncati mentivano per omissione: nella colonna
-					da ~332px di un iPad in orizzontale si leggeva "Abbonamenti di questo
-					mese, fuori …" — sparito proprio "dal limite", cioè il fatto. Dove
-					la riga ci sta (il telefono) l'altezza resta 62px.
-				*/}
-				<label className="flex items-center gap-3 min-h-15.5 py-2.5 px-4 border-b border-subtle cursor-text">
-					<span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-control">
-						{/* «CHF» a 15px tocca i bordi della pastiglia da 36px (#171). */}
-						<span className={`${currencySymbol(currency, locale).length > 1 ? "text-[11px]" : "text-[15px]"} font-semibold text-secondary`}>
-							{currencySymbol(currency, locale)}
-						</span>
-					</span>
-					<span className="flex-1 min-w-0">
-						<span className="block text-sm font-medium">{t.budget.monthlyLimit}</span>
-						{/*
-							"spese variabili" e non "spese totali": affitto e utenze sono
-							categorie di tipo abbonamento e restano fuori da questo limite.
-							Un numero che sembra il totale ma non lo è smette di essere creduto.
-						*/}
-						<span className="block text-xs text-muted text-pretty mt-0.5">
-							{t.budget.variableOnly}
-						</span>
-					</span>
-					<span className="inline-flex items-center gap-1.5 shrink-0">
-						{/*
-							Sfondo `bg-input`, lo stesso di ogni altro campo dell'app: senza,
-							il numero è indistinguibile dal valore di sola lettura di Valuta
-							e Lingua, e nessuno prova a toccarlo.
-						*/}
-						<input
-							type="text"
-							inputMode={amountInputMode(currency)}
-							placeholder={loading ? "…" : loadFailed ? "—" : t.budget.none}
-							value={amount}
-							disabled={disabled}
-							onChange={(e) => {
-								setAmount(e.target.value);
-								setError(null);
-							}}
-							onBlur={commit}
-							onKeyDown={(e) => {
-								if (e.key === "Enter") e.currentTarget.blur();
-							}}
-							aria-label={t.budget.limitAriaLabel}
-							// issue #81 — bordo TRASPARENTE a riposo (l'anello lo sostituisce
-							// via box-shadow), bordo VERO solo a fuoco: `--text-muted` è
-							// opaco, quindi lì il bug di Firefox non si applica.
-							// issue #69 — text-base (16px, sotto zooma da solo su iOS) e w-24 invece
-							// di w-20: a 16px "1.234" allineato a destra si sarebbe sentito
-							// compresso nei 60px di contenuto del campo stretto originale.
-							className="w-24 px-2.5 py-1.5 rounded-lg text-right bg-input border border-transparent ring-border text-base outline-none focus:border-muted placeholder:text-muted/60 disabled:opacity-50"
-						/>
-						<span className="text-[13px] text-muted">{t.budget.perMonth}</span>
-					</span>
-				</label>
-
-				{/* Uscite fisse — sola lettura */}
-				<div className="flex items-center gap-3 min-h-15.5 py-2.5 px-4 border-b border-subtle">
-					<span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-control">
-						<Repeat size={17} className="text-secondary" />
-					</span>
-					<span className="flex-1 min-w-0">
-						<span className="block text-sm font-medium">{t.budget.fixedOutflows}</span>
-						<span className="block text-xs text-muted text-pretty mt-0.5">
-							{t.budget.fixedOutflowsHint}
-						</span>
-					</span>
-					<span className="text-[13px] text-muted shrink-0">
-						{readout(fixedOutflows)}
-					</span>
-				</div>
-
-				{/*
-					Disponibile — sola lettura (Fase 24a).
-
-					⚠️ Il nome NON nomina lo stipendio: l'app non sa quale entrata lo
-					sia, quindi somma tutte le entrate del mese. Vedi la nota su
-					`getAvailableThisMonth()`.
-				*/}
-				<div className="flex items-center gap-3 min-h-15.5 py-2.5 px-4">
-					<span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-control">
-						<Wallet size={17} className="text-secondary" />
-					</span>
-					<span className="flex-1 min-w-0">
-						<span className="block text-sm font-medium">{t.budget.available}</span>
-						{/*
-							⚠️ Con zero entrate registrate la sottrazione dà un numero
-							negativo che è VERO ma si legge come un buco nei conti. Nei primi
-							giorni del mese è invece il caso normale — lo stipendio non è
-							ancora arrivato — e la frase lo dice al posto della formula.
-						*/}
-						<span className="block text-xs text-muted text-pretty mt-0.5">
-							{income === 0 ? t.budget.availableNoIncome : t.budget.availableHint}
-						</span>
-					</span>
+			<div aria-busy={loading || saving}>
+				<StoneGroup>
 					{/*
-						⚠️ Negativo in inchiostro, non in accento pieno: `--ink-aka` sta
-						sopra 4,5:1 anche in tema chiaro, `--color-aka` no. E il positivo
-						resta NEUTRO — avere margine non è un merito da premiare in verde,
-						è semplicemente quanto resta.
+						<label> e non <div>: così un tocco ovunque sulla riga porta il fuoco
+						sul campo, che da solo sarebbe alto 44 dentro una riga da 68.
 					*/}
-					<span className={`text-[13px] shrink-0 ${negative ? "text-aka-ink" : "text-muted"}`}>
-						{available === null ? (loadFailed ? "—" : "…") : readout(available)}
-					</span>
-				</div>
+					<label className="flex items-center gap-3.5 min-h-17 px-5 py-3 cursor-text">
+						<span aria-hidden className="shrink-0 flex text-muted">
+							<Gauge size={22} strokeWidth={1.5} />
+						</span>
+						<span className="flex-1 min-w-0 flex flex-col">
+							{/* La parola del glossario («Spese variabili»): qui è il budget delle `spesa`, non degli abbonamenti. */}
+							<span className="text-body font-medium truncate">{t.budget.variableSpending}</span>
+							<span className="text-note text-muted truncate">{t.budget.limitPerMonth}</span>
+						</span>
+						{/*
+							Il campo della v2 (§8) in una riga: 44 di altezza, raggio 12, anello
+							(`field-ring`), simbolo davanti e cifra a destra. Il testo resta a 16
+							anche sul computer (iOS zooma sotto). Senza un titolo suo: lo nomina
+							`aria-label`.
+						*/}
+						<span
+							className={`field-ring flex items-center gap-1.5 h-11 px-3 shrink-0 rounded-inner bg-field ${disabled ? "opacity-50" : ""}`}
+						>
+							<span className="text-body text-muted">{symbol}</span>
+							<input
+								type="text"
+								inputMode={amountInputMode(currency)}
+								placeholder={loading ? "…" : loadFailed ? "—" : t.budget.none}
+								value={amount}
+								disabled={disabled}
+								onChange={(e) => {
+									setAmount(e.target.value);
+									setError(null);
+								}}
+								onBlur={commit}
+								onKeyDown={(e) => {
+									if (e.key === "Enter") e.currentTarget.blur();
+								}}
+								aria-label={t.budget.limitAriaLabel}
+								className="w-20 min-w-0 h-full bg-transparent text-body text-right tabular-nums text-foreground placeholder:text-muted outline-none disabled:cursor-default"
+							/>
+						</span>
+					</label>
+
+					{/* Uscite fisse — sola lettura; il nome si tocca e apre la frase (D5). */}
+					<div className="px-5 py-3">
+						<div className="flex items-center gap-3.5 min-h-8">
+							<span aria-hidden className="shrink-0 flex text-muted">
+								<Repeat size={22} strokeWidth={1.5} />
+							</span>
+							<span className="flex-1 min-w-0">
+								<ExplainTerm open={explainFixed} onToggle={() => setExplainFixed((o) => !o)} noteId={fixedNoteId}>
+									{t.budget.fixedOutflows}
+								</ExplainTerm>
+							</span>
+							<span className="shrink-0 text-body tabular-nums text-muted">{readout(fixedOutflows)}</span>
+						</div>
+						{explainFixed && (
+							<p id={fixedNoteId} role="note" className="mt-2 ml-9 px-3 py-3 rounded-inner surface-stone text-note text-foreground">
+								{t.budget.fixedOutflowsNote}
+							</p>
+						)}
+					</div>
+
+					{/*
+						Disponibile — sola lettura (Fase 24a).
+
+						⚠️ Il nome NON nomina lo stipendio: l'app non sa quale entrata lo
+						sia, quindi somma tutte le entrate del mese. Vedi la nota su
+						`getAvailableThisMonth()`.
+					*/}
+					<div className="px-5 py-3">
+						<div className="flex items-center gap-3.5 min-h-8">
+							<span aria-hidden className="shrink-0 flex text-muted">
+								<Wallet size={22} strokeWidth={1.5} />
+							</span>
+							<span className="flex-1 min-w-0 flex flex-col items-start">
+								<ExplainTerm
+									open={explainAvailable}
+									onToggle={() => setExplainAvailable((o) => !o)}
+									noteId={availableNoteId}
+								>
+									{t.budget.available}
+								</ExplainTerm>
+								{/*
+									⚠️ Con zero entrate registrate la sottrazione dà un numero negativo
+									che è VERO ma si legge come un buco nei conti. Nei primi giorni
+									del mese è invece il caso normale — lo stipendio non è ancora
+									arrivato — e la frase lo dice: non è una spiegazione, è il motivo
+									per cui il numero è negativo, quindi resta visibile.
+								*/}
+								{income === 0 && <span className="mt-1 text-note text-muted">{t.budget.availableNoIncome}</span>}
+							</span>
+							{/*
+								⚠️ Negativo in inchiostro, non in accento pieno: `--ink-aka` sta
+								sopra 4,5:1 anche in tema chiaro, `--color-aka` no. E il positivo
+								resta NEUTRO — avere margine non è un merito da premiare in verde,
+								è semplicemente quanto resta.
+							*/}
+							<span className={`shrink-0 text-body tabular-nums ${negative ? "text-aka-ink" : "text-muted"}`}>
+								{available === null ? (loadFailed ? "—" : "…") : readout(available)}
+							</span>
+						</div>
+						{explainAvailable && (
+							<p id={availableNoteId} role="note" className="mt-2 ml-9 px-3 py-3 rounded-inner surface-stone text-note text-foreground">
+								{t.budget.availableNote}
+							</p>
+						)}
+					</div>
+				</StoneGroup>
 			</div>
 
 			{suggestion !== null && (
-				<button
-					type="button"
-					onPointerDown={() => { suggerimentoPremuto.current = true; }}
-					// Se il dito parte dal bottone e poi scivola via il click non
-					// arriva: senza questo, `commit()` resterebbe zittito per sempre.
-					onPointerLeave={() => { suggerimentoPremuto.current = false; }}
-					onClick={() => {
-						void (async () => {
-							try {
-								if (await save(suggestion)) setAmount(formatAmountInput(suggestion, locale));
-							} finally {
-								suggerimentoPremuto.current = false;
-							}
-						})();
-					}}
-					disabled={saving}
-					className="w-full mt-2 flex items-center gap-3 min-h-15.5 py-2.5 px-4 rounded-[22px] bg-card card-shadow-ring text-left disabled:opacity-50"
-				>
-					<span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-control">
-						{/*
-							⚠️ Una lampadina, non una scintilla: questo numero è aritmetica,
-							non un modello. Un'icona che promette l'AI su un calcolo
-							deterministico è la stessa classe di difetto di un fumetto di chat
-							sopra un referto — l'icona va scelta insieme a ciò che fa.
-						*/}
-						<Lightbulb size={17} className="text-secondary" />
-					</span>
-					<span className="flex-1 min-w-0">
-						<span className="block text-sm font-medium">
-							{fill(t.budget.useAvailable, {
-								amount: formatMoney(suggestion, { locale, currency }),
-							})}
-						</span>
-						<span className="block text-xs text-muted text-pretty mt-0.5">
-							{t.budget.useAvailableHint}
-						</span>
-					</span>
-				</button>
+				// Un comando secondario, non un oggetto: azione di testo e la frase sotto.
+				<div className="mt-3 px-1">
+					{/*
+						⚠️ Il tocco sul suggerimento arriva DOPO il blur del campo: il ref
+						segna l'intenzione prima che il blur parta (vedi `suggerimentoPremuto`).
+						Gli eventi stanno sul contenitore perché `TextAction` non li espone:
+						il puntatore che preme risale fin qui.
+					*/}
+					<div
+						onPointerDown={() => {
+							suggerimentoPremuto.current = true;
+						}}
+						// Se il dito parte dal bottone e poi scivola via il click non
+						// arriva: senza questo, `commit()` resterebbe zittito per sempre.
+						onPointerLeave={() => {
+							suggerimentoPremuto.current = false;
+						}}
+					>
+						<TextAction
+							size="body"
+							disabled={saving}
+							onClick={() => {
+								void (async () => {
+									try {
+										if (await save(suggestion)) setAmount(formatAmountInput(suggestion, locale));
+									} finally {
+										suggerimentoPremuto.current = false;
+									}
+								})();
+							}}
+						>
+							{fill(t.budget.useAvailable, { amount: formatBalance(suggestion, locale, currency) })}
+						</TextAction>
+					</div>
+					<p className="text-note text-muted">{t.budget.useAvailableHint}</p>
+				</div>
 			)}
 
+			{/* Sotto il gruppo, nell'inchiostro aka: la lettura fallita e il salvataggio fallito. */}
 			{error && (
-				<p className="text-[11.5px] mt-2 ml-1" style={{ color: "var(--ink-aka)" }}>
+				<p role="alert" className="mt-3 px-1 text-note text-aka-ink">
 					{loadFailed ? t.budget.readFailed : error}
 				</p>
 			)}
