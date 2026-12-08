@@ -163,7 +163,7 @@ export default function CategoryPage() {
 		<AuthShell wide>
 			{/* Spazio per la barra fissa in fondo: la lista scorre sotto, e l'ultima
 			    riga deve poter salire sopra il bottone. */}
-			<div className="pb-32">
+			<div className={error ? "pb-44" : "pb-32"}>
 				<OnboardingProgress step={3} t={t.onboarding} />
 				<div className="mt-8">
 					<AuthHeading title={c.heading} description={c.description} mark={false} />
@@ -204,14 +204,16 @@ export default function CategoryPage() {
 
 			{/* Il bottone resta in fondo mentre la lista scorre (D18: è l'unico
 			    comando della pagina). Chi ne ha scelte tre in cima non deve
-			    scorrere 25 righe per trovarlo. */}
-			<div className="fixed inset-x-0 bottom-0 z-30 flex flex-col items-stretch lg:items-center px-5 pt-12 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:pb-10 bottom-fade">
+			    scorrere 25 righe per trovarlo. La sfumatura in cima alla barra
+			    lascia passare il tocco alle righe sotto: lo prendono solo il
+			    bottone e l'errore. */}
+			<div className="fixed inset-x-0 bottom-0 z-30 pointer-events-none flex flex-col items-stretch lg:items-center px-5 pt-12 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:pb-10 bottom-fade">
 				{error && (
-					<p role="alert" className="mb-3 text-note text-aka-ink text-center">
+					<p role="alert" className="mb-3 text-note text-aka-ink text-center pointer-events-auto">
 						{error}
 					</p>
 				)}
-				<Button onClick={handleComplete} disabled={none || isLoading} className="w-full lg:w-100">
+				<Button onClick={handleComplete} disabled={none || isLoading} className="w-full lg:w-100 pointer-events-auto">
 					{label}
 				</Button>
 			</div>

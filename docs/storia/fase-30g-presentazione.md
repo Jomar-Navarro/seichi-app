@@ -147,6 +147,37 @@ chiaro e scuro, prima su master e dopo) sono usciti due difetti dei miei:
   che ora è un link, e il bottone spento a zero scelte) e `blocco.spec.ts`
   (le frasi nuove).
 
+### Il push su master, e la code review dopo
+
+I primi sei commit di questa fase sono arrivati su `master` alle 13:58 UTC
+del 2026-12-08, con un merge «Merge branch 'master' … into
+247-presentazione», e Vercel li ha pubblicati prima di ogni revisione, con
+la CI di `master` rossa (lo scenario dell'onboarding si fermava sulla
+casella del consenso, corretta nel commit che era ancora locale). La causa:
+il branch era nato con `git checkout -b … origin/master`, che gli dà
+`master` come upstream, e un `pull --tags origin master` seguito da un push
+(la forma del «Sync» di VS Code, che qui ha `git.confirmSync: false` e
+mostra anche i worktree) l'ha mandato lì. Lo stesso era successo alla 30f.
+Jomar ha scelto di tenerli e correggere avanti con una PR. Un branch di
+lavoro nasce senza upstream (`--no-track`), o col suo.
+
+La code review di tutta la fase ha trovato un difetto vero, corretto:
+
+- **Il nuovo invio rifiutava ogni indirizzo con una «s».** L'espressione di
+  `resendSignupLink` aveva perso le barre copiandola da
+  `requestPasswordReset`: `[^s@]` escludeva la lettera s e il punto era un
+  carattere qualunque. Controprova: la vecchia rifiuta «sara@gmail.com», la
+  nuova lo accetta e rifiuta «a@bcd».
+
+E quattro ritocchi: la riga dice «Invio…» mentre invia e «Link inviato di
+nuovo» solo durante l'attesa; la sfumatura della barra delle categorie lascia
+passare il tocco alle righe sotto, e la lista si allunga quando compare
+l'errore; «Hai dimenticato il PIN?» porta il fuoco sul secondo passo; il
+commento del layout dell'onboarding non dice più che si finisce a zero
+categorie. Lasciati: la colonna senza limite fra 640 e 1023 (sotto `lg:` è
+l'app del telefono, e `md:` non si usa) e il tetto del nuovo invio, che resta
+una decisione di Jomar (sopra).
+
 ### Cosa tocca anche altri
 
 - `PinPad` è di tutti e due: lo sblocco e la procedura di Impostazioni → Blocco

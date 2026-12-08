@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { flushSync } from "react-dom";
 import PinPad from "@/components/UI/PinPad";
 import { useI18n } from "@/components/features/I18nProvider";
 import Enso from "@/components/UI/Enso";
@@ -69,6 +70,14 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 	const { t } = useI18n();
 	const [rejected, setRejected] = useState(false);
 	const [confirmingForgot, setConfirmingForgot] = useState(false);
+	const forgotSlot = useRef<HTMLDivElement>(null);
+
+	// Il secondo passo prende il posto del primo: il fuoco va sul comando
+	// nuovo, o cadrebbe su `body` con l'elemento che si smonta.
+	function confirmForgot() {
+		flushSync(() => setConfirmingForgot(true));
+		forgotSlot.current?.querySelector("button")?.focus();
+	}
 	const [signingOut, startSignOut] = useTransition();
 	const [biometricBusy, setBiometricBusy] = useState(false);
 
@@ -218,11 +227,11 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 					</div>
 					<div className="flex-1 min-h-6" />
 					{!pinMissing && (
-						<div className="mt-4 flex flex-col items-center">
+						<div ref={forgotSlot} className="mt-4 flex flex-col items-center">
 							{confirmingForgot ? (
 								escapeCommand
 							) : (
-								<TextAction onClick={() => setConfirmingForgot(true)}>{t.appLock.forgotPin}</TextAction>
+								<TextAction onClick={confirmForgot}>{t.appLock.forgotPin}</TextAction>
 							)}
 						</div>
 					)}
