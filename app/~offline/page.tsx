@@ -1,6 +1,6 @@
-import { WifiOff } from "lucide-react";
-import StatusScreen from "@/components/UI/StatusScreen";
-import SubmitButton from "@/components/UI/SubmitButton";
+import AuthShell from "@/components/UI/AuthShell";
+import AuthStatus from "@/components/UI/AuthStatus";
+import Button from "@/components/UI/Button";
 import { getI18n } from "@/lib/i18n/server";
 
 /**
@@ -16,25 +16,25 @@ import { getI18n } from "@/lib/i18n/server";
  * applicativa. Un numero vecchio spacciato per attuale è il difetto che
  * l'intera fase esiste per evitare.
  *
- * Server component: `SubmitButton` con `href` renderizza un <Link> di Next,
- * che emette un <a> vero anche prima di qualunque idratazione — il link
- * "torna alla home" funziona anche se il JS della pagina non dovesse mai
- * caricarsi, che è precisamente lo scenario peggiore per cui questa pagina
- * esiste.
+ * Dalla 30g prende l'ensō e il fondo con gli aloni delle pagine dove l'app si
+ * presenta (scheda §9), senza il colore dell'errore: una frase e un comando.
+ * Il segno è un SVG nell'HTML, quindi si precacha con la pagina.
+ *
+ * Server component: il comando è un <Link> di Next, che emette un <a> vero
+ * anche prima di qualunque idratazione — «torna alla home» funziona anche se
+ * il JS della pagina non dovesse mai caricarsi, che è precisamente lo
+ * scenario peggiore per cui questa pagina esiste.
  */
 export default async function OfflinePage() {
 	const { t } = await getI18n();
 
 	return (
-		<div className="flex-1 flex flex-col justify-center px-5 pb-14">
-			<StatusScreen
-				icon={<WifiOff size={30} style={{ color: "var(--color-aka)" }} strokeWidth={1.6} />}
-				title={t.pwa.offlineTitle}
-				description={t.pwa.offlineDescription}
-				tone="var(--color-aka)"
-			>
-				<SubmitButton label={t.pwa.offlineBack} href="/" />
-			</StatusScreen>
-		</div>
+		<AuthShell center>
+			<AuthStatus title={t.pwa.offlineTitle} description={t.pwa.offlineDescription}>
+				<Button variant="secondary" href="/" className="w-full">
+					{t.pwa.offlineBack}
+				</Button>
+			</AuthStatus>
+		</AuthShell>
 	);
 }

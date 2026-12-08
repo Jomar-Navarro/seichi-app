@@ -1,56 +1,70 @@
 "use client";
-import { Lock, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import Field from "@/components/UI/Field";
 import { useI18n } from "@/components/features/I18nProvider";
 
 interface PasswordFieldProps {
-	id: string;
+	id?: string;
 	name: string;
-	placeholder: string;
-	onChange?: (value: string) => void;
-	value?: string;
+	label: string;
+	value: string;
+	onChange: (value: string) => void;
+	autoComplete: "current-password" | "new-password";
+	error?: string;
+	autoFocus?: boolean;
+	/** Legato a un elenco di requisiti che lo descrive (`aria-describedby`). */
+	describedBy?: string;
 }
 
+/**
+ * Il campo password dei moduli dove l'app si presenta (30g): un `Field` della
+ * v2, con l'etichetta sopra e, dentro la casella a destra, il comando che
+ * mostra o nasconde. Niente icona a sinistra: ripeterebbe la parola (v2 §8).
+ *
+ * Il bersaglio del comando è 44×44 e sporge dalla casella (alta 52), perciò
+ * `-mr-3`: l'icona resta dove la disegna il canvas.
+ */
 export default function PasswordField({
 	id,
 	name,
-	placeholder,
-	onChange,
+	label,
 	value,
+	onChange,
+	autoComplete,
+	error,
+	autoFocus,
+	describedBy,
 }: PasswordFieldProps) {
 	const { t } = useI18n();
-	const [isView, setIsView] = useState(false);
+	const [visible, setVisible] = useState(false);
 
 	return (
-		<div className="flex items-center gap-3 px-4 rounded-2xl bg-input segment-tab mb-1 text-muted">
-			<Lock size={18} className="shrink-0" />
-			<input
-				id={id}
-				name={name}
-				type={isView ? "text" : "password"}
-				placeholder={placeholder}
-				onChange={(e) => onChange?.(e.target.value)}
-				value={value}
-				required
-				// issue #69 — text-base (16px): sotto zooma da solo su iOS al focus.
-				className="grow shrink basis-0 bg-transparent outline-none text-foreground text-base py-4"
-			/>
-			<button
-				type="button"
-				onClick={() => setIsView(!isView)}
-				// issue #69 — p-3.5 (44px totali con l'icona 18px) invece di p-1,
-				// compensato da -m-2.5 così l'icona resta nella stessa posizione
-				// visiva: solo l'area toccabile invisibile cresce.
-				className="-m-2.5 bg-transparent cursor-pointer p-3.5 flex items-center"
-				aria-label={isView ? t.account.passwordCommon.hide : t.account.passwordCommon.show}
-			>
-				{/* L'icona mostra l'azione disponibile, non lo stato corrente */}
-				{isView ? (
-					<EyeOff size={18} className="shrink-0" />
-				) : (
-					<Eye size={18} className="shrink-0" />
-				)}
-			</button>
-		</div>
+		<Field
+			id={id}
+			name={name}
+			label={label}
+			type={visible ? "text" : "password"}
+			value={value}
+			onChange={(e) => onChange(e.target.value)}
+			autoComplete={autoComplete}
+			autoFocus={autoFocus}
+			aria-describedby={describedBy}
+			error={error}
+			required
+			trailing={
+				<button
+					type="button"
+					onClick={() => setVisible((v) => !v)}
+					aria-pressed={visible}
+					aria-label={visible ? t.account.passwordCommon.hide : t.account.passwordCommon.show}
+					className="-mr-3 w-11 h-11 shrink-0 flex items-center justify-center text-muted cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-foreground"
+				>
+					{/* L'icona mostra l'AZIONE, non lo stato: a password visibile si
+					    offre «nascondi». Concorda con l'aria-label. */}
+					{visible ? <EyeOff size={20} strokeWidth={1.5} /> : <Eye size={20} strokeWidth={1.5} />}
+				</button>
+			}
+		/>
 	);
 }

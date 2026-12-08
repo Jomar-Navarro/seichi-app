@@ -39,7 +39,7 @@ const geistMono = Geist_Mono({
  *
  * ⚠️ Questa lista è DUPLICATA nello script (che è Node puro, fuori dalla
  * build Next, e non può importare questo file): stesso compromesso già
- * accettato per i percorsi dell'icona Sprout fra `lib/pwa-icon.ts` e
+ * accettato per i percorsi dell'ensō fra `lib/enso.ts` e
  * `generate-pwa-icons.mjs`. Se la copertura dei modelli cambia, va
  * cambiata in entrambi i posti.
  *

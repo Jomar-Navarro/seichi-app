@@ -1,26 +1,23 @@
-"use client";
-import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
-import Button from "@/components/UI/legacy/Button";
-import { useI18n } from "@/components/features/I18nProvider";
+import AuthShell from "@/components/UI/AuthShell";
+import AuthStatus from "@/components/UI/AuthStatus";
+import Button from "@/components/UI/Button";
+import { getI18n } from "@/lib/i18n/server";
 
-export default function AuthCodeErrorPage() {
-	const router = useRouter();
-	const { t } = useI18n();
+/**
+ * Dove `/callback` manda un link che non si scambia (30g): una pagina di esito,
+ * con la frase di sempre e un solo comando, verso l'accesso. Server component,
+ * perché il comando è un link e non serve altro.
+ */
+export default async function AuthCodeErrorPage() {
+	const { t } = await getI18n();
 
 	return (
-		<div className="min-h-lvh flex flex-col items-center justify-center px-7">
-			<div className="w-full max-w-sm xl:max-w-lg 2xl:max-w-xl text-center">
-				<div className="w-14 h-14 2xl:w-20 2xl:h-20 flex items-center justify-center rounded-2xl 2xl:rounded-3xl bg-surface ring-border mx-auto mb-6">
-					<AlertCircle size={24} className="text-aka 2xl:hidden" />
-					<AlertCircle size={36} className="text-aka hidden 2xl:block" />
-				</div>
-				<h1 className="text-2xl 2xl:text-4xl font-bold mb-3">{t.auth.codeError.title}</h1>
-				<p className="text-sm 2xl:text-base text-muted leading-relaxed mb-8">
-					{t.auth.codeError.description}
-				</p>
-				<Button title={t.auth.codeError.backToLogin} onClick={() => router.push("/sign")} />
-			</div>
-		</div>
+		<AuthShell center>
+			<AuthStatus title={t.auth.codeError.title} description={t.auth.codeError.description}>
+				<Button variant="secondary" href="/sign" className="w-full">
+					{t.auth.codeError.backToLogin}
+				</Button>
+			</AuthStatus>
+		</AuthShell>
 	);
 }

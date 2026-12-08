@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default function EmailConfermataPage() {
 	return (
-		<AuthShell>
+		<AuthShell center>
 			<EmailConfirmedStatus />
 		</AuthShell>
 	);

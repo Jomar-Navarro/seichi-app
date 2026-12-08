@@ -4,30 +4,21 @@ import { useRef, useState } from "react";
 import { Delete, Fingerprint } from "lucide-react";
 
 /**
- * Tastierino numerico per il PIN (Fase 26a) — dal design `PinCard`/
- * `PinSetupCard`: tasti CIRCOLARI con le lettere della tastiera telefonica
- * sotto ogni cifra (puramente decorativo, nessuna funzione), pallini che
- * diventano un ANELLO vuoto invece di un cerchio pieno finché non sono
- * toccati. Non riprende il tastierino importo di `TransactionModal`
- * (issue #86/#81): quello compone un totale, questo conta cifre — stessa
- * ispirazione visiva, logica indipendente.
+ * Tastierino numerico per il PIN (Fase 26a), nella forma della 30g: sei punti
+ * da 12, vuoti con l'anello e pieni nell'inchiostro principale man mano che si
+ * scrive; tasti tondi da 72, cifre a 28/400, senza superficie (solo un anello
+ * sottile), «Cancella» in basso a destra. Niente lettere sotto le cifre: erano
+ * decorazione. Non riprende il tastierino importo di `TransactionModal`
+ * (issue #86/#81): quello compone un totale, questo conta cifre.
  *
  * ⚠️ L'accesso biometrico, quando c'è, occupa il tasto in basso a sinistra
- * (dove sul tastierino telefonico sta l'asterisco) — dal design aggiornato:
- * non più un bottone separato sopra il pad. `AppLockScreen` decide se
- * passare `onBiometric`; senza, quella casella resta vuota come prima.
+ * (dove sul tastierino telefonico sta l'asterisco): `AppLockScreen` decide se
+ * passare `onBiometric`; senza, quella casella resta vuota.
+ *
+ * Il colore dello stato è il testo: il PIN sbagliato svuota i punti e li
+ * disegna con l'anello aka (l'errore lo dice già la frase sopra); mai verde,
+ * che direbbe «entrata» (v2 §6).
  */
-
-const LETTERS: Record<string, string> = {
-	2: "ABC",
-	3: "DEF",
-	4: "GHI",
-	5: "JKL",
-	6: "MNO",
-	7: "PQRS",
-	8: "TUV",
-	9: "WXYZ",
-};
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
 
@@ -237,33 +228,32 @@ export default function PinPad({
 
 	return (
 		<div>
-			<div className={`flex items-center justify-center gap-3.75 mb-8 ${rejected ? "zg-shake" : ""}`}>
+			{/* Una scossa sola quando il PIN è sbagliato; con il movimento ridotto
+			    resta ferma (`zg-shake`, globals.css). */}
+			<div className={`flex items-center justify-center gap-4 mb-10 ${rejected ? "zg-shake" : ""}`}>
 				{Array.from({ length }).map((_, i) => {
-					const filled = i < value.length;
+					// Sbagliato: i punti si svuotano (il valore resta nello stato finché il
+					// chiamante non spegne `rejected`, che azzera il pad).
+					const filled = !rejected && i < value.length;
 					return (
 						<span
 							key={i}
-							className="w-3.25 h-3.25 rounded-full transition-colors"
-							style={
+							className={`w-3 h-3 rounded-full transition-colors motion-reduce:transition-none ${
 								filled
-									? {
-											background: rejected ? "var(--color-aka)" : "var(--color-midori)",
-											transform: "scale(1.08)",
-										}
-									: {
-											background: "transparent",
-											boxShadow: `inset 0 0 0 1.5px ${rejected ? "var(--color-aka)" : "var(--border)"}`,
-										}
-							}
+									? "bg-cta"
+									: rejected
+										? "shadow-[inset_0_0_0_1.5px_var(--color-aka)]"
+										: "shadow-[inset_0_0_0_1.5px_var(--line-strong)]"
+							}`}
 						/>
 					);
 				})}
 			</div>
 
-			<div className="grid grid-cols-3 gap-4 justify-items-center">
+			<div className="grid grid-cols-3 gap-x-7 gap-y-4 justify-items-center">
 				{KEYS.map((key, i) => {
 					if (key === "") {
-						if (!onBiometric) return <div key={i} className="w-19 h-19" />;
+						if (!onBiometric) return <div key={i} className="w-18 h-18" />;
 						return (
 							<button
 								key={i}
@@ -278,13 +268,12 @@ export default function PinPad({
 								// `touch-manipulation` (`touch-action: manipulation`): toglie al
 								// browser l'ambiguità del doppio-tocco-per-zoom, la causa più
 								// comune di eventi fantasma duplicati su bottoni non nativi.
-								className="w-19 h-19 rounded-full flex items-center justify-center text-midori active:opacity-70 disabled:opacity-50 touch-manipulation"
+								className="w-18 h-18 rounded-full flex items-center justify-center text-foreground active:opacity-70 disabled:opacity-50 touch-manipulation focus-visible:outline-2 focus-visible:outline-foreground"
 							>
-								<Fingerprint size={26} />
+								<Fingerprint size={26} strokeWidth={1.5} />
 							</button>
 						);
 					}
-					const letters = LETTERS[key];
 					const isDelete = key === "⌫";
 					return (
 						<button
@@ -298,24 +287,11 @@ export default function PinPad({
 							onClick={() => onClickKey(key)}
 							aria-label={isDelete ? deleteLabel : key}
 							// `touch-manipulation`: vedi il commento sul tasto biometrico.
-							className={
-								isDelete
-									? "w-19 h-19 rounded-full flex items-center justify-center text-muted active:opacity-70 disabled:opacity-50 touch-manipulation"
-									: "w-19 h-19 rounded-full bg-card ring-border flex flex-col items-center justify-center gap-0.5 active:opacity-70 disabled:opacity-50 touch-manipulation"
-							}
+							className={`w-18 h-18 rounded-full flex items-center justify-center text-foreground active:opacity-70 disabled:opacity-50 touch-manipulation focus-visible:outline-2 focus-visible:outline-foreground ${
+								isDelete ? "" : "ring-border text-title font-normal tabular-nums"
+							}`}
 						>
-							{isDelete ? (
-								<Delete size={21} />
-							) : (
-								<>
-									<span className="text-2xl font-medium">{key}</span>
-									{/* Puramente decorativo — la tastiera telefonica del design,
-									    non un aiuto funzionale: nessuna lingua le tratta diversamente. */}
-									<span className="text-[8.5px] font-medium tracking-[1.4px] text-muted h-2.5">
-										{letters ?? ""}
-									</span>
-								</>
-							)}
+							{isDelete ? <Delete size={26} strokeWidth={1.5} /> : key}
 						</button>
 					);
 				})}

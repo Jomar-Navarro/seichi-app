@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RecuperaPasswordPage() {
 	return (
-		<AuthShell>
+		<AuthShell center>
 			<ForgotPasswordForm />
 		</AuthShell>
 	);

@@ -1,12 +1,20 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Mail, Lock } from "lucide-react";
-import StatusScreen from "@/components/UI/StatusScreen";
-import SubmitButton from "@/components/UI/SubmitButton";
+import { AuthHeading } from "@/components/UI/AuthShell";
+import Button from "@/components/UI/Button";
+import Field from "@/components/UI/Field";
+import TextAction from "@/components/UI/TextAction";
 import { requestPasswordReset } from "@/app/(auth)/recupera-password/actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { logClientError } from "@/lib/client-errors";
 
+/**
+ * Il recupero della password (30g): titolo, una frase, il campo Email, «Invia
+ * il link» e, sotto, l'azione di testo per tornare all'accesso. Dopo l'invio
+ * la stessa pagina dice «Controlla la tua email», e risponde sempre così: vedi
+ * `requestPasswordReset()` sul perché non distingue gli indirizzi.
+ */
 export default function ForgotPasswordForm() {
 	const { t } = useI18n();
 	const [email, setEmail] = useState("");
@@ -18,78 +26,58 @@ export default function ForgotPasswordForm() {
 		event.preventDefault();
 		setError(null);
 		startTransition(async () => {
-			const result = await requestPasswordReset(email);
-			if ("error" in result) setError(result.error);
-			else setSent(true);
+			// try/catch: senza, un'eccezione (rete, sessione) lascia il bottone
+			// «Invio…» finché la transizione non finisce, e la pagina muta.
+			try {
+				const result = await requestPasswordReset(email);
+				if ("error" in result) setError(result.error);
+				else setSent(true);
+			} catch (e) {
+				logClientError("[recupero password]", e);
+				setError(t.common.genericError);
+			}
 		});
 	}
 
 	if (sent) {
 		return (
-			<StatusScreen
-				icon={
-					<Mail
-						size={32}
-						style={{ color: "var(--color-midori)" }}
-						strokeWidth={1.5}
-					/>
-				}
-				title={t.auth.recovery.sentTitle}
-				description={t.auth.recovery.sentDescription}
-			>
-				<SubmitButton label={t.auth.recovery.backToLogin} href="/sign" />
-			</StatusScreen>
+			<>
+				<AuthHeading title={t.auth.recovery.sentTitle} description={t.auth.recovery.sentDescription} />
+				<Button variant="secondary" href="/sign" className="mt-8 w-full">
+					{t.auth.recovery.backToLogin}
+				</Button>
+			</>
 		);
 	}
 
 	return (
-		<form onSubmit={handleSubmit} className="flex flex-col">
-			<div className="flex flex-col items-center text-center mb-7">
-				<span className="w-18 h-18 rounded-[26px] flex items-center justify-center mb-5 bg-control box-shadow-ring">
-					<Lock size={34} className="text-foreground" strokeWidth={1.5} />
-				</span>
-				<h1 className="text-[21px] font-semibold mb-2">{t.auth.recovery.title}</h1>
-				<p className="text-[13px] text-muted leading-relaxed max-w-70">
-					{t.auth.recovery.intro}
-				</p>
-			</div>
-
-			<div className="flex items-center gap-3 px-4 rounded-[18px] bg-input ring-border text-muted mb-5.5">
-				<Mail size={18} className="shrink-0" />
-				<input
+		<>
+			<AuthHeading title={t.auth.recovery.title} description={t.auth.recovery.intro} />
+			<form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+				<Field
+					name="email"
+					label={t.auth.signIn.email}
 					type="email"
-					value={email}
-					required
-					autoFocus
-					placeholder={t.auth.signIn.email}
 					autoComplete="email"
+					autoFocus
+					required
+					value={email}
 					onChange={(e) => setEmail(e.target.value)}
-					className="grow shrink basis-0 min-w-0 bg-transparent outline-none text-foreground text-base py-4 placeholder:text-muted/60"
 				/>
+				{error && (
+					<p role="alert" className="text-note text-aka-ink">
+						{error}
+					</p>
+				)}
+				<Button type="submit" disabled={pending} className="mt-2">
+					{pending ? t.auth.recovery.sending : t.auth.recovery.submit}
+				</Button>
+			</form>
+			<div className="mt-3 flex justify-center">
+				<TextAction href="/sign" size="body">
+					{t.auth.recovery.backToLogin}
+				</TextAction>
 			</div>
-
-			{error && (
-				<p
-					className="text-xs text-center mb-3"
-					style={{ color: "var(--ink-aka)" }}
-				>
-					{error}
-				</p>
-			)}
-
-			<SubmitButton
-				label={t.auth.recovery.submit}
-				pendingLabel={t.auth.recovery.sending}
-				pending={pending}
-				type="submit"
-			/>
-
-			<SubmitButton
-				label={t.auth.recovery.backToLogin}
-				href="/sign"
-				variant="ghost"
-				className="mt-3"
-			/>
-		</form>
+		</>
 	);
 }

@@ -27,10 +27,14 @@ test("registrazione, abbandono dopo le preferenze, poi fine dell'onboarding", as
 		await page.locator("form").getByRole("button", { name: "Crea account" }).click();
 		await page.waitForURL(/\/start$/);
 
-		await page.getByRole("button", { name: "Inizia" }).filter({ visible: true }).first().click();
+		await page.getByRole("link", { name: "Inizia" }).filter({ visible: true }).first().click();
 		await page.waitForURL(/\/preference$/);
 		await page.getByRole("button", { name: "Continua" }).filter({ visible: true }).first().click();
 		await page.waitForURL(/\/category$/);
+
+		// A zero scelte il bottone è spento e lo dice (30g): la stessa regola che il
+		// server ripete in `saveCategories()`.
+		await expect(page.getByRole("button", { name: "Scegli almeno una categoria" }).filter({ visible: true }).first()).toBeDisabled();
 
 		// L'abbandono: niente categorie, si va in home dall'indirizzo.
 		await open(page, "/");
@@ -45,7 +49,7 @@ test("registrazione, abbandono dopo le preferenze, poi fine dell'onboarding", as
 		// Chi torna a finire: `/category` è ancora aperta, perché non ha categorie.
 		await open(page, "/category");
 		await page.getByText("Alimentari", { exact: true }).filter({ visible: true }).first().click();
-		await page.getByRole("button", { name: "Completa la configurazione" }).filter({ visible: true }).first().click();
+		await page.getByRole("button", { name: /^Entra in Seichi/ }).filter({ visible: true }).first().click();
 		await page.waitForURL((u) => u.pathname === "/");
 
 		const { access_token, user } = await passwordToken(email, password);
@@ -102,7 +106,7 @@ test("completare di nuovo l'onboarding non cancella i movimenti", async ({ page,
 
 	await page.getByText("Alimentari", { exact: true }).filter({ visible: true }).first().click();
 	await page.getByText("Ristoranti", { exact: true }).filter({ visible: true }).first().click();
-	await page.getByRole("button", { name: "Completa la configurazione" }).filter({ visible: true }).first().click();
+	await page.getByRole("button", { name: /^Entra in Seichi/ }).filter({ visible: true }).first().click();
 	await page.waitForURL((u) => u.pathname === "/");
 
 	const movements = await account.rest<unknown[]>("GET", "transactions?select=id");

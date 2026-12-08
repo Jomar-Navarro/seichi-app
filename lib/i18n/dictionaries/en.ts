@@ -136,9 +136,10 @@ export const en: Dictionary = {
 
 	appLock: {
 		unlockTitle: "Welcome back",
-		enterPin: "Enter your {length}-digit PIN to open Seichi.",
-		wrongPinTitle: "Wrong PIN",
+		enterPin: "Enter your PIN to open Seichi.",
+		wrongPinTitle: "Incorrect PIN",
 		wrongPin: "Wrong PIN, try again.",
+		tryAgain: "Try again.",
 		forgotPin: "Forgot your PIN?",
 		signOutAndReset: "Sign out and sign in again",
 		deleteKey: "Delete",
@@ -255,44 +256,41 @@ export const en: Dictionary = {
 	},
 
 	auth: {
-		tabs: {
-			signIn: "Sign in",
-			signUp: "Sign up",
-		},
-
 		welcome: {
 			lead: "Level the ground before you build.",
-			leadMuted: "Put your finances in order — calmly, and on purpose.",
 			createAccount: "Create your account",
 			haveAccount: "Already have an account?",
 			signIn: "Sign in",
 		},
 
 		signIn: {
-			eyebrow: "Welcome back",
-			heading: "Sign in to your space.",
+			heading: "Sign in",
 			email: "Email",
 			password: "Password",
 			forgotPassword: "Forgot your password?",
 			submit: "Sign in",
+			submitting: "Signing in…",
 			noAccount: "Don't have an account?",
 			signUp: "Sign up",
 			or: "or",
-			passwordReset: "Password updated — sign in with the new one",
+			withGoogle: "Continue with Google",
+			withFacebook: "Continue with Facebook",
+			passwordReset: "Password updated. Sign in with the new one.",
 		},
 
 		signUp: {
-			eyebrow: "Welcome",
-			heading: "Create your account.",
+			heading: "Create your account",
 			firstName: "First name",
 			lastName: "Last name",
 			confirmPassword: "Confirm password",
 			submit: "Create account",
+			submitting: "Creating…",
 			consentBefore: "I accept Seichi's ",
 			consentTerms: "Terms of service",
 			consentMiddle: " and ",
 			consentPrivacy: "privacy policy",
 			consentAfter: ".",
+			requirementsLabel: "Password requirements",
 			requirements: {
 				length: "At least {n} characters",
 				number: "At least one number",
@@ -303,30 +301,38 @@ export const en: Dictionary = {
 			sentTitle: "Check your email",
 			sentBefore: "We've sent a verification link to ",
 			sentAfter: ". Open it to activate your account.",
-			alreadyVerified: "Already verified?",
+			notArrived: "Didn't get it?",
+			resend: "Send the link again",
+			resending: "Sending…",
+			resent: "Link sent again",
+			resendWait: "in {s} s",
+			otherAddress: "Use another address",
+			spamHint: "Sometimes the first message lands in spam.",
+			resentHint: "You can ask for another in a minute. Check your spam folder too.",
+			alreadyConfirmed: "Already confirmed it?",
 		},
 
 		recovery: {
-			linkExpired: "That link has expired or is invalid — request a new reset",
+			linkExpired: "That link has expired or isn't valid. Ask for another.",
+			requestAnother: "Ask for another link",
 			title: "Recover your password",
-			intro: "Enter your email and we will send you a link to reset it",
+			intro: "Enter your email and we'll send you a link to choose a new one.",
 			sentTitle: "Check your email",
-			sentDescription:
-				"If that address is registered, we've sent you a link to reset your password.",
+			sentDescription: "If that address is registered, we've sent you the link.",
 			backToLogin: "Back to sign in",
-			submit: "Send reset link",
+			submit: "Send the link",
 			sending: "Sending…",
 			newPassword: "New password",
 			confirmPassword: "Confirm password",
-			reset: "Reset password",
-			resetting: "Updating…",
-			resetTitle: "Reset password",
+			reset: "Save the password",
+			resetting: "Saving…",
+			resetTitle: "Reset your password",
 		},
 
 		emailConfirmed: {
 			title: "Email confirmed",
 			description:
-				"If Supabase also asked for confirmation from your previous address, the change only takes effect once you've opened both links.",
+				"If you also got a confirmation on your old address, the change only takes effect once you've opened both links.",
 			backToSettings: "Back to settings",
 			failedTitle: "Confirmation failed",
 			failedDescription:
@@ -347,7 +353,7 @@ export const en: Dictionary = {
 		},
 
 		errors: {
-			wrongCredentials: "Incorrect sign-in details",
+			wrongCredentials: "Incorrect email or password.",
 			emailNotConfirmed: "Confirm your email address first: check your inbox.",
 			alreadyRegistered: "An account with this email already exists. Try signing in.",
 			signupDisabled: "Sign-ups aren't open right now.",
@@ -359,30 +365,33 @@ export const en: Dictionary = {
 
 	onboarding: {
 		firstAccountName: "Main account",
+		progress: "{step} of 3",
+		progressLabel: "Progress",
 		start: {
-			eyebrow: "Welcome",
-			heading: "Let's start calmly.",
-			lead: "Level the ground before you build.",
-			leadMuted: "Put your finances in order — calmly, and on purpose.",
-			description:
-				"Three short steps to set up your financial space. No rush — you can change everything later.",
+			heading: "Let's begin",
+			description: "Two short choices, then Seichi is ready. You can change everything later.",
+			prepareTitle: "What we'll set up",
+			languageTitle: "Language and currency",
+			languageNote: "The symbol and decimals of every amount",
+			categoriesTitle: "Categories",
+			categoriesNote: "The ones you'll use, from {n} suggestions",
+			accountTitle: "A first account",
+			accountNote: "\"{name}\", which you can rename in Accounts",
 			cta: "Start",
 		},
 		preference: {
-			eyebrow: "Preferences",
-			headingLine1: "Language",
-			headingLine2: "and currency",
 			heading: "Language and currency",
-			description: "Set your basics. You can change them at any time.",
+			languageTitle: "Language",
+			currencyTitle: "Currency",
+			currencyNote: "Decides the symbol and decimals of every amount.",
 		},
 		category: {
-			eyebrow: "Categories",
-			headingLine1: "Choose your",
-			headingLine2: "categories",
 			heading: "Choose your categories",
-			description:
-				"Pick what you want to keep in order. You can add more later.",
-			cta: "Finish setup",
+			description: "The ones you'll use. You can add and remove them whenever you like.",
+			cta: "Enter Seichi",
+			count: { one: "{n} category", other: "{n} categories" },
+			ctaNone: "Choose at least one category",
+			needOne: "Choose at least one category.",
 			groups: {
 				entrata: "Income",
 				spesa: "Expenses",

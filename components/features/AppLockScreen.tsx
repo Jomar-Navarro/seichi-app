@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { flushSync } from "react-dom";
 import PinPad from "@/components/UI/PinPad";
 import { useI18n } from "@/components/features/I18nProvider";
-import { fill } from "@/lib/i18n/format";
+import Enso from "@/components/UI/Enso";
+import Button from "@/components/UI/Button";
+import TextAction from "@/components/UI/TextAction";
 import {
 	APP_LOCK_PIN_LENGTH,
 	APP_LOCK_REJECT_DISPLAY_MS,
@@ -48,6 +51,12 @@ import { logClientError } from "@/lib/client-errors";
  * non succede nulla: si ricade sul PIN, che resta a schermo — nessun
  * messaggio d'errore, un tentativo biometrico mancato non è un "PIN errato".
  *
+ * 30g (#247): sul modello della v2 — l'ensō da 72 senza tessera, titolo a 28,
+ * tastierino senza lettere. «Hai dimenticato il PIN?» è sempre visibile (la
+ * scheda lo chiede: dopo tre errori era una via d'uscita che chi sbaglia
+ * una volta sola non sapeva di avere) e resta in due passi: la domanda rivela
+ * il comando vero. Il PIN sbagliato dice «Riprova.» e svuota i punti.
+ *
  * ⚠️ Quella frase era scritta nel dizionario (`signOutAndReset`) ma MAI
  * collegata — trovato dal code-review: il bottone usava
  * `t.appLock.forgotPin` ("Hai dimenticato il PIN?") come UNICA etichetta,
@@ -57,16 +66,18 @@ import { logClientError } from "@/lib/client-errors";
  * (`signOutAndReset`), il secondo lo esegue.
  */
 
-/** Dopo quanti errori mostrare la via d'uscita, non subito — un comando
- *  sempre visibile e per lo più inerte insegna a ignorarlo (stessa regola
- *  di "Azzera filtri", issue #9). */
-const SHOW_ESCAPE_AFTER_ATTEMPTS = 3;
-
 export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 	const { t } = useI18n();
 	const [rejected, setRejected] = useState(false);
-	const [attempts, setAttempts] = useState(0);
 	const [confirmingForgot, setConfirmingForgot] = useState(false);
+	const forgotSlot = useRef<HTMLDivElement>(null);
+
+	// Il secondo passo prende il posto del primo: il fuoco va sul comando
+	// nuovo, o cadrebbe su `body` con l'elemento che si smonta.
+	function confirmForgot() {
+		flushSync(() => setConfirmingForgot(true));
+		forgotSlot.current?.querySelector("button")?.focus();
+	}
 	const [signingOut, startSignOut] = useTransition();
 	const [biometricBusy, setBiometricBusy] = useState(false);
 
@@ -122,7 +133,6 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 			return;
 		}
 		setRejected(true);
-		setAttempts((n) => n + 1);
 		// `rejected` torna false dopo la finestra di lettura dell'errore, non
 		// subito: i pallini restano pieni e rossi abbastanza a lungo perché
 		// l'utente veda che il PIN digitato è stato letto ed era sbagliato,
@@ -147,18 +157,10 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		});
 	}
 
-	const escapeButton = (
-		<button
-			type="button"
-			onClick={forgotPin}
-			disabled={signingOut}
-			// issue #69 — py-3.5 porta l'area toccabile a 44px: il link è
-			// solo, sotto il tastierino, senza vicini da rispettare.
-			className="text-[13px] font-semibold mt-7 py-3.5 disabled:opacity-50"
-			style={{ color: "var(--ink-aka)" }}
-		>
+	const escapeCommand = (
+		<Button variant="secondary" onClick={forgotPin} disabled={signingOut}>
 			{signingOut ? "…" : t.appLock.signOutAndReset}
-		</button>
+		</Button>
 	);
 
 	return (
@@ -172,85 +174,68 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		 * non di vedere. Chi aggiunge un livello sopra 60 deve guardare qui.
 		 */
 		<div
-			className="fixed inset-0 z-65 flex flex-col items-center justify-center px-7 overflow-hidden"
+			className="fixed inset-0 z-65 overflow-clip"
 			style={{ background: "var(--background)" }}
 		>
 			<div className="circle-1" />
 			<div className="circle-3" />
 
-			<div className="relative flex flex-col items-center w-full max-w-xs">
-				<div className="relative w-16 h-16 rounded-3xl ring-border overflow-hidden mb-6">
-					<div className="absolute inset-0 bg-surface-elevated backdrop-blur-md" />
-					<div className="relative w-full h-full flex items-center justify-center">
-						{/* Ensō — dal redesign (`PinCard.dc.html`): un cerchio zen incompiuto,
-						    non lo Sprout usato come marchio nel resto dell'app. Colore
-						    d'inchiostro (`text-foreground`), non l'accento: qui è un simbolo,
-						    non un'icona che deve risaltare. */}
-						<svg width="28" height="28" viewBox="0 0 24 24" fill="none" className="text-foreground">
-							<circle
-								cx="12"
-								cy="12"
-								r="8.5"
-								stroke="currentColor"
-								strokeWidth="1.5"
-								strokeLinecap="round"
-								strokeDasharray="44 10"
-								transform="rotate(-20 12 12)"
-							/>
-						</svg>
-					</div>
-				</div>
+			{/* Lo scorrimento sta su un livello a parte: gli aloni escono dal bordo, e un
+			    contenitore che scorre li renderebbe spostabili di lato (come in AuthShell). */}
+			<div className="absolute inset-0 overflow-y-auto">
+				<div className="relative min-h-full flex flex-col items-center px-5 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))]">
+					<div className="flex-1 min-h-6" />
+					<div className="flex flex-col items-center w-full max-w-xs">
+						<Enso size={72} className="mb-8" />
 
-				{pinMissing ? (
-					<>
-						<h1 className="text-lg font-semibold mb-1.5 text-center">{t.appLock.pinMissingTitle}</h1>
-						<p className="text-[13px] text-muted text-center">{t.appLock.pinMissing}</p>
-						{escapeButton}
-					</>
-				) : (
-					<>
-						<h1 className="text-lg font-semibold mb-1.5 text-center">
-							{rejected ? t.appLock.wrongPinTitle : t.appLock.unlockTitle}
-						</h1>
-						<p className="text-[13px] text-muted mb-9 text-center min-h-8.5">
-							{rejected
-								? t.appLock.wrongPin
-								: fill(t.appLock.enterPin, { length: APP_LOCK_PIN_LENGTH })}
-						</p>
-
-						<PinPad
-							length={APP_LOCK_PIN_LENGTH}
-							onComplete={check}
-							rejected={rejected}
-							// ⚠️ Trovato dal code-review: senza `biometricBusy`, un PIN corretto
-							// digitato MENTRE la cerimonia biometrica è ancora in sospeso poteva
-							// chiamare `onUnlock()` una prima volta, e la promise biometrica
-							// risolversi poco dopo e chiamarlo una seconda — innocuo oggi
-							// perché `unlock()` è idempotente, ma i due percorsi di sblocco non
-							// hanno motivo di poter correre insieme. Disabilitare l'intero pad
-							// copre anche il tasto biometrico appena sotto: non ha senso poterlo
-							// ripremere mentre una cerimonia è già in corso.
-							disabled={signingOut || biometricBusy}
-							deleteLabel={t.appLock.deleteKey}
-							onBiometric={hasBiometric ? tryBiometric : undefined}
-							biometricLabel={t.appLock.unlockWithBiometric}
-						/>
-
-						{attempts >= SHOW_ESCAPE_AFTER_ATTEMPTS &&
-							(confirmingForgot ? (
-								escapeButton
-							) : (
-								<button
-									type="button"
-									onClick={() => setConfirmingForgot(true)}
-									// issue #69 — py-3.5 porta l'area toccabile a 44px.
-									className="text-[13px] font-medium text-muted underline underline-offset-2 mt-7 py-3.5"
+						{pinMissing ? (
+							<>
+								<h1 className="text-title text-center mb-3">{t.appLock.pinMissingTitle}</h1>
+								<p className="text-body text-muted text-center mb-8">{t.appLock.pinMissing}</p>
+								{escapeCommand}
+							</>
+						) : (
+							<>
+								<h1 className="text-title text-center mb-3">
+									{rejected ? t.appLock.wrongPinTitle : t.appLock.unlockTitle}
+								</h1>
+								{/* Riga viva: chi usa uno screen reader sente l'esito del tentativo. */}
+								<p
+									role={rejected ? "alert" : undefined}
+									className={`text-body text-center mb-10 ${rejected ? "text-aka-ink" : "text-muted"}`}
 								>
-									{t.appLock.forgotPin}
-								</button>
-							))}
-					</>
-				)}
+									{rejected ? t.appLock.tryAgain : t.appLock.enterPin}
+								</p>
+
+								<PinPad
+									length={APP_LOCK_PIN_LENGTH}
+									onComplete={check}
+									rejected={rejected}
+									// ⚠️ Trovato dal code-review: senza `biometricBusy`, un PIN corretto
+									// digitato MENTRE la cerimonia biometrica è ancora in sospeso poteva
+									// chiamare `onUnlock()` una prima volta, e la promise biometrica
+									// risolversi poco dopo e chiamarlo una seconda. Disabilitare l'intero
+									// pad copre anche il tasto biometrico: non ha senso poterlo
+									// ripremere mentre una cerimonia è già in corso.
+									disabled={signingOut || biometricBusy}
+									deleteLabel={t.appLock.deleteKey}
+									onBiometric={hasBiometric ? tryBiometric : undefined}
+									biometricLabel={t.appLock.unlockWithBiometric}
+								/>
+							</>
+						)}
+					</div>
+					<div className="flex-1 min-h-6" />
+					{!pinMissing && (
+						<div ref={forgotSlot} className="mt-4 flex flex-col items-center">
+							{confirmingForgot ? (
+								escapeCommand
+							) : (
+								<TextAction onClick={confirmForgot}>{t.appLock.forgotPin}</TextAction>
+							)}
+						</div>
+					)}
+				</div>
 			</div>
 		</div>
 	);

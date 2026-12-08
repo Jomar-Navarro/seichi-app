@@ -14,7 +14,7 @@ async function typePin(page: Page, pin: string) {
 	for (const d of pin) await page.getByRole("button", { name: d, exact: true }).filter({ visible: true }).last().tap();
 }
 
-const veil = (page: Page) => page.getByText("Inserisci il tuo PIN a 6 cifre per aprire Seichi.");
+const veil = (page: Page) => page.getByText("Inserisci il PIN per aprire Seichi.");
 
 /**
  * Il blocco con PIN scatta anche quando il cookie sparisce e il PIN resta.
@@ -59,10 +59,10 @@ test("il velo torna anche se il cookie del PIN è sparito", async ({ page, accou
 	// Cifre tutte diverse: il tastierino scarta la STESSA cifra ripetuta entro
 	// 80ms (il duplicato del tocco), e Playwright tocca più in fretta di un dito.
 	await typePin(page, "987650");
-	await expect(page.getByText("PIN errato, riprova.")).toBeVisible();
+	await expect(page.getByText("PIN non corretto")).toBeVisible();
 	await expect(veil(page)).toBeVisible();
 	// L'errore resta a schermo ~900ms e intanto il tastierino non accetta cifre.
-	await expect(page.getByText("PIN errato, riprova.")).toHaveCount(0);
+	await expect(page.getByText("PIN non corretto")).toHaveCount(0);
 
 	await typePin(page, "123456");
 	await expect(veil(page)).toHaveCount(0);

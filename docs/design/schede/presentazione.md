@@ -29,6 +29,12 @@
 > corregge l'indirizzo, e l'inizio dell'onboarding dice cosa verrà preparato,
 > conto compreso. Le due scelte che valgono per tutta l'app sono nella v2
 > (D18, D19).
+> **Fatta nella 30g (#247)**: ogni **[cambia]** e **[cambia cosa fa]** è fatto,
+> con queste eccezioni dette: il nuovo invio del link **non** consuma un posto
+> di `consumeRateLimit()` (chi non ha confermato non ha una sessione, e un
+> tetto per indirizzo vorrebbe un grant ad `anon`: decisione per Jomar), e i
+> link del consenso sono sottolineati ma non link (#135). Gli scostamenti sono
+> in `docs/storia/fase-30g-presentazione.md`.
 
 ---
 
@@ -179,6 +185,8 @@ Come l'accesso, con il titolo **«Crea il tuo account»** e i campi **Nome**,
   Il nuovo invio passa dal nuovo invio di Supabase Auth e consuma un posto di
   un tetto con `consumeRateLimit()` (CLAUDE.md, «Dati, sicurezza, server»,
   regola 11): ogni invio è un'email, e tocca il debito SMTP della #40.
+  *Non fatto nella 30g: nessuna sessione e nessun grant ad `anon`, il
+  perché è nella storia.*
 
 ### Recupero e reimpostazione della password
 
