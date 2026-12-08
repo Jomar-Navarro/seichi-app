@@ -42,8 +42,8 @@ async function homeBalance(page: Page, count: string) {
 
 test("un conto archiviato si riattiva: torna nel saldo, nel selettore e fra gli attivi", async ({ page, account }) => {
 	const s = await seedBasic(account); // Conto principale 1500, Revolut 300
-	// L'archiviazione è il preparativo, non la prova: dal telefono si fa con lo
-	// swipe, già provato a mano sul dispositivo (#62).
+	// L'archiviazione è il preparativo, non la prova: il percorso dal dettaglio
+	// del conto ha lo scenario suo, qui sotto.
 	await account.rest("PATCH", `accounts?id=eq.${s.accounts.revolut}`, { archived: true });
 	await login(page, account);
 
@@ -54,12 +54,13 @@ test("un conto archiviato si riattiva: torna nel saldo, nel selettore e fra gli 
 	await expect(page.getByRole("button", { name: /Revolut/ })).toHaveCount(0);
 
 	await open(page, "/conti");
-	await expect(page.getByText("Archiviato · 1")).toBeVisible();
-	await page.getByRole("button", { name: "riattiva" }).click();
+	const archivedSection = page.getByRole("region", { name: "Archiviati" });
+	await expect(archivedSection).toBeVisible();
+	await archivedSection.getByRole("button", { name: "Riattiva" }).click();
 
 	// La pagina lo dice: la sezione degli archiviati sparisce e il conteggio sale.
-	await expect(page.getByText("Archiviato · 1"), "la riga torna fra gli attivi").toHaveCount(0);
-	await expect(page.getByText("2 conti attivi").first()).toBeVisible();
+	await expect(archivedSection, "la riga torna fra gli attivi").toHaveCount(0);
+	await expect(page.getByText("Saldo · 2 conti attivi")).toBeVisible();
 	await expect(page.locator("[data-dialog-keep-alive]")).toHaveText("Conto riattivato.");
 	const [row] = await account.rest<{ archived: boolean }[]>("GET", `accounts?id=eq.${s.accounts.revolut}&select=archived`);
 	expect(row.archived).toBe(false);
@@ -113,4 +114,46 @@ test("un saldo iniziale negativo si scrive col comando ±, senza il tasto meno",
 	);
 	expect(rows).toHaveLength(1);
 	expect(Number(rows[0].initial_balance)).toBe(-120.5);
+});
+
+/**
+ * Lo swipe è uscito (30e, D15): Modifica e Archivia stanno nel conto. Il
+ * percorso nuovo, dalla riga della lista fino al database, e il ritorno con
+ * «Riattiva» dal vetro del conto archiviato ([cambia cosa fa] della scheda).
+ *
+ * Controprove:
+ *   c4 · togliere `action` dal `PageHeader` di `AccountDetailClient`: cade su
+ *        «Modifica» — senza swipe non resta un'altra porta;
+ *   c5 · togliere il blocco `account.archived` dal vetro del conto: cade su
+ *        «Riattiva» nel dettaglio.
+ */
+test("un conto si archivia dal suo dettaglio e si riattiva da lì", async ({ page, account }) => {
+	const s = await seedBasic(account); // Conto principale 1500, Revolut 300
+	await login(page, account);
+	await open(page, "/conti");
+
+	// Tutta la riga apre il conto: niente «›», niente gesto da scoprire.
+	await page.getByRole("link", { name: /Revolut/ }).click();
+	await expect(page).toHaveURL(new RegExp(`/conti/${s.accounts.revolut}$`));
+	await expect(page.getByRole("heading", { level: 1, name: "Revolut" })).toBeVisible();
+	await expect(page.getByText("Saldo iniziale € 300,00")).toBeVisible();
+
+	await page.getByRole("button", { name: "Modifica", exact: true }).click();
+	const sheet = page.getByRole("dialog", { name: "Modifica conto" });
+	await sheet.getByRole("button", { name: "Archivia il conto" }).click();
+	// Il primo tocco chiede conferma e dice cosa succede.
+	await expect(sheet.getByText("Sparirà dai selettori. I suoi movimenti e il suo storico restano.")).toBeVisible();
+	await sheet.getByRole("button", { name: "Conferma archiviazione" }).click();
+	await expect(sheet).toHaveCount(0);
+
+	const archived = async () =>
+		(await account.rest<{ archived: boolean }[]>("GET", `accounts?id=eq.${s.accounts.revolut}&select=archived`))[0]
+			.archived;
+	await expect.poll(archived).toBe(true);
+
+	// Il vetro del conto lo dice, e offre la via di ritorno.
+	await expect(page.getByText("Archiviato: fuori dal saldo.")).toBeVisible();
+	await page.getByRole("button", { name: "Riattiva" }).click();
+	await expect(page.getByText("Archiviato: fuori dal saldo."), "la riga dell'archiviato sparisce").toHaveCount(0);
+	await expect.poll(archived).toBe(false);
 });
