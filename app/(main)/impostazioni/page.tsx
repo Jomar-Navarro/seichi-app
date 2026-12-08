@@ -211,7 +211,7 @@ export default async function ImpostazioniPage() {
 
 					{/*
 						In fondo, senza titolo. «Esci» è un comando e non è pericoloso: l'inchiostro
-						principale, e esce subito (uscire non perde niente). Il rosso resta su
+						principale, ed esce subito: uscire non perde niente. Il rosso resta su
 						«Elimina il tuo account», l'unica azione che perde dati senza ritorno (v2 §6).
 					*/}
 					<div>

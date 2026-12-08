@@ -90,8 +90,9 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
    - «Ripeti» solo sui tipi ammessi da `recurring_rules_type_check`
      (`canRepeat()`);
    - riprendere una regola su un conto archiviato si rifiuta.
-5. **Un tetto suggerito si arrotonda per difetto**, e la card che lo affianca
-   mostra i centesimi: un tetto si abbassa, non si alza.
+5. **Un tetto suggerito non supera il disponibile**: è il disponibile stesso,
+   coi centesimi che la riga accanto mostra (30f). Un tetto si abbassa, non si
+   alza: mai un arrotondamento per eccesso.
 
 ## Importi scritti a mano
 

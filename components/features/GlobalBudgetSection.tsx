@@ -200,7 +200,7 @@ export default function GlobalBudgetSection() {
 	 * ⚠️ Il suggerimento è il disponibile stesso, con i centesimi che la riga
 	 * sopra mostra: un comando che dichiara un numero e ne applica un altro era
 	 * il difetto che qui ha portato all'euro intero per difetto, quando la card
-	 * arrotondava (#119). Ora la riga ha i centesimi, e il comando scrive
+	 * arrotondava. Ora la riga ha i centesimi, e il comando scrive
 	 * esattamente ciò che dice. Un tetto non supera il disponibile: è lui.
 	 * `available` è già un numero di centesimi interi; l'arrotondamento toglie
 	 * solo il rumore dei float.

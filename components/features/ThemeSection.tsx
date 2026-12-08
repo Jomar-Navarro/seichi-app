@@ -47,7 +47,7 @@ export default function ThemeSection() {
 	const Icon = !knowsResolved ? Monitor : resolved === "dark" ? Moon : Sun;
 
 	return (
-		<div role="radiogroup" aria-labelledby={labelId} className="px-5 pt-3 pb-2">
+		<div className="px-5 pt-3 pb-2">
 			<div className="flex items-center gap-3.5">
 				<span aria-hidden className="shrink-0 flex text-muted">
 					<Icon size={22} strokeWidth={1.5} />
@@ -59,7 +59,8 @@ export default function ThemeSection() {
 			</div>
 			{/* 36 a sinistra: sotto il titolo, non sotto l'icona (22 + 14). */}
 			<div className="mt-1 ml-9">
-				<ChipRow>
+				{/* Il gruppo di radio è la riga di chip: le frecce spostano la scelta (`ChipRow`). */}
+				<ChipRow role="radiogroup" aria-labelledby={labelId}>
 					{CHOICES.map((value) => (
 						<Chip
 							key={value}
