@@ -1,12 +1,13 @@
 import { getAccount } from "../actions";
 import AccountDetailClient from "@/components/features/AccountDetailClient";
-import PageHeader from "@/components/UI/legacy/PageHeader";
+import PageHeader from "@/components/UI/PageHeader";
 import { getDictionary } from "@/lib/i18n/server";
+import { CONTI_COLUMN, CONTI_PAGE } from "../layout-classes";
 
 /**
  * L'estratto conto — "apre il conto" (issue #62), non la lista movimenti
- * filtrata: qui si vedono anche i fatti del conto (saldo iniziale, tipo),
- * invisibili in `/transazioni?conto=`.
+ * filtrata: qui si vedono anche i fatti del conto (saldo iniziale), invisibili
+ * in `/transazioni?conto=`. Nella stessa colonna da 640 di `/conti` (30e).
  *
  * ⚠️ Nessun numero ricalcolato: `getAccount()` legge `account_balances`, e la
  * lista sotto (`AccountDetailClient`) legge `getTransactions({ conto })` —
@@ -25,21 +26,29 @@ export default async function AccountDetailPage({
 		/*
 		 * ⚠️ Un id malformato, un conto altrui e un guasto di rete finiscono
 		 * tutti qui, con testi diversi: `getAccount()` distingue già "non
-		 * trovato" da un errore di lettura vero (`error.message`), quindi
-		 * questa pagina non deve rifare quella distinzione — la eredita.
+		 * trovato" da un errore di lettura vero, quindi questa pagina non deve
+		 * rifare quella distinzione — la eredita.
 		 */
 		return (
-			<div className="flex flex-col min-h-dvh px-5 pt-7 pb-36 lg:max-w-2xl lg:mx-auto lg:w-full">
-				<PageHeader title={t.accounts.title} backHref="/conti" />
-				<p className="text-muted text-sm mt-4">{result.error}</p>
+			<div className={CONTI_PAGE}>
+				<div className={CONTI_COLUMN}>
+					<PageHeader title={t.accounts.title} backHref="/conti" />
+					<p className="mt-6 text-body text-muted">{result.error}</p>
+				</div>
 			</div>
 		);
 	}
 
 	return (
-		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-36 lg:max-w-2xl lg:mx-auto lg:w-full">
-			<PageHeader title={result.data.name} backHref="/conti" />
-			<AccountDetailClient account={result.data} />
+		<div className={CONTI_PAGE}>
+			<div className={CONTI_COLUMN}>
+				{/*
+					`key`: l'intestazione e il saldo vengono dal server, la lista dal
+					client; passando da un conto all'altro lo stato della lista (righe,
+					«Carica altri») non deve sopravvivere al conto di prima.
+				*/}
+				<AccountDetailClient key={result.data.id} account={result.data} />
+			</div>
 		</div>
 	);
 }
