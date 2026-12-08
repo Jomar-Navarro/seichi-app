@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 /**
  * La riga di un elenco di comandi della v2 (§8): Impostazioni, menu.
@@ -49,7 +49,7 @@ interface CommonProps {
  * `href` non partirebbe mai.
  */
 type CommandRowProps = CommonProps &
-	({ href: string; onClick?: never } | { href?: never; onClick: () => void } | { href?: never; onClick?: never });
+	({ href: string; onClick?: never } | { href?: never; onClick: (e: MouseEvent<HTMLButtonElement>) => void } | { href?: never; onClick?: never });
 
 export default function CommandRow({
 	icon,
@@ -75,7 +75,7 @@ export default function CommandRow({
 				{subtitle && <span className="text-note text-muted truncate">{subtitle}</span>}
 			</span>
 			{/* `!= null` e non `&&`: un conteggio a 0 resterebbe uno `0` nudo. */}
-			{value != null && <span className="shrink-0 max-w-[50%] truncate text-body text-muted">{value}</span>}
+			{value != null && <span className="shrink-0 max-w-[60%] truncate text-body text-muted">{value}</span>}
 			{trailing === "page" && <ChevronRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
 			{trailing === "menu" && <ChevronDown aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
 		</>
@@ -89,7 +89,7 @@ export default function CommandRow({
 
 	if (href && !disabled) {
 		return (
-			<Link href={href} className={`${classes} active:bg-selected`}>
+			<Link href={href} className={`${classes} hover:bg-selected active:bg-selected`}>
 				{content}
 			</Link>
 		);
@@ -98,11 +98,12 @@ export default function CommandRow({
 		return (
 			<button
 				type="button"
+				// L'evento serve a una tendina, che si ancora alla riga (`currentTarget`).
 				onClick={onClick}
 				disabled={disabled}
 				aria-haspopup={trailing === "menu" ? "listbox" : undefined}
 				aria-expanded={trailing === "menu" ? expanded : undefined}
-				className={`${classes} enabled:active:bg-selected enabled:cursor-pointer`}
+				className={`${classes} enabled:hover:bg-selected enabled:active:bg-selected enabled:cursor-pointer`}
 			>
 				{content}
 			</button>
