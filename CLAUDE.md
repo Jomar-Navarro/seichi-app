@@ -396,8 +396,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | investimenti | `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie` |
 | ricevute, avatar, Storage | `fase-22-ricevute`, `issue-120-ricevute-orfane`, `fase-16-storage` |
 | coach | `fase-24a-disponibile`, `fase-24b-coach`, `fase-24c-chat-progetto` |
-| tema, stili, accessibilità | `zen-glass-origine` (la filosofia e il prompt originale), `fase-30a-fondamenta` (token e pezzi della v2), `fase-30b-home` (la home, le barre di navigazione), `fase-18-tema`, `issue-081-firefox-bordi`, `issue-126-contrasto`, `issue-153-movimento-ridotto`, `issue-165-dialog`, `issue-214-indietro` |
-| lingua e valuta | `fase-19-lingua`, `issue-171-valuta` |
+| tema, stili, accessibilità | `zen-glass-origine` (la filosofia e il prompt originale), `fase-30a-fondamenta` (token e pezzi della v2), `fase-30b-home` (la home, le barre di navigazione), `fase-18-tema`, `issue-081-firefox-bordi`, `issue-126-contrasto`, `issue-153-movimento-ridotto`, `issue-165-dialog`, `issue-214-indietro`, `fase-30f-impostazioni` (Impostazioni) |
+| lingua e valuta | `fase-19-lingua`, `issue-171-valuta`, `fase-30f-impostazioni` |
 | accesso, onboarding, sessione | `auth-flusso`, `costo-richieste-supabase`, `fase-30g-presentazione` (le pagine di accesso e l'onboarding sul modello) |
 | errori e letture fallite | `issue-124-errori`, `issue-160-osservabilita` |
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico` |

@@ -7,7 +7,7 @@ import { useI18n } from "@/components/features/I18nProvider";
 import ExplainTerm from "@/components/UI/ExplainTerm";
 import { StoneGroup } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
-import { currencySymbol, fill } from "@/lib/i18n/format";
+import { currencyDecimals, currencySymbol, fill } from "@/lib/i18n/format";
 import { clientClock } from "@/lib/dates";
 import { amountErrorMessage, formatAmountInput, parseAmountInput, amountInputMode } from "@/lib/amount";
 import { formatBalance } from "@/lib/transaction-utils";
@@ -200,10 +200,12 @@ export default function GlobalBudgetSection() {
 	 * ⚠️ Il suggerimento è il disponibile stesso, con i centesimi che la riga
 	 * sopra mostra: un comando che dichiara un numero e ne applica un altro era
 	 * il difetto che qui ha portato all'euro intero per difetto, quando la card
-	 * arrotondava (#119). Ora la riga ha i centesimi, e il comando scrive
+	 * arrotondava. Ora la riga ha i centesimi, e il comando scrive
 	 * esattamente ciò che dice. Un tetto non supera il disponibile: è lui.
-	 * `available` è già un numero di centesimi interi; l'arrotondamento toglie
-	 * solo il rumore dei float.
+	 * Si tronca ai decimali della VALUTA (`currencyDecimals`), per difetto: in
+	 * yen 1787,50 diventa 1787, che il campo e `isStorableAmount` accettano e
+	 * che non supera il disponibile. Il calcolo passa dai centesimi interi,
+	 * per non troncare il rumore dei float.
 	 *
 	 * Compare quando il disponibile è positivo e diverso dal limite attuale
 	 * (scheda di Impostazioni, 30f). Prima compariva solo senza un limite, per
@@ -211,7 +213,8 @@ export default function GlobalBudgetSection() {
 	 * mostra anche con un limite, e la frase che lo accompagna lo dice, «È un
 	 * tetto, non un consiglio».
 	 */
-	const proposta = available === null ? 0 : Math.round(available * 100) / 100;
+	const step = 10 ** (2 - currencyDecimals(currency));
+	const proposta = available === null ? 0 : (Math.floor(Math.round(available * 100) / step) * step) / 100;
 	const suggestion =
 		!loading && !loadFailed && proposta > 0 && (current === null || Math.round(current * 100) !== Math.round(proposta * 100))
 			? proposta

@@ -15,6 +15,10 @@
 > Copre la pagina `/impostazioni`. Le sottopagine (profilo, email, password,
 > blocco, categorie, ricorrenti, importa, esporta, elimina) restano fuori
 > (§9).
+> **Fatta nella 30f (#246)**: ogni [cambia] e [cambia cosa fa] è fatto; gli
+> scostamenti voluti dal canvas (la tendina sul telefono, il suggerimento col
+> limite già impostato, la frase dello yen) sono in
+> `docs/storia/fase-30f-impostazioni.md`.
 
 ---
 
