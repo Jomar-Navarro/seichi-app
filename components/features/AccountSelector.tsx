@@ -8,6 +8,8 @@ import HideableAmount from "@/components/features/HideableAmount";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import { formatMoney, plural } from "@/lib/i18n/format";
+import { formatBalance } from "@/lib/transaction-utils";
+import { saldoContiAttivi } from "@/lib/totals";
 import { accountColor, accountTypeLabel, rememberAccount } from "@/lib/accounts";
 import Chip from "@/components/UI/Chip";
 import type { AccountWithBalance } from "@/types";
@@ -156,7 +158,7 @@ export default function AccountSelector({
 							<AccountRow
 								label={t.accounts.all}
 								sublabel={plural(t.accounts.activeCount, selectable.length, locale)}
-								amount={selectable.reduce((sum, a) => sum + a.balance, 0)}
+								amount={saldoContiAttivi(selectable)}
 								active={selected === null}
 								onClick={() => choose(null)}
 								locale={locale}
@@ -222,7 +224,7 @@ function AccountRow({
 			</span>
 			{/* Anche qui l'occhio della home copre i saldi (Fase 30b). */}
 			<span className="text-sm font-semibold text-foreground shrink-0">
-				<HideableAmount value={formatMoney(amount, { locale, currency, decimals: 2 })} />
+				<HideableAmount value={formatBalance(amount, locale, currency)} />
 			</span>
 		</button>
 	);

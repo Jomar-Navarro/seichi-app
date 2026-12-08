@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getTransactions } from "@/app/(main)/action";
 import { getAccountOptions, setAccountArchived } from "@/app/(main)/conti/actions";
-import { TRANSACTIONS_PAGE_SIZE } from "@/lib/transaction-utils";
+import { TRANSACTIONS_PAGE_SIZE, formatBalance } from "@/lib/transaction-utils";
 import AccountSheet from "./AccountSheet";
 import TransactionList from "./TransactionList";
 import SectionTitle from "@/components/UI/SectionTitle";
@@ -16,7 +16,7 @@ import { announce } from "@/components/UI/Announcer";
 import { useI18n } from "./I18nProvider";
 import { useViewedAccount } from "./ViewedAccount";
 import { useUIStore } from "@/store/useUIStore";
-import { fill, formatMoney } from "@/lib/i18n/format";
+import { fill } from "@/lib/i18n/format";
 import type { Account, AccountWithBalance, Transaction } from "@/types";
 import { logClientError } from "@/lib/client-errors";
 
@@ -196,7 +196,7 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 				{/* Il fatto del conto che la lista dei movimenti non mostra (#62). */}
 				<p className="mt-2 text-note text-muted tabular-nums">
 					{fill(t.accounts.initialBalanceLine, {
-						amount: formatMoney(account.initial_balance, { locale, currency, decimals: 2 }),
+						amount: formatBalance(account.initial_balance, locale, currency),
 					})}
 				</p>
 				{account.archived && (
@@ -234,6 +234,7 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 					accounts={accounts}
 					viewedAccountId={account.id}
 					emptyTitle={t.accounts.emptyMovements}
+					canAdd={!account.archived}
 				/>
 			</section>
 

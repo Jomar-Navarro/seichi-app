@@ -14,7 +14,8 @@ import { ListRow } from "@/components/UI/List";
 import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
 import { announce } from "@/components/UI/Announcer";
 import { useI18n } from "./I18nProvider";
-import { formatMoney, plural } from "@/lib/i18n/format";
+import { plural } from "@/lib/i18n/format";
+import { formatBalance } from "@/lib/transaction-utils";
 import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
 import { saldoContiAttivi } from "@/lib/totals";
 import { logClientError } from "@/lib/client-errors";
@@ -189,7 +190,7 @@ function AccountRow({ account }: { account: AccountWithBalance }) {
 			// dallo `style`, l'importo resta nell'inchiostro principale.
 			tone="neutral"
 			title={account.name}
-			amount={formatMoney(account.balance, { locale, currency, decimals: 2 })}
+			amount={formatBalance(account.balance, locale, currency)}
 			href={`/conti/${account.id}`}
 		/>
 	);
@@ -226,7 +227,7 @@ function ArchivedAccountRow({
 			</Link>
 			<span className="shrink-0 flex flex-col items-end">
 				<span className="text-body font-medium tabular-nums whitespace-nowrap text-muted">
-					{formatMoney(account.balance, { locale, currency, decimals: 2 })}
+					{formatBalance(account.balance, locale, currency)}
 				</span>
 				{/* Il bersaglio resta 44; il disegno è una riga sotto il saldo. */}
 				<TextAction onClick={onReactivate} disabled={pending} className="-my-2.5 -mr-1 px-1">
