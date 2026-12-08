@@ -43,6 +43,14 @@ const SAME_IN_BOTH = new Set<string>([
 	"account.email.password",
 	"budget.sectionTitle",
 	"settings.groups.budget",
+	// Impostazioni (30f): parole che l'italiano usa così come sono, e i nomi dei provider.
+	"settings.groups.account",
+	"settings.email",
+	"settings.password",
+	"settings.providers.google",
+	"settings.providers.facebook",
+	// Solo segnaposto e punteggiatura: «{name} ({symbol})».
+	"settings.preferences.currencyOption",
 	"analytics.report.title",
 	"coach.title",
 	// Solo segnaposto e punteggiatura: «{name}: {value}».

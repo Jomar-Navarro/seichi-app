@@ -1,9 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { type ThemeChoice } from "@/lib/theme";
 import { fill } from "@/lib/i18n/format";
+import Chip, { ChipRow } from "@/components/UI/Chip";
 import { useI18n } from "./I18nProvider";
 import { useTheme } from "./ThemeProvider";
 
@@ -16,24 +17,25 @@ const neverChanges = () => () => {};
 const onClient = () => true;
 const onServer = () => false;
 
-const OPTIONS: { value: ThemeChoice; icon: typeof Sun }[] = [
-	{ value: "light", icon: Sun },
-	{ value: "dark", icon: Moon },
-	{ value: "system", icon: Monitor },
-];
+const CHOICES: ThemeChoice[] = ["light", "dark", "system"];
 
+/**
+ * La riga del tema (30f): icona, «Tema» e, con «Sistema» scelto, «ora chiaro»
+ * a destra; sotto, tre chip a scelta esclusiva (v2 §8), quello scelto con il
+ * fondo di pietra più scuro. Sta dentro uno `StoneGroup`, di cui è una riga.
+ */
 export default function ThemeSection() {
 	const { choice, resolved, setChoice } = useTheme();
 	const { t } = useI18n();
+	const labelId = useId();
 
 	/*
 	 * Con "sistema" `resolved` arriva dal server, che `prefers-color-scheme` non
 	 * lo riceve negli header: alla primissima visita è un'ipotesi (scuro), e
 	 * solo ThemeProvider la corregge al mount. Per i colori è il lampo già messo
 	 * in conto; qui sarebbe una FRASE che dichiara il contrario di ciò che si
-	 * vede ("ora scuro" su una pagina chiara). Fino al mount si dice quindi solo
-	 * la parte che è vera comunque, e l'icona resta il monitor invece di
-	 * scegliere fra sole e luna.
+	 * vede ("ora scuro" su una pagina chiara). Fino al mount quindi non si dice
+	 * niente, e l'icona resta il monitor invece di scegliere fra sole e luna.
 	 *
 	 * Vale solo per "sistema": con una scelta esplicita il cookie è la fonte, e
 	 * il primo render è già quello giusto.
@@ -41,59 +43,35 @@ export default function ThemeSection() {
 	const hydrated = useSyncExternalStore(neverChanges, onClient, onServer);
 	const knowsResolved = choice !== "system" || hydrated;
 
-	const detail =
-		choice === "system"
-			? knowsResolved
-				? fill(t.theme.followsSystemNow, { theme: t.theme[resolved] })
-				: t.theme.followsSystem
-			: fill(t.theme.always, { theme: t.theme[choice] });
+	const now = choice === "system" && knowsResolved ? fill(t.theme.now, { theme: t.theme[resolved] }) : null;
+	const Icon = !knowsResolved ? Monitor : resolved === "dark" ? Moon : Sun;
 
 	return (
-		// La card e l'etichetta di sezione le mette SettingsGroup: rifarle qui
-		// significava tenere allineati a mano quattro punti a ogni ritocco.
-		// Da `lg:` il padding da 20 della card "Aspetto" del mockup desktop (#108).
-		<div className="p-4 lg:p-5">
-			<div className="flex items-center gap-3 mb-3.5">
-				<span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-control">
-					{!knowsResolved ? (
-						<Monitor size={17} className="text-secondary" />
-					) : resolved === "dark" ? (
-						<Moon size={17} className="text-secondary" />
-					) : (
-						<Sun size={17} className="text-secondary" />
-					)}
+		<div role="radiogroup" aria-labelledby={labelId} className="px-5 pt-3 pb-2">
+			<div className="flex items-center gap-3.5">
+				<span aria-hidden className="shrink-0 flex text-muted">
+					<Icon size={22} strokeWidth={1.5} />
 				</span>
-				<div className="flex-1 min-w-0">
-					<p className="text-sm font-medium">{t.settings.groups.appearance}</p>
-					<p className="text-[12.5px] text-muted mt-0.5 truncate">{detail}</p>
-				</div>
+				<span id={labelId} className="flex-1 min-w-0 text-body font-medium">
+					{t.theme.label}
+				</span>
+				{now && <span className="shrink-0 text-note text-muted">{now}</span>}
 			</div>
-
-			<div
-				className="grid grid-cols-3 gap-1 p-1 rounded-2xl segment-tab"
-				role="radiogroup"
-				aria-label={t.settings.groups.appearance}
-			>
-				{OPTIONS.map(({ value, icon: Icon }) => {
-					const active = choice === value;
-					return (
-						<button
+			{/* 36 a sinistra: sotto il titolo, non sotto l'icona (22 + 14). */}
+			<div className="mt-1 ml-9">
+				<ChipRow>
+					{CHOICES.map((value) => (
+						<Chip
 							key={value}
-							type="button"
 							role="radio"
-							aria-checked={active}
+							aria-checked={choice === value}
+							selected={choice === value}
 							onClick={() => setChoice(value)}
-							// issue #69 — h-11 (44px): griglia 3 colonne fisse, sempre 3
-							// opzioni, una riga sola — nessun rischio crescendo.
-							className={`flex items-center justify-center gap-2 h-11 rounded-xl text-[13px] font-medium cursor-pointer ${
-								active ? "active-tab" : "text-muted active:opacity-70"
-							}`}
 						>
-							<Icon size={15} />
-							{t.theme[value]}
-						</button>
-					);
-				})}
+							{t.theme.choices[value]}
+						</Chip>
+					))}
+				</ChipRow>
 			</div>
 		</div>
 	);

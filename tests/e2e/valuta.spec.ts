@@ -128,33 +128,39 @@ test("lo yen dalle impostazioni: niente decimali, né a schermo né nei campi", 
 	const keypadSep = page.getByRole("button", { name: ",", exact: true }).filter({ visible: true });
 	await expect(keypadSep).toHaveCount(1);
 
-	// La valuta si sceglie dal menu disegnato, non da una `<select>` nativa:
-	// la riga dichiara l'elenco, l'elenco ha le sue voci.
+	// La valuta si sceglie dal menu disegnato, non da una `<select>` nativa.
+	// Dalla 30f la frase «Cambia solo il simbolo» sta DENTRO la tendina, in
+	// cima: a riposo la riga dice solo la valuta.
 	await open(page, "/impostazioni");
 	const row = page.getByRole("button", { name: /^Valuta/ });
-	await expect(row).toHaveAccessibleDescription(/Cambia solo il simbolo/);
+	await expect(row).toContainText("Euro (€)");
+	await expect(page.getByText(/Cambia solo il simbolo/), "a riposo la frase non si vede").toHaveCount(0);
 	await expect(page.locator("select")).toHaveCount(0);
 	await row.click();
 	const menu = page.getByRole("listbox", { name: "Valuta" });
+	await expect(menu, "la tendina porta la frase").toHaveAccessibleDescription(/Cambia solo il simbolo/);
 	await expect(menu.getByRole("option")).toHaveCount(5);
-	await expect(menu.getByRole("option", { name: "EUR — Euro" })).toHaveAttribute("aria-selected", "true");
+	await expect(menu.getByRole("option", { name: "Euro (€)" })).toHaveAttribute("aria-selected", "true");
 	// Da tastiera: il fuoco è sulla scelta attuale, Esc chiude e torna alla riga.
-	await expect(menu.getByRole("option", { name: "EUR — Euro" })).toBeFocused();
+	await expect(menu.getByRole("option", { name: "Euro (€)" })).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expect(menu).toHaveCount(0);
 	await expect(row).toBeFocused();
 	await row.click();
-	await menu.getByRole("option", { name: "JPY — Yen" }).click();
+	await menu.getByRole("option", { name: "Yen (¥)" }).click();
 	await expect(menu).toHaveCount(0);
 	// La riga cambia subito (la scelta si mostra prima della conferma): conta
 	// il profilo, e il salvataggio finito.
-	await expect(row).toContainText("JPY — Yen");
+	await expect(row).toContainText("Yen (¥)");
 	await expect
 		.poll(async () => (await account.rest<{ currency: string }[]>("GET", `profiles?id=eq.${account.id}&select=currency`))[0].currency)
 		.toBe("JPY");
 	await expect(row).toBeEnabled();
-	// In yen l'avviso dice anche dei centesimi arrotondati.
-	await expect(row).toHaveAccessibleDescription(/gli importi con i centesimi si vedono arrotondati/);
+	// In yen la frase della tendina dice anche dei centesimi arrotondati.
+	await row.click();
+	await expect(menu).toHaveAccessibleDescription(/gli importi con i centesimi si vedono arrotondati/);
+	await page.keyboard.press("Escape");
+	await expect(menu).toHaveCount(0);
 
 	// A schermo: il simbolo, e nessun decimale. 1800 − 12,50 = 1787,50 → ¥ 1788.
 	await open(page, "/?conto=");

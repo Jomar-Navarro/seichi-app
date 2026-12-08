@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useDismissLayer } from "./useDialog";
 
@@ -34,6 +34,8 @@ const MAX_HEIGHT = 320;
 /** La larghezza minima, per un chip più stretto delle sue voci. */
 const MIN_WIDTH = 224;
 const EDGE = 16;
+/** Lo spazio che si riserva a una frase in cima (`note`): tre o quattro righe da 20 e i margini. */
+const NOTE_HEIGHT = 120;
 
 interface ChoiceMenuProps {
 	/** Il comando che ha aperto il menu: decide dove si apre, e riprende il fuoco. */
@@ -43,6 +45,12 @@ interface ChoiceMenuProps {
 	/** Il nome dell'elenco per i lettori di schermo: «Periodo». */
 	label: string;
 	options: ChoiceMenuOption[];
+	/**
+	 * Una frase in cima, prima delle voci: un avviso su cosa succede scegliendo
+	 * (la valuta non converte, 30f). Si legge nel momento in cui si sceglie;
+	 * l'elenco la porta come descrizione.
+	 */
+	note?: string;
 	selected: string;
 	onSelect: (value: string) => void;
 	/** Chiude il menu; `refocus` se il fuoco deve tornare al comando. */
@@ -54,12 +62,14 @@ export default function ChoiceMenu({
 	width = "auto",
 	label,
 	options,
+	note,
 	selected,
 	onSelect,
 	onClose,
 }: ChoiceMenuProps) {
 	const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 	const menuRef = useRef<HTMLDivElement>(null);
+	const noteId = useId();
 
 	// La posizione si prende una volta, all'apertura: il menu si chiude se il
 	// comando si sposta.
@@ -78,7 +88,7 @@ export default function ChoiceMenu({
 			width === "anchor" ? rect.width : Math.max(rect.width, MIN_WIDTH),
 		);
 		const left = Math.min(Math.max(EDGE, rect.left), window.innerWidth - EDGE - menuWidth);
-		const needed = Math.min(MAX_HEIGHT, options.length * OPTION_HEIGHT + MENU_PADDING);
+		const needed = Math.min(MAX_HEIGHT, options.length * OPTION_HEIGHT + MENU_PADDING) + (note ? NOTE_HEIGHT : 0);
 		const below = window.innerHeight - rect.bottom - NAV_CLEARANCE;
 		const above = rect.top - 8;
 		const at = { anchorTop: rect.top, anchorLeft: rect.left };
@@ -148,9 +158,15 @@ export default function ChoiceMenu({
 				style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom }}
 			>
 				<div aria-hidden className="absolute inset-0 backdrop-blur-xl" />
+				{note && (
+					<p id={noteId} className="relative px-5 pt-4 pb-2 text-note text-muted">
+						{note}
+					</p>
+				)}
 				<div
 					role="listbox"
 					aria-label={label}
+					aria-describedby={note ? noteId : undefined}
 					/*
 					 * Il fuoco che esce dal menu (Tab) lo chiude: un menu aperto senza
 					 * il fuoco resterebbe sopra la pagina mentre la tastiera è altrove.

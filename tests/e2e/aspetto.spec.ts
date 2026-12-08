@@ -3,48 +3,49 @@ import { expect, login, open, test } from "./support/fixtures";
 import { insertMovements, seedBasic } from "./support/seed";
 
 /**
- * I separatori fra le righe delle impostazioni hanno il colore del bordo, non
- * quello del testo (#114). Sul desktop, dove la pagina è a due colonne.
+ * I separatori fra le righe delle impostazioni hanno il colore della linea, non
+ * quello del testo (#114, rifatto nella 30f). Sul desktop, dove la pagina è a
+ * due colonne.
  *
- * ⚠️ Il difetto che custodisce: in `SettingsGroup` la classe del colore era
- * incollata al `${` del template, e lo scanner di Tailwind non estrae ciò che è
- * incollato a `${`. Il separatore aveva lo spessore ma non il colore, e
- * ripiegava su `currentColor`: quasi bianco in scuro. Nessun controllo lo
- * vedeva, perché la classe esisteva — scritta in un altro file.
+ * ⚠️ Il difetto che custodisce: una classe di colore incollata a `${` in un
+ * template non la estrae lo scanner di Tailwind, e il separatore ha lo
+ * spessore ma non il colore: ripiega su un fondo trasparente (o, un tempo, su
+ * `currentColor`: quasi bianco in scuro). Nessun controllo lo vedeva, perché la
+ * classe esisteva — scritta in un altro file. Dalla 30f i separatori sono
+ * quelli di `StoneGroup` (`bg-line`), non più il `border-t` di `SettingsGroup`.
  *
- * Controprova: togliere lo spazio prima di `${` nella classe dei separatori.
- * ⚠️ Solo su una BUILD: in sviluppo Tailwind accumula le classi già generate,
- * e il difetto sparisce (#114).
+ * Controprova: togliere `bg-line` dal divisore di `StoneGroup` (Surface.tsx),
+ * o incollarla a `${`. ⚠️ Solo su una BUILD: in sviluppo Tailwind accumula le
+ * classi già generate, e il difetto sparisce (#114).
  */
-test("@desktop i separatori delle impostazioni hanno il colore del bordo", async ({ page, account }) => {
+test("@desktop i separatori delle impostazioni hanno il colore della linea", async ({ page, account }) => {
 	await seedBasic(account);
 	await login(page, account);
 	await open(page, "/impostazioni");
 
 	const separators = await page.evaluate(() => {
-		const groups = [...document.querySelectorAll<HTMLElement>("div")].filter((d) =>
-			d.className.includes("[&>*+*]:border-t"),
+		// `var(--line)` risolto con una sonda, nello stesso modo in cui lo risolve il divisore.
+		const probe = document.createElement("span");
+		probe.style.backgroundColor = "var(--line)";
+		document.body.appendChild(probe);
+		const line = getComputedStyle(probe).backgroundColor;
+		probe.remove();
+		const dividers = [...document.querySelectorAll<HTMLElement>(".surface-stone > div[aria-hidden='true']")].filter(
+			(d) => d.getBoundingClientRect().height > 0,
 		);
-		return groups.flatMap((g) => {
-			// `var(--border)` risolto DENTRO il gruppo: la zona pericolo lo ridefinisce.
-			const probe = document.createElement("span");
-			probe.style.color = "var(--border)";
-			g.appendChild(probe);
-			const border = getComputedStyle(probe).color;
-			probe.remove();
-			return [...g.children].slice(1).map((row) => {
-				const cs = getComputedStyle(row);
-				return { width: cs.borderTopWidth, color: cs.borderTopColor, border, text: cs.color };
-			});
+		return dividers.map((d) => {
+			const cs = getComputedStyle(d);
+			return { height: cs.height, background: cs.backgroundColor, line, text: cs.color };
 		});
 	});
-	// Un gruppo con una riga sola non ha separatori: ne servono almeno alcuni,
-	// o il controllo passerebbe senza aver guardato niente.
-	expect(separators.length).toBeGreaterThanOrEqual(3);
+	// Un gruppo con una riga sola non ha separatori: ne servono molti, o il
+	// controllo passerebbe senza aver guardato niente.
+	expect(separators.length).toBeGreaterThanOrEqual(8);
 	for (const s of separators) {
-		expect(s.width).toBe("1px");
-		expect(s.color, "il separatore ha il colore di var(--border)").toBe(s.border);
-		expect(s.color, "il separatore NON ha il colore del testo").not.toBe(s.text);
+		expect(s.height).toBe("1px");
+		expect(s.background, "il separatore ha il colore di var(--line)").toBe(s.line);
+		expect(s.background, "e non è trasparente").not.toBe("rgba(0, 0, 0, 0)");
+		expect(s.background, "e non ha il colore del testo").not.toBe(s.text);
 	}
 });
 
@@ -62,7 +63,7 @@ test("@desktop i separatori delle impostazioni hanno il colore del bordo", async
  * Unica eccezione dichiarata: il riquadro tratteggiato dell'import, perché un
  * `box-shadow` non sa disegnare un tratteggio (CLAUDE.md, «Issue #81»).
  *
- * Controprova: rimettere `border border-subtle` sulla card di `SettingsGroup`.
+ * Controprova: rimettere `border border-subtle` sulla card di `StoneGroup` (Surface.tsx).
  */
 test("@firefox nessun bordo traslucido sugli angoli arrotondati", async ({ page, account }) => {
 	const s = await seedBasic(account);

@@ -45,6 +45,12 @@ export interface AccountContext {
 	initials: string;
 	/** false per gli account creati solo via OAuth: non hanno una password */
 	hasPasswordIdentity: boolean;
+	/**
+	 * Il primo provider esterno dell'account («google», «facebook»), o `null`.
+	 * Serve solo a dire chi gestisce la password quando `hasPasswordIdentity` è
+	 * falso (30f); da `user.identities`, la stessa fonte.
+	 */
+	externalProvider: string | null;
 }
 
 /**
