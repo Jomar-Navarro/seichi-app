@@ -19,7 +19,10 @@ import Enso from "@/components/UI/Enso";
  * computer diventa 32 fissi, perché lì il bottone segue il contenuto.
  *
  * ⚠️ Niente `overflow-x-hidden` sul contenitore dei figli: ritaglia anche in
- * verticale (`stili.md`). Gli aloni escono dal bordo, e li ritaglia la cornice.
+ * verticale (`stili.md`). Gli aloni escono dal bordo, e li ritaglia la cornice
+ * con `overflow-clip`, non `overflow-hidden`: quest'ultimo resta uno scorrevole
+ * a livello di programma, e il fuoco su un campo (o `scrollIntoView`) lo
+ * spostava di 19px a destra, dove sta l'alone. Trovato nel collaudo della 30g.
  */
 export default function AuthShell({
 	children,
@@ -33,7 +36,7 @@ export default function AuthShell({
 	center?: boolean;
 }) {
 	return (
-		<div className="relative z-1 flex-1 min-h-dvh flex flex-col overflow-hidden">
+		<div className="relative z-1 flex-1 min-h-dvh flex flex-col overflow-clip">
 			<div aria-hidden className="circle-1" />
 			<div aria-hidden className="circle-3" />
 

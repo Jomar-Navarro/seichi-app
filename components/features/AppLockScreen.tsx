@@ -165,12 +165,15 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		 * non di vedere. Chi aggiunge un livello sopra 60 deve guardare qui.
 		 */
 		<div
-			className="fixed inset-0 z-65 overflow-y-auto"
+			className="fixed inset-0 z-65 overflow-clip"
 			style={{ background: "var(--background)" }}
 		>
 			<div className="circle-1" />
 			<div className="circle-3" />
 
+			{/* Lo scorrimento sta su un livello a parte: gli aloni escono dal bordo, e un
+			    contenitore che scorre li renderebbe spostabili di lato (come in AuthShell). */}
+			<div className="absolute inset-0 overflow-y-auto">
 			<div className="relative min-h-full flex flex-col items-center px-5 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))]">
 				<div className="flex-1 min-h-6" />
 				<div className="flex flex-col items-center w-full max-w-xs">
@@ -223,6 +226,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 						)}
 					</div>
 				)}
+			</div>
 			</div>
 		</div>
 	);
