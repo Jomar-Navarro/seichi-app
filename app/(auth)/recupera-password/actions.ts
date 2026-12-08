@@ -10,7 +10,8 @@ import { clearCurrencyCookie, getDictionary } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
 import { SITE_URL } from "@/lib/site-url";
 
-type ActionResult = { error: string } | { success: true };
+/** `expired`: il link non vale più; la pagina offre di chiederne un altro. */
+type ActionResult = { error: string; expired?: boolean } | { success: true };
 
 /**
  * Invia il link di recupero.
@@ -101,7 +102,7 @@ export async function resetPassword(
 	}
 
 	if (!user || !(await hasRecoverySession())) {
-		return { error: t.auth.recovery.linkExpired };
+		return { error: t.auth.recovery.linkExpired, expired: true };
 	}
 
 	const invalid = validateNewPassword(newPassword, confirmPassword);

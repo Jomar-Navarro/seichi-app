@@ -38,11 +38,13 @@ interface CheckboxProps {
 	/** Il testo accanto: una frase, che può contenere un link. */
 	children: ReactNode;
 	name?: string;
+	/** Per chi lo raggiunge dall'esterno (un test, un `label for`). */
+	id?: string;
 	required?: boolean;
 	disabled?: boolean;
 }
 
-export default function Checkbox({ checked, onChange, children, name, required, disabled }: CheckboxProps) {
+export default function Checkbox({ checked, onChange, children, name, id, required, disabled }: CheckboxProps) {
 	return (
 		<label
 			className={`relative flex items-start gap-3 min-h-11 py-2.5 text-note text-foreground ${
@@ -52,6 +54,7 @@ export default function Checkbox({ checked, onChange, children, name, required, 
 			<input
 				type="checkbox"
 				name={name}
+				id={id}
 				required={required}
 				disabled={disabled}
 				checked={checked}

@@ -35,7 +35,7 @@ export default async function ReimpostaPasswordPage() {
 		logServerError("[reimposta password] servizio non raggiungibile:", error.message);
 		const t = await getDictionary();
 		return (
-			<AuthShell>
+			<AuthShell center>
 				<LoadError message={t.errors.authUnavailable} />
 			</AuthShell>
 		);
@@ -44,7 +44,7 @@ export default async function ReimpostaPasswordPage() {
 	if (!user || !(await hasRecoverySession())) redirect("/recupera-password");
 
 	return (
-		<AuthShell>
+		<AuthShell center>
 			<ResetPasswordForm />
 		</AuthShell>
 	);

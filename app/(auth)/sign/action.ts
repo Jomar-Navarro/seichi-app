@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary, syncPreferencesFromProfile } from "@/lib/i18n/server";
@@ -142,6 +143,46 @@ export async function signup(
 	}
 
 	return { error: "", emailSent: true, email };
+}
+
+/**
+ * Rimanda il link di verifica a chi si è appena registrato (30g, «Controlla la
+ * tua email»).
+ *
+ * ⚠️ **Senza il tetto di `consumeRateLimit()`, e non per dimenticanza.** Il
+ * tetto conta per `auth.uid()` (`consume_rate_limit()` solleva `28000` senza
+ * sessione) e scrive `rate_events.user_id`, che punta a un utente: chi chiede di
+ * nuovo il link non ha una sessione, perché non ha ancora confermato. Metterlo
+ * vorrebbe dire dare `execute` ad `anon` su una funzione `security definer`
+ * (CLAUDE.md, «Dati, sicurezza, server», regola 2) o un contatore per indirizzo
+ * fuori dallo schema: scelte da fare con Jomar, non qui. Intanto limitano
+ * GoTrue (per utente, non più di un invio al minuto, e il tetto orario dell'SMTP
+ * di Supabase) e il conto alla rovescia del client. Storia: `fase-30g-presentazione`.
+ *
+ * Risponde come il recupero password: sempre «inviato», salvo il guasto di
+ * rete (`status === 0`). Dire un limite di frequenza direbbe «questo indirizzo
+ * esiste», e farebbe del form un oracolo (vedi `requestPasswordReset`).
+ */
+export async function resendSignupLink(email: string): Promise<{ error: string } | { success: true }> {
+	const supabase = await createClient();
+	const address = typeof email === "string" ? email.trim().toLowerCase() : "";
+	const t = await getDictionary();
+
+	if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(address)) return { error: t.errors.invalidEmail };
+
+	const { error } = await supabase.auth.resend({
+		type: "signup",
+		email: address,
+		options: { emailRedirectTo: `${SITE_URL}/callback` },
+	});
+
+	if (error) {
+		if (isAuthRetryableFetchError(error) && error.status === 0) {
+			return { error: authErrorMessage("nuovo invio del link", error, t) };
+		}
+		logServerError("[nuovo invio del link]", error.code ?? "", error.message);
+	}
+	return { success: true };
 }
 
 export async function signInWithGoogle() {

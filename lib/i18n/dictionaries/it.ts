@@ -248,11 +248,13 @@ export const it = {
 	appLock: {
 		/** Titolo/sottotitolo a RIPOSO — dal design (`PinCard`). */
 		unlockTitle: "Bentornato",
-		enterPin: "Inserisci il tuo PIN a {length} cifre per aprire Seichi.",
+		enterPin: "Inserisci il PIN per aprire Seichi.",
 		/** Titolo/sottotitolo in ERRORE — il design li scambia, non aggiunge
 		 *  un terzo blocco di testo: stessa struttura, contenuto diverso. */
 		wrongPinTitle: "PIN non corretto",
 		wrongPin: "PIN errato, riprova.",
+		/** Sotto «PIN non corretto» nello sblocco (30g): il titolo dice già cosa è successo. */
+		tryAgain: "Riprova.",
 		forgotPin: "Hai dimenticato il PIN?",
 		signOutAndReset: "Esci e accedi di nuovo",
 		deleteKey: "Cancella",
@@ -474,55 +476,46 @@ export const it = {
 	 * la fonte invece che un ripiego.
 	 */
 	auth: {
-		/**
-		 * Le due linguette del selettore accedi/registrati.
-		 *
-		 * Voci proprie e non riuso di `signIn.submit`: qui sono etichette di
-		 * navigazione, là è il bottone che invia il form. Oggi coincidono in
-		 * entrambe le lingue, ma la coincidenza è del testo, non del ruolo.
-		 */
-		tabs: {
-			signIn: "Accedi",
-			signUp: "Registrati",
-		},
-
 		welcome: {
 			lead: "Prepara il terreno prima di costruire.",
-			leadMuted: "Metti in ordine le tue finanze — con calma e intenzione.",
 			createAccount: "Crea il tuo account",
 			haveAccount: "Hai già un account?",
 			signIn: "Accedi",
 		},
 
 		signIn: {
-			eyebrow: "Bentornato",
-			heading: "Accedi al tuo spazio.",
+			heading: "Accedi",
 			email: "Email",
 			password: "Password",
 			forgotPassword: "Password dimenticata?",
 			submit: "Accedi",
+			/** Mentre l'invio è in corso: il bottone dice cosa sta facendo. */
+			submitting: "Accesso…",
 			noAccount: "Non hai un account?",
 			signUp: "Registrati",
 			or: "oppure",
+			withGoogle: "Continua con Google",
+			withFacebook: "Continua con Facebook",
 			/** Conferma mostrata dopo un recupero password andato a buon fine. */
-			passwordReset: "Password aggiornata — accedi con quella nuova",
+			passwordReset: "Password aggiornata. Accedi con quella nuova.",
 		},
 
 		signUp: {
-			eyebrow: "Benvenuto",
-			heading: "Crea il tuo account.",
+			heading: "Crea il tuo account",
 			firstName: "Nome",
 			lastName: "Cognome",
 			confirmPassword: "Conferma password",
 			submit: "Crea account",
+			submitting: "Creazione…",
 			/** La frase del consenso è spezzata: due parti sono link. */
 			consentBefore: "Accetto i ",
 			consentTerms: "Termini di servizio",
 			consentMiddle: " e l'",
 			consentPrivacy: "informativa sulla privacy",
 			consentAfter: " di Seichi.",
+			/** Il nome dell'elenco dei requisiti, per chi usa uno screen reader. */
+			requirementsLabel: "Requisiti della password",
 			/**
-			 * Requisiti della password mostrati come barre.
 			 * ⚠️ `{n}` viene da PASSWORD_MIN_LENGTH, non scritto a mano.
 			 */
 			requirements: {
@@ -534,32 +527,42 @@ export const it = {
 			},
 			sentTitle: "Controlla la tua email",
 			sentBefore: "Abbiamo inviato un link di verifica a ",
-			sentAfter: ". Aprilo per attivare il tuo account.",
-			alreadyVerified: "Già verificato?",
+			sentAfter: ". Aprilo per attivare l'account.",
+			/** «Controlla la tua email»: cosa fare se il link non arriva (30g). */
+			notArrived: "Non è arrivata?",
+			resend: "Invia di nuovo il link",
+			resending: "Invio…",
+			resent: "Link inviato di nuovo",
+			/** Il tempo che manca al prossimo invio possibile. */
+			resendWait: "tra {s} s",
+			otherAddress: "Usa un altro indirizzo",
+			spamHint: "A volte il primo messaggio finisce nella posta indesiderata.",
+			resentHint: "Ne puoi chiedere un altro fra un minuto. Guarda anche nella posta indesiderata.",
+			alreadyConfirmed: "L'hai già confermato?",
 		},
 
 		recovery: {
-			linkExpired: "Link scaduto o non valido — richiedi un nuovo recupero",
+			linkExpired: "Il link è scaduto o non è valido. Chiedine un altro.",
+			requestAnother: "Chiedi un altro link",
 			title: "Recupera la password",
-			intro: "Inserisci la tua email e ti invieremo un link per reimpostarla",
+			intro: "Inserisci la tua email: ti mandiamo un link per sceglierne una nuova.",
 			sentTitle: "Controlla la tua email",
 			/** Sempre la stessa risposta, anche per indirizzi inesistenti: vedi actions.ts. */
-			sentDescription:
-				"Se l'indirizzo è registrato, ti abbiamo inviato un link per reimpostare la password.",
-			backToLogin: "Torna al login",
-			submit: "Invia link di recupero",
+			sentDescription: "Se l'indirizzo è registrato, ti abbiamo mandato il link.",
+			backToLogin: "Torna all'accesso",
+			submit: "Invia il link",
 			sending: "Invio…",
 			newPassword: "Nuova password",
 			confirmPassword: "Conferma password",
-			reset: "Reimposta password",
-			resetting: "Aggiornamento…",
-			resetTitle: "Reimposta password",
+			reset: "Salva la password",
+			resetting: "Salvataggio…",
+			resetTitle: "Reimposta la password",
 		},
 
 		emailConfirmed: {
 			title: "Email confermata",
 			description:
-				"Se Supabase ha richiesto la conferma anche dall'indirizzo precedente, il cambio diventa effettivo solo dopo aver aperto entrambi i link.",
+				"Se ti è arrivata una conferma anche sul vecchio indirizzo, il cambio vale solo dopo aver aperto entrambi i link.",
 			backToSettings: "Torna alle impostazioni",
 			failedTitle: "Conferma non riuscita",
 			failedDescription:
@@ -570,7 +573,7 @@ export const it = {
 		codeError: {
 			title: "Accesso non riuscito",
 			description: "Il link di autenticazione non è valido o è scaduto. Riprova ad accedere.",
-			backToLogin: "Torna al login",
+			backToLogin: "Torna all'accesso",
 		},
 
 		/** Titoli delle schede del browser: "<pagina> — Seichi". */
@@ -581,7 +584,7 @@ export const it = {
 		},
 
 		errors: {
-			wrongCredentials: "Credenziali di login errate",
+			wrongCredentials: "Email o password non corrette.",
 			/**
 			 * Il caso normale il giorno in cui si riattiva *Confirm email* (#40):
 			 * prima finiva in "credenziali errate", e mandava a ridigitare una
@@ -603,34 +606,40 @@ export const it = {
 		 * ⚠️ Sta nel dizionario ma viene scritto nel DATABASE al momento
 		 * dell'insert, non letto a ogni render: da lì in poi è un dato
 		 * dell'utente, rinominabile. Stessa regola dei nomi delle categorie
-		 * preimpostate (Fase 19).
+		 * preimpostate (Fase 19). L'inizio dell'onboarding lo dice (30g) con
+		 * lo stesso valore, mai scritto a mano.
 		 */
 		firstAccountName: "Conto principale",
+		/** «1 di 3»: la didascalia accanto ai tre segmenti. */
+		progress: "{step} di 3",
+		progressLabel: "Avanzamento",
 		start: {
-			eyebrow: "Benvenuto",
-			heading: "Iniziamo con calma.",
-			lead: "Prepara il terreno prima di costruire.",
-			leadMuted: "Metti in ordine le tue finanze — con calma e intenzione.",
-			description:
-				"Tre passi brevi per preparare il tuo spazio finanziario. Nessuna fretta — puoi cambiare tutto più tardi.",
+			heading: "Iniziamo",
+			description: "Due scelte brevi, poi Seichi è pronto. Puoi cambiare tutto più tardi.",
+			prepareTitle: "Cosa prepariamo",
+			languageTitle: "Lingua e valuta",
+			languageNote: "Il simbolo e i decimali di ogni importo",
+			categoriesTitle: "Categorie",
+			categoriesNote: "Quelle che userai, fra {n} proposte",
+			accountTitle: "Un primo conto",
+			accountNote: "«{name}», da rinominare in Conti",
 			cta: "Inizia",
 		},
 		preference: {
-			eyebrow: "Preferenze",
-			headingLine1: "Lingua",
-			headingLine2: "e valuta",
 			heading: "Lingua e valuta",
-			description:
-				"Imposta le tue preferenze di base. Potrai cambiarle in qualsiasi momento.",
+			languageTitle: "Lingua",
+			currencyTitle: "Valuta",
+			currencyNote: "Decide il simbolo e i decimali di tutti gli importi.",
 		},
 		category: {
-			eyebrow: "Categorie",
-			headingLine1: "Scegli le",
-			headingLine2: "categorie",
 			heading: "Scegli le categorie",
-			description:
-				"Seleziona ciò che vuoi tenere in ordine. Puoi aggiungerne altre più tardi.",
-			cta: "Completa la configurazione",
+			description: "Quelle che userai. Puoi aggiungerne e toglierne quando vuoi.",
+			/** «Entra in Seichi · 9 categorie»: il bottone fisso in fondo. */
+			cta: "Entra in Seichi",
+			count: { one: "{n} categoria", other: "{n} categorie" },
+			/** A zero scelte il bottone è spento e lo dice; il server rifiuta con la stessa frase. */
+			ctaNone: "Scegli almeno una categoria",
+			needOne: "Scegli almeno una categoria.",
 			/**
 			 * ⚠️ "Spese" e non `t.types.spesa` ("Uscite"): sono due parole diverse,
 			 * e riusare il token avrebbe cambiato il testo italiano dell'onboarding

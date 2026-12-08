@@ -155,6 +155,9 @@
 	--switch-knob-off: #ffffff;
 
 	/* Aloni ambientali di sfondo (.circle-1 / .circle-3) */
+	/* La carta piena sotto la barra fissa dell'onboarding (`bottom-fade`):
+	   i due valori sono quelli del canvas «Dove l'app si presenta». */
+	--paper: #e8e1d4;
 	--halo-a: rgba(150, 165, 140, 0.28);
 	--halo-b: rgba(190, 170, 120, 0.2);
 
@@ -317,6 +320,7 @@
 	--switch-knob-off: rgba(236, 230, 218, 0.35);
 
 	/* Aloni: salvia e oro dei canvas di «Dove l'app si presenta». */
+	--paper: #191816;
 	--halo-a: rgba(147, 173, 133, 0.13);
 	--halo-b: rgba(203, 168, 106, 0.1);
 
@@ -593,6 +597,14 @@ body {
    ZEN BACKGROUND
    ============================================================ */
 
+/*
+ * La barra fissa in fondo alla lista delle categorie: dissolve la lista nella
+ * carta, così il bottone non sta sopra righe a metà. Sfumatura statica.
+ */
+@utility bottom-fade {
+	background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent) 0%, var(--paper) 45%);
+}
+
 @utility onboarding-blur {
 	background: var(--background-blur);
 }
@@ -777,15 +789,24 @@ body {
    BACKGROUND CIRCLES
    ============================================================ */
 
+/*
+ * Gli aloni (D8): salvia in alto a destra, oro in basso a sinistra. Stanno solo
+ * dove l'app si presenta (benvenuto, accesso, onboarding, sblocco, splash) e
+ * respirano piano; dentro l'app il fondo è fermo. Grandi e sfumati: si sentono
+ * senza che si notino, e nessuno compete con il titolo. Dal computer (`lg:`)
+ * crescono con la finestra.
+ *
+ * Il pezzo che li ospita ha `overflow-hidden`: escono dal bordo di proposito.
+ */
 .circle-1 {
 	position: absolute;
-	top: -110px;
-	right: -90px;
-	width: 300px;
-	height: 300px;
+	top: -230px;
+	right: -250px;
+	width: 560px;
+	height: 560px;
 	border-radius: 50%;
 	background: radial-gradient(circle, var(--halo-a), transparent 68%);
-	filter: blur(46px);
+	filter: blur(32px);
 	opacity: 1;
 	animation: 15s ease-in-out infinite zg-breathe;
 	pointer-events: none;
@@ -793,16 +814,33 @@ body {
 
 .circle-3 {
 	position: absolute;
-	bottom: -80px;
-	left: -80px;
-	width: 300px;
-	height: 300px;
+	bottom: -260px;
+	left: -270px;
+	width: 560px;
+	height: 560px;
 	border-radius: 50%;
-	background: radial-gradient(circle, var(--halo-b), transparent 53%);
-	filter: blur(48px);
+	background: radial-gradient(circle, var(--halo-b), transparent 68%);
+	filter: blur(36px);
 	opacity: 1;
 	animation: 18s ease-in-out 4s infinite zg-breathe;
 	pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+	.circle-1 {
+		top: -360px;
+		right: -260px;
+		width: 980px;
+		height: 980px;
+		filter: blur(40px);
+	}
+	.circle-3 {
+		bottom: -420px;
+		left: -300px;
+		width: 980px;
+		height: 980px;
+		filter: blur(40px);
+	}
 }
 
 /*

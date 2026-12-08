@@ -1,9 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { MailCheck, TriangleAlert } from "lucide-react";
-import StatusScreen from "@/components/UI/StatusScreen";
-import SubmitButton from "@/components/UI/SubmitButton";
+import AuthStatus from "@/components/UI/AuthStatus";
+import Button from "@/components/UI/Button";
 import { useI18n } from "@/components/features/I18nProvider";
 
 /** Il fragment non cambia dopo l'atterraggio: non c'è nulla a cui iscriversi. */
@@ -39,27 +38,25 @@ export default function EmailConfirmedStatus() {
 
 	if (failed) {
 		return (
-			<StatusScreen
-				icon={<TriangleAlert size={30} style={{ color: "var(--color-aka)" }} strokeWidth={1.6} />}
+			<AuthStatus
 				title={t.auth.emailConfirmed.failedTitle}
 				// Messaggio nostro, non `error_description` dall'URL: quel testo è
 				// controllabile da chi costruisce il link e verrebbe mostrato sotto il
 				// marchio dell'app — un veicolo di phishing pronto all'uso.
 				description={t.auth.emailConfirmed.failedDescription}
-				tone="var(--color-aka)"
 			>
-				<SubmitButton label={t.auth.emailConfirmed.goToSettings} href="/impostazioni" />
-			</StatusScreen>
+				<Button variant="secondary" href="/impostazioni" className="w-full">
+					{t.auth.emailConfirmed.goToSettings}
+				</Button>
+			</AuthStatus>
 		);
 	}
 
 	return (
-		<StatusScreen
-			icon={<MailCheck size={30} style={{ color: "var(--color-midori)" }} strokeWidth={1.6} />}
-			title={t.auth.emailConfirmed.title}
-			description={t.auth.emailConfirmed.description}
-		>
-			<SubmitButton label={t.auth.emailConfirmed.backToSettings} href="/impostazioni" />
-		</StatusScreen>
+		<AuthStatus title={t.auth.emailConfirmed.title} description={t.auth.emailConfirmed.description}>
+			<Button variant="secondary" href="/impostazioni" className="w-full">
+				{t.auth.emailConfirmed.backToSettings}
+			</Button>
+		</AuthStatus>
 	);
 }
