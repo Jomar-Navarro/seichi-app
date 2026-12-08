@@ -101,8 +101,10 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
      scoperta (`fase-30b-home`).
 6. **I comandi non sono colorati**: l'inchiostro principale, riconoscibili dalla
    forma. Il colore dice un tipo o uno stato; il rosso solo per ciò che perde
-   dati e non si annulla (`CommandRow` e `TextAction` con `tone="danger"`;
-   pieno, `Button variant="danger"`, solo per eliminare un movimento).
+   dati e non si annulla (`CommandRow tone="danger"`; pieno, `Button
+   variant="danger"`, solo nella conferma di un'eliminazione).
+7. **Un comando con conferma è una `CommandRow`** con icona e frase, mai
+   testo nudo, che non sembra toccabile (`fase-30e-conti`).
 
 ## Bordi, ombre, livelli
 

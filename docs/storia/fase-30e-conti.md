@@ -21,8 +21,9 @@ il canvas «Seichi · Conti (Fase 30)» (letto come artifact,
   saldo.» e «Riattiva» in fondo al vetro. Sotto, la lista di Movimenti.
 - **Il pannello**: `Field` per nome e saldo iniziale, chip con l'icona per il
   tipo (`ChipRow` a radio), l'anello attorno alla pastiglia del colore, «Salva
-  conto» principale; «Archivia il conto» ed «Elimina il conto» azioni di
-  testo, rossa solo la seconda. Le frasi senza trattino lungo (v2 §11).
+  conto» principale; sotto, «Archivia il conto» ed «Elimina il conto» come
+  `CommandRow` in un gruppo di pietra, rossa solo la seconda (vedi «Il giro
+  sul pannello»). Le frasi senza trattino lungo (v2 §11).
 - **Sul computer** una colonna di lettura da 640 (`lg:max-w-160`), per le due
   pagine: via le due colonne da `xl:` (scheda §6).
 - **Gli stati**: lo scheletro in un `Suspense` della pagina, l'errore di
@@ -72,8 +73,6 @@ Conti mostrano lo stesso numero nella stessa forma.
 - **`BottomSheetShell` prende `material="v2"`**, il materiale del pannello
   della 30d: gli altri quattro fogli (categoria, obiettivo, ricorrente, coach)
   restano sul vetro di prima finché le loro schermate non passano.
-- **`TextAction` prende `tone="danger"`** per «Elimina il conto»: l'unica
-  eccezione al «mai colorata», per ciò che non si annulla (v2 §6).
 - **`ListRow` si scurisce al passaggio del mouse** (scheda §6, «come ogni riga
   toccabile»): vale anche per home e Movimenti.
 
@@ -88,6 +87,38 @@ Conti mostrano lo stesso numero nella stessa forma.
 - **«Riattiva» senza sottolineatura**: l'azione di testo della v2, come
   «Azzera filtri» nella 30c.
 - **Il pannello sul computer è largo 560**, come quello del movimento.
+
+### Il giro sul pannello, dopo gli scatti di Jomar
+
+Il primo pannello metteva «Archivia il conto» ed «Elimina il conto» come
+azioni di testo sotto «Salva conto», come nel canvas. Jomar, guardandolo in
+scuro sul computer, ha visto tre cose:
+
+- **Non sembravano comandi.** Due righe di testo nudo in fondo a un modulo si
+  leggono come una nota. Ora sono due `CommandRow` in uno `StoneGroup`, con
+  l'icona (`Archive`, `Trash2`) e la frase che dice cosa succede: «Esce dal
+  saldo. Si riattiva quando vuoi.», «Non ha movimenti. Non si annulla.».
+- **Non si capiva se si poteva archiviare.** Sull'ultimo conto attivo la
+  riga resta, spenta, con il motivo al posto della frase: «È il tuo unico
+  conto attivo.» Prima il motivo arrivava solo dopo il tocco.
+- **La conferma era ambigua**: il primo tocco cambiava il testo in
+  «Conferma archiviazione», a fianco di «Salva conto». Ora la conferma
+  prende il posto di «Salva conto» e delle righe: la domanda col nome del
+  conto, la frase, «Annulla» e il pieno «Archivia il conto» (o «Elimina il
+  conto», rosso pieno). Un pannello ha un solo bottone principale alla volta.
+- **In `/conti` un utente nuovo non sapeva che un conto si archivia**: con lo
+  swipe era sparita l'unica traccia nella lista. Sotto i conti c'è ora una
+  riga: «Tocca un conto per vederne i movimenti, modificarlo o archiviarlo.»
+
+Lì la code review del branch (chiesta da Jomar, non fatta al primo giro) ha
+trovato i gestori di archiviazione ed eliminazione senza `catch`: un guasto
+di rete lasciava il pannello in attesa per sempre. Ora registrano con
+`logClientError` e mostrano la frase del dizionario. Il secondo giro di
+review ha tolto `TextAction tone="danger"`, rimasta senza chiamanti, e
+`aria-controls` di `ExplainLabel` che puntava a una nota chiusa, quindi a un
+id inesistente (veniva dalla home).
+
+Scostamento dal canvas voluto: le azioni del pannello non sono testo.
 
 ### Collaudo
 
@@ -109,6 +140,11 @@ poi `invalid_credentials`):
   diagnosticati prima di crederci, e rifatti leggendo dopo «€».
 - `lint`, `tsc`, `npm test` (603), `audit:tokens` verdi; le classi nuove fuori
   dai colori cercate a mano nel CSS della build.
+
+Secondo giro, sul pannello rivisto, con un altro account di prova: a 414 in
+chiaro e a 1440 in scuro il pannello a riposo, la conferma di archiviazione,
+«Annulla» che torna al pannello senza scrivere; a 414 un conto nuovo vuoto
+con le due righe, la conferma rossa e l'eliminazione. Nessun errore di pagina.
 
 Non visti: lo scheletro (la lettura è troppo breve per lo scatto), l'errore di
 lettura di `/conti` (è una lettura del server, che dal browser non si guasta),
