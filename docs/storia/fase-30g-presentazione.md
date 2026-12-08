@@ -178,6 +178,28 @@ categorie. Lasciati: la colonna senza limite fra 640 e 1023 (sotto `lg:` è
 l'app del telefono, e `md:` non si usa) e il tetto del nuovo invio, che resta
 una decisione di Jomar (sopra).
 
+### Gli schermi molto grandi, dopo gli scatti di Jomar
+
+Su un 3440×1328 la colonna da 400 era un francobollo al centro e i lati
+vuoti, con i due aloni ridotti a macchie negli angoli. Il pannello del
+marchio, tolto dal mockup, non torna: sui computer comuni rifarebbe la
+pagina divisa che Jomar aveva scartato. Al suo posto, solo sopra i 1920:
+
+- **la colonna cresce** con `zoom` (`.auth-scale`): 1,2 da 1920×1000, 1,35
+  da 2560×1200; le misure del mockup, moltiplicate. Con l'altezza come
+  condizione, o una pagina lunga scorrerebbe di più proprio sugli schermi
+  grandi;
+- **gli aloni si misurano sullo schermo** (`vmax`) e arrivano verso la
+  colonna;
+- **la filigrana dell'ensō** (`.auth-watermark`), da 2200: il marchio
+  grande, fermo, tagliato dal bordo destro, al 2,2% sul chiaro e al 3,2% sullo
+  scuro (al 4,5% del primo giro si leggeva come un disegno).
+
+Visti a 1440 (invariato), 1920, 2560 e 3440, nei due temi, con l'onboarding
+fatto per intero a 3440 da un account usa e getta, poi eliminato: niente
+scorrimento orizzontale, il bottone fisso delle categorie largo quanto la
+colonna.
+
 ### Cosa tocca anche altri
 
 - `PinPad` è di tutti e due: lo sblocco e la procedura di Impostazioni → Blocco

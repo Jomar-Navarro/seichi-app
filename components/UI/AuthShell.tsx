@@ -14,6 +14,9 @@ import Enso from "@/components/UI/Enso";
  * qui non c'è). `wide` la porta a 760: le categorie, che in 400 non stanno su
  * due colonne.
  *
+ * Sugli schermi molto grandi la colonna cresce con `zoom` (`.auth-scale`) e
+ * dietro compare la filigrana dell'ensō (`.auth-watermark`), in `globals.css`.
+ *
  * I figli stanno in un contenitore flessibile in colonna: uno spazio che
  * cresce (`Spacer`) spinge il bottone in fondo allo schermo sul telefono, e dal
  * computer diventa 32 fissi, perché lì il bottone segue il contenuto.
@@ -39,9 +42,10 @@ export default function AuthShell({
 		<div className="relative z-1 flex-1 min-h-dvh flex flex-col overflow-clip">
 			<div aria-hidden className="circle-1" />
 			<div aria-hidden className="circle-3" />
+			<Enso decorative size={100} className="auth-watermark" />
 
 			<main
-				className={`relative flex-1 flex flex-col w-full mx-auto px-5 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))] lg:py-12 ${
+				className={`auth-scale relative flex-1 flex flex-col w-full mx-auto px-5 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))] lg:py-12 ${
 					wide ? "lg:max-w-190" : "lg:max-w-100"
 				} ${center ? "lg:justify-center" : ""}`}
 			>
