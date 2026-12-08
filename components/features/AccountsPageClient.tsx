@@ -128,6 +128,11 @@ export default function AccountsPageClient({ accounts }: AccountsPageClientProps
 							<AccountRow key={a.id} account={a} />
 						))}
 					</StoneGroup>
+					{/*
+						Il modo di gestire un conto, detto una volta: senza lo swipe, niente
+						nella lista diceva che Modifica e Archivia stanno dentro il conto.
+					*/}
+					<p className="mt-3 px-1 text-note text-muted">{t.accounts.listHint}</p>
 
 					{rowError && (
 						<p role="alert" className="mt-3 text-note text-aka-ink">
