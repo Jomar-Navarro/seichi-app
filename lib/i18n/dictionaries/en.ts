@@ -516,13 +516,14 @@ export const en: Dictionary = {
 		fieldLabel: "Account",
 		balanceHeading: "Balance",
 		activeCount: { one: "{n} active account", other: "{n} active accounts" },
-		balanceExplainAll: "the sum of your active accounts — archived ones stay out",
-		balanceExplainOne: "what this account holds right now",
-		seeDetail: "See your accounts in detail",
+		balanceNoteOne: "What this account holds now: its opening balance plus its transactions.",
+		initialBalanceLine: "Opening balance {amount}",
 
-		archivedSection: { one: "Archived · {n}", other: "Archived · {n}" },
-		archivedNote: "archived · not counted in the balance",
-		reactivate: "reactivate",
+		archivedTitle: "Archived",
+		archivedHint: "Not in the balance. Their transactions stay.",
+		archivedNote: "Archived: not in the balance.",
+		reactivate: "Reactivate",
+		emptyMovements: "No transactions on this account yet",
 
 		types: {
 			corrente: "Current",
@@ -547,22 +548,19 @@ export const en: Dictionary = {
 		type: "Type",
 		initialBalance: "Opening balance",
 		negativeBalance: "Negative balance",
-		initialBalanceHint:
-			"Where this account starts — it is never counted as income or spending.",
-		initialBalanceEditHint:
-			"Changing it moves the balance; it creates no income and no spending.",
+		initialBalanceHint: "Where the account starts. It isn't income or spending.",
+		initialBalanceEditHint: "Changing it moves the balance. It creates no income or spending.",
 		save: "Save account",
 		saving: "Saving…",
 
-		archive: "Archive",
+		archive: "Archive account",
 		archiveConfirm: "Confirm archiving",
-		archiveBody:
-			"It disappears from the pickers, but its transactions stay and its history remains readable.",
+		archiveBody: "It disappears from the pickers. Its transactions and history stay.",
 
 		/** ⚠️ Visible ONLY at zero transactions (issue #62) — see the note in it.ts. */
+		delete: "Delete account",
 		deleteConfirm: "Confirm deletion",
-		deleteBody:
-			"It has no linked transactions: deleting it loses nothing, but — unlike archiving — it cannot be undone.",
+		deleteBody: "It has no transactions: deleting it loses nothing, but it can't be undone.",
 
 		emptyTitle: "No accounts yet",
 		emptyDescription: "Add an account to know where your money actually is.",
