@@ -16,6 +16,11 @@ interface CommonProps {
 	children: ReactNode;
 	/** 14 di norma; 16 quando l'azione sta da sola sotto un blocco di testo. */
 	size?: "note" | "body";
+	/**
+	 * `danger`: l'inchiostro aka, solo per ciò che perde dati e non si annulla
+	 * (v2 §6), come «Elimina il conto» (30e). È l'eccezione al «mai colorata».
+	 */
+	tone?: "default" | "danger";
 	className?: string;
 }
 
@@ -30,8 +35,8 @@ type TextActionProps =
 	  });
 
 export default function TextAction(props: TextActionProps) {
-	const { children, size = "note", className = "" } = props;
-	const classes = `inline-flex items-center min-h-11 font-medium text-foreground active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground rounded-inner ${
+	const { children, size = "note", tone = "default", className = "" } = props;
+	const classes = `inline-flex items-center min-h-11 font-medium ${tone === "danger" ? "text-aka-ink" : "text-foreground"} active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground rounded-inner ${
 		size === "body" ? "text-body" : "text-note"
 	} ${className}`;
 

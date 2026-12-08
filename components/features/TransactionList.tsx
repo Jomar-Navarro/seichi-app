@@ -48,6 +48,12 @@ interface TransactionListProps {
 	accounts?: { id: string; name: string }[];
 	/** Il conto guardato, se uno solo: decide il segno (`amountSign()`) e il sottotitolo. */
 	viewedAccountId?: string | null;
+	/**
+	 * Il titolo della lista vuota senza filtri, quando non è quello di
+	 * Movimenti: nel dettaglio di un conto (30e) «Ancora nessun movimento su
+	 * questo conto», con il solo «Nuovo movimento», che parte da quel conto.
+	 */
+	emptyTitle?: string;
 }
 
 /**
@@ -72,12 +78,14 @@ export default function TransactionList({
 	attachmentCounts,
 	accounts,
 	viewedAccountId = null,
+	emptyTitle,
 }: TransactionListProps) {
 	const { t } = useI18n();
 
 	if (failed) return <LoadError variant="group" message={t.transactions.loadError} onRetry={onRetry} />;
 	if (loading) return <TransactionListSkeleton />;
-	if (transactions.length === 0) return <TransactionsEmpty filtered={filtered} onResetFilters={onResetFilters} />;
+	if (transactions.length === 0)
+		return <TransactionsEmpty filtered={filtered} onResetFilters={onResetFilters} title={emptyTitle} />;
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -142,7 +150,15 @@ export function TransactionListSkeleton({ rows = 5 }: { rows?: number }) {
 	);
 }
 
-function TransactionsEmpty({ filtered, onResetFilters }: { filtered: boolean; onResetFilters?: () => void }) {
+function TransactionsEmpty({
+	filtered,
+	onResetFilters,
+	title,
+}: {
+	filtered: boolean;
+	onResetFilters?: () => void;
+	title?: string;
+}) {
 	const { openTransactionModal } = useUIStore();
 	const { t } = useI18n();
 
@@ -150,11 +166,13 @@ function TransactionsEmpty({ filtered, onResetFilters }: { filtered: boolean; on
 		<div className="surface-stone rounded-card flex flex-col items-center gap-4 px-6 py-8 text-center">
 			<div className="flex flex-col gap-1">
 				<p className="text-body font-semibold">
-					{filtered ? t.transactions.emptyFilteredTitle : t.transactions.emptyTitle}
+					{filtered ? t.transactions.emptyFilteredTitle : (title ?? t.transactions.emptyTitle)}
 				</p>
-				<p className="text-note text-muted">
-					{filtered ? t.transactions.emptyFilteredDescription : t.transactions.emptyDescription}
-				</p>
+				{(filtered || !title) && (
+					<p className="text-note text-muted">
+						{filtered ? t.transactions.emptyFilteredDescription : t.transactions.emptyDescription}
+					</p>
+				)}
 			</div>
 			{/*
 				Con i filtri attivi non si offre «Nuovo movimento»: il problema non è
@@ -171,9 +189,12 @@ function TransactionsEmpty({ filtered, onResetFilters }: { filtered: boolean; on
 					<Button variant="secondary" size="compact" onClick={() => openTransactionModal()}>
 						{t.nav.addTransaction}
 					</Button>
-					<TextAction href="/impostazioni/importa" className="mt-1">
-						{t.transactions.importAction}
-					</TextAction>
+					{/* Un import ha il suo conto nel file: dal dettaglio di un conto non è la via. */}
+					{!title && (
+						<TextAction href="/impostazioni/importa" className="mt-1">
+							{t.transactions.importAction}
+						</TextAction>
+					)}
 				</div>
 			)}
 		</div>

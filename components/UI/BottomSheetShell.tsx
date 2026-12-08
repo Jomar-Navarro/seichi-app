@@ -16,6 +16,13 @@ interface BottomSheetShellProps {
 	 * lì (`useId()`) e il guscio lo collega al pannello.
 	 */
 	titleId: string;
+	/**
+	 * `v2` (30e): il materiale del pannello del movimento (30d), `surface-sheet`
+	 * opaco, raggio del vetro e 560 di larghezza sul computer, margini di 20 e
+	 * 28. Gli altri fogli restano sul vetro di prima finché le loro schermate
+	 * non passano alla v2.
+	 */
+	material?: "legacy" | "v2";
 }
 
 /**
@@ -79,7 +86,8 @@ interface BottomSheetShellProps {
  * variante `lg:` sulla stessa proprietà — già usato da `LoginForm.tsx` per lo
  * stesso issue #81.
  */
-export default function BottomSheetShell({ onClose, children, titleId }: BottomSheetShellProps) {
+export default function BottomSheetShell({ onClose, children, titleId, material = "legacy" }: BottomSheetShellProps) {
+	const v2 = material === "v2";
 	// #165 — ruolo, nome, fuoco, sfondo inerte, Esc, e la voce nella
 	// cronologia che fa chiudere il foglio a Indietro (#86, #214). Vedi useDialog.
 	const { rootRef, dialogProps } = useDialog(onClose, { labelledBy: titleId });
@@ -98,10 +106,14 @@ export default function BottomSheetShell({ onClose, children, titleId }: BottomS
 			    dentro tengono il loro. */}
 			<div
 				{...dialogProps}
-				className="relative w-full lg:max-w-md rounded-t-4xl lg:rounded-4xl overflow-hidden modal-shadow-ring lg:box-shadow-ring outline-none"
+				className={`relative w-full overflow-hidden outline-none ${
+					v2
+						? "lg:max-w-[560px] rounded-t-glass lg:rounded-glass surface-sheet"
+						: "lg:max-w-md rounded-t-4xl lg:rounded-4xl modal-shadow-ring lg:box-shadow-ring"
+				}`}
 			>
 				{/* Il vetro: riempie il guscio, non ha angoli propri da ritagliare. */}
-				<div className="absolute inset-0 bg-modal backdrop-blur-2xl" />
+				{!v2 && <div className="absolute inset-0 bg-modal backdrop-blur-2xl" />}
 
 				<div
 					ref={scrollRef}
@@ -110,7 +122,9 @@ export default function BottomSheetShell({ onClose, children, titleId }: BottomS
 					// (rubber-band/pull che scappa dal foglio).
 					// Fase 28d — `maxHeight` sposta da inline a classi: un valore
 					// inline non può differenziarsi per breakpoint, una classe sì.
-					className="relative flex flex-col pt-3.5 px-6 scrollbar-none overscroll-contain max-h-[90dvh] lg:max-h-[85dvh]"
+					className={`relative flex flex-col scrollbar-none overscroll-contain max-h-[90dvh] lg:max-h-[85dvh] ${
+						v2 ? "pt-2 px-5 lg:px-7 lg:pt-6" : "pt-3.5 px-6"
+					}`}
 					// issue #86 — il foglio è flush col fondo reale dello schermo
 					// (`items-end`, nessun margine): senza l'inset l'ultimo elemento
 					// finisce ridosso alla home indicator. `max()` perché `pb-8` (32px)
@@ -121,7 +135,10 @@ export default function BottomSheetShell({ onClose, children, titleId }: BottomS
 						paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
 					}}
 				>
-					<div className="w-10 h-1 rounded-full mx-auto mb-1 bg-modal-handle shrink-0 lg:hidden" />
+					<div
+						aria-hidden
+						className={`rounded-full mx-auto bg-modal-handle shrink-0 lg:hidden ${v2 ? "w-9 h-1 mb-2" : "w-10 h-1 mb-1"}`}
+					/>
 					{children}
 				</div>
 			</div>

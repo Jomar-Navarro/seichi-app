@@ -96,6 +96,11 @@ interface ListRowProps {
 	onClick?: () => void;
 }
 
+/*
+ * Toccabile, la riga si scurisce appena al passaggio del mouse (30e, scheda di
+ * Conti §6): `hover:` in Tailwind v4 vive dentro `@media (hover: hover)`, quindi
+ * un tocco sul telefono non lo accende.
+ */
 export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick }: ListRowProps) {
 	const content = (
 		<>
@@ -120,14 +125,14 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 
 	if (href) {
 		return (
-			<Link href={href} className={`${classes} active:bg-selected`}>
+			<Link href={href} className={`${classes} hover:bg-selected active:bg-selected`}>
 				{content}
 			</Link>
 		);
 	}
 	if (onClick) {
 		return (
-			<button type="button" onClick={onClick} className={`${classes} active:bg-selected cursor-pointer`}>
+			<button type="button" onClick={onClick} className={`${classes} hover:bg-selected active:bg-selected cursor-pointer`}>
 				{content}
 			</button>
 		);
