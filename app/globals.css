@@ -605,10 +605,6 @@ body {
 	background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent) 0%, var(--paper) 45%);
 }
 
-@utility onboarding-blur {
-	background: var(--background-blur);
-}
-
 @utility modal-shadow {
 	box-shadow:
 		var(--shadow-drop) 0px -24px 70px,
@@ -840,6 +836,71 @@ body {
 		width: 980px;
 		height: 980px;
 		filter: blur(40px);
+	}
+}
+
+/*
+ * Schermi molto grandi (30g, dopo gli scatti di Jomar su un 3440×1328): in
+ * pixel gli aloni restavano due macchie negli angoli e i lati erano vuoti. Da
+ * 1920 si misurano sullo schermo (`vmax`) e arrivano verso la colonna.
+ */
+@media (min-width: 1920px) {
+	.circle-1 {
+		top: -26vmax;
+		right: -18vmax;
+		width: 64vmax;
+		height: 64vmax;
+		filter: blur(56px);
+	}
+	.circle-3 {
+		bottom: -30vmax;
+		left: -20vmax;
+		width: 64vmax;
+		height: 64vmax;
+		filter: blur(56px);
+	}
+}
+
+/*
+ * La filigrana: l'ensō del marchio (D7), grande, fermo e quasi trasparente,
+ * tagliato dal bordo destro. Compone il vuoto dei lati senza riempirlo di
+ * contenuto. Solo da 2200, dove i lati superano la colonna di molto: a 1920
+ * passerebbe dietro i campi. Non si anima, quindi non ha niente da fermare con
+ * `prefers-reduced-motion`.
+ */
+.auth-watermark {
+	display: none;
+}
+@media (min-width: 2200px) {
+	.auth-watermark {
+		display: block;
+		position: absolute;
+		top: 50%;
+		left: calc(100% - min(115vh, 52vw) * 0.35);
+		width: min(115vh, 52vw);
+		height: min(115vh, 52vw);
+		transform: translate(-50%, -50%);
+		opacity: 0.022;
+		pointer-events: none;
+	}
+	/* Sul chiaro l'inchiostro contrasta di più con la carta: stessa presenza, meno opacità. */
+	.dark .auth-watermark {
+		opacity: 0.032;
+	}
+}
+
+/*
+ * La colonna cresce in proporzione sugli schermi grandi, solo se c'è anche
+ * l'altezza: testi, campi e marchio restano nelle misure del mockup, moltiplicate.
+ */
+@media (min-width: 1920px) and (min-height: 1000px) {
+	.auth-scale {
+		zoom: 1.2;
+	}
+}
+@media (min-width: 2560px) and (min-height: 1200px) {
+	.auth-scale {
+		zoom: 1.35;
 	}
 }
 

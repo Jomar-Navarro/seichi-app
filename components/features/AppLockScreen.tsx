@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { flushSync } from "react-dom";
 import PinPad from "@/components/UI/PinPad";
 import { useI18n } from "@/components/features/I18nProvider";
 import Enso from "@/components/UI/Enso";
@@ -69,6 +70,14 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 	const { t } = useI18n();
 	const [rejected, setRejected] = useState(false);
 	const [confirmingForgot, setConfirmingForgot] = useState(false);
+	const forgotSlot = useRef<HTMLDivElement>(null);
+
+	// Il secondo passo prende il posto del primo: il fuoco va sul comando
+	// nuovo, o cadrebbe su `body` con l'elemento che si smonta.
+	function confirmForgot() {
+		flushSync(() => setConfirmingForgot(true));
+		forgotSlot.current?.querySelector("button")?.focus();
+	}
 	const [signingOut, startSignOut] = useTransition();
 	const [biometricBusy, setBiometricBusy] = useState(false);
 
@@ -165,64 +174,68 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		 * non di vedere. Chi aggiunge un livello sopra 60 deve guardare qui.
 		 */
 		<div
-			className="fixed inset-0 z-65 overflow-y-auto"
+			className="fixed inset-0 z-65 overflow-clip"
 			style={{ background: "var(--background)" }}
 		>
 			<div className="circle-1" />
 			<div className="circle-3" />
 
-			<div className="relative min-h-full flex flex-col items-center px-5 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))]">
-				<div className="flex-1 min-h-6" />
-				<div className="flex flex-col items-center w-full max-w-xs">
-					<Enso size={72} className="mb-8" />
+			{/* Lo scorrimento sta su un livello a parte: gli aloni escono dal bordo, e un
+			    contenitore che scorre li renderebbe spostabili di lato (come in AuthShell). */}
+			<div className="absolute inset-0 overflow-y-auto">
+				<div className="relative min-h-full flex flex-col items-center px-5 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))]">
+					<div className="flex-1 min-h-6" />
+					<div className="flex flex-col items-center w-full max-w-xs">
+						<Enso size={72} className="mb-8" />
 
-					{pinMissing ? (
-						<>
-							<h1 className="text-title text-center mb-3">{t.appLock.pinMissingTitle}</h1>
-							<p className="text-body text-muted text-center mb-8">{t.appLock.pinMissing}</p>
-							{escapeCommand}
-						</>
-					) : (
-						<>
-							<h1 className="text-title text-center mb-3">
-								{rejected ? t.appLock.wrongPinTitle : t.appLock.unlockTitle}
-							</h1>
-							{/* Riga viva: chi usa uno screen reader sente l'esito del tentativo. */}
-							<p
-								role={rejected ? "alert" : undefined}
-								className={`text-body text-center mb-10 ${rejected ? "text-aka-ink" : "text-muted"}`}
-							>
-								{rejected ? t.appLock.tryAgain : t.appLock.enterPin}
-							</p>
-
-							<PinPad
-								length={APP_LOCK_PIN_LENGTH}
-								onComplete={check}
-								rejected={rejected}
-								// ⚠️ Trovato dal code-review: senza `biometricBusy`, un PIN corretto
-								// digitato MENTRE la cerimonia biometrica è ancora in sospeso poteva
-								// chiamare `onUnlock()` una prima volta, e la promise biometrica
-								// risolversi poco dopo e chiamarlo una seconda. Disabilitare l'intero
-								// pad copre anche il tasto biometrico: non ha senso poterlo
-								// ripremere mentre una cerimonia è già in corso.
-								disabled={signingOut || biometricBusy}
-								deleteLabel={t.appLock.deleteKey}
-								onBiometric={hasBiometric ? tryBiometric : undefined}
-								biometricLabel={t.appLock.unlockWithBiometric}
-							/>
-						</>
-					)}
-				</div>
-				<div className="flex-1 min-h-6" />
-				{!pinMissing && (
-					<div className="mt-4 flex flex-col items-center">
-						{confirmingForgot ? (
-							escapeCommand
+						{pinMissing ? (
+							<>
+								<h1 className="text-title text-center mb-3">{t.appLock.pinMissingTitle}</h1>
+								<p className="text-body text-muted text-center mb-8">{t.appLock.pinMissing}</p>
+								{escapeCommand}
+							</>
 						) : (
-							<TextAction onClick={() => setConfirmingForgot(true)}>{t.appLock.forgotPin}</TextAction>
+							<>
+								<h1 className="text-title text-center mb-3">
+									{rejected ? t.appLock.wrongPinTitle : t.appLock.unlockTitle}
+								</h1>
+								{/* Riga viva: chi usa uno screen reader sente l'esito del tentativo. */}
+								<p
+									role={rejected ? "alert" : undefined}
+									className={`text-body text-center mb-10 ${rejected ? "text-aka-ink" : "text-muted"}`}
+								>
+									{rejected ? t.appLock.tryAgain : t.appLock.enterPin}
+								</p>
+
+								<PinPad
+									length={APP_LOCK_PIN_LENGTH}
+									onComplete={check}
+									rejected={rejected}
+									// ⚠️ Trovato dal code-review: senza `biometricBusy`, un PIN corretto
+									// digitato MENTRE la cerimonia biometrica è ancora in sospeso poteva
+									// chiamare `onUnlock()` una prima volta, e la promise biometrica
+									// risolversi poco dopo e chiamarlo una seconda. Disabilitare l'intero
+									// pad copre anche il tasto biometrico: non ha senso poterlo
+									// ripremere mentre una cerimonia è già in corso.
+									disabled={signingOut || biometricBusy}
+									deleteLabel={t.appLock.deleteKey}
+									onBiometric={hasBiometric ? tryBiometric : undefined}
+									biometricLabel={t.appLock.unlockWithBiometric}
+								/>
+							</>
 						)}
 					</div>
-				)}
+					<div className="flex-1 min-h-6" />
+					{!pinMissing && (
+						<div ref={forgotSlot} className="mt-4 flex flex-col items-center">
+							{confirmingForgot ? (
+								escapeCommand
+							) : (
+								<TextAction onClick={confirmForgot}>{t.appLock.forgotPin}</TextAction>
+							)}
+						</div>
+					)}
+				</div>
 			</div>
 		</div>
 	);

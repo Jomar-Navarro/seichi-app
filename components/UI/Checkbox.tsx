@@ -59,7 +59,10 @@ export default function Checkbox({ checked, onChange, children, name, id, requir
 				disabled={disabled}
 				checked={checked}
 				onChange={(e) => onChange(e.target.checked)}
-				className="peer sr-only"
+				// Sopra il cerchio, trasparente, e non `sr-only`: un input da 1px finiva in un
+				// angolo della riga, e il tocco (o un collaudo che lo cerca) trovava la
+				// riga e non lui. Così il bersaglio vero è il cerchio, e resta un input.
+				className="peer absolute left-0 top-2 w-6 h-6 m-0 opacity-0 cursor-pointer disabled:cursor-default"
 			/>
 			{/* Il fuoco da tastiera sta sull'input nascosto: lo si mostra sul cerchio. */}
 			<span className="shrink-0 rounded-full -my-0.5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foreground">

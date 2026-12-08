@@ -116,7 +116,7 @@ export default function SignUpForm({ onGoToSignIn }: SignUpFormProps) {
 					<StoneGroup>
 						<CommandRow
 							icon={<RotateCw size={22} strokeWidth={1.5} />}
-							label={resent ? t.auth.signUp.resent : t.auth.signUp.resend}
+							label={resending ? t.auth.signUp.resending : resent && waiting ? t.auth.signUp.resent : t.auth.signUp.resend}
 							value={waiting ? fill(t.auth.signUp.resendWait, { s: wait }) : undefined}
 							trailing="none"
 							disabled={resending || waiting}

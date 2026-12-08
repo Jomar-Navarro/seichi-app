@@ -13,8 +13,9 @@ import { logServerError } from "@/lib/errors";
  * rimanderebbe in home a metà strada. Un onboarding è finito quando c'è la
  * valuta **e** almeno una categoria.
  *
- * Residuo voluto: chi ha finito scegliendo zero categorie può rientrare. Non ha
- * niente da perdere, e `saveCategories` può solo aggiungere.
+ * Residuo voluto: chi ha finito con zero categorie PRIMA della 30g (da allora
+ * `saveCategories` le rifiuta e il bottone è spento a zero) può rientrare. Non
+ * ha niente da perdere, e `saveCategories` può solo aggiungere.
  *
  * ⚠️ **Non è la stessa regola di login e `/callback`, e non deve esserlo.** Loro
  * rispondono a "l'onboarding va FATTO?" — valuta NULL → `/start`; questo layout

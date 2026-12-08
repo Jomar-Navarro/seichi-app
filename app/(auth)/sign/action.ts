@@ -168,7 +168,7 @@ export async function resendSignupLink(email: string): Promise<{ error: string }
 	const address = typeof email === "string" ? email.trim().toLowerCase() : "";
 	const t = await getDictionary();
 
-	if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(address)) return { error: t.errors.invalidEmail };
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return { error: t.errors.invalidEmail };
 
 	const { error } = await supabase.auth.resend({
 		type: "signup",
