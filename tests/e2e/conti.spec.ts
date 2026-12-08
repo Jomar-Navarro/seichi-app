@@ -129,6 +129,9 @@ test("un saldo iniziale negativo si scrive col comando ±, senza il tasto meno",
  */
 test("un conto si archivia dal suo dettaglio e si riattiva da lì", async ({ page, account }) => {
 	const s = await seedBasic(account); // Conto principale 1500, Revolut 300
+	const archived = async () =>
+		(await account.rest<{ archived: boolean }[]>("GET", `accounts?id=eq.${s.accounts.revolut}&select=archived`))[0]
+			.archived;
 	await login(page, account);
 	await open(page, "/conti");
 
@@ -140,15 +143,16 @@ test("un conto si archivia dal suo dettaglio e si riattiva da lì", async ({ pag
 
 	await page.getByRole("button", { name: "Modifica", exact: true }).click();
 	const sheet = page.getByRole("dialog", { name: "Modifica conto" });
-	await sheet.getByRole("button", { name: "Archivia il conto" }).click();
-	// Il primo tocco chiede conferma e dice cosa succede.
+	// La riga del comando porta con sé la frase che dice cosa fa.
+	await sheet.getByRole("button", { name: /Archivia il conto/ }).click();
+	// Il primo tocco chiede conferma, col nome del conto, al posto di «Salva conto».
+	await expect(sheet.getByText("Archiviare «Revolut»?")).toBeVisible();
 	await expect(sheet.getByText("Sparirà dai selettori. I suoi movimenti e il suo storico restano.")).toBeVisible();
-	await sheet.getByRole("button", { name: "Conferma archiviazione" }).click();
+	await expect(sheet.getByRole("button", { name: "Salva conto" })).toHaveCount(0);
+	// Niente è ancora successo: il conto resta attivo finché non si conferma.
+	expect(await archived()).toBe(false);
+	await sheet.getByRole("button", { name: "Archivia il conto", exact: true }).click();
 	await expect(sheet).toHaveCount(0);
-
-	const archived = async () =>
-		(await account.rest<{ archived: boolean }[]>("GET", `accounts?id=eq.${s.accounts.revolut}&select=archived`))[0]
-			.archived;
 	await expect.poll(archived).toBe(true);
 
 	// Il vetro del conto lo dice, e offre la via di ritorno.

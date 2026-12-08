@@ -925,13 +925,17 @@ export const it = {
 		 * speso.
 		 */
 		archive: "Archivia il conto",
+		/** Sotto il comando, nella sua riga: cosa fa prima del tocco (30e). */
+		archiveHint: "Esce dal saldo. Si riattiva quando vuoi.",
+		/** Sotto il comando spento, sull'ultimo conto attivo: perché non si può. */
+		archiveLastHint: "È il tuo unico conto attivo.",
 		/**
-		 * ⚠️ DEVE essere diverso da `archive`, o il secondo passo è invisibile.
-		 * Prima erano entrambi "Archivia": il bottone non cambiava, e l'unico
-		 * segnale che la conferma fosse in attesa era un paragrafo comparso sotto.
-		 * Stesso schema di `GoalSheet` ("Elimina movimento" → "Conferma eliminazione").
+		 * ⚠️ La conferma è una DOMANDA con il nome del conto, al posto di «Salva
+		 * conto», con «Annulla» accanto (30e): con un'etichetta che cambiava sul
+		 * posto («Conferma archiviazione») non si capiva se il conto fosse già
+		 * archiviato o aspettasse un altro tocco.
 		 */
-		archiveConfirm: "Conferma archiviazione",
+		archiveQuestion: "Archiviare «{name}»?",
 		archiveBody: "Sparirà dai selettori. I suoi movimenti e il suo storico restano.",
 
 		/**
@@ -942,11 +946,17 @@ export const it = {
 		 */
 		/** «Un comando dice cosa succede» (v2 §11): non il «Elimina» generico. */
 		delete: "Elimina il conto",
-		deleteConfirm: "Conferma eliminazione",
+		deleteHint: "Non ha movimenti. Non si annulla.",
+		deleteQuestion: "Eliminare «{name}»?",
 		deleteBody: "Non ha movimenti: eliminarlo non toglie niente, ma non si può annullare.",
 
 		emptyTitle: "Ancora nessun conto",
 		emptyDescription: "Aggiungi un conto per sapere dove si trova il tuo denaro.",
+		/**
+		 * Sotto la lista di `/conti` (30e): senza lo swipe, niente diceva che un
+		 * conto si gestisce aprendolo. Detto da Jomar guardando la pagina.
+		 */
+		listHint: "Tocca un conto per vederne i movimenti, modificarlo o archiviarlo.",
 
 		errors: {
 			nameRequired: "Dai un nome al conto.",

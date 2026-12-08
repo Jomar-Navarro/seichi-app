@@ -554,16 +554,20 @@ export const en: Dictionary = {
 		saving: "Saving…",
 
 		archive: "Archive account",
-		archiveConfirm: "Confirm archiving",
+		archiveHint: "Leaves the balance. You can restore it any time.",
+		archiveLastHint: "It's your only active account.",
+		archiveQuestion: "Archive “{name}”?",
 		archiveBody: "It disappears from the pickers. Its transactions and history stay.",
 
 		/** ⚠️ Visible ONLY at zero transactions (issue #62) — see the note in it.ts. */
 		delete: "Delete account",
-		deleteConfirm: "Confirm deletion",
+		deleteHint: "It has no transactions. It can't be undone.",
+		deleteQuestion: "Delete “{name}”?",
 		deleteBody: "It has no transactions: deleting it loses nothing, but it can't be undone.",
 
 		emptyTitle: "No accounts yet",
 		emptyDescription: "Add an account to know where your money actually is.",
+		listHint: "Tap an account to see its transactions, edit it or archive it.",
 
 		errors: {
 			nameRequired: "Give the account a name.",

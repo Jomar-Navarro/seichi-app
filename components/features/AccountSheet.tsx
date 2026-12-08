@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { X } from "lucide-react";
+import { Archive, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
 	canDeleteAccount,
@@ -15,10 +15,12 @@ import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
 import Chip, { ChipRow } from "@/components/UI/Chip";
 import Field from "@/components/UI/Field";
-import TextAction from "@/components/UI/TextAction";
+import CommandRow from "@/components/UI/CommandRow";
+import { StoneGroup } from "@/components/UI/Surface";
+import { logClientError } from "@/lib/client-errors";
 import { announce } from "@/components/UI/Announcer";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
-import { currencySymbol } from "@/lib/i18n/format";
+import { currencySymbol, fill } from "@/lib/i18n/format";
 import { ACCOUNT_TYPE_ICON, accountTypeLabel } from "@/lib/accounts";
 import { ACCOUNT_TYPES, type AccountTypeId, type AccountWithBalance } from "@/types";
 import {
@@ -90,7 +92,12 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 	 * «non si può archiviare» sotto «Salva conto» parlerebbe del gesto sbagliato.
 	 */
 	const [serverError, setServerError] = useState<{ at: "save" | "archive" | "delete"; text: string } | null>(null);
-	const [confirmArchive, setConfirmArchive] = useState(false);
+	/**
+	 * Quale conferma è aperta (30e). La conferma prende il posto di «Salva
+	 * conto», con la domanda e «Annulla»: fino al secondo tocco niente è
+	 * successo, e lo si vede. Una sola alla volta.
+	 */
+	const [confirming, setConfirming] = useState<"archive" | "delete" | null>(null);
 	/**
 	 * Se questo conto è eliminabile — issue #62. `false` finché non si sa: un
 	 * "Elimina" mostrato per un istante e poi ritirato sarebbe peggio di un
@@ -98,7 +105,6 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 	 * compaiono in questo foglio.
 	 */
 	const [canDelete, setCanDelete] = useState(false);
-	const [confirmDelete, setConfirmDelete] = useState(false);
 
 	/*
 	 * Una query sola, all'apertura del foglio — non a ogni riga della lista
@@ -107,10 +113,14 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 	useEffect(() => {
 		if (!account) return;
 		let cancelled = false;
-		canDeleteAccount(account.id).then((res) => {
-			if (cancelled) return;
-			setCanDelete("data" in res ? res.data : false);
-		});
+		canDeleteAccount(account.id)
+			.then((res) => {
+				if (cancelled) return;
+				setCanDelete("data" in res ? res.data : false);
+			})
+			// Non saperlo vuol dire non offrirlo: «Elimina» resta assente, come
+			// durante la lettura, e il motivo va nel registro.
+			.catch((e) => logClientError("[conto] canDeleteAccount:", e));
 		return () => { cancelled = true; };
 	}, [account]);
 
@@ -155,6 +165,9 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 			announce(t.announce.accountSaved);
 			router.refresh();
 			onClose();
+		} catch (e) {
+			logClientError("[conto] salva:", e);
+			setServerError({ at: "save", text: t.accounts.errors.saveFailed });
 		} finally {
 			setLoading(false);
 		}
@@ -162,10 +175,6 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 
 	async function handleArchive() {
 		if (!account) return;
-		if (!confirmArchive) {
-			setConfirmArchive(true);
-			return;
-		}
 		setLoading(true);
 		setServerError(null);
 		try {
@@ -173,19 +182,23 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 			if ("error" in result && result.error) {
 				setServerError({ at: "archive", text: result.error });
 				/*
-				 * ⚠️ Si torna a "Archivia": la conferma è stata data e RESPINTA, e
+				 * ⚠️ Si torna alle righe: la conferma è stata data e RESPINTA, e
 				 * lasciarla accesa mostrerebbe due messaggi contraddittori insieme —
-				 * l'errore che dice "non si può" sopra la riga che spiega cosa
-				 * succede archiviando. Il rifiuto ha una causa rimediabile (spostare
-				 * o mettere in pausa le ricorrenti), quindi il gesto va ricominciato
-				 * dopo averla rimossa, non riconfermato a vuoto.
+				 * l'errore che dice "non si può" sopra la domanda che chiede se
+				 * procedere. Il rifiuto ha una causa rimediabile (spostare o mettere
+				 * in pausa le ricorrenti), quindi il gesto va ricominciato dopo
+				 * averla rimossa, non riconfermato a vuoto.
 				 */
-				setConfirmArchive(false);
+				setConfirming(null);
 				return;
 			}
 			announce(t.announce.accountArchived);
 			router.refresh();
 			onClose();
+		} catch (e) {
+			logClientError("[conto] archivia:", e);
+			setServerError({ at: "archive", text: t.accounts.errors.saveFailed });
+			setConfirming(null);
 		} finally {
 			setLoading(false);
 		}
@@ -209,23 +222,23 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 	 */
 	async function handleDelete() {
 		if (!account) return;
-		if (!confirmDelete) {
-			setConfirmDelete(true);
-			return;
-		}
 		setLoading(true);
 		setServerError(null);
 		try {
 			const result = await deleteAccount(account.id);
 			if ("error" in result && result.error) {
 				setServerError({ at: "delete", text: result.error });
-				setConfirmDelete(false);
+				setConfirming(null);
 				return;
 			}
 			announce(t.announce.accountDeleted);
 			onClose();
 			await whenModalEntryGone();
 			router.replace("/conti");
+		} catch (e) {
+			logClientError("[conto] elimina:", e);
+			setServerError({ at: "delete", text: t.accounts.errors.saveFailed });
+			setConfirming(null);
 		} finally {
 			setLoading(false);
 		}
@@ -377,61 +390,98 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 				/>
 			</div>
 
-			<div className="mt-6 flex flex-col gap-3">
-				{errorAt("save")}
-				<Button onClick={handleSubmit} disabled={loading} className="w-full">
-					{loading ? t.accounts.saving : t.accounts.save}
-				</Button>
-			</div>
+			{/*
+				Il fondo: «Salva conto», oppure la conferma che ne prende il posto, come
+				nel pannello del movimento (30d). Il bottone pieno resta uno: in
+				conferma è il comando che si sta confermando.
+			*/}
+			{confirming && account ? (
+				<div className="mt-6 flex flex-col gap-4">
+					<div className="flex flex-col gap-1">
+						<p className="text-body font-medium">
+							{fill(confirming === "archive" ? t.accounts.archiveQuestion : t.accounts.deleteQuestion, {
+								name: account.name,
+							})}
+						</p>
+						<p className="text-note text-muted">
+							{confirming === "archive" ? t.accounts.archiveBody : t.accounts.deleteBody}
+						</p>
+					</div>
+					<div className="flex gap-3">
+						<Button variant="secondary" onClick={() => setConfirming(null)} disabled={loading} className="flex-1">
+							{t.common.cancel}
+						</Button>
+						{confirming === "archive" ? (
+							<Button onClick={handleArchive} disabled={loading} className="flex-1 whitespace-nowrap">
+								{t.accounts.archive}
+							</Button>
+						) : (
+							// Il rosso pieno: eliminare non si annulla (v2 §6), come per un movimento.
+							<Button variant="danger" onClick={handleDelete} disabled={loading} className="flex-1 whitespace-nowrap">
+								{t.accounts.delete}
+							</Button>
+						)}
+					</div>
+				</div>
+			) : (
+				<div className="mt-6 flex flex-col gap-3">
+					{errorAt("save")}
+					<Button onClick={handleSubmit} disabled={loading} className="w-full">
+						{loading ? t.accounts.saving : t.accounts.save}
+					</Button>
+				</div>
+			)}
 
 			{/*
-				Le azioni sul conto, solo in modifica: azioni di testo, mai bottoni
-				pieni (scheda §4).
+				Le azioni sul conto, solo in modifica: righe di un elenco di comandi
+				(v2 §8), con l'icona e una frase che dice cosa fanno prima del tocco.
+				Fino a questa versione erano righe di testo nude, che non sembravano
+				comandi (detto da Jomar guardando il pannello).
 			*/}
-			{account && (
-				<div className="mt-6 flex flex-col items-start gap-1">
-					{/*
-						⚠️ "Archivia", mai rosso: archiviare non perde niente e si annulla
-						con «Riattiva» (v2 §6). Un conto con storico non si cancella:
-						`transactions.account_id` è `on delete no action` apposta.
-						Sull'ultimo conto attivo, al posto del comando la ragione: ogni
-						movimento deve appartenere a un conto. Prima era un bottone spento
-						con la frase sotto; la frase da sola dice entrambe le cose.
-					*/}
-					{!account.archived &&
-						(canArchive !== false ? (
-							<>
-								<TextAction size="body" onClick={handleArchive} disabled={loading} className="-ml-1 px-1">
-									{confirmArchive ? t.accounts.archiveConfirm : t.accounts.archive}
-								</TextAction>
-								{confirmArchive && <p className="text-note text-muted">{t.accounts.archiveBody}</p>}
-								{errorAt("archive")}
-							</>
-						) : (
-							<p className="text-note text-muted">{t.accounts.errors.lastAccount}</p>
-						))}
-
-					{/*
-						⚠️ "Elimina", ROSSO, e solo a zero movimenti (#62): lì `on delete no
-						action` non ha niente da proteggere, ma eliminare non si annulla.
-						Indipendente da `account.archived`: un conto archiviato e vuoto è
-						anzi il caso reale per cui esiste.
-					*/}
-					{canDelete && (
-						<>
-							<TextAction
-								size="body"
+			{account && !confirming && (!account.archived || canDelete) && (
+				<div className="mt-6 flex flex-col gap-3">
+					<StoneGroup>
+						{/*
+							⚠️ «Archivia», mai rosso: non perde niente e si annulla con
+							«Riattiva» (v2 §6). Sull'ultimo conto attivo la riga resta,
+							spenta, con il perché: un comando che sparisce non si distingue
+							da uno rotto.
+						*/}
+						{!account.archived && (
+							<CommandRow
+								icon={<Archive size={22} strokeWidth={1.5} />}
+								label={t.accounts.archive}
+								subtitle={canArchive === false ? t.accounts.archiveLastHint : t.accounts.archiveHint}
+								trailing="none"
+								disabled={canArchive === false || loading}
+								onClick={() => {
+									setServerError(null);
+									setConfirming("archive");
+								}}
+							/>
+						)}
+						{/*
+							⚠️ «Elimina», ROSSO, e solo a zero movimenti (#62): lì `on delete
+							no action` non ha niente da proteggere, ma eliminare non si
+							annulla. Anche su un archiviato vuoto, il caso per cui esiste.
+						*/}
+						{canDelete && (
+							<CommandRow
+								icon={<Trash2 size={22} strokeWidth={1.5} />}
+								label={t.accounts.delete}
+								subtitle={t.accounts.deleteHint}
+								trailing="none"
 								tone="danger"
-								onClick={handleDelete}
 								disabled={loading}
-								className="-ml-1 px-1"
-							>
-								{confirmDelete ? t.accounts.deleteConfirm : t.accounts.delete}
-							</TextAction>
-							{confirmDelete && <p className="text-note text-muted">{t.accounts.deleteBody}</p>}
-							{errorAt("delete")}
-						</>
-					)}
+								onClick={() => {
+									setServerError(null);
+									setConfirming("delete");
+								}}
+							/>
+						)}
+					</StoneGroup>
+					{errorAt("archive")}
+					{errorAt("delete")}
 				</div>
 			)}
 		</BottomSheetShell>
