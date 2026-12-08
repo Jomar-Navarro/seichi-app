@@ -994,7 +994,8 @@ body {
 @utility zg-shake {
 	animation: zg-shake 0.4s ease-in-out;
 
-	/* I pallini diventano rossi: l'errore lo dicono già loro. */
+	/* Movimento ridotto: ferma. Lo stato lo dicono già i punti (anello aka,
+	   svuotati) e la frase «PIN non corretto». */
 	@media (prefers-reduced-motion: reduce) {
 		animation: none;
 	}
