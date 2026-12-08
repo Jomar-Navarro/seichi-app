@@ -12,7 +12,8 @@ export default async function EliminaAccountPage() {
 			<PageHeader
 				title={t.settings.deleteAccount}
 				backHref="/impostazioni"
-				tone="var(--color-aka)"
+				// L'inchiostro, non l'accento pieno: sul chiaro l'accento sta a circa 3:1 (#170).
+				tone="var(--ink-aka)"
 				className="mb-5.5"
 			/>
 			<DeleteAccountFlow
