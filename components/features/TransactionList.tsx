@@ -54,6 +54,11 @@ interface TransactionListProps {
 	 * questo conto», con il solo «Nuovo movimento», che parte da quel conto.
 	 */
 	emptyTitle?: string;
+	/**
+	 * `false` toglie «Nuovo movimento» dalla lista vuota: un conto archiviato
+	 * non riceve movimenti, e il comando partirebbe da un altro conto.
+	 */
+	canAdd?: boolean;
 }
 
 /**
@@ -79,13 +84,14 @@ export default function TransactionList({
 	accounts,
 	viewedAccountId = null,
 	emptyTitle,
+	canAdd = true,
 }: TransactionListProps) {
 	const { t } = useI18n();
 
 	if (failed) return <LoadError variant="group" message={t.transactions.loadError} onRetry={onRetry} />;
 	if (loading) return <TransactionListSkeleton />;
 	if (transactions.length === 0)
-		return <TransactionsEmpty filtered={filtered} onResetFilters={onResetFilters} title={emptyTitle} />;
+		return <TransactionsEmpty filtered={filtered} onResetFilters={onResetFilters} title={emptyTitle} canAdd={canAdd} />;
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -154,10 +160,12 @@ function TransactionsEmpty({
 	filtered,
 	onResetFilters,
 	title,
+	canAdd,
 }: {
 	filtered: boolean;
 	onResetFilters?: () => void;
 	title?: string;
+	canAdd: boolean;
 }) {
 	const { openTransactionModal } = useUIStore();
 	const { t } = useI18n();
@@ -185,17 +193,19 @@ function TransactionsEmpty({
 					</Button>
 				)
 			) : (
-				<div className="flex flex-col items-center">
-					<Button variant="secondary" size="compact" onClick={() => openTransactionModal()}>
-						{t.nav.addTransaction}
-					</Button>
-					{/* Un import ha il suo conto nel file: dal dettaglio di un conto non è la via. */}
-					{!title && (
-						<TextAction href="/impostazioni/importa" className="mt-1">
-							{t.transactions.importAction}
-						</TextAction>
-					)}
-				</div>
+				canAdd && (
+					<div className="flex flex-col items-center">
+						<Button variant="secondary" size="compact" onClick={() => openTransactionModal()}>
+							{t.nav.addTransaction}
+						</Button>
+						{/* Un import ha il suo conto nel file: dal dettaglio di un conto non è la via. */}
+						{!title && (
+							<TextAction href="/impostazioni/importa" className="mt-1">
+								{t.transactions.importAction}
+							</TextAction>
+						)}
+					</div>
+				)
 			)}
 		</div>
 	);
