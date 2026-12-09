@@ -5,6 +5,7 @@ import { useI18n } from "@/components/features/I18nProvider";
 import { fill } from "@/lib/i18n/format";
 import LoadError from "@/components/UI/LoadError";
 import { useDismissLayer } from "./useDialog";
+import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 
 export interface Option {
 	icon: React.ReactNode;
@@ -123,8 +124,10 @@ export default function Select({
 	function toggle() {
 		const next = !isOpen;
 		if (next && triggerRef.current) {
-			const rect = triggerRef.current.getBoundingClientRect();
-			const below = window.innerHeight - rect.bottom - NAV_CLEARANCE;
+			// Misure del layout, non dello schermo: sotto `.app-scale` (#261) lo
+			// zoom ingrandirebbe rect e finestra ma non NAV_CLEARANCE e MIN_ROOM.
+			const rect = layoutRect(triggerRef.current);
+			const below = layoutViewport(triggerRef.current).height - rect.bottom - NAV_CLEARANCE;
 			const above = rect.top - 8;
 			setOpenUp(below < MIN_ROOM && above > below);
 		}
