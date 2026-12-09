@@ -76,7 +76,7 @@ export default async function RootLayout({
 
 	return (
 		<div
-			className="overflow-x-hidden min-h-lvh flex flex-col"
+			className="app-scale overflow-x-hidden flex flex-col"
 			// issue #86 — nessuna pagina di `(main)` ha un header FISSO: sono tutte
 			// scroll naturale con lo stesso `pt-7`/`pt-8` di apertura, copiato in
 			// ~15 file. Un solo punto qui, ADDITIVO al padding di ognuna (0 su un

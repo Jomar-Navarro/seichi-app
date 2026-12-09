@@ -21,7 +21,7 @@ export default function HomeSkeleton() {
 		<div
 			data-skeleton="home"
 			aria-hidden="true"
-			className="flex flex-col px-5 pt-7 pb-35 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-6xl lg:mx-auto lg:w-full"
+			className="flex flex-col px-5 pt-7 pb-35 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full"
 		>
 			{/* Intestazione: avatar, saluto e nome; coach e notifiche; sotto, il chip. */}
 			<div className="grid grid-cols-[1fr_auto] items-center gap-y-4 lg:flex lg:gap-5">

@@ -905,6 +905,37 @@ body {
 }
 
 /*
+ * L'app si ingrandisce sugli schermi grandi (#261, v2 D22): il contenitore
+ * delle pagine si ferma a 1440, e oltre lo spazio si restituisce a chi legge.
+ * Con l'altezza come condizione, come `.auth-scale`, o una pagina lunga
+ * scorrerebbe di più proprio sugli schermi grandi. Un gradino solo: a 1,5
+ * da 3000 px, visto da Jomar su un 3440×1328, era troppo grande.
+ *
+ * ⚠️ Lo `zoom` moltiplica TUTTO ciò che sta dentro, anche due cose che non
+ * dovrebbe (provato in Chromium, Firefox e WebKit):
+ * - le unità della finestra: `100dvh` dentro l'app diventa 125dvh. Ogni
+ *   altezza in `dvh` si divide per `--app-zoom` (la regola qui sotto per
+ *   `min-h-dvh`, a mano per le classi arbitrarie);
+ * - le posizioni calcolate da JavaScript: `getBoundingClientRect()` dà già
+ *   le misure ingrandite, e scritte in uno `style` lo diventerebbero due
+ *   volte. Le converte `appZoom()` (`lib/app-zoom.ts`).
+ * Movimento ridotto: niente da dichiarare, non si muove.
+ */
+.app-scale {
+	--app-zoom: 1;
+	zoom: var(--app-zoom);
+	min-height: calc(100lvh / var(--app-zoom));
+}
+@media (min-width: 2200px) and (min-height: 1100px) {
+	.app-scale {
+		--app-zoom: 1.25;
+	}
+}
+.app-scale .min-h-dvh {
+	min-height: calc(100dvh / var(--app-zoom));
+}
+
+/*
  * Movimento ridotto (issue #153): gli aloni stanno fermi. L'opacità è la media
  * del respiro (0.6–0.88): con il solo `animation: none` tornerebbero a 1, più
  * accesi di quanto il disegno li mostri mai.

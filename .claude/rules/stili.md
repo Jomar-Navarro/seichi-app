@@ -8,7 +8,7 @@ paths:
 
 Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta` fino a `fase-30g-presentazione`, `fase-18-tema`, `issue-081-firefox-bordi`,
 `issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
-`fase-28-responsive`, `fase-28e-desktop`.
+`fase-28-responsive`, `fase-28e-desktop`, `issue-261-computer`.
 
 L'estetica è il minimalismo giapponese: vetro satinato, pietra, carta di riso.
 Ombre soffuse, mai nere; mai effetti cyber o plastica. La direzione è
@@ -179,7 +179,9 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    - gli split di pagina a due colonne da `xl:`, Impostazioni da `lg:`;
    - niente `md:`.
 3. **Il contenitore delle pagine da `lg:`**: `lg:px-10 lg:pt-9 lg:pb-12
-   lg:max-w-6xl lg:mx-auto lg:w-full`.
+   lg:max-w-360 lg:mx-auto lg:w-full`: cresce fino a 1440 con i margini, poi
+   l'app si ingrandisce (D22, `.app-scale`). Perché: a 1152 da 1920 in su la
+   pagina era una colonna in mezzo al vuoto (#261).
 4. **Un pezzo montato due volte, uno per breakpoint**, ha la copia nascosta in
    `display: none`, quindi fuori dal Tab e dall'albero di accessibilità.
 5. **L'hover si attiva solo con un puntatore che non preme**: `onPointerEnter`

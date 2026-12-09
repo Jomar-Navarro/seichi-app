@@ -122,7 +122,7 @@ export default function BottomSheetShell({ onClose, children, titleId, material 
 					// (rubber-band/pull che scappa dal foglio).
 					// Fase 28d — `maxHeight` sposta da inline a classi: un valore
 					// inline non può differenziarsi per breakpoint, una classe sì.
-					className={`relative flex flex-col scrollbar-none overscroll-contain max-h-[90dvh] lg:max-h-[85dvh] ${
+					className={`relative flex flex-col scrollbar-none overscroll-contain max-h-[90dvh] lg:max-h-[calc(85dvh/var(--app-zoom,1))] ${
 						v2 ? "pt-2 px-5 lg:px-7 lg:pt-6" : "pt-3.5 px-6"
 					}`}
 					// issue #86 — il foglio è flush col fondo reale dello schermo

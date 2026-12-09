@@ -250,10 +250,10 @@ async function DashboardContent({
 
 			Margini della v2 (§7): 20 sul telefono, 40 dal computer; in basso, sul
 			telefono, lo spazio della barra che galleggia (68 più 24 dal bordo).
-			Da `lg:` il contenitore delle pagine (`stili.md`): il contenuto arriva
-			a ~1070 px, come nel canvas.
+			Da `lg:` il contenitore delle pagine (`stili.md`): a 1440 di finestra il
+			contenuto è ~1100, e cresce fino a 1360 (#261, D22).
 		*/
-		<div className="flex flex-col px-5 pt-7 pb-35 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-6xl lg:mx-auto lg:w-full">
+		<div className="flex flex-col px-5 pt-7 pb-35 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full">
 			{/*
 				L'intestazione. Sul telefono: a sinistra l'avatar col saluto e il nome
 				(il gruppo intero apre il menu del profilo), a destra coach e

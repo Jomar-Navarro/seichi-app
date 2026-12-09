@@ -275,8 +275,9 @@ Ogni voce viene dalla ricognizione del 2026-11-24.
 - Una precisazione dopo un trattino lungo sotto un numero.
 - La stessa informazione in due forme fra telefono e computer (un anello qui,
   una barra là).
-- Una pagina larga con una card in un angolo e il resto vuoto: le pagine con
-  poco contenuto restano in una colonna di lettura.
+- Una pagina larga con una card in un angolo e il resto vuoto, o una colonna
+  di lettura sola in mezzo allo schermo del computer: una pagina con poco
+  contenuto sta accanto all'elenco da cui si sceglie (D21).
 - Un comando che si scopre solo trascinando una riga o passandoci sopra col
   mouse (D15).
 
@@ -356,3 +357,13 @@ Deciso da Jomar guardando l'iPhone e l'iPad, con la #260.
 | | domanda | scelta | perché | scartate |
 |---|---|---|---|---|
 | **D20** | Di che colore è il riquadro dell'icona? | **Sumi**, con l'ensō nell'inchiostro chiaro del tema scuro: un'icona sola per entrambi i temi | iOS non lascia a un'app web una variante scura, e quella che a volte costruisce da sé non arriva sull'iPhone (provato con l'ensō in inchiostro e in verde). Sulla carta l'icona era l'unica chiara in una Home scura; sumi, su una Home chiara è una delle tante icone scure | La carta della 30g; l'ensō in verde, per vedere se iOS lo scuriva (no) |
+
+### Dai mockup del computer (2026-12-09)
+
+Approvati da Jomar insieme alla scheda (`docs/design/schede/computer.md`),
+con la #261.
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D21** | Dove sta sul computer una pagina con poco contenuto? | **Accanto all'elenco da cui si sceglie**: Impostazioni con la sottopagina, Conti con il conto, da 1280 | La colonna di lettura da sola reggeva sul canvas a 1440 e diventava un francobollo sugli schermi veri. Accanto all'elenco lo spazio si riempie con la cosa più utile che c'è, e si cambia sezione senza tornare indietro | La colonna da 640 della 30e e della 30f; l'elenco intero del telefono a sinistra con Profilo aperto (variante B), che lascia la colonna lunga e apre una pagina che nessuno ha scelto |
+| **D22** | Cosa fa lo spazio in più di uno schermo grande? | **Si restituisce ingrandendo**: il contenitore cresce fino a 1440, poi l'app intera si ingrandisce (1,25 da 2200×1100, un gradino solo: 1,5 a 3440 era troppo) | Uno schermo da 2560 a scala 100% ha i caratteri minuscoli: ingrandire li riporta alla misura del mockup, invece di riempire i lati con colonne che non hanno niente da dire. È la strada della #247 per le pagine di accesso | I lati vuoti oltre il tetto (variante B); la filigrana dell'ensō dentro l'app, che D8 tiene fuori |

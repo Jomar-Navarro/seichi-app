@@ -5,6 +5,7 @@ import { useI18n } from "@/components/features/I18nProvider";
 import { fill } from "@/lib/i18n/format";
 import LoadError from "@/components/UI/LoadError";
 import { useDismissLayer } from "./useDialog";
+import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 
 export interface Option {
 	icon: React.ReactNode;
@@ -123,8 +124,10 @@ export default function Select({
 	function toggle() {
 		const next = !isOpen;
 		if (next && triggerRef.current) {
-			const rect = triggerRef.current.getBoundingClientRect();
-			const below = window.innerHeight - rect.bottom - NAV_CLEARANCE;
+			// Misure del layout, non dello schermo: sotto `.app-scale` (#261) lo
+			// zoom ingrandirebbe rect e finestra ma non NAV_CLEARANCE e MIN_ROOM.
+			const rect = layoutRect(triggerRef.current);
+			const below = layoutViewport(triggerRef.current).height - rect.bottom - NAV_CLEARANCE;
 			const above = rect.top - 8;
 			setOpenUp(below < MIN_ROOM && above > below);
 		}
@@ -187,7 +190,7 @@ export default function Select({
 					 * solo dentro le card dell'import.
 					 */
 					<div
-						className={`absolute ${openUp ? "bottom-full mb-1" : "top-full mt-1"} left-0 right-0 z-10 rounded-2xl bg-deep ring-border max-h-[min(320px,45dvh)] overflow-y-auto overscroll-contain scrollbar-none`}
+						className={`absolute ${openUp ? "bottom-full mb-1" : "top-full mt-1"} left-0 right-0 z-10 rounded-2xl bg-deep ring-border max-h-[min(320px,calc(45dvh/var(--app-zoom,1)))] overflow-y-auto overscroll-contain scrollbar-none`}
 					>
 						{options.map((option) => (
 							<button
@@ -279,7 +282,7 @@ export default function Select({
 				 */
 				<div className="absolute top-full mt-2 left-0 right-0 z-30 rounded-[20px] overflow-hidden box-shadow-ring">
 					<div className="absolute inset-0 bg-deep backdrop-blur-[30px]" />
-					<div className="relative p-2 max-h-[min(340px,50dvh)] overflow-y-auto overscroll-contain scrollbar-none">
+					<div className="relative p-2 max-h-[min(340px,calc(50dvh/var(--app-zoom,1)))] overflow-y-auto overscroll-contain scrollbar-none">
 						{options.map((option) => (
 							<div
 								onClick={() => {

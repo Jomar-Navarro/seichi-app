@@ -144,9 +144,9 @@ export default function PwaStatus() {
 
 	return (
 		// Da `lg:` la stessa cornice delle pagine della #108 — `lg:px-10`,
-		// `max-w-6xl`, centrata — così l'avviso sta sopra la colonna del contenuto
+		// `max-w-360`, centrata — così l'avviso sta sopra la colonna del contenuto
 		// e non su tutto il gutter della sidebar (issue #111). Sotto `lg:` com'era.
-		<div className="px-5 pt-3 space-y-2 lg:px-10 lg:pt-5 lg:max-w-6xl lg:mx-auto lg:w-full">
+		<div className="px-5 pt-3 space-y-2 lg:px-10 lg:pt-5 lg:max-w-360 lg:mx-auto lg:w-full">
 
 			{isOffline && (
 				<Notice accent="var(--color-aka)" icon={<WifiOff size={16} strokeWidth={1.6} className="shrink-0 mt-0.5" style={{ color: "var(--color-aka)" }} />}>

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useDismissLayer } from "./useDialog";
+import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 
 /**
  * La tendina di un filtro (Fase 30c): un elenco di scelte che si apre sotto il
@@ -82,18 +83,21 @@ export default function ChoiceMenu({
 		anchorTop: number;
 		anchorLeft: number;
 	}>(() => {
-		const rect = anchor.getBoundingClientRect();
+		// Nelle misure del layout, non della finestra: sugli schermi grandi l'app
+		// è ingrandita (#261, `lib/app-zoom.ts`).
+		const rect = layoutRect(anchor);
+		const view = layoutViewport(anchor);
 		const menuWidth = Math.min(
-			window.innerWidth - EDGE * 2,
+			view.width - EDGE * 2,
 			width === "anchor" ? rect.width : Math.max(rect.width, MIN_WIDTH),
 		);
-		const left = Math.min(Math.max(EDGE, rect.left), window.innerWidth - EDGE - menuWidth);
+		const left = Math.min(Math.max(EDGE, rect.left), view.width - EDGE - menuWidth);
 		const needed = Math.min(MAX_HEIGHT, options.length * OPTION_HEIGHT + MENU_PADDING) + (note ? NOTE_HEIGHT : 0);
-		const below = window.innerHeight - rect.bottom - NAV_CLEARANCE;
+		const below = view.height - rect.bottom - NAV_CLEARANCE;
 		const above = rect.top - 8;
 		const at = { anchorTop: rect.top, anchorLeft: rect.left };
 		return below < needed && above > below
-			? { ...at, left, width: menuWidth, bottom: window.innerHeight - rect.top + 8 }
+			? { ...at, left, width: menuWidth, bottom: view.height - rect.top + 8 }
 			: { ...at, left, width: menuWidth, top: rect.bottom + 8 };
 	});
 
@@ -117,7 +121,7 @@ export default function ChoiceMenu({
 		 */
 		const onScroll = (e: Event) => {
 			if (e.target instanceof Node && menuRef.current?.contains(e.target)) return;
-			const now = anchor.getBoundingClientRect();
+			const now = layoutRect(anchor);
 			if (Math.abs(now.top - place.anchorTop) < 1 && Math.abs(now.left - place.anchorLeft) < 1) return;
 			onClose(false);
 		};

@@ -67,7 +67,7 @@ export default async function ImpostazioniPage() {
 	const pinEnabled = (await cookies()).get(APP_LOCK_ENABLED_COOKIE)?.value === "1";
 
 	return (
-		<div className="flex flex-col min-h-dvh px-5 pt-8 pb-36 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-6xl lg:mx-auto lg:w-full">
+		<div className="flex flex-col min-h-dvh px-5 pt-8 pb-36 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full">
 			{/* La freccia solo sul telefono: sul computer la pagina è di primo livello. */}
 			<PageHeader title={t.settings.title} backHref="/" backPhoneOnly />
 

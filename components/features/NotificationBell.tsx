@@ -15,6 +15,7 @@ import type { RenderedNotification } from "@/types";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import { useI18n } from "./I18nProvider";
 import { logClientError } from "@/lib/client-errors";
+import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 
 interface NotificationBellProps {
 	/** conteggio risolto lato server: evita che il badge lampeggi all'apertura */
@@ -72,10 +73,12 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 			setOpen(false);
 			return;
 		}
-		const rect = bellRef.current?.getBoundingClientRect();
+		// Nelle misure del layout: sugli schermi grandi l'app è ingrandita (#261).
+		const bell = bellRef.current;
+		const rect = bell ? layoutRect(bell) : null;
 		setPanelTop(rect ? rect.bottom + 10 : null);
 		const isDesktop = typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
-		setPanelRight(isDesktop && rect ? window.innerWidth - rect.right : null);
+		setPanelRight(isDesktop && rect && bell ? layoutViewport(bell).width - rect.right : null);
 		setOpen(true);
 		// Si ricarica a ogni apertura, non solo la prima. La versione precedente
 		// caricava una volta sola: dopo un errore restava bloccata sul messaggio
@@ -252,7 +255,7 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 							className="absolute inset-0 backdrop-blur-2xl"
 							style={{ background: "color-mix(in srgb, var(--color-deep) 94%, transparent)" }}
 						/>
-						<div className={`relative flex flex-col ${expanded ? "max-h-[70dvh]" : "max-h-[50dvh]"}`}>
+						<div className={`relative flex flex-col ${expanded ? "max-h-[calc(70dvh/var(--app-zoom,1))]" : "max-h-[calc(50dvh/var(--app-zoom,1))]"}`}>
 						<div className="flex items-center justify-between px-5 py-4 border-b border-subtle shrink-0">
 							<h2 className="text-[15px] font-semibold">{t.notifications.title}</h2>
 							{unread > 0 && (
