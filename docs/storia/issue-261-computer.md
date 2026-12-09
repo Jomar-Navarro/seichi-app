@@ -44,8 +44,11 @@ entrambi i casi è lo stesso.
   lì dentro viene ingrandito di nuovo. Un menu messo a `rect.bottom` finiva
   1,25 volte più in basso. `lib/app-zoom.ts` riporta le misure a quelle del
   layout (`layoutRect()`, `layoutViewport()`), e le usano `ChoiceMenu`,
-  `RowMenu` e `NotificationBell`. `Select` confronta solo sopra e sotto, e lì
-  il rapporto non cambia. `currentCSSZoom` lo direbbe da sé, ma WebKit non lo
+  `RowMenu`, `NotificationBell` e `Select`. Il primo giro aveva lasciato fuori
+  `Select`, pensando che confrontare lo spazio sopra e sotto non cambiasse
+  con lo zoom: la code review della PR ha visto che i due margini fissi
+  (`NAV_CLEARANCE`, `MIN_ROOM`) sono in misure del layout, e a 1,25 la
+  tendina vicino al fondo poteva aprirsi dalla parte sbagliata. `currentCSSZoom` lo direbbe da sé, ma WebKit non lo
   ha: la fonte è la variabile.
 
 **Recharts non ne soffre**: a 2560, nei tre browser, passare sul grafico sopra
@@ -67,3 +70,61 @@ sessione salvata, ha consumato il token di rinnovo senza risalvarlo. Al giro
 dopo Supabase ha revocato la sessione, come avverte lo skill
 `collauda-app`. Si rientra dal form di login, con le credenziali di
 `account.json`.
+
+### 2 · Impostazioni: l'elenco e la pagina affiancati (D21)
+
+Da 1280 `app/(main)/impostazioni/layout.tsx` tiene l'elenco a sinistra (360)
+e la sottopagina a destra, larga al massimo 560, allineata a sinistra e senza
+freccia indietro. A `/impostazioni` il pannello è «Generali», con Preferenze
+e Budget (variante A). L'indirizzo segue la scelta: il tasto indietro del
+browser torna alla sottopagina di prima.
+
+**L'elenco in un posto solo**: i gruppi (Account, Dati, Sicurezza, il gruppo
+finale) stanno in `components/features/SettingsIndex.tsx`. Li montano la
+pagina del telefono e l'elenco del computer: una riga aggiunta compare in
+entrambi. La lettura (`loadSettingsIndex`) è dietro `cache()`, e anche
+`getAccountContext()`: su `/impostazioni` e nelle sottopagine con
+l'account, layout e pagina girano nello stesso render.
+
+**Il costo sul telefono**: il layout legge l'elenco solo dove la barra
+laterale si vede (`SIDEBAR_COOKIE`, il criterio del suo footer). Fra 1024 e
+1279 lo legge e lo nasconde: il cookie sa di `lg:`, non di `xl:`.
+
+**Il PIN sul computer**: senza un PIN, la riga è spenta e dice «Su telefono e
+tablet»; il nome si tocca per la frase di `appLock.computerUnavailable`. Il
+criterio resta l'input (`isComputer()`, #125), non la larghezza: un iPad
+Pro in orizzontale vede l'elenco affiancato e il PIN normale. Vale anche
+sotto 1280, su un computer con la finestra stretta. Due conseguenze:
+
+- `PinLockStatus` è sparito nella riga nuova, e il PIN ora **annuncia i suoi
+  cambi** (`subscribePin` in `lib/app-lock.ts`): l'elenco resta montato
+  accanto a `/impostazioni/blocco`, e senza l'annuncio direbbe «Spento»
+  dopo un PIN appena impostato.
+- A 1024, in una colonna da ~332, «Blocco con PIN» andava a capo a metà accanto
+  a «Su telefono e tablet». Ora il nome resta intero, e a capo va il valore.
+
+**Il contenitore delle sottopagine** sta in `impostazioni/layout-classes.ts`.
+Da `xl:` toglie l'altezza minima, così «Aggiungi ricorrente» e il «Continua»
+di Importa seguono il contenuto invece di restare in fondo alla finestra.
+⚠️ `xl:min-h-0!` con il punto esclamativo: `.app-scale .min-h-dvh` (lo zoom
+del pezzo 1) ha due classi di specificità e batterebbe l'utility. Importa e
+Categorie sono larghe quanto il pannello; le categorie stanno su due colonne.
+
+Accanto all'elenco i titoli delle sottopagine, ancora con la `PageHeader` di
+prima (30 a 600), prendono la misura della v2 (28): affiancati a
+«Impostazioni» stavano 5 px più in basso.
+
+**Collaudo** (build di produzione, account di prova poi eliminato):
+
+- 414 e 1024, prima e dopo, scatto per scatto: le sette sottopagine identiche
+  al pixel. Su `/impostazioni` cambia la sola riga del PIN, perché un browser
+  senza touch è un computer; con il touch (1366, iPad Pro) la riga resta un
+  link.
+- 1440 e 2560: l'elenco largo 360 (450 con lo zoom 1,25), la voce attiva
+  segue la pagina e il tasto indietro, il pannello è largo 560, nessuna
+  freccia, nessuno scorrimento orizzontale, nessun id doppio. Il tema scuro a
+  1440.
+- **Controprove**: tolto `xl:min-h-0!`, «Aggiungi ricorrente» torna da y=252
+  a y=880, in fondo alla finestra da 900. Un PIN scritto in questa scheda
+  cambia la riga in «Attivo» all'istante, e toltolo torna «Su telefono e
+  tablet».

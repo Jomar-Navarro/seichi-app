@@ -177,6 +177,10 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    - sotto `lg:` (1024px) è l'app del telefono, iPad in verticale compreso;
    - da `lg:` la sidebar e i dialog centrati;
    - gli split di pagina a due colonne da `xl:`, Impostazioni da `lg:`;
+   - da `xl:` una pagina con poco contenuto sta accanto all'elenco da cui si
+     sceglie (D21): Impostazioni con il suo layout, la sottopagina in
+     `SETTINGS_SUBPAGE`. Perché: da sola era una colonna da telefono nel vuoto
+     (#261);
    - niente `md:`.
 3. **Il contenitore delle pagine da `lg:`**: `lg:px-10 lg:pt-9 lg:pb-12
    lg:max-w-360 lg:mx-auto lg:w-full`: cresce fino a 1440 con i margini, poi
