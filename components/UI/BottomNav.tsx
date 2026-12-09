@@ -70,9 +70,10 @@ export default function BottomNav() {
 				Il velo (#260): sfoca e sfuma il contenuto che scorre sotto e intorno
 				alla barra, dal bordo dello schermo a un poco sopra di lei. Senza, il
 				contenuto nitido si legge fra i lati della barra e il bordo. Sfuma
-				verso `--background-secondary`, il colore pieno del fondo in ognuno
-				dei due temi (carta in chiaro, sumi in scuro). Sotto la barra (z 39),
-				e non prende i tocchi.
+				verso `--background-secondary`, come il velo di prima della #242: in
+				scuro è il sumi pieno del fondo, in chiaro un beige appena più scuro
+				del fondo in basso (#e2ded4 contro #e6dfd1), che sotto la sfocatura
+				non fa banda. Sotto la barra (z 39), e non prende i tocchi.
 
 				Movimento ridotto: niente da dichiarare, è fermo; non anima e non
 				segue lo scorrimento.

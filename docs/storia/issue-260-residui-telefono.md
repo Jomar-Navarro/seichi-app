@@ -23,8 +23,9 @@ leggeva nitido fra i lati della barra e il bordo.
   che la vedeva a filo, dietro l'indicatore. Dove la safe area è più alta di
   34, la barra sale con lei.
 - Il velo torna, sotto la barra (z 39): 120 px dal bordo, `backdrop-blur-2xl`,
-  sfumato con una maschera verso `--background-secondary`, il colore pieno del
-  fondo in ognuno dei due temi. È fermo, quindi per il movimento ridotto non
+  sfumato con una maschera verso `--background-secondary`, come il velo di
+  prima: il sumi pieno in scuro, in chiaro un beige appena più scuro del fondo
+  in basso, che sotto la sfocatura non fa banda. È fermo, quindi per il movimento ridotto non
   c'è niente da dichiarare, e il commento lo dice.
 - I margini in fondo alle pagine (`pb-34`/`pb-36` più la safe area del layout)
   non sono cambiati: abbassando la barra lo spazio libero cresce (da 64 a 98 px
@@ -64,8 +65,9 @@ nell'inchiostro (`#33373d`) su fondo scuro sarebbe illeggibile; il germoglio
 era in `#6f8a63`, un tono medio. Un commit di prova, su un'anteprima di Vercel
 installata accanto alla produzione, ha messo l'ensō nello stesso verde, sullo
 stesso crema. Sull'iPhone è rimasto chiaro: il colore del segno non c'entra.
-Se conti la forma o il dispositivo non si è indagato: in nessuno dei due casi
-c'era un modo affidabile di ottenere lo scuro sull'iPhone.
+Escluso il colore del segno; se contino la forma (germoglio contro ensō) o il
+dispositivo (iPad contro iPhone) non si è indagato, perché in nessuno dei due
+casi c'era un modo affidabile di ottenere lo scuro sull'iPhone.
 
 **La scelta di Jomar: un'icona sola, sumi** (v2, D20). L'ensō nell'inchiostro
 chiaro del tema scuro (`#ece6da`) su sumi pieno (`#1b1a18`), gli stessi colori
@@ -75,7 +77,9 @@ carta della 30g.
 
 Lo splash non cambia: ha già una versione per tema e non disegna il riquadro
 dell'icona. Il manifest nemmeno: `background_color` e `theme_color` seguono il
-tema della sessione, non l'icona.
+tema della sessione, non l'icona. Su Android lo splash è quel colore con
+l'icona al centro, quindi in chiaro un riquadro sumi su fondo carta: accettato,
+come prima lo era il riquadro carta su fondo sumi.
 
 ### Un incidente di git, da non ripetere
 
