@@ -25,7 +25,26 @@ import { insertMovements, seedBasic } from "./support/seed";
  *        `proposta`: cade «scrive la cifra che dice» (il centesimo manca);
  *   c3 · in `page.tsx` rimettere `tone="danger"` anche su «Esci» (o togliere il
  *        `trailing`): il primo test cade sul colore uguale delle due righe.
+ *
+ * Dalla #261 custodisce anche il computer:
+ *   · senza input touch la riga del PIN non apre una pagina vuota: è spenta,
+ *     dice «Su telefono e tablet», e il nome si tocca per il perché;
+ *   · da 1280 una sottopagina sta accanto all'elenco, con la sua riga attiva,
+ *     e l'indice no (scelta di Jomar: l'indice pieno, poi affiancato).
+ *   c4 · in `SettingsIndex` togliere `onComputer &&` dalla condizione della
+ *        riga spenta: cade il PIN senza touch su un telefono che dice
+ *        «Su telefono e tablet»; oppure toglierla del tutto: cade il test del
+ *        computer sul link che non deve esserci;
+ *   c5 · in `SettingsRail` togliere `pathname === "/impostazioni"`: cade
+ *        «l'indice non ha l'elenco accanto».
  */
+
+/*
+ * Il telefono e il tablet hanno il touch: senza, Chrome desktop a 414 è un
+ * computer per `isComputer()` (#125), e la riga del PIN dice giustamente
+ * «Su telefono e tablet». Era il rosso della prima CI della #266.
+ */
+test.use({ hasTouch: true });
 
 test("la pagina è un indice: titoli di sezione, PIN spento, un solo rosso", async ({ page, account }) => {
 	await seedBasic(account);
@@ -110,4 +129,53 @@ test("il tema è una scelta a chip", async ({ page, account }) => {
 	await expect(page.locator("html")).toHaveClass(/dark/);
 	await page.getByRole("radio", { name: "Chiaro" }).click();
 	await expect(page.locator("html")).not.toHaveClass(/dark/);
+});
+
+test.describe("sul computer", () => {
+	// Nessun input touch: `isComputer()`.
+	test.use({ hasTouch: false });
+
+	test("il PIN non si offre: la riga è spenta e dice il perché", async ({ page, account }) => {
+		await seedBasic(account);
+		await login(page, account);
+		await open(page, "/impostazioni");
+
+		await expect(page.getByRole("link", { name: /^Blocco con PIN/ })).toHaveCount(0);
+		await expect(page.getByText("Su telefono e tablet")).toBeVisible();
+		const term = page.getByRole("button", { name: "Blocco con PIN" });
+		await expect(page.getByRole("note")).toHaveCount(0);
+		await term.click();
+		await expect(term).toHaveAttribute("aria-expanded", "true");
+		await expect(page.getByRole("note")).toContainText("Sul computer il PIN non c'è");
+	});
+
+	test("@desktop da 1280 la sottopagina sta accanto all'elenco, l'indice no", async ({ page, account }) => {
+		await seedBasic(account);
+		await login(page, account);
+		const rail = page.getByRole("navigation", { name: "Impostazioni" });
+
+		await open(page, "/impostazioni");
+		await expect(page.getByRole("heading", { level: 1, name: "Impostazioni" })).toBeVisible();
+		// Aspettato l'indice: un'assenza è vera anche un istante prima.
+		await expect(page.getByRole("link", { name: "Importa movimenti" })).toBeVisible();
+		await expect(rail, "l'indice non ha l'elenco accanto").toHaveCount(0);
+
+		await page.getByRole("link", { name: "Movimenti ricorrenti" }).click();
+		await page.waitForURL("**/impostazioni/ricorrenti");
+		await expect(page.getByRole("heading", { level: 1, name: "Ricorrenti" })).toBeVisible();
+		await expect(rail).toBeVisible();
+		await expect(rail.locator('[aria-current="page"]')).toHaveText(/Movimenti ricorrenti/);
+		// Accanto all'elenco la freccia indietro non c'è: indietro non c'è niente.
+		await expect(page.getByRole("link", { name: "Indietro" }).filter({ visible: true })).toHaveCount(0);
+
+		await rail.getByRole("link", { name: "Importa movimenti" }).click();
+		await page.waitForURL("**/impostazioni/importa");
+		await expect(rail.locator('[aria-current="page"]')).toHaveText(/Importa movimenti/);
+
+		// Il titolo dell'elenco riporta all'indice.
+		await rail.getByRole("link", { name: "Impostazioni" }).click();
+		await page.waitForURL((u) => u.pathname === "/impostazioni");
+		await expect(page.getByRole("link", { name: "Importa movimenti" })).toBeVisible();
+		await expect(rail).toHaveCount(0);
+	});
 });
