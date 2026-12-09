@@ -169,3 +169,60 @@ Collaudo: su sette pagine e sette larghezze (414-3440×1313) i due vuoti ai
 lati sono uguali. La posizione dell'elenco è la stessa su tutte le
 sottopagine a ogni larghezza. A 414 e 1024 è di nuovo tutto identico al pixel
 a master, tranne la riga del PIN senza touch.
+
+L'e2e del primo giro di CI è caduto sul telefono: il progetto «telefono» è
+Desktop Chrome senza touch, cioè per l'app un computer, e la riga del PIN era
+spenta. Il file dichiara `hasTouch`, e due prove nuove custodiscono il
+computer (il PIN non si offre; l'elenco accanto solo nelle sottopagine).
+
+### 3 · Conti: la lista e il conto affiancati (D21)
+
+Da 1280 la lista dei conti a sinistra, larga 400, e il conto a destra, senza
+freccia indietro (scheda `computer.md` §5). Fatto con le lezioni di
+Impostazioni già applicate: il contenitore delle altre pagine (1440,
+centrato), lo stesso per la lista e per ogni conto, e il conto che riempie lo
+spazio accanto.
+
+- **`conti/layout.tsx`** monta la lista (`AccountsRail`, cioè
+  `AccountsPageClient` con il titolo in `h2`) solo dove la barra laterale si
+  vede, come Impostazioni, e dentro un Suspense: il tocco sulla barra non
+  aspetta il database. I conti si leggono una volta per render
+  (`loadAccounts`, `cache()`), per la lista e per la pagina.
+- **In `/conti`** a destra c'è il conto guardato (il cookie) se è ancora fra
+  i conti dell'utente, altrimenti il primo attivo (`defaultAccount`).
+  L'indirizzo resta `/conti`. La riga di quel conto è la voce attiva, e il +
+  lo propone: la dichiarazione sta fuori dal Suspense (#217).
+- **Il conto a destra di `/conti` si monta solo da 1280** (`WideOnly`): fra
+  1024 e 1279 si vedrebbe nascosto, ma leggerebbe i movimenti e proporrebbe
+  il suo conto al +. Il server lo rende (non sa la larghezza), così a 1280 il
+  primo byte è già giusto. Misurato: in un caricamento completo a 1200 le due
+  letture partono una volta, all'idratazione, prima dello smontaggio; in una
+  navigazione nel client non partono.
+- `ListRow` prende `current`, come `CommandRow`; `PageHeader` prende
+  `backHiddenOnSplit` e il livello del titolo.
+
+Collaudo, su build di produzione con un account di prova eliminato alla fine:
+
+- **Centratura e salti**, da 1280 a 3440×1313: il vuoto fra la barra e la
+  lista è uguale a quello a destra del conto (152 e 148 a 1920, 710 e 705 a
+  3440; i 4 sono il `-mr-1` di «Modifica»). La lista e il titolo stanno
+  fermi su `/conti` e sui due conti, a ogni larghezza. Niente scorrimento
+  orizzontale, niente id doppi.
+- **Telefono e tablet**: a 414, 1024 e 1200 `/conti` e i due conti sono
+  identici al pixel a master, con lo stesso account.
+- **Il giro a 1440**: senza cookie il primo attivo; col cookie il conto
+  guardato, indirizzo invariato; un cookie che non vale più torna al primo; il
+  + propone il conto aperto; un tocco su una riga cambia indirizzo e voce
+  attiva senza spostare la lista; Indietro torna a `/conti`; un conto che non
+  esiste dice «Conto non trovato.» a destra, con la lista e nessuna voce
+  attiva; archiviato dal pannello, il conto passa negli Archiviati della lista
+  (voce attiva) e il saldo lo toglie; «Riattiva» dalla lista aggiorna lista e
+  conto. In scuro a 1920.
+- Due KO del giro erano dello script: il modulo del movimento ancora in
+  caricamento, e «Conto principale» che non si archivia perché ha una regola
+  ricorrente attiva (il server ha ragione). Il controllo dopo quest'ultimo era
+  un falso verde: la riga era attiva senza essere archiviata.
+
+E2e `@desktop` in `conti.spec.ts`, con tre controprove. La prima stesura
+di c6 (il cookie ignorato) restava verde: il cookie puntava al primo conto
+della lista, che è anche il ripiego. Ora punta all'altro.

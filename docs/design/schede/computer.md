@@ -147,7 +147,7 @@ il comando «Togli il PIN».
 
 ## 5. Conti: la lista e il conto affiancati
 
-**[cambia cosa fa]** Da 1280 Conti diventa come Impostazioni: **a sinistra
+**[fatto nel codice, #261 pezzo 3]** **[cambia cosa fa]** Da 1280 Conti diventa come Impostazioni: **a sinistra
 la lista, a destra il conto**.
 
 - **A sinistra**, larga **400**: il saldo («Saldo · 3 conti attivi»), le righe
