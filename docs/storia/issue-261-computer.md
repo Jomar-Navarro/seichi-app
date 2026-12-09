@@ -20,8 +20,9 @@ della barra laterale è comunque più stretto di 1152. A 1440 di finestra
 nemmeno (lo spazio è 1184). Da 1920 la pagina arriva al tetto.
 
 **L'ingrandimento**: `.app-scale` sul contenitore del layout `(main)` porta
-`zoom: var(--app-zoom)`, con `--app-zoom` a 1,25 da 2200×1100 e a 1,5 da
-3000×1300. L'altezza nella condizione, come per `.auth-scale` della #247.
+`zoom: var(--app-zoom)`, con `--app-zoom` a 1,25 da 2200×1100. L'altezza nella condizione, come per
+`.auth-scale` della #247. Il primo giro aveva un secondo gradino, 1,5 da
+3000×1300: sul suo 3440×1328 Jomar lo ha visto troppo grande, ed è uscito.
 
 **Scartato**: ingrandire con la misura del carattere della radice. Le misure
 dell'app sono in px (i token del testo e più di 300 valori arbitrari), quindi
@@ -53,7 +54,7 @@ posizione del suo tooltip con le coordinate di Recharts, interne al grafico.
 
 **Collaudo** (build di produzione, account di prova poi eliminato):
 
-- `--app-zoom` 1 a 1024, 1440 e 1920; 1,25 a 2560×1440; 1,5 a 3440×1440;
+- `--app-zoom` 1 a 1024, 1440 e 1920; 1,25 a 2560×1440 (e, con il primo giro, 1,5 a 3440×1440);
   nessuno scorrimento orizzontale. Home, Movimenti, Analisi, Impostazioni e
   Obiettivi non scorrono più della loro altezza vera.
 - La tendina della valuta a 2560 si apre attaccata alla riga. **Controprova**:

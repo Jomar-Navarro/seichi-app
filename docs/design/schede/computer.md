@@ -82,7 +82,7 @@ Una regola sola per tutte le pagine, in tre fasce:
    mockup moltiplicate. Uno schermo da 2560 a scala 100% ha i caratteri
    minuscoli. Lo spazio in più va restituito a chi legge, non riempito di
    altre colonne.
-   - **A, scelta** · l'ingrandimento (**1,25** da 2200×1100, **1,5** da 3000×1300).
+   - **A, scelta** · l'ingrandimento (**1,25** da 2200×1100). **[cambiato nel codice]** Il secondo gradino, 1,5 da 3000×1300, è uscito: a 3440 Jomar lo ha visto troppo grande.
      A 2560 la finestra vale ~2050 «punti del mockup»: il contenitore da 1440
      resta con ~170 per lato.
    - **B, scartata** · nessun ingrandimento: il contenitore resta a 1440 e i
