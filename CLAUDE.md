@@ -410,15 +410,18 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | documentazione, README, memoria del progetto | `issue-159-documentazione` |
 | l'ordine delle fasi com'era | `ordine-delle-fasi` |
 
-## Stato, al 2026-11-24
+## Stato, al 2026-12-09
 
-- **Fatto**: fasi 1-28, eccetto 24c e 29; le issue fino alla #163, e #165,
-  #171, #173, #175, #211, #214, #217, #220, #222, #233.
+- **Fatto**: fasi 1-28, eccetto 24c e 29; della 30 i pezzi 30a-30g
+  (#241-#247) e il computer (#261); le issue fino alla #163, e #165, #171,
+  #173, #175, #211, #214, #217, #220, #222, #233, #251, #260.
 - **In produzione e sorvegliata** (#160): il job notturno da healthchecks.io,
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - 29, le animazioni (#71), e la 30, la rifinitura del design (#225);
+  - 29, le animazioni (#71), e il resto della 30, la rifinitura del design
+    (#225): Obiettivi, Investimenti e Analisi non sono ancora passate alla v2;
+  - #263, favicon e icone generate che non arrivano alla pagina;
   - #146, Pianifica;
   - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
