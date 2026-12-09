@@ -178,8 +178,11 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    - da `lg:` la sidebar e i dialog centrati;
    - gli split di pagina a due colonne da `xl:`, Impostazioni da `lg:`;
    - da `xl:` una pagina con poco contenuto sta accanto all'elenco da cui si
-     sceglie (D21): Impostazioni con il suo layout, la sottopagina in
-     `SETTINGS_SUBPAGE`. Perché: da sola era una colonna da telefono nel vuoto
+     sceglie (D21): Impostazioni e Conti, ognuna con il suo layout, la
+     pagina che toglie da `xl:` padding e tetto (`SETTINGS_SUBPAGE`,
+     `CONTI_PAGE`). La lista si monta solo dove la barra laterale si vede, e un
+     pannello che sotto 1280 resterebbe nascosto ma leggerebbe dati sta in
+     `WideOnly`. Perché: da sola era una colonna da telefono nel vuoto
      (#261);
    - niente `md:`.
 3. **Il contenitore delle pagine da `lg:`**: `lg:px-10 lg:pt-9 lg:pb-12

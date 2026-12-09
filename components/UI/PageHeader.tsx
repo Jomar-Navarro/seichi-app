@@ -29,13 +29,33 @@ interface PageHeaderProps {
 	 * laterale (30f). `display: none` da `lg:`, quindi fuori dal Tab.
 	 */
 	backPhoneOnly?: boolean;
+	/**
+	 * La freccia sparisce da 1280, dove la pagina sta accanto alla lista da cui
+	 * si è scelta (#261, Conti): la lista è già lì, e la freccia porterebbe a
+	 * una pagina che a quella larghezza mostra la stessa cosa.
+	 */
+	backHiddenOnSplit?: boolean;
+	/**
+	 * Il livello del titolo. `h2` per la lista accanto alla pagina, che ha già
+	 * il suo `h1`.
+	 */
+	as?: "h1" | "h2";
 	/** Il comando di destra, uno solo. */
 	action?: ReactNode;
 	className?: string;
 }
 
-export default function PageHeader({ title, backHref, backPhoneOnly = false, action, className = "" }: PageHeaderProps) {
+export default function PageHeader({
+	title,
+	backHref,
+	backPhoneOnly = false,
+	backHiddenOnSplit = false,
+	as: Heading = "h1",
+	action,
+	className = "",
+}: PageHeaderProps) {
 	const { t } = useI18n();
+	const backHidden = backPhoneOnly ? "lg:hidden" : backHiddenOnSplit ? "xl:hidden" : "";
 
 	return (
 		<div className={`flex items-center gap-1 ${className}`}>
@@ -43,12 +63,12 @@ export default function PageHeader({ title, backHref, backPhoneOnly = false, act
 				<Link
 					href={backHref}
 					aria-label={t.common.back}
-					className={`w-11 h-11 -ml-3 shrink-0 flex items-center justify-center rounded-full text-foreground active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground ${backPhoneOnly ? "lg:hidden" : ""}`}
+					className={`w-11 h-11 -ml-3 shrink-0 flex items-center justify-center rounded-full text-foreground active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground ${backHidden}`}
 				>
 					<ChevronLeft size={24} strokeWidth={1.75} aria-hidden />
 				</Link>
 			)}
-			<h1 className="text-title flex-1 min-w-0 truncate">{title}</h1>
+			<Heading className="text-title flex-1 min-w-0 truncate">{title}</Heading>
 			{action}
 		</div>
 	);

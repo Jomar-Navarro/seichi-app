@@ -161,3 +161,52 @@ test("un conto si archivia dal suo dettaglio e si riattiva da lì", async ({ pag
 	await expect(page.getByText("Archiviato: fuori dal saldo."), "la riga dell'archiviato sparisce").toHaveCount(0);
 	await expect.poll(archived).toBe(false);
 });
+
+/**
+ * Da 1280 la lista sta accanto al conto (#261, scheda `computer.md` §5). In
+ * `/conti` a destra c'è il conto guardato, senza cambiare l'indirizzo: l'URL
+ * è un'istruzione, il cookie una memoria.
+ *
+ * Controprove:
+ *   c6 · in `defaultAccount()` ignorare il cookie (solo il primo attivo): cade
+ *        su «il conto guardato a destra». Il cookie punta al conto che NON è
+ *        il primo: sul primo la prova resta verde anche senza cookie;
+ *   c7 · non passare `current` da `AccountRow` a `ListRow`: cade su «la riga
+ *        del conto aperto è la voce attiva»;
+ *   c8 · togliere `backHiddenOnSplit` dal `PageHeader` di
+ *        `AccountDetailClient`: cade su «niente freccia accanto alla lista».
+ */
+test("@desktop da 1280 la lista sta accanto al conto, e /conti apre il conto guardato", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	await login(page, account);
+	const rail = page.getByRole("navigation", { name: "Conti" });
+
+	// Senza cookie, il primo attivo della lista. Il cookie va sull'ALTRO: sul
+	// primo, cookie e ripiego darebbero lo stesso conto e la prova non
+	// distinguerebbe (la prima stesura di c6 restava verde così).
+	await open(page, "/conti");
+	const first = (await rail.locator('a[href^="/conti/"]').first().innerText()).startsWith("Revolut") ? "Revolut" : "Conto principale";
+	await expect(page.getByRole("heading", { level: 1, name: first })).toBeVisible();
+	const [other, otherId, firstId] =
+		first === "Revolut"
+			? ["Conto principale", s.accounts.principale, s.accounts.revolut]
+			: ["Revolut", s.accounts.revolut, s.accounts.principale];
+
+	await page.context().addCookies([{ name: "seichi-account", value: otherId, url: new URL(page.url()).origin }]);
+	await open(page, "/conti");
+	await expect(page.getByRole("heading", { level: 1, name: other }), "il conto guardato a destra").toBeVisible();
+	expect(new URL(page.url()).pathname).toBe("/conti");
+	await expect(rail.locator('[aria-current="page"]'), "la riga del conto aperto è la voce attiva").toHaveText(new RegExp(other));
+
+	await rail.getByRole("link", { name: new RegExp(first) }).click();
+	await page.waitForURL(`**/conti/${firstId}`);
+	await expect(page.getByRole("heading", { level: 1, name: first })).toBeVisible();
+	await expect(rail.locator('[aria-current="page"]')).toHaveText(new RegExp(first));
+	await expect(page.getByRole("link", { name: "Indietro" }).filter({ visible: true }), "niente freccia accanto alla lista").toHaveCount(0);
+
+	// Un link vecchio: la frase a destra, la lista resta, nessuna voce attiva.
+	await open(page, "/conti/00000000-0000-4000-8000-000000000000");
+	await expect(page.getByText("Conto non trovato.")).toBeVisible();
+	await expect(rail).toBeVisible();
+	await expect(rail.locator('[aria-current="page"]')).toHaveCount(0);
+});

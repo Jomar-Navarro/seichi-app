@@ -94,6 +94,12 @@ interface ListRowProps {
 	amount: ReactNode;
 	href?: string;
 	onClick?: () => void;
+	/**
+	 * La riga della pagina aperta accanto alla lista (#261, Conti da 1280): il
+	 * fondo della voce attiva, come `CommandRow`, e `aria-current`. Solo con
+	 * `href`.
+	 */
+	current?: boolean;
 }
 
 /*
@@ -101,7 +107,7 @@ interface ListRowProps {
  * Conti §6): `hover:` in Tailwind v4 vive dentro `@media (hover: hover)`, quindi
  * un tocco sul telefono non lo accende.
  */
-export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick }: ListRowProps) {
+export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick, current = false }: ListRowProps) {
 	const content = (
 		<>
 			<span aria-hidden className={`shrink-0 flex ${ICON_CLASS[tone]}`}>
@@ -125,7 +131,11 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 
 	if (href) {
 		return (
-			<Link href={href} className={`${classes} hover:bg-selected active:bg-selected`}>
+			<Link
+				href={href}
+				aria-current={current ? "page" : undefined}
+				className={`${classes} ${current ? "bg-selected" : "hover:bg-selected active:bg-selected"}`}
+			>
 				{content}
 			</Link>
 		);
