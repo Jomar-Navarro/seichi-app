@@ -12,6 +12,12 @@
 > come appare, sono segnate **[cambia cosa fa]**. Dove le strade sono due,
 > la scheda le chiama **A** e **B** e chiede una tavola per ciascuna: si
 > sceglie guardandole.
+>
+> **Mockup approvato da Jomar il 2026-12-09** (canvas «Seichi · Il computer
+> (Fase 30, #261)», 16 tavole), con tre scelte: Impostazioni nella variante
+> **A**, l'**ingrandimento** sugli schermi grandi (A del §3) e la colonna dei
+> **versamenti recenti** in Obiettivi. Le due regole che valgono per tutta
+> l'app sono nella v2 (D21, D22).
 
 ---
 
@@ -76,11 +82,11 @@ Una regola sola per tutte le pagine, in tre fasce:
    mockup moltiplicate. Uno schermo da 2560 a scala 100% ha i caratteri
    minuscoli. Lo spazio in più va restituito a chi legge, non riempito di
    altre colonne.
-   - **A** · l'ingrandimento (**1,25** da 2200×1100, **1,5** da 3000×1300).
+   - **A, scelta** · l'ingrandimento (**1,25** da 2200×1100, **1,5** da 3000×1300).
      A 2560 la finestra vale ~2050 «punti del mockup»: il contenitore da 1440
      resta con ~170 per lato.
-   - **B** · nessun ingrandimento: il contenitore resta a 1440 e i lati
-     restano vuoti, con lo sfondo della carta. È la tavola di confronto.
+   - **B, scartata** · nessun ingrandimento: il contenitore resta a 1440 e i
+     lati restano vuoti, con lo sfondo della carta.
    - **Scartata**: la filigrana dell'ensō sui lati, come nelle pagine di
      accesso. Dentro l'app un segno decorativo sotto i numeri è ciò che D8 ha
      tenuto fuori.
@@ -103,12 +109,12 @@ non è più una colonna da telefono in mezzo al vuoto.
 - **L'indirizzo segue la scelta** (`/impostazioni/password`): un link porta
   ancora a una sottopagina, e il tasto indietro del browser torna a quella di
   prima.
-- **A** · **a `/impostazioni`**, senza sottopagina, a destra ci sono
+- **A, scelta** · **a `/impostazioni`**, senza sottopagina, a destra ci sono
   **Preferenze e Budget**: tema, lingua, valuta e il budget, i soli gruppi che
   si usano sul posto (D17, nessun segno in fondo). A sinistra resta l'elenco
   delle righe che aprono qualcosa, con in cima una voce «Generali», attiva.
   Sul telefono la pagina resta una sola.
-- **B** · l'elenco a sinistra è **tutta** la pagina del telefono, con le
+- **B, scartata** · l'elenco a sinistra è **tutta** la pagina del telefono, con le
   tendine e il budget, e a `/impostazioni` la destra mostra **Profilo**.
   L'elenco è identico al telefono, ma la pagina a sinistra è lunga e la prima
   sottopagina non è stata scelta da nessuno.
@@ -169,10 +175,11 @@ la lista, a destra il conto**.
 - **Obiettivi**: **[cambia]** la griglia aggiunge colonne (card da ~340:
   3 a 1440, 4 al tetto) invece di fermarsi a 3. Con due obiettivi la riga
   resta corta, e sotto la griglia c'è il vuoto. **Da guardare sul canvas**: con
-  pochi obiettivi la pagina regge così? Se no, l'alternativa è una colonna a
-  destra con i **versamenti recenti** agli obiettivi (i movimenti `risparmio`,
-  le righe di Movimenti). Sarebbe **[cambia cosa fa]**, e va disegnata solo
-  come tavola di confronto.
+  pochi obiettivi la pagina regge così? **[cambia cosa fa], scelto**: no, e
+  accanto alla griglia c'è una colonna larga 360 con i **versamenti
+  recenti** agli obiettivi (i movimenti `risparmio`, le righe di Movimenti,
+  con il giorno e la destinazione nel sottotitolo). La griglia, più stretta,
+  ha due colonne a 1440.
 - **Investimenti**: com'è oggi da 1280, a sinistra ciò che riassume
   (capitale versato, composizione) e a destra ciò che elenca (posizioni, per
   tipologia). Con il tetto più largo le due colonne crescono insieme. Il
@@ -252,12 +259,12 @@ Gli stessi di home, Movimenti, Conti e Impostazioni: novembre 2026, oggi è il
 
 ## 11. Cosa cambia nella v2
 
-Se il mockup è approvato, la v2 §14 cambia la voce «Una pagina larga con una
+Fatto con l'approvazione: la v2 §14 cambia la voce «Una pagina larga con una
 card in un angolo e il resto vuoto: le pagine con poco contenuto restano in
 una colonna di lettura» in: **sul computer una pagina con poco contenuto sta
 accanto alla pagina da cui si sceglie** (elenco e dettaglio), e **lo spazio
 in più di uno schermo grande si restituisce ingrandendo, non aggiungendo
-colonne vuote**. Sarà una decisione nuova (D21), con le scartate di §3 e §5.
+colonne vuote**. Sono D21 e D22.
 
 ## 12. Cosa resta fuori
 
