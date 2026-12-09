@@ -172,12 +172,17 @@ function PinLockRow({ serverEnabled, current }: { serverEnabled: boolean; curren
 					<span aria-hidden className="shrink-0 flex text-muted">
 						<Lock {...ICON} />
 					</span>
-					<span className="flex-1 min-w-0">
+					{/*
+						Il nome non va a capo, il valore sì: in una colonna da ~332 (il
+						tablet in orizzontale senza touch, a 1024) «Blocco con PIN» si
+						spezzava a metà accanto a «Su telefono e tablet».
+					*/}
+					<span className="shrink-0 whitespace-nowrap">
 						<ExplainTerm open={explain} onToggle={() => setExplain((o) => !o)} noteId={noteId}>
 							{t.settings.pinLock}
 						</ExplainTerm>
 					</span>
-					<span className="shrink-0 text-body text-muted">{t.settings.pinPhoneOnly}</span>
+					<span className="flex-1 min-w-0 text-right text-body text-muted">{t.settings.pinPhoneOnly}</span>
 				</div>
 				{explain && (
 					<p id={noteId} role="note" className="mx-5 mb-4 px-3 py-3 rounded-inner surface-stone text-note text-foreground">
