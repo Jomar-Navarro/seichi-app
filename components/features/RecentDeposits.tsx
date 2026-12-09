@@ -47,7 +47,8 @@ export default function RecentDeposits({
 				<ListSheet>
 					{transactions.map((tx, i) => {
 						const cat = tx.categories;
-						const Icon = cat ? (GOAL_ICON_MAP[cat.icon] ?? ICON_MAP[cat.icon]) : null;
+						// Lo stesso ordine di `TransactionSheet`: la stessa riga trova la stessa icona.
+						const Icon = cat ? (ICON_MAP[cat.icon] ?? GOAL_ICON_MAP[cat.icon]) : null;
 						const toName = tx.to_account_id ? accountName.get(tx.to_account_id) : null;
 						const where = toName ? `${DIRECTION_ARROW} ${toName}` : accountName.get(tx.account_id);
 						const day = formatDate(tx.date.slice(0, 10), locale);
