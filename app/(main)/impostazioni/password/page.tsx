@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SETTINGS_SUBPAGE } from "../layout-classes";
 import PageHeader from "@/components/UI/legacy/PageHeader";
 import PasswordChangeForm from "@/components/features/PasswordChangeForm";
 import { getAccountContext } from "@/lib/account";
@@ -12,8 +13,8 @@ export default async function CambiaPasswordPage() {
 	if (!account.hasPasswordIdentity) redirect("/impostazioni");
 
 	return (
-		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-34 lg:max-w-2xl lg:mx-auto lg:w-full">
-			<PageHeader title={t.settings.changePassword} backHref="/impostazioni" />
+		<div className={SETTINGS_SUBPAGE}>
+			<PageHeader title={t.settings.changePassword} backHref="/impostazioni" backHiddenOnSplit />
 			<PasswordChangeForm />
 		</div>
 	);

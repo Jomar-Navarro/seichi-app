@@ -2128,6 +2128,8 @@ export const it = {
 
 	settings: {
 		title: "Impostazioni",
+		/** Il valore della riga «Blocco con PIN» sul computer senza un PIN: il PIN non c'è (#125). */
+		pinPhoneOnly: "Su telefono e tablet",
 		/** Il titolo della pagina del cambio email; la riga in Impostazioni è `email`. */
 		editEmail: "Modifica email",
 		email: "Email",

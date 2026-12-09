@@ -1200,6 +1200,7 @@ export const en: Dictionary = {
 
 	settings: {
 		title: "Settings",
+		pinPhoneOnly: "On phone and tablet",
 		editEmail: "Change email",
 		email: "Email",
 		profilePhoto: "Profile photo",

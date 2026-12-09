@@ -40,8 +40,12 @@ import { logServerError } from "@/lib/errors";
  * riga delle preferenze: valori che il database non contiene, presentati come
  * la scelta dell'utente. Sollevando, la pagina mostra l'errore di
  * `app/(main)/error.tsx` con il suo "Riprova".
+ *
+ * `cache()`: da 1280 il layout di Impostazioni legge l'elenco accanto alla
+ * sottopagina (#261), e Profilo, Email, Password ed Elimina chiedono lo
+ * stesso account nello stesso render. Una chiamata sola, non due.
  */
-export async function getAccountContext(): Promise<AccountContext> {
+export const getAccountContext = cache(async (): Promise<AccountContext> => {
 	const supabase = await createClient();
 	const {
 		data: { user },
@@ -88,7 +92,7 @@ export async function getAccountContext(): Promise<AccountContext> {
 		hasPasswordIdentity: user.identities?.some((i) => i.provider === "email") ?? false,
 		externalProvider: user.identities?.find((i) => i.provider !== "email")?.provider ?? null,
 	};
-}
+});
 
 /**
  * Il solo necessario per l'intestazione della home: avatar, iniziali, nome.

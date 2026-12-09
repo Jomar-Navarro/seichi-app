@@ -18,7 +18,7 @@ export default async function BloccoPage() {
 		// riposo, assente durante il wizard) — solo il client lo sa, da qui
 		// il wrapper dedicato invece di un className statico qui.
 		<AppLockPageShell>
-			<PageHeader title={t.settings.pinLock} backHref="/impostazioni" />
+			<PageHeader title={t.settings.pinLock} backHref="/impostazioni" backHiddenOnSplit />
 			<AppLockSettings initialHasPin={initialHasPin} />
 		</AppLockPageShell>
 	);

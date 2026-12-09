@@ -1,4 +1,5 @@
 import { getRecurringRules } from "../../action";
+import { SETTINGS_SUBPAGE } from "../layout-classes";
 import RecurringManager from "@/components/features/RecurringManager";
 import PageHeader from "@/components/UI/legacy/PageHeader";
 import LoadError from "@/components/UI/LoadError";
@@ -28,10 +29,10 @@ export default async function RicorrentiPage({
 	const openRuleParam = (await searchParams)[RULE_PARAM];
 
 	return (
-		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-34 lg:max-w-2xl lg:mx-auto lg:w-full">
+		<div className={SETTINGS_SUBPAGE}>
 			{/* Come per /impostazioni/categorie: intestazione ricopiata a mano,
 			    ora sul componente condiviso. */}
-			<PageHeader title={t.settings.recurringTitle} backHref="/impostazioni" />
+			<PageHeader title={t.settings.recurringTitle} backHref="/impostazioni" backHiddenOnSplit />
 
 			{jobHealth?.stale && <JobHealthNotice health={jobHealth} />}
 

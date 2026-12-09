@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SETTINGS_SUBPAGE } from "../layout-classes";
 import { requireUser } from "@/lib/auth";
 import PageHeader from "@/components/UI/legacy/PageHeader";
 import ExportPanel from "@/components/features/ExportPanel";
@@ -128,8 +129,8 @@ export default async function EsportaPage({
 	// `pb-34` come ogni altra pagina di impostazioni: la `BottomNav` è `fixed`, e
 	// con un padding più corto l'ultimo elemento finisce sotto la barra.
 	return (
-		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-34 lg:max-w-2xl lg:mx-auto lg:w-full">
-			<PageHeader title={t.export.title} backHref="/impostazioni" className="mb-5" />
+		<div className={SETTINGS_SUBPAGE}>
+			<PageHeader title={t.export.title} backHref="/impostazioni" backHiddenOnSplit className="mb-5" />
 			<ExportPanel
 				accounts={accountsRes.data ?? []}
 				categories={categoriesRes.data ?? []}
