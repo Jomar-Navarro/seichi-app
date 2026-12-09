@@ -20,6 +20,8 @@ import { ENSO_PATH } from "@/lib/enso";
  */
 export const TSUKI = "#f5f1e8";
 export const YORU = "#33373d";
+/** ⚠️ PROVA #260, da togliere: l'ensō nel verde del germoglio, per vedere se iOS lo scurisce. */
+const SEGNO_PROVA = "#6f8a63";
 
 /**
  * L'unico markup che `app/icon.tsx` e `app/apple-icon.tsx` disegnano: carta
@@ -40,7 +42,7 @@ export function ensoIconElement(glyphSize: number): ReactElement {
 	};
 	return (
 		<div style={wrapper}>
-			<svg width={glyphSize} height={glyphSize} viewBox="0 0 100 100" fill={YORU}>
+			<svg width={glyphSize} height={glyphSize} viewBox="0 0 100 100" fill={SEGNO_PROVA}>
 				<path d={ENSO_PATH} />
 			</svg>
 		</div>

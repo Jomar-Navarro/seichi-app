@@ -48,7 +48,8 @@ function buildSvg(size, fraction) {
 	// `fraction` del lato del canvas.
 	const k = (size * fraction) / 100;
 	const offset = (size - 100 * k) / 2;
-	const paths = `<path d="${ENSO_PATH}" fill="${YORU}" />`;
+	// ⚠️ PROVA #260, da togliere: il verde del germoglio al posto di YORU.
+	const paths = `<path d="${ENSO_PATH}" fill="#6f8a63" />`;
 
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
 		<rect width="${size}" height="${size}" fill="${TSUKI}" />
