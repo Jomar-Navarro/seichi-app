@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SETTINGS_SUBPAGE_WIDE } from "../layout-classes";
 import { requireUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import PageHeader from "@/components/UI/legacy/PageHeader";
@@ -65,8 +66,8 @@ export default async function ImportaPage() {
 	if (readFailed) logServerError("[import] conti/categorie:", readFailed.message);
 
 	return (
-		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-34 lg:max-w-2xl lg:mx-auto lg:w-full">
-			<PageHeader title={t.import.title} backHref="/impostazioni" className="mb-5" />
+		<div className={SETTINGS_SUBPAGE_WIDE}>
+			<PageHeader title={t.import.title} backHref="/impostazioni" backHiddenOnSplit className="mb-5" />
 			{readFailed ? (
 				<LoadError message={t.import.loadError} />
 			) : (

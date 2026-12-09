@@ -1,4 +1,5 @@
 import { getCategories } from "../actions";
+import { SETTINGS_SUBPAGE_WIDE } from "../layout-classes";
 import CategoryManager from "@/components/features/CategoryManager";
 import PageHeader from "@/components/UI/legacy/PageHeader";
 import LoadError from "@/components/UI/LoadError";
@@ -9,11 +10,11 @@ export default async function CategoriePage() {
 	const { t } = await getI18n();
 
 	return (
-		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-34 lg:max-w-2xl lg:mx-auto lg:w-full">
+		<div className={SETTINGS_SUBPAGE_WIDE}>
 			{/* Era il markup di PageHeader ricopiato a mano, freccia e aria-label
 			    compresi. Con l'i18n sarebbe diventata una seconda stringa "Indietro"
 			    da tradurre a parte, quindi le due copie collassano sul componente. */}
-			<PageHeader title={t.settings.groups.categories} backHref="/impostazioni" />
+			<PageHeader title={t.settings.groups.categories} backHref="/impostazioni" backHiddenOnSplit />
 
 			{/*
 				⚠️ Non una lista vuota (#124): `CategoryManager` con zero categorie

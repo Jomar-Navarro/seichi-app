@@ -68,7 +68,13 @@ export default function CategoryManager({ categories }: { categories: Category[]
 
 	return (
 		<>
-			<div className="flex flex-col gap-5.5">
+			{/*
+				Da `xl:` la pagina sta nel pannello accanto all'elenco di Impostazioni
+				(#261), largo ~700 a 1440: le cinque sezioni vanno su due colonne
+				invece di allungare la pagina. Le righe restano dentro la loro card,
+				con i loro divisori.
+			*/}
+			<div className="flex flex-col gap-5.5 xl:grid xl:grid-cols-2 xl:gap-x-6 xl:items-start">
 				{TYPES.map((type) => {
 					const items = categories.filter((c) => c.type === type);
 					const color = TIPO_COLOR[type];
