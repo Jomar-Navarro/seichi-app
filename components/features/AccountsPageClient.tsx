@@ -24,6 +24,14 @@ import type { AccountWithBalance } from "@/types";
 
 interface AccountsPageClientProps {
 	accounts: AccountWithBalance[];
+	/**
+	 * La lista accanto al conto, da 1280 (#261, `AccountsRail`): il titolo
+	 * scende a `h2` (il conto ha il suo `h1`) e gli id hanno un prefisso, perché
+	 * in `/conti` la lista della pagina resta nel DOM, nascosta.
+	 */
+	rail?: boolean;
+	/** Il conto aperto accanto alla lista: la sua riga ha il fondo della voce attiva. */
+	currentId?: string | null;
 }
 
 /**
@@ -44,7 +52,7 @@ interface AccountsPageClientProps {
  * scoprire. Si perde la scorciatoia di due tocchi per archiviare, prezzo
  * accettato da Jomar guardando il mockup (2026-12-01).
  */
-export default function AccountsPageClient({ accounts }: AccountsPageClientProps) {
+export default function AccountsPageClient({ accounts, rail = false, currentId = null }: AccountsPageClientProps) {
 	const { locale, t } = useI18n();
 	const router = useRouter();
 	const [creating, setCreating] = useState(false);
@@ -52,6 +60,7 @@ export default function AccountsPageClient({ accounts }: AccountsPageClientProps
 	/** Il conto che si sta riattivando: la sua «Riattiva» si spegne finché risponde. */
 	const [pendingId, setPendingId] = useState<string | null>(null);
 
+	const archivedTitleId = rail ? "elenco-archived-accounts-title" : "archived-accounts-title";
 	const active = accounts.filter((a) => !a.archived);
 	const archived = accounts.filter((a) => a.archived);
 
@@ -89,6 +98,7 @@ export default function AccountsPageClient({ accounts }: AccountsPageClientProps
 			*/}
 			<PageHeader
 				title={t.accounts.title}
+				as={rail ? "h2" : "h1"}
 				action={
 					<TextAction size="body" onClick={() => setCreating(true)} className="gap-1.5 -mr-1 px-1">
 						<Plus size={18} strokeWidth={1.75} aria-hidden />
@@ -125,7 +135,7 @@ export default function AccountsPageClient({ accounts }: AccountsPageClientProps
 
 					<StoneGroup className="mt-6">
 						{active.map((a) => (
-							<AccountRow key={a.id} account={a} />
+							<AccountRow key={a.id} account={a} current={a.id === currentId} />
 						))}
 					</StoneGroup>
 					{/*
@@ -141,8 +151,8 @@ export default function AccountsPageClient({ accounts }: AccountsPageClientProps
 					)}
 
 					{archived.length > 0 && (
-						<section aria-labelledby="archived-accounts-title" className="mt-8">
-							<SectionTitle id="archived-accounts-title">{t.accounts.archivedTitle}</SectionTitle>
+						<section aria-labelledby={archivedTitleId} className="mt-8">
+							<SectionTitle id={archivedTitleId}>{t.accounts.archivedTitle}</SectionTitle>
 							{/* 4 sotto il titolo e 12 sopra il gruppo: il titolo ne porta già 12. */}
 							<p className="-mt-2 mb-3 text-note text-muted">{t.accounts.archivedHint}</p>
 							<StoneGroup>
@@ -150,6 +160,7 @@ export default function AccountsPageClient({ accounts }: AccountsPageClientProps
 									<ArchivedAccountRow
 										key={a.id}
 										account={a}
+										current={a.id === currentId}
 										pending={pendingId === a.id}
 										onReactivate={() => void reactivate(a.id)}
 									/>
@@ -186,7 +197,7 @@ function AccountIcon({ account, muted = false }: { account: AccountWithBalance; 
  * fa da sottotitolo: è decorativo (Fase 20a) e lo dicono già l'icona e quasi
  * sempre il nome. Tutta la riga apre il conto, senza «›» (v2 §14).
  */
-function AccountRow({ account }: { account: AccountWithBalance }) {
+function AccountRow({ account, current }: { account: AccountWithBalance; current: boolean }) {
 	const { locale, currency } = useI18n();
 	return (
 		<ListRow
@@ -197,6 +208,7 @@ function AccountRow({ account }: { account: AccountWithBalance }) {
 			title={account.name}
 			amount={formatBalance(account.balance, locale, currency)}
 			href={`/conti/${account.id}`}
+			current={current}
 		/>
 	);
 }
@@ -211,18 +223,21 @@ function AccountRow({ account }: { account: AccountWithBalance }) {
  */
 function ArchivedAccountRow({
 	account,
+	current,
 	pending,
 	onReactivate,
 }: {
 	account: AccountWithBalance;
+	current: boolean;
 	pending: boolean;
 	onReactivate: () => void;
 }) {
 	const { t, locale, currency } = useI18n();
 	return (
-		<div className="flex items-center gap-3.5 px-5 py-1.5">
+		<div className={`flex items-center gap-3.5 px-5 py-1.5 ${current ? "bg-selected" : ""}`}>
 			<Link
 				href={`/conti/${account.id}`}
+				aria-current={current ? "page" : undefined}
 				className="flex-1 min-w-0 min-h-11 flex items-center gap-3.5 text-foreground rounded-inner active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 			>
 				<span aria-hidden className="shrink-0 flex">

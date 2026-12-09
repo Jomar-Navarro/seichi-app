@@ -7,7 +7,8 @@ import { CONTI_COLUMN, CONTI_PAGE } from "../layout-classes";
 /**
  * L'estratto conto — "apre il conto" (issue #62), non la lista movimenti
  * filtrata: qui si vedono anche i fatti del conto (saldo iniziale), invisibili
- * in `/transazioni?conto=`. Nella stessa colonna da 640 di `/conti` (30e).
+ * in `/transazioni?conto=`. Nella stessa colonna da 640 di `/conti` (30e);
+ * da 1280 accanto alla lista, che sta nel layout (#261).
  *
  * ⚠️ Nessun numero ricalcolato: `getAccount()` legge `account_balances`, e la
  * lista sotto (`AccountDetailClient`) legge `getTransactions({ conto })` —
@@ -32,7 +33,7 @@ export default async function AccountDetailPage({
 		return (
 			<div className={CONTI_PAGE}>
 				<div className={CONTI_COLUMN}>
-					<PageHeader title={t.accounts.title} backHref="/conti" />
+					<PageHeader title={t.accounts.title} backHref="/conti" backHiddenOnSplit />
 					<p className="mt-6 text-body text-muted">{result.error}</p>
 				</div>
 			</div>

@@ -182,6 +182,8 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 			<PageHeader
 				title={account.name}
 				backHref="/conti"
+				// Da 1280 il conto sta accanto alla lista (#261): la freccia non serve.
+				backHiddenOnSplit
 				action={
 					<TextAction size="body" onClick={() => setSheetOpen(true)} className="-mr-1 px-1">
 						{t.common.edit}
