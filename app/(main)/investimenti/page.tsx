@@ -71,11 +71,11 @@ export default async function InvestimentiPage({
 
 	return (
 		/*
-		 * lg: la cornice del mockup desktop (#108) — 34/40/48 di margine e fino a
-		 * 1152px di larghezza, la stessa di tutte le pagine della issue. Il
+		 * lg: la cornice del mockup desktop (#108) — 34/40/48 di margine e il contenitore
+		 * delle pagine (`stili.md`), fino a 1440 con i margini (#261, D22). Il
 		 * `pb-36` mobile esiste per la bottom nav, che da lg non c'è più.
 		 */
-		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-36 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-6xl lg:mx-auto lg:w-full">
+		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-36 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full">
 			{/* #112 — dopo il `redirect` qui sopra: dichiara solo un conto già validato.
 			    Nessun Suspense sopra di lei (#217): arriva insieme alla pagina. */}
 			<ViewedAccount id={accountId} />

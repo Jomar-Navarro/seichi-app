@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { useDismissLayer } from "./useDialog";
+import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 
 /**
  * Una riga delle impostazioni che apre un menu di scelte: valuta, lingua,
@@ -65,14 +66,17 @@ export default function RowMenu({
 	const open = place !== null;
 
 	function openMenu() {
-		const rect = triggerRef.current?.getBoundingClientRect();
-		if (!rect) return;
+		const trigger = triggerRef.current;
+		if (!trigger) return;
+		// Nelle misure del layout: sugli schermi grandi l'app è ingrandita (#261).
+		const rect = layoutRect(trigger);
+		const view = layoutViewport(trigger);
 		const needed = options.length * OPTION_HEIGHT + MENU_PADDING;
-		const below = window.innerHeight - rect.bottom - NAV_CLEARANCE;
+		const below = view.height - rect.bottom - NAV_CLEARANCE;
 		const above = rect.top - 8;
 		setPlace(
 			below < needed && above > below
-				? { left: rect.left, width: rect.width, bottom: window.innerHeight - rect.top + 6 }
+				? { left: rect.left, width: rect.width, bottom: view.height - rect.top + 6 }
 				: { left: rect.left, width: rect.width, top: rect.bottom + 6 },
 		);
 	}

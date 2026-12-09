@@ -11,7 +11,7 @@ export default async function RisparmiPage() {
 	return (
 		// Da `lg:` il wrapper delle pagine desktop di #108: la bottom nav non c'è
 		// più, quindi il fondo torna a un margine normale.
-		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-36 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-6xl lg:mx-auto lg:w-full">
+		<div className="flex flex-col min-h-dvh px-5 pt-7 pb-36 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full">
 			<GoalsPageClient goals={result.data} />
 		</div>
 	);

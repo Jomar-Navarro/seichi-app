@@ -237,7 +237,7 @@ function TransactionModalContent() {
 			*/}
 			<div
 				{...dialogProps}
-				className="relative w-full flex flex-col overflow-hidden rounded-t-glass surface-sheet outline-none h-[calc(100dvh-max(2.25rem,env(safe-area-inset-top)))] lg:h-[min(780px,90dvh)] lg:max-w-[560px] lg:rounded-glass"
+				className="relative w-full flex flex-col overflow-hidden rounded-t-glass surface-sheet outline-none h-[calc(100dvh-max(2.25rem,env(safe-area-inset-top)))] lg:h-[min(780px,calc(90dvh/var(--app-zoom,1)))] lg:max-w-[560px] lg:rounded-glass"
 			>
 				{/* La maniglia: nessuno swipe da mouse su un dialogo centrato. */}
 				<div aria-hidden className="w-9 h-1 rounded-full mx-auto mt-2 shrink-0 bg-modal-handle lg:hidden" />

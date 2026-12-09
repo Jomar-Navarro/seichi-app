@@ -87,7 +87,7 @@ export default async function AnalyticsPage({
 	const flow = splitAmount(Math.abs(analytics.saldoMese), { locale, currency });
 
 	return (
-		<div className="px-5 pt-7 pb-36 flex flex-col lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-6xl lg:mx-auto lg:w-full">
+		<div className="px-5 pt-7 pb-36 flex flex-col lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full">
 			{/* #112 — dopo il `redirect` qui sopra: dichiara solo un conto già validato.
 			    Nessun Suspense sopra di lei (#217): arriva insieme alla pagina. */}
 			<ViewedAccount id={accountId} />

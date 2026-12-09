@@ -549,7 +549,7 @@ export default function MovimentiClient({
 	// INTERNO invece che sul documento: `scrollbar-none` sull'`<html>` non la
 	// raggiunge, va ripetuta qui. Da `lg:` il contenitore delle pagine (`stili.md`).
 	return (
-		<div className="flex flex-col flex-1 px-5 pt-8 pb-34 overflow-y-auto scrollbar-none lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-6xl lg:mx-auto lg:w-full">
+		<div className="flex flex-col flex-1 px-5 pt-8 pb-34 overflow-y-auto scrollbar-none lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full">
 			{/*
 				Da `xl:` due colonne (scheda §4): a sinistra, circa due terzi, titolo,
 				ricerca e lista; a destra filtri e budget, che restano a vista mentre
