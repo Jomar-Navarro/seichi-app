@@ -264,6 +264,7 @@ export function savePin(pin: string): boolean {
 		return false;
 	}
 	markActiveNow();
+	announcePinChange();
 	return true;
 }
 
@@ -288,6 +289,29 @@ export function clearPin() {
 	document.cookie = `${APP_LOCK_ENABLED_COOKIE}=; Path=/; Max-Age=0`;
 	document.cookie = `${APP_LOCK_ACTIVE_UNTIL_COOKIE}=; Path=/; Max-Age=0`;
 	clearBiometric();
+	announcePinChange();
+}
+
+/**
+ * Il PIN è cambiato in questa scheda: lo sa chi lo mostra senza averlo
+ * scritto. Da 1280 l'elenco di Impostazioni resta accanto a
+ * `/impostazioni/blocco` (#261, D21), e la sua riga direbbe ancora «Spento»
+ * dopo un PIN appena impostato. L'evento `storage` copre le altre schede.
+ */
+const PIN_CHANGE_EVENT = "seichi-pin-change";
+
+function announcePinChange() {
+	window.dispatchEvent(new Event(PIN_CHANGE_EVENT));
+}
+
+/** Per `useSyncExternalStore` con `isPinEnabledOnClient`. */
+export function subscribePin(onChange: () => void): () => void {
+	window.addEventListener(PIN_CHANGE_EVENT, onChange);
+	window.addEventListener("storage", onChange);
+	return () => {
+		window.removeEventListener(PIN_CHANGE_EVENT, onChange);
+		window.removeEventListener("storage", onChange);
+	};
 }
 
 /* ------------------------------------------------------- solo telefono e tablet (#125) --- */

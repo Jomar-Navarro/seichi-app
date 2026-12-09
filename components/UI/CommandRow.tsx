@@ -41,6 +41,11 @@ interface CommonProps {
 	disabled?: boolean;
 	/** Per una riga che apre una tendina: `aria-haspopup` e `aria-expanded`. */
 	expanded?: boolean;
+	/**
+	 * La pagina che la riga apre è quella aperta accanto (#261, D21): il fondo
+	 * della voce attiva della barra laterale (v2 §10) e `aria-current`.
+	 */
+	current?: boolean;
 }
 
 /*
@@ -62,6 +67,7 @@ export default function CommandRow({
 	onClick,
 	disabled,
 	expanded,
+	current = false,
 }: CommandRowProps) {
 	const content = (
 		<>
@@ -89,7 +95,11 @@ export default function CommandRow({
 
 	if (href && !disabled) {
 		return (
-			<Link href={href} className={`${classes} hover:bg-selected active:bg-selected`}>
+			<Link
+				href={href}
+				aria-current={current ? "page" : undefined}
+				className={`${classes} ${current ? "bg-selected" : "hover:bg-selected active:bg-selected"}`}
+			>
 				{content}
 			</Link>
 		);
