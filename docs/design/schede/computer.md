@@ -167,6 +167,8 @@ la lista, a destra il conto**.
 
 ## 6. Le altre pagine
 
+**[fatto nel codice, #261 pezzo 4: Obiettivi con i versamenti recenti, Analisi con il grafico alto quanto la finestra]**
+
 - **Home**: a 1440 invariata. Da 1920 cresce fino al tetto (§3): la colonna dei
   movimenti recenti si allarga, e la colonna di destra (Messi da parte,
   Analisi) resta larga ~400. Nessun pezzo nuovo.

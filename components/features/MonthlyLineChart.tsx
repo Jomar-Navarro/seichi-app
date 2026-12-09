@@ -87,9 +87,12 @@ export default function MonthlyLineChart({ trend, animated = true, inCard = fals
 				una classe, quindi la misura viene dal contenitore (`h-40 lg:h-56`)
 				e Recharts la legge con `height="100%"`. Dentro la card di
 				`/analisi` (`inCard`) il grafico prende tutta la seconda riga e da
-				`xl:` sale a 270px, la misura del mockup desktop.
+				`xl:` prende il 45% dell'altezza della finestra, mai meno di 320 (#261,
+				scheda `computer.md` §6): su uno schermo alto un grafico da 270 lasciava
+				mezza pagina vuota. Diviso per `--app-zoom`, perché lo zoom ingrandisce
+				anche le unità della finestra (`globals.css`, `.app-scale`).
 			*/}
-			<div className={inCard ? "h-40 lg:h-56 xl:h-67.5 lg:col-span-2 lg:row-start-2" : "h-40 lg:h-56"}>
+			<div className={inCard ? "h-40 lg:h-56 xl:h-[max(320px,calc(45dvh/var(--app-zoom,1)))] lg:col-span-2 lg:row-start-2" : "h-40 lg:h-56"}>
 				<ResponsiveContainer width="100%" height="100%">
 					<AreaChart
 					data={trend}

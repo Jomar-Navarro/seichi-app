@@ -78,7 +78,14 @@ export default function SpendingPieChart({
 	const titleClass = inCard
 		? "text-[14.5px] font-semibold mt-5 mb-3.5 text-foreground lg:mt-0 lg:text-[15px]"
 		: "text-[14.5px] font-semibold mt-5 mb-3.5 text-foreground";
-	const card = inCard ? "lg:rounded-[26px] lg:p-6 lg:bg-surface lg:ring-border" : "";
+	/*
+	 * Da `xl:` la card segue il grafico accanto (#261): si allunga fino alla sua
+	 * altezza (`xl:flex-1`, la colonna è tesa dalla griglia), il donut cresce a
+	 * 200 e la legenda passa sotto, centrati nello spazio.
+	 */
+	const card = inCard
+		? "lg:rounded-[26px] lg:p-6 lg:bg-surface lg:ring-border xl:flex-1 xl:flex-col xl:justify-center xl:gap-8"
+		: "";
 
 	const totale = spese.reduce((acc, s) => acc + s.total, 0);
 	const data = spese.map((s, i) => ({
@@ -93,7 +100,7 @@ export default function SpendingPieChart({
 				<p className={titleClass}>
 					{t.analytics.spendingByCategory}
 				</p>
-				<p className={`text-[13px] text-muted text-center py-6 ${card}`}>
+				<p className={`text-[13px] text-muted text-center py-6 ${card} ${inCard ? "xl:flex xl:items-center" : ""}`}>
 					{fill(t.analytics.noSpending, { window: periodoLabel })}
 				</p>
 			</>
@@ -117,7 +124,7 @@ export default function SpendingPieChart({
 				<div
 					className={
 						inCard
-							? "relative w-32 h-32 lg:w-37.5 lg:h-37.5 shrink-0"
+							? "relative w-32 h-32 lg:w-37.5 lg:h-37.5 xl:w-50 xl:h-50 shrink-0"
 							: "relative w-32 h-32 lg:w-44 lg:h-44 shrink-0"
 					}
 				>
@@ -183,7 +190,7 @@ export default function SpendingPieChart({
 				</div>
 
 				{/* Legenda */}
-				<div className={inCard ? "flex-1 flex flex-col gap-2.5 lg:min-w-36 lg:max-w-72" : "flex-1 flex flex-col gap-2.5"}>
+				<div className={inCard ? "flex-1 flex flex-col gap-2.5 lg:min-w-36 lg:max-w-72 xl:flex-none xl:w-full xl:max-w-none" : "flex-1 flex flex-col gap-2.5"}>
 					{data.map((s) => {
 						const pct = totale > 0 ? Math.round((s.total / totale) * 100) : 0;
 						return (

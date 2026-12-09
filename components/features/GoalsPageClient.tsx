@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import GoalCard from "./GoalCard";
 import GoalSheet from "./GoalSheet";
@@ -12,9 +12,15 @@ import type { GoalWithProgress } from "@/types";
 
 interface GoalsPageClientProps {
 	goals: GoalWithProgress[];
+	/**
+	 * La colonna accanto alla griglia da 1280 (#261): i versamenti recenti,
+	 * resi dal server (`RecentDeposits`). Assente dove la barra laterale non
+	 * si vede.
+	 */
+	aside?: ReactNode;
 }
 
-export default function GoalsPageClient({ goals }: GoalsPageClientProps) {
+export default function GoalsPageClient({ goals, aside = null }: GoalsPageClientProps) {
 	const { locale, t } = useI18n();
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [editingGoal, setEditingGoal] = useState<GoalWithProgress | null>(null);
@@ -85,7 +91,13 @@ export default function GoalsPageClient({ goals }: GoalsPageClientProps) {
 				// fermo a `max-w-6xl` dà 2 colonne fra `lg:` e `xl:` e 3 da `xl:` in
 				// su — la quarta non entra mai — cioè quello che i due breakpoint
 				// dicono già, senza un valore arbitrario.
-				<div className="flex flex-col gap-3 mt-5 lg:mt-7 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-5 lg:items-start">
+				//
+				// Da `xl:` (#261, scheda `computer.md` §6) la griglia AGGIUNGE colonne
+				// invece di fermarsi a 3: card da almeno 320, quante ne stanno. Accanto,
+				// la colonna dei versamenti (360): con lei due colonne a 1440 e al
+				// tetto; senza, 3 a 1440 e 4 al tetto.
+				<div className="mt-5 lg:mt-7 xl:flex xl:gap-12 xl:items-start">
+				<div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] xl:flex-1 xl:min-w-0 lg:gap-5 lg:items-start">
 					{active.map((g) => (
 						<GoalCard key={g.id} goal={g} onEdit={openEdit} />
 					))}
@@ -121,6 +133,8 @@ export default function GoalsPageClient({ goals }: GoalsPageClientProps) {
 							))}
 						</>
 					)}
+				</div>
+				{aside}
 				</div>
 			)}
 

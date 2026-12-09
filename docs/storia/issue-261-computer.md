@@ -226,3 +226,38 @@ Collaudo, su build di produzione con un account di prova eliminato alla fine:
 E2e `@desktop` in `conti.spec.ts`, con tre controprove. La prima stesura
 di c6 (il cookie ignorato) restava verde: il cookie puntava al primo conto
 della lista, che è anche il ripiego. Ora punta all'altro.
+
+### 4 · Obiettivi e Analisi
+
+Il quarto pezzo (scheda `computer.md` §6, tavole 9-13 del canvas). Le due
+pagine cambiano solo il modo di riempire lo schermo: il loro passaggio alla
+v2 non è di questa scheda.
+
+- **Obiettivi**: da 1280 la griglia aggiunge colonne (card da almeno 320,
+  quante ne stanno) invece di fermarsi a 3, e accanto c'è la colonna dei
+  **versamenti recenti** (360, scelta di Jomar sul mockup): i cinque
+  movimenti `risparmio` più recenti, le righe di Movimenti con il giorno e
+  la destinazione (o il conto) nel sottotitolo. Il tocco apre il movimento.
+  Si leggono solo dove la barra laterale si vede; una lettura fallita è un
+  `LoadError`, nessun versamento una frase.
+- **Analisi**: da 1280 il grafico del flusso è alto il 45% della finestra,
+  mai meno di 320, diviso per `--app-zoom` (lo zoom ingrandisce anche le
+  unità della finestra). La colonna del donut si allunga fino alla stessa
+  altezza: il donut sale a 200 e la legenda passa sotto.
+
+Scostamenti dal mockup, voluti: l'importo dei versamenti ha il segno e il
+colore della lista di Movimenti (una riga, una funzione), dove il canvas lo
+scriveva neutro; la card degli obiettivi è quella di oggi.
+
+Collaudo, su build di produzione con un account di prova eliminato alla
+fine: da 1280 a 3440×1313 i due vuoti ai lati sono uguali (152 e 152 a
+1920, 710 e 710 a 3440); il grafico è il 45% della finestra a ogni altezza,
+anche ingrandito (648 su 1440 a 2560); la colonna destra di Analisi finisce
+dove finisce il grafico (752 e 753 a 1440). A 414, 1024 e 1200 le due pagine
+sono identiche al pixel a master. **A 1280 la griglia degli obiettivi ha una
+colonna sola** (536, accanto ai versamenti), dove master ne aveva tre: dal
+1440 sono due, come nella tavola.
+
+Il primo giro della suite e2e ha avuto due rossi sul telefono (il wizard del
+movimento e la valuta), verdi da soli e al secondo giro intero: tempi sotto
+carico, non questo codice, che sul telefono non rende niente di nuovo.
