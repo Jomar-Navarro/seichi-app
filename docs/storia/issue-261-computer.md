@@ -261,3 +261,22 @@ colonna sola** (536, accanto ai versamenti), dove master ne aveva tre: dal
 Il primo giro della suite e2e ha avuto due rossi sul telefono (il wizard del
 movimento e la valuta), verdi da soli e al secondo giro intero: tempi sotto
 carico, non questo codice, che sul telefono non rende niente di nuovo.
+
+### La code review di Conti, dopo il merge
+
+La #267 era stata unita senza code review; fatta dopo, su richiesta di
+Jomar. Ha trovato un difetto: in `/conti`, da 1280 e senza cookie, a destra
+c'è il primo conto attivo, e archiviarlo dal pannello rileggeva la pagina
+dov'era. «Il primo attivo» diventava un altro conto, e quello appena
+archiviato spariva da destra con la sua «Riattiva». Il collaudo non l'aveva
+visto perché archiviava da `/conti/<id>`. Ora, archiviato da `/conti`, si va
+al suo indirizzo (`afterArchiveHref` di `AccountSheet`), come dopo
+un'eliminazione si torna a `/conti`. E2e con controprova; il primo rosso
+della controprova era l'orologio di Docker («JWT issued at future»), non la
+mutazione, e il secondo aspettava 90 secondi un indirizzo: ora il test guarda
+prima il conto, e il rosso dice cosa si vede.
+
+Il resto della review: la lista accanto, il conto aperto da `/conti`, la
+freccia, `WideOnly` e la lettura dei conti una volta per render tengono. Resta
+uno scostamento dal §7 della scheda: mentre `/conti` carica, a destra non c'è
+lo scheletro del conto, solo la lista nel suo.
