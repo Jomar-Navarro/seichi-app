@@ -8,7 +8,7 @@ import { ensoIconElement } from "@/lib/pwa-icon";
  *
  * ⚠️ Sfondo OPACO, non trasparente: iOS ignora il canale alpha e riempie di
  * nero qualunque zona trasparente. `ensoIconElement` disegna sempre uno
- * sfondo pieno (`background: TSUKI`), quindi non serve altro qui.
+ * sfondo pieno (`background: SUMI`), quindi non serve altro qui.
  */
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
