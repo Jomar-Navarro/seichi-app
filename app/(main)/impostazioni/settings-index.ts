@@ -39,7 +39,7 @@ export const loadSettingsIndex = cache(async () => {
 	// Fase 26a — il PIN vero non lascia mai questo dispositivo (localStorage),
 	// ma il flag "un PIN è configurato" è nel cookie apposta per questo: farlo
 	// sapere anche a schermate che non sono la schermata di blocco. È solo la
-	// copia del PIN (#125): `PinLockRow` la usa per il primo disegno e nel
+	// copia del PIN (#125): `PinLockRow` (`SettingsIndex`, che ha preso il posto di `PinLockStatus`) la usa per il primo disegno e nel
 	// browser decide con `localStorage`, o chi ha il PIN leggerebbe «Spento».
 	const pinEnabled = (await cookies()).get(APP_LOCK_ENABLED_COOKIE)?.value === "1";
 
