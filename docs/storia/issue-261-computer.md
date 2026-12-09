@@ -144,3 +144,28 @@ il pannello e il bordo, su `/impostazioni`, Password, Importa e Categorie, da
 1280 a 3440×1313: uguali al pixel ovunque (955 e 955 a 3440; 40 e 40 con le
 pagine larghe a 1440). **Controprova**: tolto `xl:max-w-262` nel browser, a
 3440 il blocco si sposta tutto da una parte (50 e 1860).
+
+**Più vuoto e più brutto di prima**: così Jomar ha visto Impostazioni centrata,
+sul suo 3440. «Generali» a destra dell'elenco mostrava due gruppi stretti
+dove master ne mostrava sei, e i moduli da 560 lasciavano vuoto il resto. In
+più il blocco saltava da una parte all'altra passando da Password a Importa,
+perché ogni pagina dava al contenitore una larghezza sua. Scelta di Jomar fra
+tre strade (l'indice pieno, l'elenco ovunque con il pannello pieno, tutto
+come su master): **l'indice pieno, poi affiancato**.
+
+- A `/impostazioni` la pagina è quella di master, con tutti i gruppi su due
+  colonne a tutta larghezza; l'elenco non si monta. «Generali» non c'è più.
+- Aperta una sottopagina, l'elenco a sinistra e il pannello che riempie lo
+  spazio accanto: 696 a 1440, 952 dal 1920.
+- Il contenitore è sempre quello delle altre pagine (1440, centrato), quindi
+  il blocco sta fermo fra una pagina e l'altra. Il titolo dell'elenco
+  riporta all'indice, dove stanno Preferenze e Budget.
+
+La variante A della scheda resta quella del mockup, ma il mockup era a 1440.
+Ciò che a 1440 sembrava pieno, a 3440 con lo zoom 1,25 era vuoto: una tavola a
+una larghezza non decide per le altre.
+
+Collaudo: su sette pagine e sette larghezze (414-3440×1313) i due vuoti ai
+lati sono uguali. La posizione dell'elenco è la stessa su tutte le
+sottopagine a ogni larghezza. A 414 e 1024 è di nuovo tutto identico al pixel
+a master, tranne la riga del PIN senza touch.

@@ -31,7 +31,7 @@ export default function AppLockPageShell({ children }: { children: ReactNode }) 
 				// Da `xl:` a riposo, come ogni sottopagina: nel pannello accanto
 				// all'elenco (#261, `SETTINGS_SUBPAGE`). Il wizard resta a tutto
 				// schermo, e l'elenco si toglie da sé.
-				fullScreenActive ? "" : "lg:max-w-2xl lg:mx-auto lg:w-full xl:min-h-0! xl:p-0 xl:mx-0 xl:max-w-140"
+				fullScreenActive ? "" : "lg:max-w-2xl lg:mx-auto lg:w-full xl:min-h-0! xl:p-0 xl:mx-0 xl:max-w-none"
 			}`}
 		>
 			{children}

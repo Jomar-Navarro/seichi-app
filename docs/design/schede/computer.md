@@ -93,7 +93,7 @@ Una regola sola per tutte le pagine, in tre fasce:
 
 ## 4. Impostazioni: l'elenco e la pagina affiancati
 
-**[fatto nel codice, #261 pezzo 2]** **[cambia cosa fa]** Da 1280 Impostazioni diventa **un elenco a sinistra e la
+**[fatto nel codice, #261 pezzo 2, con una modifica di Jomar: a `/impostazioni` l'indice pieno di oggi, l'elenco affiancato solo nelle sottopagine, il pannello largo quanto lo spazio]** **[cambia cosa fa]** Da 1280 Impostazioni diventa **un elenco a sinistra e la
 sottopagina a destra**, come Mail o le Impostazioni di un sistema operativo.
 Da una sezione si passa all'altra senza tornare indietro, e la sottopagina
 non è più una colonna da telefono in mezzo al vuoto.

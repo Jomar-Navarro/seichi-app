@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { SETTINGS_SUBPAGE_WIDE } from "../layout-classes";
+import { SETTINGS_SUBPAGE } from "../layout-classes";
 import { requireUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import PageHeader from "@/components/UI/legacy/PageHeader";
@@ -66,7 +66,7 @@ export default async function ImportaPage() {
 	if (readFailed) logServerError("[import] conti/categorie:", readFailed.message);
 
 	return (
-		<div className={SETTINGS_SUBPAGE_WIDE} data-settings-wide>
+		<div className={SETTINGS_SUBPAGE}>
 			<PageHeader title={t.import.title} backHref="/impostazioni" backHiddenOnSplit className="mb-5" />
 			{readFailed ? (
 				<LoadError message={t.import.loadError} />

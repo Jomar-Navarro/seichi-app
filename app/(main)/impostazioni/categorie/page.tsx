@@ -1,5 +1,5 @@
 import { getCategories } from "../actions";
-import { SETTINGS_SUBPAGE_WIDE } from "../layout-classes";
+import { SETTINGS_SUBPAGE } from "../layout-classes";
 import CategoryManager from "@/components/features/CategoryManager";
 import PageHeader from "@/components/UI/legacy/PageHeader";
 import LoadError from "@/components/UI/LoadError";
@@ -10,7 +10,7 @@ export default async function CategoriePage() {
 	const { t } = await getI18n();
 
 	return (
-		<div className={SETTINGS_SUBPAGE_WIDE} data-settings-wide>
+		<div className={SETTINGS_SUBPAGE}>
 			{/* Era il markup di PageHeader ricopiato a mano, freccia e aria-label
 			    compresi. Con l'i18n sarebbe diventata una seconda stringa "Indietro"
 			    da tradurre a parte, quindi le due copie collassano sul componente. */}

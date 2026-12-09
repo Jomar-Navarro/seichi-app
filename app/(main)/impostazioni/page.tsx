@@ -11,31 +11,24 @@ import { loadSettingsIndex } from "./settings-index";
  * uno finale senza titolo; il segno in fondo a ogni riga dice cosa apre (D17).
  * Scheda: `docs/design/schede/impostazioni.md`.
  *
- * Da 1280 (#261, D21, variante A) l'elenco lo tiene il layout, a sinistra, e
- * questa pagina è il pannello «Generali»: Preferenze e Budget, i soli gruppi
- * che si usano sul posto. I gruppi che aprono qualcosa si nascondono da `xl:`
- * (`display: none`, fuori dal Tab: la copia viva è quella dell'elenco).
- * Scheda: `docs/design/schede/computer.md` §4.
+ * Da 1280 resta com'è, a tutta larghezza (#261): Jomar ha scelto l'indice pieno
+ * qui, e l'elenco affiancato solo nelle sottopagine (`SettingsRail`). Sul
+ * computer il padding e il tetto li dà il layout di Impostazioni.
  */
 export default async function ImpostazioniPage() {
 	const [{ account, index }, { t }] = await Promise.all([loadSettingsIndex(), getI18n()]);
 
 	return (
-		<div className="flex flex-col min-h-dvh px-5 pt-8 pb-36 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full xl:min-h-0! xl:p-0 xl:mx-0 xl:max-w-140">
+		<div className="flex flex-col min-h-dvh px-5 pt-8 pb-36 lg:px-10 lg:pt-9 lg:pb-12 lg:max-w-360 lg:mx-auto lg:w-full xl:min-h-0! xl:p-0 xl:mx-0 xl:max-w-none">
 			{/* La freccia solo sul telefono: sul computer la pagina è di primo livello. */}
-			<div className="xl:hidden">
-				<PageHeader title={t.settings.title} backHref="/" backPhoneOnly />
-			</div>
-			<div className="hidden xl:block">
-				<PageHeader title={t.settings.general} />
-			</div>
+			<PageHeader title={t.settings.title} backHref="/" backPhoneOnly />
 
 			{/*
 				L'avviso del job (#47, #160), SOTTO il titolo e SOPRA ogni gruppo, a
 				tutta larghezza: è l'unica riga della pagina su cui c'è qualcosa da
 				fare, e sta dove si vede per prima. Da `xl:` sta in cima all'elenco.
 			*/}
-			{index.jobAlert && <JobAlertRow label={index.jobAlert} className="mt-6 xl:hidden" />}
+			{index.jobAlert && <JobAlertRow label={index.jobAlert} className="mt-6" />}
 
 			{/*
 				Telefono: una colonna. Da `lg:` due colonne allineate in alto (scheda §5):
@@ -45,11 +38,9 @@ export default async function ImpostazioniPage() {
 				colonna misura ~332, la larghezza di un iPhone SE. Da `xl:` torna una
 				colonna sola, con Preferenze e Budget.
 			*/}
-			<div className="mt-6 flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:items-start xl:flex">
+			<div className="mt-6 flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:items-start">
 				<div className="flex flex-col gap-8">
-					<div className="xl:hidden">
-						<AccountGroup data={index} idPrefix="" />
-					</div>
+					<AccountGroup data={index} idPrefix="" />
 
 					<SettingsSection id="preferenze" title={t.settings.groups.preferences}>
 						{/* Tema, valuta e lingua: il gruppo lo compone il client, per i divisori e le tendine. */}
@@ -72,7 +63,7 @@ export default async function ImpostazioniPage() {
 					</SettingsSection>
 				</div>
 
-				<div className="flex flex-col gap-8 xl:hidden">
+				<div className="flex flex-col gap-8">
 					<DataGroup data={index} idPrefix="" />
 					<SecurityGroup data={index} idPrefix="" />
 					<ExitGroup />

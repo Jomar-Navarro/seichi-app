@@ -2128,13 +2128,6 @@ export const it = {
 
 	settings: {
 		title: "Impostazioni",
-		/**
-		 * Da 1280 (#261, D21) la prima voce dell'elenco accanto alla pagina: a
-		 * `/impostazioni` il pannello mostra Preferenze e Budget, che si usano sul
-		 * posto. Il sottotitolo dice cosa c'è dentro.
-		 */
-		general: "Generali",
-		generalSubtitle: "Tema, lingua, valuta, budget",
 		/** Il valore della riga «Blocco con PIN» sul computer senza un PIN: il PIN non c'è (#125). */
 		pinPhoneOnly: "Su telefono e tablet",
 		/** Il titolo della pagina del cambio email; la riga in Impostazioni è `email`. */

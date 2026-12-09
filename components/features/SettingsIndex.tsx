@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ChevronRight, Download, KeyRound, LayoutGrid, Lock, LogOut, Mail, Repeat, SlidersHorizontal, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { ChevronRight, Download, KeyRound, LayoutGrid, Lock, LogOut, Mail, Repeat, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import Avatar from "@/components/UI/Avatar";
 import CommandRow from "@/components/UI/CommandRow";
@@ -271,10 +271,10 @@ export function ExitGroup() {
 }
 
 /**
- * L'elenco a sinistra della sottopagina, da 1280 (#261, variante A approvata).
- * In cima «Generali», che a `/impostazioni` apre Preferenze e Budget: i soli
- * gruppi che si usano sul posto, quindi non stanno nell'elenco. Sotto, le righe
- * che aprono qualcosa, come sul telefono. Largo 360.
+ * L'elenco a sinistra della sottopagina aperta, da 1280 (#261, D21): le stesse
+ * righe del telefono, larghe 360. A `/impostazioni` non c'è: lì l'indice è
+ * la pagina, a tutta larghezza (scelta di Jomar dopo averla vista a 3440). Il
+ * titolo riporta all'indice, dove stanno Preferenze e Budget.
  *
  * Il titolo è un `h2`: l'`h1` è della pagina aperta accanto, che è ciò che
  * l'indirizzo dice. Durante il wizard del PIN (a tutto schermo, `fullScreenActive`)
@@ -284,25 +284,20 @@ export function SettingsRail({ data }: { data: SettingsIndexData }) {
 	const { t } = useI18n();
 	const pathname = usePathname();
 	const fullScreenActive = useUIStore((s) => s.fullScreenActive);
-	if (fullScreenActive) return null;
+	if (fullScreenActive || pathname === "/impostazioni") return null;
 
 	return (
 		<nav aria-labelledby="impostazioni-elenco-titolo" className="hidden xl:block w-90 shrink-0">
 			<h2 id="impostazioni-elenco-titolo" className="text-title">
-				{t.settings.title}
+				<Link
+					href="/impostazioni"
+					className="rounded-inner hover:underline underline-offset-4 decoration-line-strong focus-visible:outline-2 focus-visible:outline-foreground"
+				>
+					{t.settings.title}
+				</Link>
 			</h2>
 			{data.jobAlert && <JobAlertRow label={data.jobAlert} className="mt-6" />}
 			<div className="mt-6 flex flex-col gap-8">
-				<StoneGroup>
-					<CommandRow
-						icon={<SlidersHorizontal {...ICON} />}
-						label={t.settings.general}
-						subtitle={t.settings.generalSubtitle}
-						trailing="page"
-						href="/impostazioni"
-						current={pathname === "/impostazioni"}
-					/>
-				</StoneGroup>
 				<AccountGroup data={data} idPrefix="elenco-" />
 				<DataGroup data={data} idPrefix="elenco-" />
 				<SecurityGroup data={data} idPrefix="elenco-" />
