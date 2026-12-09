@@ -5,25 +5,34 @@ import { ENSO_PATH } from "@/lib/enso";
  * Il marchio dell'app per manifest e icone PWA: l'ensō (v2, D7, Fase 30g),
  * lo stesso disegno di `components/UI/Enso.tsx`. Il germoglio è uscito.
  *
- * Colori: `--color-tsuki` (la carta) e `--color-yoru` (l'inchiostro) di
+ * L'icona è **sumi** (D20, #260): l'ensō nell'inchiostro chiaro del tema scuro
+ * su un riquadro sumi pieno, gli stessi due colori dello splash scuro.
+ *
+ * ⚠️ **Un'icona sola, per entrambi i temi**: iOS non lascia a un'app web una
+ * variante scura (quelle sono delle app native), e la versione scura che a
+ * volte costruisce da sé non è arrivata sull'iPhone né col segno
+ * nell'inchiostro né in verde (prova del 2026-12-09, `issue-260`). Sulla carta
+ * l'icona restava l'unica chiara in una Home scura; sumi, su una Home chiara è
+ * una delle tante icone scure.
+ *
+ * Colori: `--background-secondary` scuro e `--text-primary` scuro di
  * `app/globals.css`, duplicati come hex perché né `ImageResponse`/Satori né
  * uno script Node fuori dalla build possono leggere una custom property CSS.
+ * Lo splash li tiene uguali (`scripts/generate-pwa-splash.mjs`).
  *
- * ⚠️ **Si prende deliberatamente il valore CHIARO**: un'icona sulla home
- * screen non «segue» il tema di questa sessione, è un'identità fissata una
- * volta, come il colore di un logo su una confezione. L'icona di un'app è
- * l'unico posto dove il marchio sta in un riquadro (scheda «Dove l'app si
- * presenta», §9): qui il riquadro è la carta, piena.
- *
- * Usato da `app/icon.tsx`, `app/apple-icon.tsx` e `app/manifest.ts`. NON da
+ * Usato da `app/icon.tsx` e `app/apple-icon.tsx`; `TSUKI` anche da
+ * `app/manifest.ts`, per il colore del tema chiaro. NON da
  * `scripts/generate-pwa-icons.mjs`, che è Node puro e ne tiene una copia.
  */
 export const TSUKI = "#f5f1e8";
-export const YORU = "#33373d";
+/** Il riquadro dell'icona: il sumi pieno del tema scuro. */
+export const SUMI = "#1b1a18";
+/** Il segno: l'inchiostro del tema scuro, la carta con la luce spenta. */
+export const INK_ON_SUMI = "#ece6da";
 
 /**
- * L'unico markup che `app/icon.tsx` e `app/apple-icon.tsx` disegnano: carta
- * piena, ensō centrato. Cambia solo la dimensione del segno (24 nel favicon
+ * L'unico markup che `app/icon.tsx` e `app/apple-icon.tsx` disegnano: sumi
+ * pieno, ensō centrato. Cambia solo la dimensione del segno (24 nel favicon
  * da 32, 128 nell'apple-touch-icon da 180).
  *
  * Lo sfondo è OPACO: iOS ignora il canale alpha e riempie di nero ciò che è
@@ -36,11 +45,11 @@ export function ensoIconElement(glyphSize: number): ReactElement {
 		display: "flex",
 		alignItems: "center",
 		justifyContent: "center",
-		background: TSUKI,
+		background: SUMI,
 	};
 	return (
 		<div style={wrapper}>
-			<svg width={glyphSize} height={glyphSize} viewBox="0 0 100 100" fill={YORU}>
+			<svg width={glyphSize} height={glyphSize} viewBox="0 0 100 100" fill={INK_ON_SUMI}>
 				<path d={ENSO_PATH} />
 			</svg>
 		</div>

@@ -361,7 +361,8 @@ righe affiancate non ci stanno; il bottone resta fisso in fondo, largo 400.
 - **L'icona della PWA** (`app/icon.tsx`, `apple-icon.tsx`): passa
   dal germoglio all'ensō (D7). Si disegna con il segno di §2, in un riquadro
   pieno della carta (l'icona di un'app è l'unico posto dove il riquadro è
-  obbligatorio).
+  obbligatorio). **[cambiato con la #260]** Il riquadro è sumi, non la carta
+  (v2, D20).
 - **Le pagine legali** (#135): non esistono ancora.
 - **Nel codice, non nel disegno**: verificare che `/category` rifiuti zero
   categorie anche sul server. Oggi il bottone non è spento a zero scelte, e il

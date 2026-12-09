@@ -250,6 +250,9 @@ Il marchio è **l'ensō** (D7), disegnato come segno di Seichi e non preso da
 una libreria. Compare dove l'app si presenta: icona della PWA, splash, accesso,
 onboarding, sblocco, barra laterale. Il germoglio esce dall'app.
 
+L'icona della PWA è l'unico posto dove il marchio sta in un riquadro, ed è
+**sumi** (D20): l'ensō nell'inchiostro chiaro del tema scuro, su sumi pieno.
+
 ## 14. Cosa non fare
 
 Ogni voce viene dalla ricognizione del 2026-11-24.
@@ -345,3 +348,11 @@ Approvati da Jomar insieme alla scheda (`docs/design/schede/presentazione.md`).
 |---|---|---|---|---|
 | **D18** | Dove sta il bottone principale sul telefono? | **In fondo allo schermo solo dove è l'unico comando**; altrimenti segue il contenuto | In fondo è a portata di pollice, ma stacca il bottone da ciò che conferma: in accesso «oppure» e i servizi finirebbero lontani dal modulo di cui sono l'alternativa | In fondo sempre; mai in fondo |
 | **D19** | Che forma ha una casella? | **Un cerchio**, la stessa per scelte, consensi e requisiti | Un quadratino arrotondato chiederebbe un quarto raggio (§7); una forma sola per «scelto / non scelto» in tutta l'app | La casella quadrata del sistema; la spunta verde, che direbbe «entrata» (§6) |
+
+### Dal telefono (2026-12-09)
+
+Deciso da Jomar guardando l'iPhone e l'iPad, con la #260.
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D20** | Di che colore è il riquadro dell'icona? | **Sumi**, con l'ensō nell'inchiostro chiaro del tema scuro: un'icona sola per entrambi i temi | iOS non lascia a un'app web una variante scura, e quella che a volte costruisce da sé non arriva sull'iPhone (provato con l'ensō in inchiostro e in verde). Sulla carta l'icona era l'unica chiara in una Home scura; sumi, su una Home chiara è una delle tante icone scure | La carta della 30g; l'ensō in verde, per vedere se iOS lo scuriva (no) |

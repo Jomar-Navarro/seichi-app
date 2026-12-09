@@ -82,8 +82,10 @@ export default async function RootLayout({
 			// ~15 file. Un solo punto qui, ADDITIVO al padding di ognuna (0 su un
 			// device senza notch, quindi nessun cambiamento lì), evita di toccarli
 			// tutti per lo stesso motivo. In basso lo stesso ragionamento vale per
-			// il margine oltre `BottomNav` — che ora galleggia più in alto della
-			// home indicator, vedi BottomNav.tsx.
+			// il margine oltre `BottomNav`. Dalla #260 la barra sta a 24 dal bordo
+			// vero (vedi BottomNav.tsx), più in basso del bordo della safe area:
+			// questo padding più il `pb-34`/`pb-36` di ogni pagina lasciano ~100 px
+			// liberi sopra di lei, in abbondanza. Se si riducono, insieme.
 			style={{
 				background: "var(--background)",
 				color: "var(--text-primary)",
