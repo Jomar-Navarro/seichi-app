@@ -167,7 +167,7 @@ export default async function AnalyticsPage({
 				delle uscite fisse), che ora si fondono attraverso contenitori senza
 				bordi né padding e arrivano uguali.
 			*/}
-			<div className="lg:mt-6 xl:grid xl:grid-cols-[1.55fr_1fr] xl:gap-5 xl:items-start">
+			<div className="lg:mt-6 xl:grid xl:grid-cols-[1.55fr_1fr] xl:gap-5 xl:items-stretch">
 				{/*
 					KPI + grafico: da `lg:` UNA card, griglia a due colonne — KPI a
 					sinistra, legenda a destra, grafico sotto a tutta larghezza. Il guscio
@@ -260,7 +260,8 @@ export default async function AnalyticsPage({
 				*/}
 				<div className="lg:mt-5 lg:flex lg:flex-col lg:gap-5 xl:mt-0">
 					{/* Donut spese — senza guscio proprio; da `lg:` la card la aggiunge `inCard`. */}
-					<div>
+					{/* Da `xl:` si allunga fino all'altezza del grafico accanto (#261). */}
+					<div className="xl:flex-1 xl:flex xl:flex-col">
 						<SpendingPieChart spese={analytics.spese} periodo={periodo} inCard />
 					</div>
 

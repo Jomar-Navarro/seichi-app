@@ -1200,6 +1200,10 @@ export const it = {
 		noDeadline: "Nessuna scadenza",
 		/** Intestazione del gruppo di obiettivi già raggiunti. */
 		completedSection: "Completati",
+		// Da 1280, accanto alla griglia (#261): i movimenti `risparmio` più recenti.
+		recentDeposits: "Versamenti recenti",
+		noDeposits: "Nessun versamento agli obiettivi, per ora.",
+		depositsLoadError: "Non è stato possibile caricare i versamenti.",
 		/** Riga sotto il nome sulla card: "Scadenza · ago 2026". */
 		/** `{date}` è il giorno del versamento che ha superato il target, non la scadenza (#121). */
 		reached: "Raggiunto · {date}",

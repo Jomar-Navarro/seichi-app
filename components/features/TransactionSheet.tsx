@@ -20,7 +20,7 @@ import { useClientToday } from "./useClientNow";
  * pastiglia tinta; ora una spesa è aka qualunque colore abbia la sua categoria.
  * Il trasferimento è neutro: non entra né esce (v2 §5).
  */
-const TONE: Record<string, RowTone> = {
+export const TONE: Record<string, RowTone> = {
 	entrata: "midori",
 	spesa: "aka",
 	investimento: "ao",
