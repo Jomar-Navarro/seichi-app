@@ -1276,7 +1276,7 @@ export const it = {
 		emptyTitle: "Nessun investimento ancora",
 		/** ⚠️ Cita il nome del tipo: arriva da `t.transactionTypes.investimento.label`. */
 		emptyDescription:
-			"Aggiungi una transazione di tipo «{type}» per iniziare a tracciare il tuo portafoglio.",
+			"Aggiungi un movimento di tipo «{type}» per iniziare a tracciare il tuo portafoglio.",
 		positionCount: { one: "{n} posizione attiva", other: "{n} posizioni attive" },
 		typeCount: { one: "{n} tipologia", other: "{n} tipologie" },
 		/**
@@ -1736,7 +1736,7 @@ export const it = {
 			 * data a un utente che non ha né database né credenziali — e per giunta
 			 * l'unica cosa concreta dell'intero avviso.
 			 */
-			hint: "Le transazioni pianificate potrebbero non comparire e i totali essere incompleti. Nel frattempo puoi inserirle a mano.",
+			hint: "I movimenti pianificati potrebbero non comparire e i totali essere incompleti. Nel frattempo puoi inserirli a mano.",
 		},
 		notifications: {
 			rowLabel: "Avvisi non aggiornati",
@@ -2522,7 +2522,7 @@ export const it = {
 						"data/categories.json — le categorie. Quelle di tipo «risparmio» con target_amount sono gli obiettivi.",
 					transactions:
 						"data/transactions.json — i movimenti: tipo, importo, data, conto, conto di arrivo (to_account_id), categoria, note, la regola ricorrente o l'import da cui vengono.",
-					recurring_rules: "data/recurring_rules.json — le transazioni ricorrenti e la loro frequenza.",
+					recurring_rules: "data/recurring_rules.json — i movimenti ricorrenti e la loro frequenza.",
 					budgets:
 						"data/budgets.json — i budget con la loro storia: ogni riga vale da valid_from in poi. category_id vuoto è il budget globale.",
 					notifications: "data/notifications.json — le notifiche, con i fatti che le hanno generate (payload).",
