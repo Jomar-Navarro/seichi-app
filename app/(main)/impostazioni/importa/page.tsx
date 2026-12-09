@@ -66,7 +66,7 @@ export default async function ImportaPage() {
 	if (readFailed) logServerError("[import] conti/categorie:", readFailed.message);
 
 	return (
-		<div className={SETTINGS_SUBPAGE_WIDE}>
+		<div className={SETTINGS_SUBPAGE_WIDE} data-settings-wide>
 			<PageHeader title={t.import.title} backHref="/impostazioni" backHiddenOnSplit className="mb-5" />
 			{readFailed ? (
 				<LoadError message={t.import.loadError} />

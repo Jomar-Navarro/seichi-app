@@ -18,6 +18,10 @@
 export const SETTINGS_SUBPAGE =
 	"flex flex-col min-h-dvh px-5 pt-7 pb-34 lg:max-w-2xl lg:mx-auto lg:w-full xl:min-h-0! xl:p-0 xl:mx-0 xl:max-w-140";
 
-/** Come `SETTINGS_SUBPAGE`, ma da `xl:` larga quanto il pannello: Importa e Categorie, che hanno tabelle e colonne. */
+/**
+ * Come `SETTINGS_SUBPAGE`, ma da `xl:` larga quanto il pannello: Importa e
+ * Categorie, che hanno tabelle e colonne. ⚠️ Va con `data-settings-wide` sullo
+ * stesso elemento: è ciò che allarga il contenitore del layout a 1440.
+ */
 export const SETTINGS_SUBPAGE_WIDE =
 	"flex flex-col min-h-dvh px-5 pt-7 pb-34 lg:max-w-2xl lg:mx-auto lg:w-full xl:min-h-0! xl:p-0 xl:mx-0 xl:max-w-none";

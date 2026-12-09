@@ -15,6 +15,14 @@ import { loadSettingsIndex } from "./settings-index";
  * come prima. A destra il padding e il tetto li dà questo layout; le pagine li
  * tolgono da `xl:` (`SETTINGS_SUBPAGE`).
  *
+ * ⚠️ Il contenitore è largo quanto ciò che contiene, ed è per questo che sta al
+ * centro: 360 di elenco, 48 di spazio, 560 di pannello, più i margini fanno
+ * 1048. Con il tetto delle altre pagine (1440) il blocco da 968 restava
+ * allineato a sinistra dentro un contenitore centrato, e il vuoto finiva tutto
+ * a destra: 270 a sinistra e 760 a destra a 2560, visto da Jomar a 3440. Le
+ * sottopagine larghe (Importa, Categorie) lo dichiarano con
+ * `data-settings-wide`, e lì il contenitore torna a 1440, pieno.
+ *
  * ⚠️ Le letture dell'elenco partono solo dove la barra laterale si vede
  * (`SIDEBAR_COOKIE`, lo stesso criterio del suo footer): sul telefono ogni
  * sottopagina le pagherebbe per un elenco che non si mostra. Fra 1024 e 1279
@@ -28,7 +36,7 @@ export default async function ImpostazioniLayout({ children }: { children: React
 	const index = sidebarVisibleFromCookie(store.get(SIDEBAR_COOKIE)?.value) ? (await loadSettingsIndex()).index : null;
 
 	return (
-		<div className="flex flex-col flex-1 min-w-0 xl:flex-row xl:items-start xl:gap-12 xl:px-10 xl:pt-9 xl:pb-12 xl:max-w-360 xl:mx-auto xl:w-full">
+		<div className="flex flex-col flex-1 min-w-0 xl:flex-row xl:items-start xl:gap-12 xl:px-10 xl:pt-9 xl:pb-12 xl:max-w-262 xl:has-data-settings-wide:max-w-360 xl:mx-auto xl:w-full">
 			{index && <SettingsRail data={index} />}
 			<div className="flex flex-col flex-1 min-w-0">{children}</div>
 		</div>

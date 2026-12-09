@@ -10,7 +10,7 @@ export default async function CategoriePage() {
 	const { t } = await getI18n();
 
 	return (
-		<div className={SETTINGS_SUBPAGE_WIDE}>
+		<div className={SETTINGS_SUBPAGE_WIDE} data-settings-wide>
 			{/* Era il markup di PageHeader ricopiato a mano, freccia e aria-label
 			    compresi. Con l'i18n sarebbe diventata una seconda stringa "Indietro"
 			    da tradurre a parte, quindi le due copie collassano sul componente. */}

@@ -128,3 +128,19 @@ prima (30 a 600), prendono la misura della v2 (28): affiancati a
   a y=880, in fondo alla finestra da 900. Un PIN scritto in questa scheda
   cambia la riga in «Attivo» all'istante, e toltolo torna «Su telefono e
   tablet».
+
+**Non era centrato**, e il collaudo non l'aveva visto. Il layout teneva il
+tetto delle altre pagine (1440); dentro, elenco e pannello occupano 968,
+allineati a sinistra, e il vuoto finiva tutto a destra: 270 a sinistra e 760
+a destra a 2560. Lo scatto a 2560 c'era ed era stato aperto, ma il collaudo
+guardava se i pezzi c'erano, non se il blocco stava al centro: l'ha visto
+Jomar sul suo 3440×1313. Ora il contenitore è largo quanto il suo contenuto
+(`xl:max-w-262`, 1048 con i margini), e torna a 1440 solo con una
+sottopagina larga, che lo dichiara con `data-settings-wide` (Importa,
+Categorie; `xl:has-data-settings-wide:max-w-360`).
+
+Collaudato **misurando i due vuoti**, fra la barra laterale e l'elenco e fra
+il pannello e il bordo, su `/impostazioni`, Password, Importa e Categorie, da
+1280 a 3440×1313: uguali al pixel ovunque (955 e 955 a 3440; 40 e 40 con le
+pagine larghe a 1440). **Controprova**: tolto `xl:max-w-262` nel browser, a
+3440 il blocco si sposta tutto da una parte (50 e 1860).
