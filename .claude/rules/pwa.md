@@ -20,7 +20,7 @@ paths:
 # PWA, avvio e splash
 
 Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
-`issue-233-sw-statico`.
+`issue-233-sw-statico`, `issue-260-residui-telefono`.
 
 1. **Si usa Serwist, non `next-pwa`.**
    - La registrazione la fa `<SerwistProvider>` (`@serwist/turbopack/react`)
@@ -78,3 +78,9 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
     cambiamento «che non si vede» va escluso come cache prima di dare la colpa
     al codice. `registration.active` esiste già in `activating`: chi conta il
     precache aspetta `activated`, o vede le voci del worker precedente.
+14. **L'icona è una sola, sumi, per entrambi i temi** (v2, D20): niente varianti
+    scure con `media` sull'`apple-touch-icon` né nel manifest. Perché: iOS non
+    le legge, le icone scure e colorate sono delle app native; e la versione
+    scura che a volte costruisce da sé non è arrivata sull'iPhone, né con
+    l'ensō in inchiostro né in verde (#260). I colori stanno in
+    `lib/pwa-icon.tsx` e, copiati, in `scripts/generate-pwa-icons.mjs`.
