@@ -210,3 +210,37 @@ test("@desktop da 1280 la lista sta accanto al conto, e /conti apre il conto gua
 	await expect(rail).toBeVisible();
 	await expect(rail.locator('[aria-current="page"]')).toHaveCount(0);
 });
+
+/**
+ * Trovato nella code review della #267: in `/conti`, da 1280 e senza cookie, a
+ * destra c'è il primo conto attivo. Archiviato dal pannello, «il primo
+ * attivo» diventava un altro conto, e quello archiviato spariva con la sua
+ * «Riattiva». Ora si va al suo indirizzo.
+ *
+ * Controprova:
+ *   c9 · non passare `afterArchiveHref` da `AccountDetailClient`: cade su
+ *        «resta a destra il conto archiviato».
+ */
+test("@desktop archiviato da /conti, il conto resta a destra con Riattiva", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	await login(page, account);
+	const rail = page.getByRole("navigation", { name: "Conti" });
+
+	await open(page, "/conti");
+	const first = (await rail.locator('a[href^="/conti/"]').first().innerText()).startsWith("Revolut") ? "Revolut" : "Conto principale";
+	const firstId = first === "Revolut" ? s.accounts.revolut : s.accounts.principale;
+	await expect(page.getByRole("heading", { level: 1, name: first })).toBeVisible();
+
+	await page.getByRole("button", { name: "Modifica", exact: true }).click();
+	const sheet = page.getByRole("dialog", { name: "Modifica conto" });
+	await sheet.getByRole("button", { name: /Archivia il conto/ }).click();
+	await sheet.getByRole("button", { name: "Archivia il conto", exact: true }).click();
+	await expect(sheet).toHaveCount(0);
+
+	// Prima il conto, poi l'indirizzo: senza la correzione il rosso dice cosa
+	// si vede, invece di aspettare una navigazione che non arriva.
+	await expect(page.getByText("Archiviato: fuori dal saldo."), "resta a destra il conto archiviato").toBeVisible();
+	await expect(page.getByRole("heading", { level: 1, name: first })).toBeVisible();
+	await page.waitForURL(`**/conti/${firstId}`);
+	await expect(rail.locator('[aria-current="page"]')).toHaveText(new RegExp(first));
+});

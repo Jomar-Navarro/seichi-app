@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getTransactions } from "@/app/(main)/action";
 import { getAccountOptions, setAccountArchived } from "@/app/(main)/conti/actions";
 import { TRANSACTIONS_PAGE_SIZE, formatBalance } from "@/lib/transaction-utils";
@@ -42,6 +42,7 @@ interface AccountDetailClientProps {
 export default function AccountDetailClient({ account }: AccountDetailClientProps) {
 	const { locale, t, currency } = useI18n();
 	const router = useRouter();
+	const pathname = usePathname();
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [reactivating, setReactivating] = useState(false);
 	const [reactivateError, setReactivateError] = useState<string | null>(null);
@@ -245,6 +246,10 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 					account={account}
 					canArchive={canArchive}
 					onClose={() => setSheetOpen(false)}
+					// In `/conti`, da 1280, questo è il conto che la pagina apre da sé:
+					// archiviato, non lo sarebbe più (#261). Si va al suo indirizzo, e
+					// resta a destra con «Riattiva».
+					afterArchiveHref={pathname === "/conti" ? `/conti/${account.id}` : undefined}
 				/>
 			)}
 		</>

@@ -47,6 +47,13 @@ interface AccountSheetProps {
 	 */
 	canArchive: boolean | undefined;
 	onClose: () => void;
+	/**
+	 * Dove andare dopo un'archiviazione riuscita; senza, la pagina si rilegge
+	 * dov'è. Serve a `/conti` da 1280 (#261): lì a destra c'è il primo conto
+	 * attivo, e dopo l'archiviazione «il primo attivo» sarebbe un altro conto:
+	 * quello appena archiviato sparirebbe, con la sua «Riattiva».
+	 */
+	afterArchiveHref?: string;
 }
 
 /**
@@ -63,7 +70,7 @@ const COLOR_CHOICES = [
 	{ value: "var(--color-aka)", key: "red" },
 ] as const;
 
-export default function AccountSheet({ account, canArchive, onClose }: AccountSheetProps) {
+export default function AccountSheet({ account, canArchive, onClose, afterArchiveHref }: AccountSheetProps) {
 	const { locale, t, currency } = useI18n();
 	const titleId = useId();
 	const router = useRouter();
@@ -193,6 +200,14 @@ export default function AccountSheet({ account, canArchive, onClose }: AccountSh
 				return;
 			}
 			announce(t.announce.accountArchived);
+			if (afterArchiveHref) {
+				// Come dopo un'eliminazione: si naviga quando la voce del foglio ha
+				// lasciato la cronologia (#122), o il ritorno annullerebbe il passo.
+				onClose();
+				await whenModalEntryGone();
+				router.replace(afterArchiveHref);
+				return;
+			}
 			router.refresh();
 			onClose();
 		} catch (e) {
