@@ -30,19 +30,29 @@ export function ListSheet({ children, className = "" }: { children: ReactNode; c
  * prima. Il giorno non si ripete nelle righe: lo dice lui (D9).
  */
 export function ListDay({ label, children }: { label: string; children: ReactNode }) {
-	const rows = Children.toArray(children);
-
 	return (
 		<div className="[*+&]:shadow-[inset_0_1px_0_var(--line)]">
 			<p className="px-5 pt-4 pb-1 text-caption text-muted">{label}</p>
-			{rows.map((row, i) => (
-				<Fragment key={isValidElement(row) && row.key != null ? row.key : i}>
-					{i > 0 && <div aria-hidden className="h-px ml-14 bg-line" />}
-					{row}
-				</Fragment>
-			))}
+			<ListRows>{children}</ListRows>
 		</div>
 	);
+}
+
+/**
+ * Le righe con la loro linea sottile in mezzo, senza un giorno sopra: dentro
+ * `ListDay`, e da sole dove il giorno sta nella riga (i versamenti di un
+ * obiettivo, 30h). La linea parte dal testo: dopo l'icona, o dal margine se le
+ * righe non ne hanno una (`inset="text"`).
+ */
+export function ListRows({ children, inset = "icon" }: { children: ReactNode; inset?: "icon" | "text" }) {
+	const rows = Children.toArray(children);
+
+	return rows.map((row, i) => (
+		<Fragment key={isValidElement(row) && row.key != null ? row.key : i}>
+			{i > 0 && <div aria-hidden className={`h-px bg-line ${inset === "icon" ? "ml-14" : "ml-5"}`} />}
+			{row}
+		</Fragment>
+	));
 }
 
 /**
@@ -74,8 +84,11 @@ const AMOUNT_CLASS: Record<RowTone, string> = {
 };
 
 interface ListRowProps {
-	/** L'icona della categoria: Lucide a 22, tratto 1,5, senza pastiglia (D13). */
-	icon: ReactNode;
+	/**
+	 * L'icona della categoria: Lucide a 22, tratto 1,5, senza pastiglia (D13).
+	 * Assente dove sarebbe la stessa per tutte: i versamenti di un obiettivo.
+	 */
+	icon?: ReactNode;
 	tone: RowTone;
 	/** La categoria; per un trasferimento «Origine → Destinazione». */
 	title: string;
@@ -110,9 +123,11 @@ interface ListRowProps {
 export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick, current = false }: ListRowProps) {
 	const content = (
 		<>
-			<span aria-hidden className={`shrink-0 flex ${ICON_CLASS[tone]}`}>
-				{icon}
-			</span>
+			{icon && (
+				<span aria-hidden className={`shrink-0 flex ${ICON_CLASS[tone]}`}>
+					{icon}
+				</span>
+			)}
 			<span className="flex-1 min-w-0 flex flex-col">
 				<span className="flex items-center gap-1.5 min-w-0 text-body font-medium">
 					<span className="truncate">{title}</span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { formatDate, weekdayInitials } from "@/lib/i18n/format";
 import { useDismissLayer } from "./useDialog";
@@ -55,7 +55,7 @@ interface DatePickerProps {
 	/**
 	 * `field`: la casella dei campi della v2 (30d), alta 52 col testo da 16 e
 	 * il calendario su `surface-float`. Il default resta la forma di prima per
-	 * le schermate non ancora passate (`GoalSheet`, `RecurringSheet`).
+	 * le schermate non ancora passate (`RecurringSheet`).
 	 *
 	 * Il segno in fondo è «⌄» e non «›» (D17): il calendario si apre sotto il
 	 * campo, come una tendina, non porta a una pagina.
@@ -63,6 +63,12 @@ interface DatePickerProps {
 	variant?: "legacy" | "field";
 	/** Con `field`: l'id dell'etichetta visibile, che nomina il comando. */
 	labelledBy?: string;
+	/**
+	 * Con `field`: il nome della «×» che svuota una data facoltativa (30h),
+	 * «Togli la scadenza». Prende il posto della «⌄» quando una data c'è, e
+	 * allora il calendario non ripete il comando in fondo.
+	 */
+	clearLabel?: string;
 }
 
 /** ISO locale "YYYY-MM-DD" — `toISOString()` slitterebbe di fuso. */
@@ -78,10 +84,12 @@ export default function DatePicker({
 	className = "rounded-2xl px-4 py-3 bg-card ring-border",
 	variant = "legacy",
 	labelledBy,
+	clearLabel,
 }: DatePickerProps) {
 	const isField = variant === "field";
 	const { locale, t } = useI18n();
 	const selected = value ? new Date(`${value}T12:00:00`) : null;
+	const clearable = isField && clearLabel !== undefined && selected !== null;
 	const [open, setOpen] = useState(false);
 	const [viewDate, setViewDate] = useState(() => selected ?? new Date());
 	const triggerRef = useRef<HTMLButtonElement>(null);
@@ -146,11 +154,28 @@ export default function DatePicker({
 						: (placeholder ?? "—")}
 				</span>
 				{isField ? (
-					<ChevronDown size={18} strokeWidth={1.75} aria-hidden className="text-muted shrink-0" />
+					!clearable && <ChevronDown size={18} strokeWidth={1.75} aria-hidden className="text-muted shrink-0" />
 				) : (
 					<ChevronRight size={14} className="text-muted" />
 				)}
 			</button>
+
+			{/* Accanto al comando e non dentro: un bottone in un bottone non è markup
+			    valido. 44 di bersaglio nei 52 della casella. */}
+			{clearable && (
+				<button
+					type="button"
+					aria-label={clearLabel}
+					onClick={() => {
+						onChange("");
+						setOpen(false);
+						triggerRef.current?.focus();
+					}}
+					className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center rounded-inner text-muted cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+				>
+					<X size={18} strokeWidth={1.75} aria-hidden />
+				</button>
+			)}
 
 			{open && (
 				<div
@@ -233,7 +258,7 @@ export default function DatePicker({
 
 					{/* Il comando che riporta la data a "non impostata". Compare solo
 					    quando `placeholder` dice che la data è opzionale. */}
-					{placeholder !== undefined && value !== "" && (
+					{placeholder !== undefined && value !== "" && !clearable && (
 						<button
 							type="button"
 							onClick={() => {
