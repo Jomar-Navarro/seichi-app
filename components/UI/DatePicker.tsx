@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { formatDate, weekdayInitials } from "@/lib/i18n/format";
+import { scrollBehavior } from "@/lib/motion";
 import { useDismissLayer } from "./useDialog";
 
 /**
@@ -54,7 +55,7 @@ interface DatePickerProps {
 	className?: string;
 	/**
 	 * `field`: la casella dei campi della v2 (30d), alta 52 col testo da 16 e
-	 * il calendario su `surface-float`. Il default resta la forma di prima per
+	 * il calendario su `surface-float-solid`. Il default resta la forma di prima per
 	 * le schermate non ancora passate (`RecurringSheet`).
 	 *
 	 * Il segno in fondo è «⌄» e non «›» (D17): il calendario si apre sotto il
@@ -93,6 +94,7 @@ export default function DatePicker({
 	const [open, setOpen] = useState(false);
 	const [viewDate, setViewDate] = useState(() => selected ?? new Date());
 	const triggerRef = useRef<HTMLButtonElement>(null);
+	const panelRef = useRef<HTMLDivElement>(null);
 
 	// #165 — Esc chiude il calendario e basta (il foglio o il wizard sotto
 	// restano), e il fuoco torna al campo.
@@ -100,6 +102,12 @@ export default function DatePicker({
 		setOpen(false);
 		triggerRef.current?.focus();
 	});
+
+	// Il calendario si apre sotto il campo, e in un pannello le ultime settimane
+	// finivano oltre il bordo, senza un segno che si potesse scorrere.
+	useEffect(() => {
+		if (open) panelRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
+	}, [open]);
 
 	const year = viewDate.getFullYear();
 	const month = viewDate.getMonth();
@@ -179,8 +187,9 @@ export default function DatePicker({
 
 			{open && (
 				<div
+					ref={panelRef}
 					className={`absolute top-full left-0 right-0 z-20 p-3 ${
-						isField ? "mt-2 rounded-card surface-float" : "mt-1 rounded-2xl bg-deep ring-border"
+						isField ? "mt-2 rounded-card surface-float-solid" : "mt-1 rounded-2xl bg-deep ring-border"
 					}`}
 				>
 					<div className="flex items-center justify-between mb-2">

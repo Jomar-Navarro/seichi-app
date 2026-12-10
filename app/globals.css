@@ -735,6 +735,14 @@ body {
 	box-shadow: var(--shadow-float);
 }
 
+/* Ciò che galleggia sopra un pannello, come il calendario di un campo: pieno.
+   Sopra un fondo pieno l'82% di `--float` lascia leggere il modulo fra i giorni,
+   e la sfocatura cancellerebbe l'anello, che è dipinto sotto. */
+@utility surface-float-solid {
+	background: var(--sheet);
+	box-shadow: var(--shadow-float);
+}
+
 @utility surface-sheet {
 	background: var(--sheet);
 	box-shadow: var(--shadow-sheet);
