@@ -3,11 +3,9 @@ paths:
   - "app/sw.ts"
   - "app/~offline/**"
   - "app/manifest.ts"
-  - "app/icon.tsx"
-  - "app/apple-icon.tsx"
+  - "app/favicon.ico"
   - "app/layout.tsx"
   - "lib/offline-revision.mjs"
-  - "lib/pwa-icon.tsx"
   - "scripts/build-sw.mjs"
   - "scripts/audit-pwa-cache.mjs"
   - "scripts/generate-pwa-*.mjs"
@@ -20,7 +18,7 @@ paths:
 # PWA, avvio e splash
 
 Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
-`issue-233-sw-statico`, `issue-260-residui-telefono`.
+`issue-233-sw-statico`, `issue-260-residui-telefono`, `issue-263-icone`.
 
 1. **Si usa Serwist, non `next-pwa`.**
    - La registrazione la fa `<SerwistProvider>` (`@serwist/turbopack/react`)
@@ -82,5 +80,9 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
     scure con `media` sull'`apple-touch-icon` né nel manifest. Perché: iOS non
     le legge, le icone scure e colorate sono delle app native; e la versione
     scura che a volte costruisce da sé non è arrivata sull'iPhone, né con
-    l'ensō in inchiostro né in verde (#260). I colori stanno in
-    `lib/pwa-icon.tsx` e, copiati, in `scripts/generate-pwa-icons.mjs`.
+    l'ensō in inchiostro né in verde (#260).
+15. **Le icone le genera tutte `scripts/generate-pwa-icons.mjs`**, favicon
+    compreso: niente `app/icon.*` né `app/apple-icon.*`. Perché: `icons` in
+    `generateMetadata()`, che serve agli splash, spegne i link di quei file
+    senza un avviso, e l'icona non arriva alla pagina (#263). L'icona per iOS
+    sta in `icons.apple`; `app/favicon.ico` lo aggiunge Next da sé.
