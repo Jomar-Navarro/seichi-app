@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { getTransactions } from "@/app/(main)/action";
 import { getAccountOptions, setAccountArchived } from "@/app/(main)/conti/actions";
-import { TRANSACTIONS_PAGE_SIZE, formatBalance } from "@/lib/transaction-utils";
+import { formatBalance } from "@/lib/transaction-utils";
 import AccountSheet from "./AccountSheet";
 import TransactionList from "./TransactionList";
 import SectionTitle from "@/components/UI/SectionTitle";
@@ -14,10 +13,11 @@ import { GlassCard } from "@/components/UI/Surface";
 import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
 import { announce } from "@/components/UI/Announcer";
 import { useI18n } from "./I18nProvider";
+import { useTransactionPages } from "./useTransactionPages";
 import { useViewedAccount } from "./ViewedAccount";
 import { useUIStore } from "@/store/useUIStore";
 import { fill } from "@/lib/i18n/format";
-import type { Account, AccountWithBalance, Transaction } from "@/types";
+import type { Account, AccountWithBalance } from "@/types";
 import { logClientError } from "@/lib/client-errors";
 
 /** Quel poco che serve al nome dei conti nei trasferimenti: vedi `getAccountOptions`. */
@@ -49,16 +49,9 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 	const [accounts, setAccounts] = useState<AccountOption[]>([]);
 	/** Se i conti sono arrivati: prima non si sa se questo è l'ultimo attivo. */
 	const [accountsLoaded, setAccountsLoaded] = useState(false);
-	const [transactions, setTransactions] = useState<Transaction[]>([]);
-	const [attachmentCounts, setAttachmentCounts] = useState<Record<string, number>>({});
-	const [hasMore, setHasMore] = useState(false);
-	const [loading, setLoading] = useState(true);
-	/** Come in `/transazioni` (#124): una lettura fallita non è un estratto vuoto. */
-	const [loadError, setLoadError] = useState<"page" | "more" | null>(null);
 	const transactionSavedAt = useUIStore((s) => s.transactionSavedAt);
 	// #112 — un movimento nuovo aperto da qui parte da questo conto (se attivo).
 	useViewedAccount(account.id);
-
 
 	/*
 	 * I conti servono a NOMINARE i due lati di un trasferimento (vedi
@@ -78,77 +71,12 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 		return () => { cancelled = true; };
 	}, [transactionSavedAt]);
 
-	/*
-	 * ⚠️ `requestId` è la guardia contro una CORSA fra due caricamenti.
-	 *
-	 * "Carica altri" parte (`loadPage(N, true)`); prima che risponda, un
-	 * movimento viene salvato altrove e `transactionSavedAt` fa scattare
-	 * l'effetto sotto, che riparte dalla prima pagina (`loadPage(0, false)`) e
-	 * sostituisce `transactions` con la lista fresca. Se la risposta del primo
-	 * "carica altri" arriva DOPO, il suo `.then` girerebbe comunque con
-	 * `append=true` e appenderebbe righe con un offset ormai sbagliato sopra
-	 * la lista appena azzerata — doppioni o buchi, a seconda dell'ordine.
-	 *
-	 * Ogni chiamata si numera; solo l'ULTIMA numerata può scrivere lo stato.
-	 * Una risposta che arriva quando non è più la più recente si scarta.
-	 */
-	const requestId = useRef(0);
-
-	const loadPage = useCallback(
-		async (offset: number, append: boolean) => {
-			const myRequest = ++requestId.current;
-			setLoading(true);
-			setLoadError(null);
-			try {
-				const result = await getTransactions({
-					conto: account.id,
-					limit: TRANSACTIONS_PAGE_SIZE,
-					offset,
-					// Le ricevute nella stessa query (#148): vedi `getTransactions`.
-					withAttachmentCounts: true,
-				});
-				if (myRequest !== requestId.current) return; // superata da una richiesta più recente
-
-				if ("error" in result) {
-					// `hasMore` resta solo dopo un "carica altri" fallito: là il bottone
-					// è il riprova. Vedi la stessa nota in `/transazioni`.
-					if (!append) {
-						setTransactions([]);
-						setHasMore(false);
-					}
-					setLoadError(append ? "more" : "page");
-					return;
-				}
-				const rows = (result.data as Transaction[]) ?? [];
-				const counts = ("attachmentCounts" in result && result.attachmentCounts) || {};
-				setTransactions((prev) => (append ? [...prev, ...rows] : rows));
-				setHasMore(result.hasMore);
-				setAttachmentCounts((prev) => (append ? { ...prev, ...counts } : counts));
-			} catch (e) {
-				if (myRequest !== requestId.current) return;
-				logClientError("[conto] movimenti:", e);
-				if (!append) {
-					setTransactions([]);
-					setHasMore(false);
-				}
-				setLoadError(append ? "more" : "page");
-			} finally {
-				if (myRequest === requestId.current) setLoading(false);
-			}
-		},
-		[account.id],
-	);
-
-	const loadMore = useCallback(
-		() => loadPage(transactions.length, true),
-		[loadPage, transactions.length],
-	);
-
-	// Riparte dalla prima pagina all'ingresso e dopo ogni salvataggio — un
-	// movimento appena scritto va in cima, non nella pagina che si sta
-	// guardando.
-	// eslint-disable-next-line react-hooks/set-state-in-effect
-	useEffect(() => { loadPage(0, false); }, [loadPage, transactionSavedAt]);
+	const list = useTransactionPages({
+		conto: account.id,
+		// Le ricevute nella stessa query (#148): vedi `getTransactions`.
+		withAttachmentCounts: true,
+		logLabel: "[conto] movimenti:",
+	});
 
 	// Finché i conti non sono arrivati non si sa: `undefined`, e il pannello
 	// offre il comando (il server rifiuta l'ultimo conto con la sua frase).
@@ -225,15 +153,15 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 			<section aria-labelledby="account-transactions-title" className="mt-8">
 				<SectionTitle id="account-transactions-title">{t.transactions.title}</SectionTitle>
 				<TransactionList
-					transactions={transactions}
-					loading={loading && transactions.length === 0}
-					failed={loadError === "page"}
-					onRetry={() => loadPage(0, false)}
-					hasMore={hasMore && loadError !== "page"}
-					onLoadMore={loadMore}
-					loadingMore={loading && transactions.length > 0}
-					loadMoreFailed={loadError === "more"}
-					attachmentCounts={attachmentCounts}
+					transactions={list.transactions}
+					loading={list.loading}
+					failed={list.failed}
+					onRetry={list.retry}
+					hasMore={list.hasMore}
+					onLoadMore={list.loadMore}
+					loadingMore={list.loadingMore}
+					loadMoreFailed={list.loadMoreFailed}
+					attachmentCounts={list.attachmentCounts}
 					accounts={accounts}
 					viewedAccountId={account.id}
 					emptyTitle={t.accounts.emptyMovements}
