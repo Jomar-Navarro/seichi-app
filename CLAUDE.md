@@ -259,7 +259,7 @@ app/
 │   │                  che scrive il cookie del PIN)
 │   ├── transazioni/   lista movimenti (MovimentiClient + getMovimentiData)
 │   ├── conti/         conti e /conti/[id]
-│   ├── risparmi/      obiettivi · investimenti/ · analisi/ (+ report stampabile)
+│   ├── risparmi/      obiettivi e /risparmi/[id] · investimenti/ · analisi/ (+ report stampabile)
 │   └── impostazioni/  account, profilo, email, password, elimina, categorie,
 │                      ricorrenti, blocco (PIN), importa, esporta
 ├── auth/confirm/      verifyOtp per i link email
@@ -390,6 +390,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | job notturno, ricorrenti, notifiche | `issue-047-job-giornaliero`, `fase-17-budget-notifiche`, `issue-117-ricorrenti-obiettivi`, `issue-173-ricorrenti-esito`, `issue-160-osservabilita` |
 | budget e disponibile | `fase-17-budget-notifiche`, `fase-24a-disponibile` |
 | conti, saldi, trasferimenti, conto ricordato | `fase-20a-conti`, `fase-20b-trasferimenti`, `issue-112-conto-guardato`, `issue-217-conto-durante-scheletro`, `issue-062-conti-swipe`, `issue-175-collaudi-conti`, `fase-30e-conti` |
+| obiettivi | `fase-30h-obiettivi`, `issue-117-ricorrenti-obiettivi`, `issue-121-numeri` |
 | movimenti: lista, form, importi | `issue-009-lista-movimenti`, `issue-148-movimenti`, `issue-150-form-tre-stati`, `issue-122-form-movimento`, `issue-119-importi`, `issue-220-note-lunghe`, `issue-222-ricorrenza-dal-movimento`, `fase-30c-movimenti`, `fase-30d-pannello` |
 | home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home` |
 | import ed export | `fase-21-import`, `issue-118-import`, `fase-23-export-report`, `issue-162-archivio` |
@@ -410,10 +411,10 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | documentazione, README, memoria del progetto | `issue-159-documentazione` |
 | l'ordine delle fasi com'era | `ordine-delle-fasi` |
 
-## Stato, al 2026-12-10
+## Stato, al 2026-12-11
 
 - **Fatto**: fasi 1-28, eccetto 24c e 29; della 30 i pezzi 30a-30g
-  (#241-#247) e il computer (#261); le issue fino alla #163, e #165, #171,
+  (#241-#247), la 30h (Obiettivi) e il computer (#261); le issue fino alla #163, e #165, #171,
   #173, #175, #211, #214, #217, #220, #222, #233, #251, #260,
   #263.
 - **In produzione e sorvegliata** (#160): il job notturno da healthchecks.io,
@@ -421,7 +422,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
   - 29, le animazioni (#71), e il resto della 30, la rifinitura del design
-    (#225): Obiettivi, Investimenti e Analisi non sono ancora passate alla v2;
+    (#225): Investimenti e Analisi, con scheda e mockup approvati, non sono
+    ancora passate alla v2;
   - #146, Pianifica;
   - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
