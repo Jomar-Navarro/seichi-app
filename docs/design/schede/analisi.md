@@ -113,7 +113,14 @@ Il grafico sta in un gruppo di pietra piatta (D12).
   copre proprio ciò che si guarda.
 - **La scala**: due o tre valori tondi («0», «1.000», «2.000»), da 12 in testo
   secondario, con una linea appena accennata. Sotto, i nomi dei periodi.
-- Entrate in midori, uscite in aka, nei due temi.
+- Entrate in midori, uscite in aka, nei due temi. **Il colore non basta**: per
+  chi non distingue il rosso dal verde i due accenti sono quasi lo stesso
+  (ΔE 3,2 sul chiaro e 1,8 sullo scuro, dove la soglia è 8). Quindi l'ordine è
+  fisso, entrate a sinistra e uscite a destra, nelle colonne e nella riga di
+  lettura.
+- **Uno zero tiene il suo posto**: una stanghetta neutra da 2 sulla linea dello
+  zero, come il mese a zero della home. Senza, una colonna sola non direbbe se è
+  un'entrata o un'uscita.
 - Alto 220 sul telefono.
 
 La forma, due strade:
@@ -123,11 +130,13 @@ La forma, due strade:
   un totale. Regge tutti e quattro i periodi: una settimana con sei giorni senza
   entrate, e «Tutto» con un anno solo.
 - **B** · **due linee** a tratto sottile, senza sfumature, con un punto per
-  periodo. Si vede meglio la tendenza, ma con un anno solo è un punto, e fra un
-  giorno e l'altro disegna una salita che non c'è stata.
+  periodo, pieno per le entrate e vuoto per le uscite (il colore non basta
+  nemmeno qui). Si vede meglio la tendenza, ma con un anno solo è un punto, e fra
+  un giorno e l'altro disegna una salita che non c'è stata.
 
 Il periodo che si sta leggendo si riconosce: il suo nome a 500 nell'inchiostro
-principale e un fondo leggero dietro la colonna. Da disegnare.
+principale e un fondo leggero dietro la colonna, quello del chip attivo, raggio
+12. Con un periodo solo il fondo non c'è: non c'è una scelta da indicare.
 
 ### Spese per categoria
 
@@ -145,7 +154,9 @@ parte**. Due strade:
   l'importo a 16/500, la **barra aka** (la barra intera è il totale delle spese),
   e sotto, da 12, «36%». Le prime cinque, in ordine di importo, poi l'azione di
   testo **«Mostra tutte le categorie»**, che apre il resto nello stesso gruppo,
-  come i budget in Movimenti.
+  come i budget in Movimenti: sta sotto il gruppo e sparisce una volta aperto.
+  Con una categoria sola niente barra e niente percentuale, come in
+  Investimenti.
   Non serve nessuna sfumatura, ogni nome sta sulla sua parte, e non serve
   nemmeno «Altro», che si confonderebbe con una categoria chiamata così.
 - **B** · **la ciambella, come la vuole la v2 §9**: cinque gradini di aka ben
@@ -162,8 +173,9 @@ le righe di «Messi da parte» in home:
 
 - l'icona delle ricorrenze a 22 in murasaki, senza pastiglia;
 - «Uscite fisse di questo mese» (16/500) e, a destra, «€ 63,97»;
-- sotto, da 14 in testo secondario, «Abbonamenti e pagamenti pianificati»; con
-  un conto scelto, «Su tutti i conti».
+- sotto, a tutta larghezza (accanto all'importo si tronca), da 14 in testo
+  secondario, «Abbonamenti e pagamenti pianificati»; con un conto scelto, «Su
+  tutti i conti».
 
 Parla sempre del mese in corso, qualunque periodo sia scelto: per questo lo dice
 nel titolo. Se è zero, o se non si legge, la riga non c'è, come oggi.
@@ -183,7 +195,7 @@ Quella della home, senza nessuna voce attiva.
 | **cambio di periodo** | il chip nuovo è attivo subito; i numeri di prima restano, attenuati, finché arrivano i nuovi. La pagina non salta. **[cambia]** Oggi il chip si accende solo quando la pagina è arrivata, e il tocco sembra perso |
 | **errore di lettura** | titolo e chip del periodo restano; sotto, «Non è stato possibile caricare le analisi.» e «Riprova» (`LoadError`). **[cambia]** Oggi l'errore prende tutta la pagina e sparisce anche il titolo |
 | **nessuna spesa nel periodo** | nel gruppo delle categorie, in testo secondario, la frase di oggi: «Nessuna spesa questa settimana» |
-| **nessun movimento nel periodo** | il flusso è «€ 0,00», neutro e senza segno; le parti a zero; il grafico con la scala e senza colonne |
+| **nessun movimento nel periodo** | il flusso è «€ 0,00», neutro e senza segno; le parti a zero; il grafico con la scala e le sole stanghette dello zero |
 
 ## 4. Sul computer (1440 px)
 
@@ -257,7 +269,7 @@ Dove una tavola non dice altro, si usa la **A** in tutte e tre le scelte.
 | 4 | telefono 414 | chiaro | Settimana |
 | 5 | telefono 414 | chiaro | Mese, toccato agosto nel grafico: la riga di lettura dice agosto, il resto della pagina non cambia |
 | 6 | telefono 414 | chiaro | Tutto, con un anno solo: una coppia di colonne, «2026» |
-| 7 | telefono 414 | chiaro | Mese, filtrato su Contanti: nessuna entrata, spese € 2,20 (Trasporti), abbonamenti zero, flusso − € 2,20 in aka, «Su tutti i conti» sotto le uscite fisse. A ottobre i Contanti non hanno movimenti: il confronto dice «− € 2,20», e nel grafico c'è solo novembre |
+| 7 | telefono 414 | chiaro | Mese, filtrato su Contanti: nessuna entrata, spese € 2,20 (Trasporti), abbonamenti zero, flusso − € 2,20 in aka, «Su tutti i conti» sotto le uscite fisse. A ottobre i Contanti non hanno movimenti: il confronto dice «− € 2,20», e nel grafico l'unica colonna è a novembre |
 | 8 | telefono 414 | chiaro | Settimana senza movimenti |
 | 9 | computer 1440 | chiaro | come la 1 |
 | 10 | computer 1440 | scuro | come la 1, con tutte le categorie aperte |
