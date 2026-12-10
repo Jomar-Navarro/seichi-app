@@ -13,7 +13,9 @@ import { insertMovements, seedBasic, todayNoon } from "./support/seed";
  *   c3 · `router.push` al posto di `router.replace` in `handleDelete` di
  *        `GoalSheet`: il terzo cade su «indietro non torna all'obiettivo
  *        eliminato»;
- *   c4 · togliere `currentId` da `GoalsRail`: il quarto cade su «la riga
+ *   c4 · togliere `clearLabel` da `GoalSheet`: il quarto si ferma su «Togli la
+ *        scadenza»;
+ *   c5 · togliere `currentId` da `GoalsRail`: il quinto cade su «la riga
  *        dell'obiettivo aperto».
  */
 
@@ -60,8 +62,17 @@ test("il tocco su un obiettivo apre la sua pagina, con i soli suoi versamenti", 
 	await expect(rows.nth(1)).toContainText("Tredicesima");
 	await expect(rows.nth(1)).toContainText("250,00");
 
+	// Il tocco apre il movimento; eliminandolo cambiano insieme la lista, che il
+	// client ricarica da sé, e il vetro, che arriva dal server.
 	await rows.nth(0).click();
-	await expect(page.getByRole("dialog", { name: "Modifica movimento" })).toBeVisible();
+	const dialog = page.getByRole("dialog", { name: "Modifica movimento" });
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole("button", { name: /^Elimina/ }).click();
+	await dialog.getByRole("button", { name: /^Elimina/ }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(rows, "la lista dei versamenti si aggiorna").toHaveCount(1);
+	await expect(glass, "e il vetro con lei").toContainText("25% di");
+	await expect(glass).toContainText("mancano € 750");
 });
 
 test("home e Obiettivi dicono la stessa parte dei traguardi, anche con un obiettivo superato", async ({ page, account }) => {
