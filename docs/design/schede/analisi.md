@@ -12,6 +12,9 @@
 > tavola per ciascuna.
 > Copre la pagina `/analisi`. Il report stampabile (`/analisi/report`) resta
 > fuori: è una pagina per la carta.
+> **Mockup approvato da Jomar il 2026-12-10** (canvas «Seichi · Analisi
+> (Fase 30)», 12 tavole), nella strada **A** di tutte e tre le scelte: il
+> confronto in denaro (v2 D25), le colonne (D26), le righe con la barra (D23).
 
 ---
 

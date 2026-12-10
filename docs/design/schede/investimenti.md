@@ -9,6 +9,9 @@
 > volute sono segnate **[cambia]**, e quelle che cambiano cosa fa l'app, non
 > solo come appare, **[cambia cosa fa]**: si confermano guardando il mockup.
 > Copre la pagina `/investimenti`.
+> **Mockup approvato da Jomar il 2026-12-10** (canvas «Seichi · Investimenti
+> (Fase 30)», 9 tavole): la variazione esce (v2 D25), «Acquisti e vendite»
+> entra, «Per tipologia» resta.
 
 ---
 

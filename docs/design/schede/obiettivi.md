@@ -12,6 +12,9 @@
 > tavola per ciascuna.
 > Copre la pagina `/risparmi` (nell'app si chiama Obiettivi), il singolo
 > obiettivo e il pannello che lo crea e lo modifica.
+> **Mockup approvato da Jomar il 2026-12-10** (canvas «Seichi · Obiettivi
+> (Fase 30)», 14 tavole), nella strada **A** del §3: il tocco apre la pagina
+> dell'obiettivo (v2 D24).
 
 ---
 
