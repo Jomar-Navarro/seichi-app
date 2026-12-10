@@ -129,8 +129,9 @@ await Promise.all(
 	}),
 );
 
-// ⚠️ `ensureAlpha()`: lo sfondo è opaco e sharp scriverebbe un PNG senza canale
-// alfa, ma Turbopack legge le voci di un `.ico` solo in RGBA e ferma la build.
+// `ensureAlpha()`: Turbopack legge le voci PNG di un `.ico` solo in RGBA, e senza
+// canale alfa ferma la build. Da un SVG sharp lo scrive già: qui è dichiarato,
+// non lasciato al caso.
 const faviconImages = await Promise.all(
 	FAVICON_SIZES.map(async (size) => ({
 		size,
