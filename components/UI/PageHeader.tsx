@@ -65,7 +65,9 @@ export default function PageHeader({
 	const backHidden = backPhoneOnly ? "lg:hidden" : backHiddenOnSplit ? "xl:hidden" : "";
 
 	return (
-		<div className={`flex ${wrap ? "items-start" : "items-center"} gap-1 ${className}`}>
+		// Alta 44 anche senza freccia né comando: lo scheletro e lo stato vuoto non
+		// hanno il comando, e il titolo saltava di 5 pixel all'arrivo dei dati.
+		<div className={`flex min-h-11 ${wrap ? "items-start" : "items-center"} gap-1 ${className}`}>
 			{backHref && (
 				<Link
 					href={backHref}

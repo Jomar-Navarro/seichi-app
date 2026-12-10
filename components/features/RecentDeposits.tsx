@@ -47,7 +47,8 @@ export default function RecentDeposits({
 	};
 
 	return (
-		<section aria-labelledby="versamenti-recenti-titolo">
+		// 10 sopra: il titolo sta sulla linea di «Obiettivi», al centro dei suoi 44.
+		<section aria-labelledby="versamenti-recenti-titolo" className="pt-2.5">
 			<SectionTitle id="versamenti-recenti-titolo">{t.goals.recentDeposits}</SectionTitle>
 			{transactions === null ? (
 				<LoadError variant="group" message={t.goals.depositsLoadError} />

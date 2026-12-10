@@ -187,6 +187,9 @@ export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 					label={t.goals.nameLabel}
 					placeholder={t.goals.namePlaceholder}
 					value={name}
+					// La colonna è `varchar(50)`: oltre, il server rifiutava con una
+					// frase generica che non diceva perché.
+					maxLength={50}
 					onChange={(e) => setName(e.target.value)}
 					error={nameError ? t.goals.nameRequired : undefined}
 				/>
