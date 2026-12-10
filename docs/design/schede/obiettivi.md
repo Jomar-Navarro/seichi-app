@@ -118,6 +118,8 @@ risposta.
 
 - **Intestazione**: la freccia indietro, il nome dell'obiettivo come titolo di
   pagina, a destra l'azione di testo **«Modifica»**, che apre il pannello (§4).
+  Il titolo **va a capo** invece di troncarsi: fra la freccia e «Modifica»
+  «Viaggio in Giappone» non ci sta, ed è il nome di ciò che si è aperto.
 - **Il vetro della pagina** (D12, raggio 28):
   - l'etichetta **«Risparmiato»** (14, testo secondario); toccandola si apre la
     frase (D5): «La somma dei versamenti a questo obiettivo.»;
@@ -144,8 +146,9 @@ risposta.
 
 Il tocco apre il pannello di modifica, come oggi. Sotto la lista, anche sul
 telefono, la sezione **«Versamenti recenti»**: gli ultimi cinque di tutti gli
-obiettivi, con il nome come titolo e «20 novembre · → Conto risparmio» come
-sottotitolo (le righe approvate nella #261).
+obiettivi, con il nome come titolo e «20 nov → Conto risparmio» come
+sottotitolo (le righe approvate nella #261, con il mese abbreviato: per intero il
+conto si tronca).
 
 Costa meno e non aggiunge pagine, ma i versamenti di **un** obiettivo restano da
 cercare in Movimenti, e un tocco per guardare apre un modulo per modificare.
