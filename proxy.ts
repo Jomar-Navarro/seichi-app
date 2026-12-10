@@ -15,12 +15,13 @@ export const config = {
 		 * - favicon.ico (favicon file)
 		 * Feel free to modify this pattern to include more paths.
 		 *
-		 * Fase 25 (PWA) — aggiunte manifest.webmanifest, icon, apple-icon e il
-		 * service worker: infrastruttura che il BROWSER richiede da sé (icone, il
-		 * manifest, l'installazione/aggiornamento del service worker), non
-		 * pagine su cui un utente naviga. Un controllo di sessione su queste
-		 * richieste sarebbe overhead puro — lo stesso principio già scritto
-		 * per _next/static/_next/image qui sopra — e per il service worker è
+		 * Fase 25 (PWA) — aggiunti manifest.webmanifest e il service worker:
+		 * infrastruttura che il BROWSER richiede da sé (il manifest,
+		 * l'installazione/aggiornamento del service worker), non pagine su cui un
+		 * utente naviga. Le icone sono file .png e .ico, già esclusi (#263). Un
+		 * controllo di sessione su queste richieste sarebbe overhead puro — lo
+		 * stesso principio già scritto per _next/static/_next/image qui sopra —
+		 * e per il service worker è
 		 * peggio che overhead: se `getClaims()` fosse lento o la sessione
 		 * scaduta, l'INSTALLAZIONE del service worker verrebbe rimandata su
 		 * /welcome, e Serwist precacherebbe quella pagina al posto del
@@ -33,19 +34,17 @@ export const config = {
 		 * un'estensione qualunque PASSA dal proxy: senza questa voce `/sw.js`
 		 * andrebbe a /welcome, e il browser rifiuterebbe un worker rediretto.
 		 *
-		 * ⚠️ `icon`/`apple-icon` sono ANCORATI al confine di segmento
-		 * (`(?=$|/)`), non prefissi nudi: senza l'ancora, un'ipotetica rotta
-		 * futura che comincia per quelle lettere (es. `/icone-personalizzate`)
-		 * salterebbe silenziosamente il controllo di sessione — lo stesso
-		 * difetto, di un ordine di grandezza più subdolo, dei prefissi non
-		 * ancorati che questo file evita altrove.
-		 *
 		 * #160 — `api/cron`: le chiama il cron di Vercel, che non ha sessione.
 		 * Dal proxy riceverebbero un redirect a /welcome, cioè un 307 che per
 		 * il cron è un «riuscito» senza aver controllato niente. Ognuna si
 		 * autentica da sé con `CRON_SECRET` (regola 10: il proxy non è il
-		 * perimetro). Ancorata come le altre.
+		 * perimetro).
+		 *
+		 * ⚠️ Una voce che nomina una rotta è ANCORATA al confine di segmento
+		 * (`(?=$|/)`), mai un prefisso nudo: senza l'ancora, una rotta futura
+		 * che comincia per quelle lettere (es. `/api/cronologia`) salterebbe in
+		 * silenzio il controllo di sessione.
 		 */
-		"/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon(?=$|/)|apple-icon(?=$|/)|sw\\.js(?:\\.map)?$|api/cron(?=$|/)|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+		"/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw\\.js(?:\\.map)?$|api/cron(?=$|/)|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
 	],
 };

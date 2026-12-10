@@ -1,17 +1,16 @@
 import { cookies } from "next/headers";
 import type { MetadataRoute } from "next";
 import { getI18n } from "@/lib/i18n/server";
-import { TSUKI } from "@/lib/pwa-icon";
 import {
 	DEFAULT_RESOLVED,
 	isResolvedTheme,
 	THEME_RESOLVED_COOKIE,
 } from "@/lib/theme";
 
-// Primo stop del gradiente scuro di --background in globals.css — vedi il
-// commento più sotto. Non in lib/pwa-icon.ts: quel modulo tiene i colori del
-// MARCHIO (fissi, non tema-dipendenti per costruzione — vedi il suo stesso
-// commento), questo è specifico al tema scuro del manifest.
+// Il primo stop del gradiente di --background in globals.css, nei due temi:
+// vedi il commento più sotto. I colori dell'icona sono altri, e stanno in
+// `scripts/generate-pwa-icons.mjs`.
+const TSUKI = "#f5f1e8";
 const SUMI_GRADIENT_START = "#24211d";
 
 /**

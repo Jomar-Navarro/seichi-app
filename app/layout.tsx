@@ -100,7 +100,18 @@ export async function generateMetadata(): Promise<Metadata> {
 	return {
 		title: t.meta.title,
 		description: t.meta.description,
-		icons: { other: APPLE_SPLASH_LINKS },
+		/*
+		 * #263 — ⚠️ Scrivere `icons` qui spegne i link che Next farebbe dai file
+		 * `app/icon.*` e `app/apple-icon.*`, e non lo dice: si aggiungono solo
+		 * se `icons` manca (`resolve-metadata.js`). Per questo quei file non ci
+		 * sono, e l'icona per iOS si dichiara a mano. Fa eccezione
+		 * `app/favicon.ico`, che Next aggiunge comunque: non va ripetuto qui.
+		 * Le icone le genera tutte `scripts/generate-pwa-icons.mjs`.
+		 */
+		icons: {
+			apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+			other: APPLE_SPLASH_LINKS,
+		},
 		/*
 		 * issue #86 — `viewport-fit=cover` (sotto) NON bastava da solo per una
 		 * PWA aperta da "Aggiungi a Home" su iOS: quello estende il VIEWPORT,

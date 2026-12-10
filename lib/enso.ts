@@ -4,8 +4,8 @@
  * Un tratto di pennello unico, aperto in alto a destra: spesso dove comincia,
  * sottile dove finisce, con la punta che non chiude il cerchio. È un disegno
  * fatto una volta, dal canvas «Dove l'app si presenta» (Fase 30), e usato
- * ovunque: `components/UI/Enso.tsx` nell'app, `lib/pwa-icon.tsx` nelle icone.
- * Non è un cerchio tratteggiato né un'icona di libreria.
+ * ovunque: `components/UI/Enso.tsx` nell'app, gli script qui sotto per icone e
+ * splash. Non è un cerchio tratteggiato né un'icona di libreria.
  *
  * È un contorno pieno (si colora con `fill`, non con `stroke`) nel viewBox
  * 0 0 100 100. `scripts/generate-pwa-icons.mjs` e `generate-pwa-splash.mjs`
