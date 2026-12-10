@@ -265,7 +265,7 @@ app/
 ├── auth/confirm/      verifyOtp per i link email
 ├── api/               cron/salute-job (il job → healthchecks) · errori (browser → Sentry);
 │                      fuori dal proxy solo `api/cron`, che si autentica con CRON_SECRET
-├── sw.ts, ~offline/, manifest.ts, icon.tsx, apple-icon.tsx   la PWA
+├── sw.ts, ~offline/, manifest.ts, favicon.ico   la PWA
 └── layout.tsx         root layout: legge i cookie e decide `.dark` e `lang`
 instrumentation.ts     onRequestError: gli errori che Next cattura da sé, a Sentry
 components/UI/         componenti generici (Select, BottomSheetShell, LoadError…)
@@ -400,7 +400,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | lingua e valuta | `fase-19-lingua`, `issue-171-valuta`, `fase-30f-impostazioni` |
 | accesso, onboarding, sessione | `auth-flusso`, `costo-richieste-supabase`, `fase-30g-presentazione` (le pagine di accesso e l'onboarding sul modello) |
 | errori e letture fallite | `issue-124-errori`, `issue-160-osservabilita` |
-| PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi) |
+| PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
@@ -410,18 +410,18 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | documentazione, README, memoria del progetto | `issue-159-documentazione` |
 | l'ordine delle fasi com'era | `ordine-delle-fasi` |
 
-## Stato, al 2026-12-09
+## Stato, al 2026-12-10
 
 - **Fatto**: fasi 1-28, eccetto 24c e 29; della 30 i pezzi 30a-30g
   (#241-#247) e il computer (#261); le issue fino alla #163, e #165, #171,
-  #173, #175, #211, #214, #217, #220, #222, #233, #251, #260.
+  #173, #175, #211, #214, #217, #220, #222, #233, #251, #260,
+  #263.
 - **In produzione e sorvegliata** (#160): il job notturno da healthchecks.io,
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
   - 29, le animazioni (#71), e il resto della 30, la rifinitura del design
     (#225): Obiettivi, Investimenti e Analisi non sono ancora passate alla v2;
-  - #263, favicon e icone generate che non arrivano alla pagina;
   - #146, Pianifica;
   - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
