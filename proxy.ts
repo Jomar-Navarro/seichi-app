@@ -18,14 +18,14 @@ export const config = {
 		 * Fase 25 (PWA) — aggiunti manifest.webmanifest e il service worker:
 		 * infrastruttura che il BROWSER richiede da sé (il manifest,
 		 * l'installazione/aggiornamento del service worker), non pagine su cui un
-		 * utente naviga. Le icone sono file .png e .ico, già esclusi (#263). Un
-		 * controllo di sessione su queste richieste sarebbe overhead puro — lo
-		 * stesso principio già scritto per _next/static/_next/image qui sopra —
-		 * e per il service worker è
-		 * peggio che overhead: se `getClaims()` fosse lento o la sessione
-		 * scaduta, l'INSTALLAZIONE del service worker verrebbe rimandata su
-		 * /welcome, e Serwist precacherebbe quella pagina al posto del
-		 * service worker vero. `/~offline` invece PASSA da qui — è una pagina
+		 * utente naviga. Le icone non hanno una voce loro (#263): sono PNG, già
+		 * esclusi per estensione, e favicon.ico, escluso per nome. Un controllo
+		 * di sessione su queste richieste sarebbe overhead puro — lo stesso
+		 * principio già scritto per _next/static/_next/image qui sopra — e per
+		 * il service worker è peggio che overhead: se `getClaims()` fosse lento o
+		 * la sessione scaduta, l'INSTALLAZIONE del service worker verrebbe
+		 * rimandata su /welcome, e Serwist precacherebbe quella pagina al posto
+		 * del service worker vero. `/~offline` invece PASSA da qui — è una pagina
 		 * reale, resa a chiunque tramite PUBLIC_PATHS in lib/supabase/proxy.ts.
 		 *
 		 * #233 — il worker è `/sw.js` (con `/sw.js.map`), un file di `public/`

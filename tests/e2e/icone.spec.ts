@@ -34,6 +34,20 @@ function iconLinks(page: Page) {
 	);
 }
 
+/**
+ * Le immagini di un file, una per una: un `.ico` ne tiene più d'una, e un
+ * `<img>` ne mostra una sola, scelta dal browser (la 48, mentre la scheda usa la
+ * 16 o la 32). Ogni voce dell'indice dice dove comincia il suo PNG.
+ */
+function images(file: Buffer) {
+	if (file.readUInt32LE(0) !== 0x00010000) return [file];
+	return Array.from({ length: file.readUInt16LE(4) }, (_, i) => {
+		const entry = 6 + 16 * i;
+		const start = file.readUInt32LE(entry + 12);
+		return file.subarray(start, start + file.readUInt32LE(entry + 8));
+	});
+}
+
 test("l'head dichiara il favicon, l'icona per iOS e gli splash", async ({ page, request }) => {
 	await page.goto("/welcome");
 	const links = await iconLinks(page);
@@ -53,15 +67,29 @@ test("l'head dichiara il favicon, l'icona per iOS e gli splash", async ({ page, 
 	}
 });
 
-test("il favicon e l'icona per iOS sono l'ensō sumi", async ({ page }) => {
+test("il favicon e l'icona per iOS sono l'ensō sumi, a ogni misura", async ({ page, request }) => {
 	await page.goto("/welcome");
 	const links = (await iconLinks(page)).filter((l) => l.rel === "icon" || l.rel === "apple-touch-icon");
 	expect(links.map((l) => l.rel).sort()).toEqual(["apple-touch-icon", "icon"]);
 
+	const drawings: { name: string; png: Buffer }[] = [];
 	for (const l of links) {
-		const seen = await page.evaluate(async (href) => {
+		for (const png of images(await (await request.get(l.href)).body())) {
+			// La larghezza sta nell'intestazione del PNG.
+			drawings.push({ name: `${l.path} a ${png.readUInt32BE(16)}`, png });
+		}
+	}
+	expect(drawings.map((d) => d.name).sort()).toEqual([
+		"/apple-touch-icon.png a 180",
+		"/favicon.ico a 16",
+		"/favicon.ico a 32",
+		"/favicon.ico a 48",
+	]);
+
+	for (const { name, png } of drawings) {
+		const seen = await page.evaluate(async (src) => {
 			const img = new Image();
-			img.src = href;
+			img.src = src;
 			await img.decode();
 			const canvas = document.createElement("canvas");
 			canvas.width = img.naturalWidth;
@@ -83,14 +111,14 @@ test("il favicon e l'icona per iOS sono l'ensō sumi", async ({ page }) => {
 				centre: at(cx, cy),
 				stroke: { left: ink(-1, 0), top: ink(0, -1), bottom: ink(0, 1), topRight: ink(1, -1) },
 			};
-		}, l.href);
+		}, `data:image/png;base64,${png.toString("base64")}`);
 
 		const sumi = [0x1b, 0x1a, 0x18, 255];
-		expect(seen.corner, `${l.path}: l'angolo è sumi, e opaco`).toEqual(sumi);
-		expect(seen.centre, `${l.path}: dentro il cerchio c'è il fondo`).toEqual(sumi);
+		expect(seen.corner, `${name}: l'angolo è sumi, e opaco`).toEqual(sumi);
+		expect(seen.centre, `${name}: dentro il cerchio c'è il fondo`).toEqual(sumi);
 		// La forma, non solo i colori: un riquadro sumi vuoto ha angolo e centro
 		// giusti anche lui.
-		expect(seen.stroke, `${l.path}: un cerchio, aperto in alto a destra`).toEqual({
+		expect(seen.stroke, `${name}: un cerchio, aperto in alto a destra`).toEqual({
 			left: true,
 			top: true,
 			bottom: true,
