@@ -2,7 +2,7 @@ import { getAccount } from "../actions";
 import AccountDetailClient from "@/components/features/AccountDetailClient";
 import PageHeader from "@/components/UI/PageHeader";
 import { getDictionary } from "@/lib/i18n/server";
-import { CONTI_COLUMN, CONTI_PAGE } from "../layout-classes";
+import { SPLIT_COLUMN, SPLIT_PAGE } from "../../split-view";
 
 /**
  * L'estratto conto — "apre il conto" (issue #62), non la lista movimenti
@@ -31,8 +31,8 @@ export default async function AccountDetailPage({
 		 * rifare quella distinzione — la eredita.
 		 */
 		return (
-			<div className={CONTI_PAGE}>
-				<div className={CONTI_COLUMN}>
+			<div className={SPLIT_PAGE}>
+				<div className={SPLIT_COLUMN}>
 					<PageHeader title={t.accounts.title} backHref="/conti" backHiddenOnSplit />
 					<p className="mt-6 text-body text-muted">{result.error}</p>
 				</div>
@@ -41,8 +41,8 @@ export default async function AccountDetailPage({
 	}
 
 	return (
-		<div className={CONTI_PAGE}>
-			<div className={CONTI_COLUMN}>
+		<div className={SPLIT_PAGE}>
+			<div className={SPLIT_COLUMN}>
 				{/*
 					`key`: l'intestazione e il saldo vengono dal server, la lista dal
 					client; passando da un conto all'altro lo stato della lista (righe,

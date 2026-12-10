@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import AccountsRail from "@/components/features/AccountsRail";
 import AccountsSkeleton from "@/components/features/AccountsSkeleton";
 import { getDictionary } from "@/lib/i18n/server";
-import { contiSplit, defaultAccount, loadAccounts } from "./accounts-data";
+import { SPLIT_LAYOUT, SPLIT_RAIL, splitView } from "../split-view";
+import { defaultAccount, loadAccounts } from "./accounts-data";
 
 /**
  * Conti sul computer: da 1280 la lista a sinistra, larga 400, e il conto a
@@ -12,21 +13,21 @@ import { contiSplit, defaultAccount, loadAccounts } from "./accounts-data";
  *
  * Sotto 1280 il layout non aggiunge niente: le due scatole sono colonne flex,
  * e la pagina ci sta come prima. A destra il padding e il tetto li dà questo
- * layout; le pagine li tolgono da `xl:` (`CONTI_PAGE`). Il contenitore è
+ * layout; le pagine li tolgono da `xl:` (`SPLIT_PAGE`). Il contenitore è
  * quello delle altre pagine (1440, centrato), lo stesso per la lista e per
  * ogni conto: niente salta passando dall'uno all'altro.
  *
- * ⚠️ La lista si legge solo dove la barra laterale si vede (`contiSplit`), e
+ * ⚠️ La lista si legge solo dove la barra laterale si vede (`splitView`), e
  * dentro un Suspense: il tocco sulla barra non aspetta il database, come la
  * pagina (30e). Il layout non si rende di nuovo fra un conto e l'altro: lo
  * rileggono il caricamento completo e ogni `router.refresh()`, cioè ogni
  * salvataggio dal pannello del conto.
  */
 export default async function ContiLayout({ children }: { children: React.ReactNode }) {
-	const split = await contiSplit();
+	const split = await splitView();
 
 	return (
-		<div className="flex flex-col flex-1 min-w-0 xl:flex-row xl:items-start xl:gap-12 xl:px-10 xl:pt-9 xl:pb-12 xl:max-w-360 xl:mx-auto xl:w-full">
+		<div className={SPLIT_LAYOUT}>
 			{split && (
 				<Suspense fallback={<RailSkeleton />}>
 					<Rail />
@@ -49,7 +50,7 @@ async function Rail() {
 async function RailSkeleton() {
 	const t = await getDictionary();
 	return (
-		<div className="hidden xl:flex flex-col w-100 shrink-0">
+		<div className={SPLIT_RAIL}>
 			<AccountsSkeleton title={t.accounts.title} loadingLabel={t.common.loading} />
 		</div>
 	);
