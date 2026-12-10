@@ -1,153 +1,153 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
-import GoalCard from "./GoalCard";
-import GoalSheet from "./GoalSheet";
-import EmptyState from "@/components/UI/EmptyState";
-import DashedAddButton from "@/components/UI/DashedAddButton";
-import { useI18n } from "./I18nProvider";
-import { plural } from "@/lib/i18n/format";
+import EmptyGroup from "@/components/UI/EmptyGroup";
+import PageHeader from "@/components/UI/PageHeader";
+import SectionTitle from "@/components/UI/SectionTitle";
+import ShareRow from "@/components/UI/ShareRow";
+import { StoneGroup } from "@/components/UI/Surface";
+import TextAction from "@/components/UI/TextAction";
+import { GOAL_ICON_MAP } from "@/lib/goal-icons";
+import { deadlineMonth, goalMoney, reachedOnLabel } from "@/lib/goals";
+import { ICON_MAP } from "@/lib/icon-map";
+import { fill } from "@/lib/i18n/format";
+import { avanzamentoObiettivo, progressoTraguardi } from "@/lib/totals";
 import type { GoalWithProgress } from "@/types";
+import GoalSheet from "./GoalSheet";
+import { useI18n } from "./I18nProvider";
 
 interface GoalsPageClientProps {
 	goals: GoalWithProgress[];
 	/**
-	 * La colonna accanto alla griglia da 1280 (#261): i versamenti recenti,
-	 * resi dal server (`RecentDeposits`). Assente dove la barra laterale non
-	 * si vede.
+	 * La lista accanto all'obiettivo, da 1280 (`GoalsRail`). Gli id hanno un
+	 * prefisso, perché in `/risparmi` la lista della pagina resta nel DOM,
+	 * nascosta.
 	 */
-	aside?: ReactNode;
+	rail?: boolean;
+	/** Con `rail`: l'obiettivo ha già il suo `h1`, e il titolo della lista scende a `h2`. */
+	heading?: "h1" | "h2";
+	/** L'obiettivo aperto accanto alla lista: la sua riga ha il fondo della voce attiva. */
+	currentId?: string | null;
 }
 
-export default function GoalsPageClient({ goals, aside = null }: GoalsPageClientProps) {
-	const { locale, t } = useI18n();
-	const [sheetOpen, setSheetOpen] = useState(false);
-	const [editingGoal, setEditingGoal] = useState<GoalWithProgress | null>(null);
+/**
+ * `/risparmi` sulla v2 (30h, scheda `docs/design/schede/obiettivi.md`): a che
+ * punto è ogni obiettivo.
+ *
+ * Niente vetro: la cosa più importante è la lista, e un totale in cima direbbe
+ * il falso. I versamenti si sommano e non calano mai, quindi un obiettivo già
+ * speso conterebbe ancora come denaro messo via. Dove sta il denaro lo dice
+ * Conti.
+ *
+ * Le righe sono `ShareRow` (D23), la riga di «Risparmi» in home, e il tocco
+ * apre l'obiettivo (D24). Fino alla 30h erano card con un anello sul telefono e
+ * una barra sul computer, e il tocco apriva la modifica.
+ */
+export default function GoalsPageClient({ goals, rail = false, heading = "h1", currentId = null }: GoalsPageClientProps) {
+	const { t } = useI18n();
+	const [creating, setCreating] = useState(false);
 
-	const active = goals.filter(
-		(g) => g.target_amount == null || g.saved_amount < g.target_amount,
-	);
-	const completed = goals.filter(
-		(g) => g.target_amount != null && g.saved_amount >= g.target_amount,
-	);
-
-	function openCreate() {
-		setEditingGoal(null);
-		setSheetOpen(true);
-	}
-
-	function openEdit(goal: GoalWithProgress) {
-		setEditingGoal(goal);
-		setSheetOpen(true);
-	}
-
-	function closeSheet() {
-		setSheetOpen(false);
-		setEditingGoal(null);
-	}
+	const reached = goals.filter((g) => avanzamentoObiettivo(g)?.raggiunto);
+	const active = goals.filter((g) => !avanzamentoObiettivo(g)?.raggiunto);
+	const progress = progressoTraguardi(goals);
+	const reachedTitleId = rail ? "elenco-reached-goals-title" : "reached-goals-title";
 
 	return (
 		<div className="flex flex-col flex-1">
-			{/* Header */}
-			<div className="flex items-start lg:items-center justify-between mb-1.5">
-				<div>
-					<h1 className="text-[26px] lg:text-[30px] lg:tracking-[-0.6px] font-semibold leading-tight">
-						{t.goals.title}
-					</h1>
-					<p className="text-[12.5px] lg:text-[13px] text-muted mt-1 lg:mt-1.5">
-						{plural(t.goals.activeCount, active.length, locale)} ·{" "}
-						{plural(t.goals.completedCount, completed.length, locale)}
-					</p>
-				</div>
-				<button
-					onClick={openCreate}
-					// issue #69 — py-3.5 invece di py-2.5: ~44px, isolato a fine header.
-					// Da `lg:` è il bottone PRIMARIO del mockup desktop (issue #108) —
-					// lo stesso `btn-primary` di "Aggiungi transazione" nella sidebar,
-					// alto 44px. ⚠️ Il fondo mobile sta in una classe e non più in uno
-					// `style`: uno stile inline avrebbe battuto `lg:btn-primary`.
-					className="flex items-center gap-1.5 px-4 py-3.5 rounded-full text-[12.5px] font-semibold bg-surface-elevated card-shadow-ring shrink-0 lg:h-11 lg:py-0 lg:px-5 lg:gap-2 lg:rounded-2xl lg:text-[13.5px] lg:btn-primary lg:shadow-none lg:cursor-pointer"
-				>
-					<Plus size={13} strokeWidth={2.2} className="lg:size-4" />
-					{t.goals.new}
-				</button>
-			</div>
+			<PageHeader
+				title={t.goals.title}
+				as={heading}
+				action={
+					// Senza obiettivi il comando sta nello stato vuoto: sarebbe due volte (v2 §14).
+					goals.length > 0 && (
+						<TextAction size="body" onClick={() => setCreating(true)} className="gap-1.5 -mr-1 px-1">
+							<Plus size={18} strokeWidth={1.75} aria-hidden />
+							{t.goals.newTitle}
+						</TextAction>
+					)
+				}
+			/>
+			{/* Il numero che in home sta sotto «Risparmi», la riga che porta qui. */}
+			{progress && <p className="mt-1 text-note text-muted">{fill(t.goals.progress, { pct: progress.percent })}</p>}
 
-			{/* Content */}
 			{goals.length === 0 ? (
-				<div className="flex-1 flex items-center justify-center">
-					<EmptyState
-						title={t.goals.emptyTitle}
-						description={t.goals.emptyDescription}
-						actionLabel={t.goals.create}
-						onAction={openCreate}
-					/>
-				</div>
+				<EmptyGroup
+					className="mt-6"
+					title={t.goals.emptyTitle}
+					description={t.goals.emptyDescription}
+					actionLabel={t.goals.newTitle}
+					onAction={() => setCreating(true)}
+				/>
 			) : (
-				// lg: griglia a 2/3 colonne (Fase 28b), invariata su mobile. Dalla
-				// issue #108 gap 20 e `items-start` come il mockup desktop. Il suo
-				// `repeat(auto-fill, minmax(300px, 1fr))` non serve: col contenuto
-				// fermo a `max-w-6xl` dà 2 colonne fra `lg:` e `xl:` e 3 da `xl:` in
-				// su — la quarta non entra mai — cioè quello che i due breakpoint
-				// dicono già, senza un valore arbitrario.
-				//
-				// Da `xl:` (#261, scheda `computer.md` §6) la griglia AGGIUNGE colonne
-				// invece di fermarsi a 3: card da almeno 320, quante ne stanno. Accanto,
-				// la colonna dei versamenti (360): con lei due colonne a 1440 e al
-				// tetto; senza, 3 a 1440 e 4 al tetto.
-				<div className="mt-5 lg:mt-7 xl:flex xl:gap-12 xl:items-start">
-				<div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] xl:flex-1 xl:min-w-0 lg:gap-5 lg:items-start">
-					{active.map((g) => (
-						<GoalCard key={g.id} goal={g} onEdit={openEdit} />
-					))}
-
-					{/*
-						La tessera tratteggiata "Nuovo obiettivo" chiude la griglia degli
-						attivi da `lg:` (mockup desktop, issue #108); sotto la creazione
-						passa dal bottone in alto, com'è sempre stato. Un contenitore e non
-						`hidden lg:flex` sul bottone: DashedAddButton ha già `flex` nella
-						base, e fra `flex` e `hidden` sullo stesso elemento deciderebbe
-						l'ordine del CSS generato.
-					*/}
-					<div className="hidden lg:block">
-						<DashedAddButton variant="tile" label={t.goals.newTitle} onClick={openCreate} />
-					</div>
-
-					{completed.length > 0 && (
-						<>
-							{/*
-								Sotto `lg:` l'intestazione serve solo a staccare dagli attivi, e
-								senza attivi non c'è niente da staccare. Da `lg:` davanti c'è
-								sempre qualcosa — almeno la tessera "Nuovo obiettivo" — e senza
-								titolo i completati le starebbero accanto come se fossero la
-								stessa cosa.
-							*/}
-							<p
-								className={`${active.length > 0 ? "" : "hidden lg:block "}text-xs text-muted font-medium mt-1 mb-0.5 ml-1 tracking-wide lg:col-span-full`}
-							>
-								{t.goals.completedSection}
-							</p>
-							{completed.map((g) => (
-								<GoalCard key={g.id} goal={g} onEdit={openEdit} />
+				<>
+					{active.length > 0 && (
+						<StoneGroup className="mt-6">
+							{active.map((g) => (
+								<GoalRow key={g.id} goal={g} current={g.id === currentId} />
 							))}
-						</>
+						</StoneGroup>
 					)}
-				</div>
-				{aside}
-				</div>
+					{reached.length > 0 && (
+						<section aria-labelledby={reachedTitleId} className="mt-8">
+							<SectionTitle id={reachedTitleId}>{t.goals.reachedSection}</SectionTitle>
+							<StoneGroup>
+								{reached.map((g) => (
+									<GoalRow key={g.id} goal={g} current={g.id === currentId} />
+								))}
+							</StoneGroup>
+						</section>
+					)}
+				</>
 			)}
 
-			{/*
-				Montato solo da aperto: è il montaggio a dare al form uno stato
-				pulito, così `GoalSheet` non deve riazzerarsi da sé in un effetto.
-				La `key` copre il caso in cui si passi da un obiettivo all'altro
-				senza chiudere: cambiando identità React rimonta invece di riusare
-				lo stato del precedente.
-			*/}
-			{sheetOpen && (
-				<GoalSheet key={editingGoal?.id ?? "new"} goal={editingGoal} onClose={closeSheet} />
-			)}
+			{/* Montato solo da aperto: montare è l'azzeramento del modulo (react.md). */}
+			{creating && <GoalSheet goal={null} onClose={() => setCreating(false)} />}
 		</div>
+	);
+}
+
+/**
+ * Un obiettivo: quanto è stato messo via, la barra e, sotto, la parte del
+ * traguardo e la scadenza. Senza un traguardo non c'è una parte, quindi né
+ * barra né percentuale; senza scadenza non si scrive niente.
+ */
+function GoalRow({ goal, current }: { goal: GoalWithProgress; current: boolean }) {
+	const { locale, t, currency } = useI18n();
+	const progress = avanzamentoObiettivo(goal);
+	const Icon = GOAL_ICON_MAP[goal.icon] ?? ICON_MAP[goal.icon];
+	const deadline = goal.target_date ? deadlineMonth(goal.target_date, locale) : undefined;
+
+	let caption: string | undefined;
+	if (progress?.raggiunto) {
+		// Il giorno in cui il traguardo è stato superato, non la scadenza (#121).
+		caption = goal.reached_at ? reachedOnLabel(goal.reached_at, t, locale) : undefined;
+	} else if (progress) {
+		caption = fill(t.goals.ofTarget, {
+			pct: progress.percent,
+			target: goalMoney(goal.target_amount ?? 0, locale, currency),
+		});
+	}
+
+	return (
+		<ShareRow
+			href={`/risparmi/${goal.id}`}
+			current={current}
+			tone="kin"
+			icon={
+				Icon ? (
+					<Icon size={22} strokeWidth={1.5} />
+				) : (
+					<span className="w-5.5 h-5.5 flex items-center justify-center">
+						<span className="w-2 h-2 rounded-full bg-current" />
+					</span>
+				)
+			}
+			title={goal.name}
+			amount={goalMoney(goal.saved_amount, locale, currency)}
+			share={progress?.ratio ?? null}
+			caption={caption ?? (progress ? undefined : deadline)}
+			captionEnd={progress && !progress.raggiunto ? deadline : undefined}
+		/>
 	);
 }

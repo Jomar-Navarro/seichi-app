@@ -779,8 +779,6 @@ export const it = {
 		savedTitle: "Messi da parte",
 		savings: "Risparmi",
 		investments: "Investimenti",
-		/** Sotto la barra dei risparmi, quando esistono obiettivi con un traguardo. */
-		goalsProgress: "{pct}% dei traguardi",
 		analyticsTitle: "Analisi",
 		/** Il simbolo fra parentesi: le cifre sopra le barre non lo ripetono. */
 		trendSubtitle: "Flusso degli ultimi sei mesi ({symbol})",
@@ -1188,50 +1186,57 @@ export const it = {
 	/** Obiettivi di risparmio (Fase 11). */
 	goals: {
 		title: "Obiettivi",
-		loadError: "Errore nel caricamento degli obiettivi.",
-		/** "2 attivi · 1 completato" — due plurali indipendenti nella stessa riga. */
-		activeCount: { one: "{n} attivo", other: "{n} attivi" },
-		completedCount: { one: "{n} completato", other: "{n} completati" },
-		new: "Nuovo",
+		/** Una lettura fallita, detta come tale e non come una lista vuota (#124): vedi `LoadError`. */
+		loadError: "Non è stato possibile caricare gli obiettivi.",
+		/** Un link vecchio, o un obiettivo eliminato altrove. */
+		notFound: "Obiettivo non trovato.",
+		/** Sotto il titolo, e in home sotto la barra dei risparmi: lo stesso numero (`progressoTraguardi()`). */
+		progress: "{pct}% dei traguardi",
 		emptyTitle: "Nessun obiettivo ancora",
-		emptyDescription:
-			"Crea il tuo primo obiettivo per iniziare a metterlo da parte con calma.",
+		emptyDescription: "Dai un nome e un traguardo a ciò per cui metti via dei soldi.",
 		create: "Crea obiettivo",
+		/** Il segnaposto del campo facoltativo: nella lista l'assenza non si scrive. */
 		noDeadline: "Nessuna scadenza",
-		/** Intestazione del gruppo di obiettivi già raggiunti. */
-		completedSection: "Completati",
-		// Da 1280, accanto alla griglia (#261): i movimenti `risparmio` più recenti.
+		reachedSection: "Raggiunti",
+		// Da 1280, accanto alla lista (#261): i movimenti `risparmio` più recenti.
 		recentDeposits: "Versamenti recenti",
 		noDeposits: "Nessun versamento agli obiettivi, per ora.",
 		depositsLoadError: "Non è stato possibile caricare i versamenti.",
-		/** Riga sotto il nome sulla card: "Scadenza · ago 2026". */
-		/** `{date}` è il giorno del versamento che ha superato il target, non la scadenza (#121). */
-		reached: "Raggiunto · {date}",
-		deadline: "Scadenza · {date}",
-		/** "€ 400 di € 1.000" — il connettivo fra risparmiato e traguardo. */
-		of: "di",
+		/** "40% di € 3.000", nella didascalia della riga e sotto la barra dell'obiettivo. */
+		ofTarget: "{pct}% di {target}",
 		/**
-		 * "mancano € 600" — la riga sotto la barra delle card obiettivo da `lg:`
-		 * (mockup desktop, issue #108).
-		 *
+		 * `{date}` è il giorno del versamento che ha superato il traguardo, non la
+		 * scadenza (#121). ⚠️ Due forme perché l'articolo si accorda col numero:
+		 * «il 14 ottobre», ma «l'8 ottobre» e «l'11 ottobre». Sceglie
+		 * `reachedOnLabel()` (`lib/goals.ts`).
+		 */
+		reachedOn: "Raggiunto il {date}",
+		reachedOnElided: "Raggiunto l'{date}",
+		deadline: "Scadenza: {date}",
+		/**
 		 * ⚠️ Plurale anche se il numero è un importo: in italiano il verbo si
 		 * accorda con la cifra — "manca € 1", "mancano € 2" — ed è la classe di
 		 * "Nuova investimento" (Fase 19) e di "il 0%" (24b), che un template
-		 * pensato in inglese nasconde. `plural()` sceglie la forma sul numero
-		 * arrotondato come lo mostra `formatMoney`, poi `fill()` mette `{amount}`
-		 * già formattato in valuta.
+		 * pensato in inglese nasconde. `plural()` sceglie la forma, poi `fill()`
+		 * mette `{amount}` già formattato in valuta.
 		 */
 		remaining: { one: "manca {amount}", other: "mancano {amount}" },
+		/** Il vetro dell'obiettivo (30h): l'etichetta che si tocca, e la sua frase (D5). */
+		saved: "Risparmiato",
+		savedNote: "La somma dei versamenti a questo obiettivo.",
+		deposits: "Versamenti",
+		emptyDeposits: "Ancora nessun versamento",
 
 		editTitle: "Modifica obiettivo",
 		newTitle: "Nuovo obiettivo",
-		nameLabel: "Nome obiettivo",
+		nameLabel: "Nome",
 		namePlaceholder: "Es. Viaggio in Giappone",
 		nameRequired: "Inserisci un nome",
-		targetLabel: "Importo obiettivo",
-		optional: "(opzionale)",
+		targetLabel: "Traguardo (facoltativo)",
 		amountInvalid: "Inserisci un importo valido",
-		dateLabel: "Data obiettivo",
+		dateLabel: "Scadenza (facoltativa)",
+		/** La «×» nella casella della scadenza. */
+		clearDate: "Togli la scadenza",
 		iconLabel: "Icona",
 		/**
 		 * issue #126 — nome accessibile delle 8 icone del picker (`GoalSheet`):
@@ -1251,13 +1256,17 @@ export const it = {
 			"trending-up": "Investimento",
 		},
 		saveChanges: "Salva modifiche",
-		deleteConfirm: "Conferma eliminazione",
+		saveFailed: "Non è stato possibile salvare l'obiettivo. Riprova.",
 		delete: "Elimina obiettivo",
+		/** La frase sotto «Elimina obiettivo», prima del tocco: che cosa se ne va. */
+		deleteHint: "Con i suoi versamenti. Non si annulla.",
+		deleteQuestion: "Eliminare «{name}»?",
+		deleteFailed: "Non è stato possibile eliminare l'obiettivo. Riprova.",
 		/**
 		 * ⚠️ Cosa sparisce, detto PRIMA della conferma (#117). La conferma diceva
 		 * solo "Conferma eliminazione", mentre si cancellano tutti i versamenti —
 		 * e con loro cambiano i saldi dei conti da cui e verso cui erano andati.
-		 * `{amount}` è `saved_amount`, lo stesso numero che la card mostra.
+		 * `{amount}` è `saved_amount`, lo stesso numero che il vetro mostra.
 		 */
 		deleteImpact: {
 			zero: "Non ci sono versamenti da cancellare.",

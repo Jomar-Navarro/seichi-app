@@ -128,8 +128,8 @@
 	 * grigio "più spento ma ancora ≥4,5:1" non esiste in pratica (il margine
 	 * fra 4,5:1 e il punto in cui `--ink-kiri` già siede è di pochi millesimi
 	 * di luminanza, invisibile in hex). I due token restano separati per
-	 * significato — muted = dato, disabled = etichetta di sezione/hint,
-	 * vedi GoalCard — e la differenza visiva fra i due la porta la
+	 * significato — muted = dato, disabled = etichetta di sezione/hint —
+	 * e la differenza visiva fra i due la porta la
 	 * tipografia (maiuscole, tracking, dimensione), non il colore.
 	 */
 	--text-muted: var(--ink-kiri);
