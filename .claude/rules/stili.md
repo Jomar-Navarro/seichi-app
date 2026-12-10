@@ -6,7 +6,7 @@ paths:
 
 # Stili: Zen Glass, temi, Tailwind
 
-Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta` fino a `fase-30g-presentazione`, `fase-18-tema`, `issue-081-firefox-bordi`,
+Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta` fino a `fase-30h-obiettivi`, `fase-18-tema`, `issue-081-firefox-bordi`,
 `issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
 `fase-28-responsive`, `fase-28e-desktop`, `issue-261-computer`.
 
@@ -83,15 +83,17 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    - `surface-stone`: i gruppi, solo l'anello;
    - nessuna superficie per titoli e intestazioni.
 
-   Per ciò che galleggia `surface-float` e `surface-sheet`; per una scelta fatta
+   Per ciò che galleggia `surface-float`, o `surface-float-solid` sopra un
+   pannello, e `surface-sheet`; per una scelta fatta
    `surface-selected`; per un campo `field-ring`. Vetro e pietra non sono
    colori: niente `bg-` per loro, o si compone un materiale a metà.
 5. **Un pezzo per tipo, in `components/UI/`**: `Button` (principale e
    secondario), `TextAction`, `SectionTitle`, `PageHeader`, `GlassCard` e
-   `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay` e `ListRow`
-   (`List.tsx`), `CommandRow`, `Chip` e `ChipRow`, `Field`, `SelectField`,
-   `Checkbox` e `CheckMark`, `ProgressBar`, `ChoiceMenu`, `ExplainLabel` e
-   `HeroAmount` (`HeroFigure.tsx`). Una schermata li compone e non ne
+   `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay`, `ListRows` e `ListRow`
+   (`List.tsx`), `ShareRow` (una parte di un totale, D23), `EmptyGroup`,
+   `CommandRow`, `Chip` e `ChipRow`, `Field`, `SelectField`, `Checkbox` e
+   `CheckMark`, `ProgressBar`, `ChoiceMenu`, `ExplainLabel` e `HeroAmount`
+   (`HeroFigure.tsx`). Una schermata li compone e non ne
    inventa; una seconda forma si giustifica nella v2.
    - `components/UI/legacy/` tiene i pezzi di prima finché le loro schermate non
      passano alla v2.
@@ -178,11 +180,11 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    - da `lg:` la sidebar e i dialog centrati;
    - gli split di pagina a due colonne da `xl:`, Impostazioni da `lg:`;
    - da `xl:` una pagina con poco contenuto sta accanto all'elenco da cui si
-     sceglie (D21): Impostazioni e Conti, ognuna con il suo layout, la
-     pagina che toglie da `xl:` padding e tetto (`SETTINGS_SUBPAGE`,
-     `CONTI_PAGE`). La lista si monta solo dove la barra laterale si vede, e un
-     pannello che sotto 1280 resterebbe nascosto ma leggerebbe dati sta in
-     `WideOnly`. Perché: da sola era una colonna da telefono nel vuoto
+     sceglie (D21): Impostazioni, Conti e Obiettivi, ognuna con il suo
+     layout, la pagina che toglie da `xl:` padding e tetto
+     (`SETTINGS_SUBPAGE`, `SPLIT_PAGE` in `split-view.ts`). La lista si monta
+     solo dove la barra laterale si vede, e un pannello che sotto 1280
+     resterebbe nascosto ma leggerebbe dati sta in `WideOnly`. Perché: da sola era una colonna da telefono nel vuoto
      (#261);
    - niente `md:`.
 3. **Il contenitore delle pagine da `lg:`**: `lg:px-10 lg:pt-9 lg:pb-12

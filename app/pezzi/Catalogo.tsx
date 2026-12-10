@@ -10,6 +10,7 @@ import {
 	LogOut,
 	Paperclip,
 	PiggyBank,
+	Plane,
 	Plus,
 	Repeat,
 	ShoppingCart,
@@ -22,11 +23,13 @@ import Button from "@/components/UI/Button";
 import Checkbox, { CheckMark } from "@/components/UI/Checkbox";
 import Chip, { ChipRow } from "@/components/UI/Chip";
 import CommandRow from "@/components/UI/CommandRow";
+import EmptyGroup from "@/components/UI/EmptyGroup";
 import Field from "@/components/UI/Field";
 import { ListDay, ListRow, ListSheet } from "@/components/UI/List";
 import PageHeader from "@/components/UI/PageHeader";
 import ProgressBar from "@/components/UI/ProgressBar";
 import SectionTitle from "@/components/UI/SectionTitle";
+import ShareRow from "@/components/UI/ShareRow";
 import { GlassCard, StoneGroup } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
 
@@ -131,6 +134,25 @@ function Tema({ dark = false }: { dark?: boolean }) {
 							<ListRow icon={<Repeat {...ICON} />} tone="murasaki" title="Abbonamenti" subtitle="Spotify" amount="− € 11,99" onClick={() => {}} />
 						</ListDay>
 					</ListSheet>
+				</section>
+
+				<section>
+					<SectionTitle>Riga con la sua parte</SectionTitle>
+					<StoneGroup>
+						<ShareRow icon={<PiggyBank {...ICON} />} tone="kin" title="Risparmi" amount="€ 2.140,00" share={0.43} caption="43% dei traguardi" href="/pezzi" />
+						<ShareRow icon={<Plane {...ICON} />} tone="kin" title="Vacanza in Giappone" amount="€ 1.200,00" share={0.4} caption="40% di € 3.000" captionEnd="agosto 2027" href="/pezzi" current />
+						<ShareRow icon={<TrendingUp {...ICON} />} tone="ao" title="Investimenti" amount="€ 3.500,00" />
+					</StoneGroup>
+				</section>
+
+				<section>
+					<SectionTitle>Gruppo vuoto</SectionTitle>
+					<EmptyGroup
+						title="Nessun obiettivo ancora"
+						description="Dai un nome e un traguardo a ciò per cui metti via dei soldi."
+						actionLabel="Crea obiettivo"
+						onAction={() => {}}
+					/>
 				</section>
 
 				<section>

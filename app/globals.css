@@ -128,8 +128,8 @@
 	 * grigio "più spento ma ancora ≥4,5:1" non esiste in pratica (il margine
 	 * fra 4,5:1 e il punto in cui `--ink-kiri` già siede è di pochi millesimi
 	 * di luminanza, invisibile in hex). I due token restano separati per
-	 * significato — muted = dato, disabled = etichetta di sezione/hint,
-	 * vedi GoalCard — e la differenza visiva fra i due la porta la
+	 * significato — muted = dato, disabled = etichetta di sezione/hint —
+	 * e la differenza visiva fra i due la porta la
 	 * tipografia (maiuscole, tracking, dimensione), non il colore.
 	 */
 	--text-muted: var(--ink-kiri);
@@ -732,6 +732,14 @@ body {
 
 @utility surface-float {
 	background: var(--float);
+	box-shadow: var(--shadow-float);
+}
+
+/* Ciò che galleggia sopra un pannello, come il calendario di un campo: pieno.
+   Sopra un fondo pieno l'82% di `--float` lascia leggere il modulo fra i giorni,
+   e la sfocatura cancellerebbe l'anello, che è dipinto sotto. */
+@utility surface-float-solid {
+	background: var(--sheet);
 	box-shadow: var(--shadow-float);
 }
 

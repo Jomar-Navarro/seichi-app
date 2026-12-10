@@ -68,9 +68,10 @@ test("un account in dollari vede $ ovunque: pagine, report e campanello", async 
 
 	for (const path of ["/?conto=", "/transazioni", "/conti", "/analisi", "/analisi/report", "/risparmi", "/impostazioni/ricorrenti", "/impostazioni"]) {
 		await open(page, path);
-		const text = await pageText(page);
-		expect(text, `${path}: c'è un importo in dollari`).toMatch(/\$[−-]?\d/);
-		expect(text, `${path}: nessun €`).not.toContain("€");
+		// Si aspetta l'importo: Movimenti carica le righe dal client, e con una
+		// macchina lenta la pagina si leggeva ancora sullo scheletro.
+		await expect.poll(() => pageText(page), { message: `${path}: c'è un importo in dollari` }).toMatch(/\$[−-]?\d/);
+		expect(await pageText(page), `${path}: nessun €`).not.toContain("€");
 	}
 
 	// Alcune cifre, per sapere che è il formato giusto e non un $ qualunque.

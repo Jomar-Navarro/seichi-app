@@ -80,3 +80,61 @@ export function saldoContiAttivi(accounts: readonly { balance: number; archived:
 	const sum = accounts.reduce((total, a) => (a.archived ? total : total + a.balance), 0);
 	return Math.round(sum * 100) / 100 || 0;
 }
+
+/** Le due colonne da cui nasce ogni numero di un obiettivo. */
+export interface GoalAmounts {
+	saved_amount: number;
+	target_amount: number | null;
+}
+
+/** Al centesimo, con `|| 0` contro il `-0` (`numeri.md`). */
+const alCentesimo = (x: number) => Math.round(x * 100) / 100 || 0;
+
+/**
+ * A che punto è UN obiettivo (30h): la riga della lista e il vetro della sua
+ * pagina leggono da qui, o direbbero due percentuali per lo stesso traguardo.
+ *
+ * `null` senza un traguardo: non c'è una parte da disegnare, e «0%» direbbe
+ * che non hai messo via niente.
+ *
+ * ⚠️ La percentuale si ferma a 99 finché il traguardo non è raggiunto davvero:
+ * al 99,6% l'arrotondamento scriverebbe «100%» su un obiettivo mancato (#108).
+ * E `raggiunto` si decide sul valore esatto, come il giorno del superamento in
+ * `getGoals()`.
+ */
+export function avanzamentoObiettivo(
+	goal: GoalAmounts,
+): { ratio: number; percent: number; raggiunto: boolean; manca: number } | null {
+	const target = goal.target_amount ?? 0;
+	if (target <= 0) return null;
+	const raggiunto = goal.saved_amount >= target;
+	const ratio = Math.min(1, Math.max(0, goal.saved_amount / target));
+	return {
+		ratio,
+		percent: raggiunto ? 100 : Math.min(99, Math.round(ratio * 100)),
+		raggiunto,
+		manca: raggiunto ? 0 : alCentesimo(target - goal.saved_amount),
+	};
+}
+
+/**
+ * «46% dei traguardi»: la parte di tutti i traguardi già messa via. La home la
+ * scrive sotto «Risparmi», e quella riga apre Obiettivi, che la ripete in cima
+ * (30h): lo stesso numero, dalla stessa funzione.
+ *
+ * ⚠️ Di ogni obiettivo conta al massimo il suo traguardo. Sommando tutto il
+ * versato, 2.000 € su un traguardo da 1.000 coprivano anche quello accanto
+ * ancora a zero, e la home diceva «100% dei traguardi» con un obiettivo vuoto.
+ * Con lo stesso limite a 99 della riga, finché ne manca uno.
+ *
+ * `null` se nessun obiettivo ha un traguardo.
+ */
+export function progressoTraguardi(goals: readonly GoalAmounts[]): { ratio: number; percent: number } | null {
+	const conTraguardo = goals.filter((g) => (g.target_amount ?? 0) > 0);
+	if (conTraguardo.length === 0) return null;
+	const totale = conTraguardo.reduce((sum, g) => sum + (g.target_amount ?? 0), 0);
+	const messoVia = conTraguardo.reduce((sum, g) => sum + Math.min(g.saved_amount, g.target_amount ?? 0), 0);
+	const tutti = conTraguardo.every((g) => g.saved_amount >= (g.target_amount ?? 0));
+	const ratio = Math.min(1, Math.max(0, messoVia / totale));
+	return { ratio, percent: tutti ? 100 : Math.min(99, Math.round(ratio * 100)) };
+}

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { disponibileDaTotali, flussoDaTotali, saldoContiAttivi, usciteDaTotali } from "./totals";
+import {
+	avanzamentoObiettivo,
+	disponibileDaTotali,
+	flussoDaTotali,
+	progressoTraguardi,
+	saldoContiAttivi,
+	usciteDaTotali,
+} from "./totals";
 
 /*
  * Le definizioni che quattro schermate devono condividere (home, /analisi, il
@@ -34,5 +41,46 @@ describe("totals", () => {
 		// Il residuo della virgola mobile non diventa «-0,00».
 		expect(Object.is(saldoContiAttivi([{ balance: 100.1, archived: false }, { balance: 200.2, archived: false }, { balance: -300.3, archived: false }]), 0)).toBe(true);
 		expect(saldoContiAttivi([])).toBe(0);
+	});
+});
+
+describe("obiettivi", () => {
+	const g = (saved_amount: number, target_amount: number | null) => ({ saved_amount, target_amount });
+
+	it("la parte di un obiettivo, e quanto manca al centesimo", () => {
+		expect(avanzamentoObiettivo(g(1200, 3000))).toEqual({ ratio: 0.4, percent: 40, raggiunto: false, manca: 1800 });
+		expect(avanzamentoObiettivo(g(100.1, 300.3))?.manca).toBe(200.2);
+	});
+
+	it("99% finché il traguardo non è raggiunto davvero", () => {
+		expect(avanzamentoObiettivo(g(996, 1000))).toMatchObject({ percent: 99, raggiunto: false, manca: 4 });
+		expect(avanzamentoObiettivo(g(999.99, 1000))).toMatchObject({ percent: 99, raggiunto: false, manca: 0.01 });
+		expect(avanzamentoObiettivo(g(1000, 1000))).toMatchObject({ percent: 100, raggiunto: true, manca: 0 });
+	});
+
+	it("oltre il traguardo la barra resta piena e non manca niente", () => {
+		expect(avanzamentoObiettivo(g(1500, 1000))).toEqual({ ratio: 1, percent: 100, raggiunto: true, manca: 0 });
+	});
+
+	it("senza traguardo non c'è una parte: null, non 0%", () => {
+		expect(avanzamentoObiettivo(g(60, null))).toBeNull();
+		expect(avanzamentoObiettivo(g(60, 0))).toBeNull();
+	});
+
+	it("il totale dei traguardi: i dati della scheda fanno 47%, senza gli obiettivi senza traguardo", () => {
+		const goals = [g(1200, 3000), g(2500, 5000), g(320, 900), g(80, 400), g(600, 600)];
+		expect(progressoTraguardi(goals)?.percent).toBe(47);
+		expect(progressoTraguardi([...goals, g(5000, null)])?.percent).toBe(47);
+		expect(progressoTraguardi([g(60, null)])).toBeNull();
+		expect(progressoTraguardi([])).toBeNull();
+	});
+
+	it("un obiettivo superato non copre quello accanto ancora a zero", () => {
+		expect(progressoTraguardi([g(2000, 1000), g(0, 1000)])).toEqual({ ratio: 0.5, percent: 50 });
+	});
+
+	it("100% dei traguardi solo se sono raggiunti tutti", () => {
+		expect(progressoTraguardi([g(10000, 10000), g(96, 100)])?.percent).toBe(99);
+		expect(progressoTraguardi([g(1000, 1000), g(700, 600)])).toEqual({ ratio: 1, percent: 100 });
 	});
 });

@@ -42,6 +42,12 @@ interface PageHeaderProps {
 	as?: "h1" | "h2";
 	/** Il comando di destra, uno solo. */
 	action?: ReactNode;
+	/**
+	 * Il titolo va a capo invece di troncarsi (30h): il nome di un obiettivo fra
+	 * la freccia e «Modifica» non ci sta, ed è il nome di ciò che si è aperto.
+	 * La freccia e il comando restano sulla prima linea.
+	 */
+	wrap?: boolean;
 	className?: string;
 }
 
@@ -52,13 +58,16 @@ export default function PageHeader({
 	backHiddenOnSplit = false,
 	as: Heading = "h1",
 	action,
+	wrap = false,
 	className = "",
 }: PageHeaderProps) {
 	const { t } = useI18n();
 	const backHidden = backPhoneOnly ? "lg:hidden" : backHiddenOnSplit ? "xl:hidden" : "";
 
 	return (
-		<div className={`flex items-center gap-1 ${className}`}>
+		// Alta 44 anche senza freccia né comando: lo scheletro e lo stato vuoto non
+		// hanno il comando, e il titolo saltava di 5 pixel all'arrivo dei dati.
+		<div className={`flex min-h-11 ${wrap ? "items-start" : "items-center"} gap-1 ${className}`}>
 			{backHref && (
 				<Link
 					href={backHref}
@@ -68,7 +77,8 @@ export default function PageHeader({
 					<ChevronLeft size={24} strokeWidth={1.75} aria-hidden />
 				</Link>
 			)}
-			<Heading className="text-title flex-1 min-w-0 truncate">{title}</Heading>
+			{/* 5 sopra e sotto: una linea da 34 sta al centro dei 44 della freccia. */}
+			<Heading className={`text-title flex-1 min-w-0 ${wrap ? "py-1.25 break-words" : "truncate"}`}>{title}</Heading>
 			{action}
 		</div>
 	);

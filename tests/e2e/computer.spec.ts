@@ -6,8 +6,8 @@ import { seedBasic, todayNoon } from "./support/seed";
  * riempiono lo schermo del computer invece di lasciarne metà vuota.
  *
  * Controprove:
- *   c1 · togliere `{aside}` da `GoalsPageClient`: il primo test cade su
- *        «la colonna dei versamenti accanto alla griglia»;
+ *   c1 · togliere `RecentDeposits` da `app/(main)/risparmi/page.tsx`: il primo
+ *        test cade su «la colonna dei versamenti accanto alla lista»;
  *   c2 · rimettere `xl:h-67.5` al grafico di `MonthlyLineChart`: il secondo
  *        cade su «il grafico è alto il 45% della finestra».
  */
@@ -27,7 +27,7 @@ test("@desktop accanto agli obiettivi i versamenti recenti, e il tocco apre il m
 	await open(page, "/risparmi");
 
 	const side = page.getByRole("region", { name: "Versamenti recenti" });
-	await expect(side, "la colonna dei versamenti accanto alla griglia").toBeVisible();
+	await expect(side, "la colonna dei versamenti accanto alla lista").toBeVisible();
 	// Il giorno e la destinazione nel sottotitolo, il segno della lista di Movimenti.
 	const row = side.getByRole("button", { name: /Vacanza/ });
 	await expect(row).toContainText("→ Revolut");

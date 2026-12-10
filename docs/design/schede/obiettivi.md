@@ -15,6 +15,8 @@
 > **Mockup approvato da Jomar il 2026-12-10** (canvas «Seichi · Obiettivi
 > (Fase 30)», 14 tavole), nella strada **A** del §3: il tocco apre la pagina
 > dell'obiettivo (v2 D24).
+> **Fatta nella 30h**: ogni **[cambia]** e **[cambia cosa fa]** è fatto; gli
+> scostamenti voluti dal canvas sono in `docs/storia/fase-30h-obiettivi.md`.
 
 ---
 

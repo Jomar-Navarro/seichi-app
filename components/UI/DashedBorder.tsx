@@ -11,20 +11,14 @@ interface DashedBorderProps {
  * chiuso ovunque — un `box-shadow` — non sa disegnare un tratteggio. Un
  * `<rect>` con `stroke-dasharray` si arrotonda con `rx`/`ry` in ogni motore.
  *
- * Condiviso da `DashedAddButton` e dal bottone "Aggiungi ricevuta" di
- * `AttachmentPicker` (issue #126): scritto due volte, tratteggio e raggio
- * divergerebbero alla prima modifica — la stessa lezione già pagata da
- * `SwitchVisual`, estratto da `Switch`/`TransactionForm` per lo stesso motivo.
+ * Lo usa il bottone "Aggiungi ricevuta" di `AttachmentPicker` (issue #126); il
+ * «Nuovo obiettivo» tratteggiato, che lo condivideva, è uscito con la 30h.
  *
  * Il tratto è largo 1 e il rettangolo è rientrato di mezzo pixel, con l'`<svg>`
  * in `overflow-visible`: così la linea va dal bordo del riquadro a 1px verso
  * l'interno su TUTTO il perimetro. Un tratto da 2 ritagliato a metà dall'svg
  * lascerebbe angoli da 2px su lati da 1px — il ritaglio agisce solo sui lati
  * dritti, non sugli archi.
- *
- * Il genitore può portare la classe `group` per far scurire il tratteggio
- * all'hover (`DashedAddButton`): senza, il modificatore non scatta mai ed è
- * innocuo.
  */
 export default function DashedBorder({ radius }: DashedBorderProps) {
 	return (
@@ -40,7 +34,7 @@ export default function DashedBorder({ radius }: DashedBorderProps) {
 				fill="none"
 				strokeWidth={1}
 				strokeDasharray="6 5"
-				className="stroke-subtle transition-colors group-hover:stroke-muted"
+				className="stroke-subtle"
 			/>
 		</svg>
 	);

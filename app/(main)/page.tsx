@@ -24,7 +24,7 @@ import { getSelectedAccount } from "@/lib/accounts-server";
 import { getI18n } from "@/lib/i18n/server";
 import { formatDate, plural, shortMonth } from "@/lib/i18n/format";
 import { logServerError } from "@/lib/errors";
-import { saldoContiAttivi } from "@/lib/totals";
+import { progressoTraguardi, saldoContiAttivi } from "@/lib/totals";
 
 export default async function MainPage({
 	searchParams,
@@ -184,9 +184,6 @@ async function DashboardContent({
 	}
 
 	const goals = "error" in goalsResult ? [] : goalsResult.data;
-	const goalsWithTarget = goals.filter((g) => (g.target_amount ?? 0) > 0);
-	const totalTarget = goalsWithTarget.reduce((acc, g) => acc + (g.target_amount ?? 0), 0);
-	const totalSaved = goalsWithTarget.reduce((acc, g) => acc + g.saved_amount, 0);
 	/*
 	 * ⚠️ La percentuale si mostra SOLO senza filtro conto.
 	 *
@@ -196,11 +193,7 @@ async function DashboardContent({
 	 * mese" a una percentuale "su tutto, da sempre": due scope in una card, che è
 	 * proprio l'accostamento *luogo/traguardo* respinto progettando la fase.
 	 */
-	const showGoalProgress = accountId === null && totalTarget > 0;
-	// Fermata a 1 come la percentuale di prima: sopra il traguardo la barra resta
-	// piena (D10), e su più obiettivi insieme «120% dei traguardi» non direbbe
-	// quale.
-	const goalsProgress = showGoalProgress ? Math.min(1, totalSaved / totalTarget) : null;
+	const goalsProgress = accountId === null ? progressoTraguardi(goals) : null;
 
 	/*
 	 * Il saldo e le sue parole. Con un conto scelto è il saldo di QUEL conto: il

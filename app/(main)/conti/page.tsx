@@ -9,8 +9,8 @@ import WideOnly from "@/components/UI/WideOnly";
 import { getDictionary } from "@/lib/i18n/server";
 import { getSelectedAccount } from "@/lib/accounts-server";
 import { logServerError } from "@/lib/errors";
-import { contiSplit, defaultAccount, loadAccounts } from "./accounts-data";
-import { CONTI_COLUMN, CONTI_PAGE } from "./layout-classes";
+import { SPLIT_COLUMN, SPLIT_PAGE, splitView } from "../split-view";
+import { defaultAccount, loadAccounts } from "./accounts-data";
 
 /**
  * `/conti` (30e). La lettura dei conti sta dentro un Suspense, così la pagina
@@ -27,11 +27,11 @@ import { CONTI_COLUMN, CONTI_PAGE } from "./layout-classes";
  * figlio, e il dettaglio di un conto si aprirebbe sullo scheletro della lista.
  */
 export default async function ContiPage() {
-	const [t, split, { id: rememberedId }] = await Promise.all([getDictionary(), contiSplit(), getSelectedAccount()]);
+	const [t, split, { id: rememberedId }] = await Promise.all([getDictionary(), splitView(), getSelectedAccount()]);
 
 	return (
-		<div className={CONTI_PAGE}>
-			<div className={CONTI_COLUMN}>
+		<div className={SPLIT_PAGE}>
+			<div className={SPLIT_COLUMN}>
 				{/*
 					Il conto che si apre a destra, dichiarato fuori dal Suspense (#217):
 					durante lo scheletro il + propone già il conto guardato. Se il cookie
