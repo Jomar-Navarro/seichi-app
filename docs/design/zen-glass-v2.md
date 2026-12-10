@@ -186,6 +186,11 @@ in `.claude/rules/stili.md`.
 - **Progresso** (D10): una barra orizzontale sottile, nell'accento del tipo,
   per obiettivi e budget. Sopra un traguardo la barra resta piena e lo dice il
   testo, non un colore più acceso.
+- **Riga con la sua parte** (D23): la riga di lista con la barra sotto il nome e
+  una linea da 12 sotto la barra. Sulla prima linea il nome e l'importo, neutro;
+  nella linea piccola la percentuale. Serve a un obiettivo, a una posizione, a
+  una categoria di spesa: cambia solo l'accento. Con una parte sola niente barra
+  e niente percentuale.
 - **Chip e filtri**: pastiglie da 36 di altezza (44 di bersaglio), testo da 14,
   su una riga che scorre in orizzontale invece di andare a capo.
 - **Tendina** (30c): l'elenco che un chip o una riga di filtro apre sotto di
@@ -205,12 +210,20 @@ in `.claude/rules/stili.md`.
 
 - **Un grafico c'è se si legge**: ha valori o una scala, o non c'è. Le linee
   senza scala nelle card della home si tolgono (D6).
+- **Le parti di un totale sono righe con la barra** (D23), non una ciambella: il
+  nome, l'importo e la parte stanno insieme, e nessuno deve riconoscere una
+  sfumatura.
 - **Le categorie di un solo tipo stanno in un colore solo**: un arcobaleno
-  inventerebbe una differenza di natura. Le sfumature però si distinguono:
-  al massimo cinque gradini ben distanti, poi «Altro», e il nome accanto alla
-  sua parte.
-- **Entrate e uscite** sempre nei loro accenti, tratto sottile, griglia appena
+  inventerebbe una differenza di natura. Dove una ciambella resta (il report
+  stampabile) le sfumature si distinguono: al massimo cinque gradini ben
+  distanti, poi «Altro», e il nome accanto alla sua parte.
+- **Entrate e uscite nel tempo sono due colonne sottili affiancate** (D26),
+  sempre nei loro accenti, con due o tre valori di scala e la griglia appena
   accennata.
+- **Il verde e il rosso da soli non bastano**: per chi non li distingue i due
+  accenti sono quasi uguali (ΔE 3,2 sul chiaro e 1,8 sullo scuro, dove la soglia
+  è 8). Le entrate stanno sempre a sinistra e le uscite a destra, e uno zero
+  tiene il suo posto con una stanghetta neutra.
 - **Niente grafico per un numero solo**: un numero si scrive.
 
 ## 10. Navigazione
@@ -280,6 +293,9 @@ Ogni voce viene dalla ricognizione del 2026-11-24.
   contenuto sta accanto all'elenco da cui si sceglie (D21).
 - Un comando che si scopre solo trascinando una riga o passandoci sopra col
   mouse (D15).
+- Una riga che al tocco apre un modulo per modificare: chi tocca vuole guardare
+  (D24).
+- Una percentuale su un numero che può passare per lo zero (D25).
 
 ---
 
@@ -367,3 +383,15 @@ con la #261.
 |---|---|---|---|---|
 | **D21** | Dove sta sul computer una pagina con poco contenuto? | **Accanto all'elenco da cui si sceglie**: Impostazioni con la sottopagina, Conti con il conto, da 1280 | La colonna di lettura da sola reggeva sul canvas a 1440 e diventava un francobollo sugli schermi veri. Accanto all'elenco lo spazio si riempie con la cosa più utile che c'è, e si cambia sezione senza tornare indietro | La colonna da 640 della 30e e della 30f; l'elenco intero del telefono a sinistra con Profilo aperto (variante B), che lascia la colonna lunga e apre una pagina che nessuno ha scelto |
 | **D22** | Cosa fa lo spazio in più di uno schermo grande? | **Si restituisce ingrandendo**: il contenitore cresce fino a 1440, poi l'app intera si ingrandisce (1,25 da 2200×1100, un gradino solo: 1,5 a 3440 era troppo) | Uno schermo da 2560 a scala 100% ha i caratteri minuscoli: ingrandire li riporta alla misura del mockup, invece di riempire i lati con colonne che non hanno niente da dire. È la strada della #247 per le pagine di accesso | I lati vuoti oltre il tetto (variante B); la filigrana dell'ensō dentro l'app, che D8 tiene fuori |
+
+### Dai mockup di Obiettivi, Investimenti e Analisi (2026-12-10)
+
+Approvati da Jomar insieme alle tre schede (`obiettivi.md`, `investimenti.md`,
+`analisi.md` in `docs/design/schede/`).
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D23** | Che forma ha una parte di un totale? | **La riga con la barra**, la stessa di «Risparmi» in home: obiettivi, posizioni, tipologie, categorie di spesa | Nome, importo e parte si leggono insieme, e le barre una sotto l'altra si confrontano a colpo d'occhio. La ciambella delle spese non scriveva da nessuna parte quanto si era speso in una categoria | La ciambella con cinque gradini e «Altro», che si confonde con una categoria chiamata così |
+| **D24** | Cosa apre il tocco su un obiettivo? | **La sua pagina**, gemella del conto, con tutti i suoi versamenti; «Modifica» sta nell'intestazione | Chi tocca vuole guardare. I versamenti di un obiettivo non si vedevano da nessuna parte, e il tocco apriva un modulo | Il pannello di modifica subito, con i versamenti recenti di tutti in fondo alla lista |
+| **D25** | Come si dice un confronto fra periodi? | **In denaro, sempre neutro, e solo in Analisi** | Il flusso passa per lo zero, e una percentuale lì inganna («↑ 188%») o sparisce. La differenza in denaro si controlla a mente. Da Investimenti la variazione esce: confrontava i versamenti del mese e si leggeva sotto il capitale | La percentuale con la freccia; il verde e il rosso sul confronto della settimana |
+| **D26** | Che forma hanno entrate e uscite nel tempo? | **Due colonne affiancate** per periodo, entrate a sinistra | Ogni periodo è un totale chiuso, e una colonna è la forma di un totale. Regge una settimana quasi vuota e uno storico con un anno solo | Due linee: fra un giorno e l'altro disegnano una salita che non c'è stata, e con un anno solo sono un punto |
