@@ -135,8 +135,9 @@ vuota.
 
 - Titolo di sezione **«Acquisti e vendite»**, un gruppo di pietra piatta.
 - La riga di Movimenti: l'icona della categoria in ao, il nome della posizione
-  come titolo, «21 novembre · PAC mensile» come sottotitolo (il giorno, poi la
-  nota, o il conto se la nota non c'è), l'importo col segno di Movimenti:
+  come titolo, «21 nov · PAC mensile» come sottotitolo (il giorno col mese
+  abbreviato, come in «Versamenti recenti», poi la nota, o il conto se la nota
+  non c'è), l'importo col segno di Movimenti:
   «− € 300,00» un acquisto, «+ € 120,00» una vendita. Il tocco apre il
   movimento.
 
