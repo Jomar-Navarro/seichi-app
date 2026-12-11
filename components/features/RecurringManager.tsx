@@ -267,14 +267,14 @@ export default function RecurringManager({
 					<div className="flex gap-2.5">
 						<button
 							onClick={() => setPending(null)}
-							className="flex-1 py-3 rounded-2xl text-sm font-semibold bg-control ring-border active:opacity-80"
+							className="flex-1 py-3 rounded-2xl text-sm font-semibold bg-control ring-border press"
 						>
 							{t.common.cancel}
 						</button>
 						<button
 							onClick={confirmDelete}
 							disabled={deleting}
-							className="flex-1 py-3 rounded-2xl text-sm font-semibold disabled:opacity-50 active:opacity-80"
+							className="flex-1 py-3 rounded-2xl text-sm font-semibold disabled:opacity-50 press"
 							// `--on-accent`, non "#fff": vedi CLAUDE.md, Fase 18.
 							style={{ background: "var(--color-aka)", color: "var(--on-accent)" }}
 						>

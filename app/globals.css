@@ -460,6 +460,15 @@
  * passano alla v2, una per PR; a fase chiusa si tolgono.
  */
 @theme {
+	/*
+	 * Il movimento (#279, `docs/design/schede/movimento.md` §3). Sono i valori
+	 * impliciti di ogni `transition-*` senza durata: una risposta al tocco dura
+	 * 120 ms, e parte subito. ⚠️ Mai una curva che parte piano (`ease-in`): il
+	 * primo istante è quello in cui si aspetta una risposta. Vale anche uscendo.
+	 */
+	--default-transition-duration: 120ms;
+	--default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+
 	--text-hero: 40px;
 	--text-hero--line-height: 44px;
 	--text-hero--font-weight: 600;
@@ -775,6 +784,44 @@ body {
 @utility btn-primary {
 	background-color: var(--cta-bg);
 	color: var(--cta-text);
+}
+
+/*
+ * Sotto il dito un bottone pieno o un chip rientra del 3%; uno piccolo (il «+»,
+ * quelli con la sola icona) del 10, o non si vedrebbe. Chi è di sola icona
+ * aggiunge l'unica opacità al tocco dell'app, `active:opacity-70`, la stessa di
+ * righe, card e azioni di testo (#279).
+ *
+ * Movimento ridotto: si schiarisce, non rientra.
+ */
+@utility press {
+	transition-property: scale, opacity, background-color, box-shadow;
+	transition-duration: var(--default-transition-duration);
+	transition-timing-function: var(--default-transition-timing-function);
+	&:active:not(:disabled) {
+		scale: 0.97;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		&:active:not(:disabled) {
+			scale: none;
+			opacity: 0.7;
+		}
+	}
+}
+
+@utility press-small {
+	transition-property: scale, opacity;
+	transition-duration: var(--default-transition-duration);
+	transition-timing-function: var(--default-transition-timing-function);
+	&:active:not(:disabled) {
+		scale: 0.9;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		&:active:not(:disabled) {
+			scale: none;
+			opacity: 0.7;
+		}
+	}
 }
 
 /* issue #81 — anello invece di bordo (`--fab-border` è traslucido anche lui). */

@@ -25,7 +25,7 @@ export default function PrintButton() {
 		<button
 			onClick={() => window.print()}
 			// issue #69 — h-11 (44px) invece di h-10: comando isolato.
-			className="no-print inline-flex items-center gap-2 h-11 px-4 rounded-2xl bg-card ring-border text-[13.5px] font-medium active:opacity-80"
+			className="no-print inline-flex items-center gap-2 h-11 px-4 rounded-2xl bg-card ring-border text-[13.5px] font-medium press"
 		>
 			<Printer size={15} className="text-secondary" />
 			{t.analytics.report.print}

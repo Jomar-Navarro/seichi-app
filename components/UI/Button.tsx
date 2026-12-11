@@ -52,7 +52,7 @@ const SIZE: Record<Size, string> = {
 };
 
 const BASE =
-	"inline-flex items-center justify-center gap-2.5 rounded-full text-body font-medium select-none transition-opacity active:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+	"inline-flex items-center justify-center gap-2.5 rounded-full text-body font-medium select-none press disabled:opacity-50 disabled:cursor-not-allowed enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 
 const VARIANT: Record<Variant, string> = {
 	primary: "bg-cta text-cta-text",

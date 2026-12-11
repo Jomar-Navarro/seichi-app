@@ -199,7 +199,7 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 				// e il secondo tocco finirebbe sull'overlay. Funzionava per caso —
 				// chiudeva lo stesso — ma la campanella non era davvero un interruttore.
 				// Pastiglia di pietra tonda da 44 (Fase 30b), in coppia col coach.
-				className={`relative w-11 h-11 rounded-full flex items-center justify-center surface-stone text-foreground active:opacity-80 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${open ? "z-50" : ""}`}
+				className={`relative w-11 h-11 rounded-full flex items-center justify-center surface-stone text-foreground press-small active:opacity-70 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${open ? "z-50" : ""}`}
 				aria-label={unread > 0 ? plural(t.notifications.bellUnread, unread, locale) : t.notifications.title}
 				aria-expanded={open}
 			>
@@ -261,7 +261,7 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 							{unread > 0 && (
 								<button
 									onClick={markAll}
-									className="text-[12px] text-muted active:opacity-60 cursor-pointer"
+									className="text-[12px] text-muted active:opacity-70 cursor-pointer"
 								>
 									{t.notifications.markAllRead}
 								</button>
@@ -348,7 +348,7 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 							<button
 								type="button"
 								onClick={() => setExpanded((v) => !v)}
-								className="shrink-0 flex items-center justify-center gap-1.5 py-3 text-[12px] text-muted border-t border-subtle active:opacity-60"
+								className="shrink-0 flex items-center justify-center gap-1.5 py-3 text-[12px] text-muted border-t border-subtle active:opacity-70"
 							>
 								{expanded ? t.notifications.showLess : t.notifications.showAll}
 								<ChevronDown

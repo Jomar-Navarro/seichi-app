@@ -55,7 +55,7 @@ export default function CoachBubble({ accountFiltered = false }: { accountFilter
 				 * segue. Dalla 30b sono pastiglie di pietra tonde da 44 (il
 				 * bersaglio di tocco della v2), icona a 20 al tratto.
 				 */
-				className="w-11 h-11 rounded-full flex items-center justify-center surface-stone text-foreground active:opacity-80 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+				className="w-11 h-11 rounded-full flex items-center justify-center surface-stone text-foreground press-small active:opacity-70 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 			>
 				<Compass size={20} strokeWidth={1.5} />
 			</button>

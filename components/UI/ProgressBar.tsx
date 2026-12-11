@@ -47,9 +47,11 @@ export default function ProgressBar({ value, tone, label, className = "" }: Prog
 				: { "aria-hidden": true })}
 		>
 			<div
-				className={`h-full rounded-full ${FILL[tone]} transition-[width] duration-500 motion-reduce:transition-none`}
-				// La larghezza è un dato, non una classe: uno `style` è l'unico modo.
-				style={{ width: `${ratio * 100}%` }}
+				className={`h-full rounded-full ${FILL[tone]} transition-[translate] duration-500 motion-reduce:transition-none`}
+				// Larga quanto la barra e spostata indietro di ciò che manca: si muove
+				// senza far ricalcolare la pagina, come farebbe una larghezza (#279). È
+				// un dato, non una classe: uno `style` è l'unico modo.
+				style={{ translate: `${(ratio - 1) * 100}%` }}
 			/>
 		</div>
 	);
