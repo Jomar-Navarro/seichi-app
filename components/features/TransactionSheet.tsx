@@ -1,9 +1,8 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
+import CategoryIcon from "@/components/UI/CategoryIcon";
 import { ListDay, ListRow, ListSheet, type RowTone } from "@/components/UI/List";
-import { ICON_MAP } from "@/lib/icon-map";
-import { GOAL_ICON_MAP } from "@/lib/goal-icons";
 import { parseLocalDate, toLocalISODate } from "@/lib/dates";
 import { capitalize, formatDate, relativeDayLabel } from "@/lib/i18n/format";
 import { DIRECTION_ARROW, amountSign, formatAmount } from "@/lib/transaction-utils";
@@ -106,15 +105,6 @@ export default function TransactionSheet({
 					{items.map((tx) => {
 						const isTransfer = tx.type === "trasferimento";
 						const cat = tx.categories;
-						/*
-							Un trasferimento non ha categoria (è un CHECK del database), quindi
-							nemmeno l'icona che da lei deriva: prende le due frecce.
-						*/
-						const Icon = isTransfer
-							? ArrowLeftRightIcon
-							: cat
-								? (ICON_MAP[cat.icon] ?? GOAL_ICON_MAP[cat.icon])
-								: null;
 						// Senza nome (i conti non sono ancora arrivati) la destinazione si tace.
 						const toName = tx.to_account_id ? (accountName.get(tx.to_account_id) ?? null) : null;
 						/*
@@ -153,14 +143,12 @@ export default function TransactionSheet({
 								key={tx.id}
 								onClick={() => openEditModal(tx)}
 								tone={TONE[tx.type] ?? "neutral"}
+								/*
+									Un trasferimento non ha categoria (è un CHECK del database),
+									quindi nemmeno l'icona che da lei deriva: prende le due frecce.
+								*/
 								icon={
-									Icon ? (
-										<Icon size={22} strokeWidth={1.5} />
-									) : (
-										<span className="w-5.5 h-5.5 flex items-center justify-center">
-											<span className="w-2 h-2 rounded-full bg-current" />
-										</span>
-									)
+									isTransfer ? <ArrowLeftRightIcon size={22} strokeWidth={1.5} /> : <CategoryIcon name={cat?.icon} />
 								}
 								title={title}
 								titleMark={

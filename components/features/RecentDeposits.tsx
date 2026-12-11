@@ -1,10 +1,9 @@
 "use client";
 
+import CategoryIcon from "@/components/UI/CategoryIcon";
 import { ListRow, ListRows, ListSheet } from "@/components/UI/List";
 import LoadError from "@/components/UI/LoadError";
 import SectionTitle from "@/components/UI/SectionTitle";
-import { GOAL_ICON_MAP } from "@/lib/goal-icons";
-import { ICON_MAP } from "@/lib/icon-map";
 import { formatDate } from "@/lib/i18n/format";
 import { DIRECTION_ARROW, amountSign, formatAmount } from "@/lib/transaction-utils";
 import { useUIStore } from "@/store/useUIStore";
@@ -59,22 +58,12 @@ export default function RecentDeposits({
 					<ListRows>
 						{transactions.map((tx) => {
 							const cat = tx.categories;
-							// Lo stesso ordine di `TransactionSheet`: la stessa riga trova la stessa icona.
-							const Icon = cat ? (ICON_MAP[cat.icon] ?? GOAL_ICON_MAP[cat.icon]) : null;
 							return (
 								<ListRow
 									key={tx.id}
 									onClick={() => openEditModal(tx)}
 									tone={TONE[tx.type] ?? "neutral"}
-									icon={
-										Icon ? (
-											<Icon size={22} strokeWidth={1.5} />
-										) : (
-											<span className="w-5.5 h-5.5 flex items-center justify-center">
-												<span className="w-2 h-2 rounded-full bg-current" />
-											</span>
-										)
-									}
+									icon={<CategoryIcon name={cat?.icon} />}
 									title={cat?.name ?? "—"}
 									subtitle={subtitle(tx)}
 									amount={formatAmount(tx.amount, amountSign(tx, null), locale, currency)}
