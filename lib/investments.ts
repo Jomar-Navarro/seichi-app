@@ -10,12 +10,26 @@ import { alCentesimo } from "./totals";
 /** I due tipi di movimento che fanno una posizione: un acquisto e una vendita. */
 export const INVESTMENT_MOVEMENT_TYPES = ["investimento", "disinvestimento"] as const;
 
+/** Le tipologie che si conoscono: i valori che l'import scrive in `investment_type`. */
+const KNOWN_INVESTMENT_TYPES = ["etf", "azioni", "obbligazioni", "crypto"] as const;
+
 /**
  * La tipologia che non si conosce. `investment_type` la scrive solo l'import: è
  * NULL su un movimento registrato a mano, ed è «altro» quando l'estratto conto
  * non dice quale asset sia. I due casi si contano insieme.
  */
-export const INVESTMENT_TYPE_FALLBACK = "altro";
+const UNKNOWN_INVESTMENT_TYPE = "altro";
+
+type KnownInvestmentType = (typeof KNOWN_INVESTMENT_TYPES)[number];
+/** Ognuna ha il suo nome in `t.investments.types`. */
+export type InvestmentType = KnownInvestmentType | typeof UNKNOWN_INVESTMENT_TYPE;
+
+/**
+ * ⚠️ La colonna è un `varchar` senza vincolo: ciò che non è in elenco vale
+ * «altro», non una tipologia in più col testo del database a schermo.
+ */
+const investmentType = (value: string | null): InvestmentType =>
+	KNOWN_INVESTMENT_TYPES.find((known) => known === value) ?? UNKNOWN_INVESTMENT_TYPE;
 
 /** Ciò che serve di un movimento per sapere quanto è stato versato, e dove. */
 export interface InvestmentRow {
@@ -43,15 +57,15 @@ export interface InvestmentPosition {
 	 * ne mescola più d'una nessuna sarebbe vera, e a dirle tutte è la divisione
 	 * per tipologia (#61).
 	 */
-	investment_type: string | null;
+	investment_type: InvestmentType | null;
 	/** Acquisti meno vendite. Negativo se si è venduto per più di quanto versato. */
 	total: number;
 	share: InvestmentShare;
 }
 
 export interface InvestmentByType {
-	/** Il valore di `transactions.investment_type`, o «altro» se non c'è. */
-	type: string;
+	/** «altro» raccoglie tutto ciò che non si conosce. */
+	type: InvestmentType;
 	total: number;
 	share: InvestmentShare;
 }
@@ -121,8 +135,8 @@ export function riepilogoInvestimenti(rows: readonly InvestmentRow[], now: Date)
 	const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
 
 	let acquistiMese = 0;
-	const positions = new Map<string | null, { name: string | null; icon: string | null; types: Set<string>; total: number }>();
-	const types = new Map<string, number>();
+	const positions = new Map<string | null, { name: string | null; icon: string | null; types: Set<InvestmentType>; total: number }>();
+	const types = new Map<InvestmentType, number>();
 
 	for (const row of rows) {
 		const value = signed(row);
@@ -145,7 +159,7 @@ export function riepilogoInvestimenti(rows: readonly InvestmentRow[], now: Date)
 		const position = positions.get(row.category_id) ?? {
 			name: row.categories?.name ?? null,
 			icon: row.categories?.icon ?? null,
-			types: new Set<string>(),
+			types: new Set<InvestmentType>(),
 			total: 0,
 		};
 		position.total += value;
@@ -154,8 +168,8 @@ export function riepilogoInvestimenti(rows: readonly InvestmentRow[], now: Date)
 		 * Il pannello del movimento non la scrive mai, e un acquisto aggiunto a mano
 		 * su una posizione importata tutta ETF la farebbe sembrare mista.
 		 */
-		const type = row.investment_type ?? INVESTMENT_TYPE_FALLBACK;
-		if (type !== INVESTMENT_TYPE_FALLBACK) position.types.add(type);
+		const type = investmentType(row.investment_type);
+		if (type !== UNKNOWN_INVESTMENT_TYPE) position.types.add(type);
 		positions.set(row.category_id, position);
 
 		types.set(type, (types.get(type) ?? 0) + value);

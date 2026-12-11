@@ -112,6 +112,14 @@ describe("riepilogoInvestimenti", () => {
 		expect(posizioni([row("etf", 50, { investment_type: "altro" })])[0][3]).toBeNull();
 	});
 
+	it("un valore fuori elenco è «altro», non una tipologia col testo del database", () => {
+		// La colonna è un varchar senza vincolo. `constructor` c'è in ogni oggetto:
+		// cercato in una mappa di nomi, tornerebbe una funzione.
+		const rows = ["ETF", "bond", "constructor"].map((investment_type) => row("etf", 100, { investment_type }));
+		expect(tipologie(rows).map(([type]) => type)).toEqual(["altro"]);
+		expect(posizioni(rows)[0][3]).toBeNull();
+	});
+
 	it("i movimenti senza categoria sono una posizione sola (#121)", () => {
 		const r = riepilogo([row(null, 200), row(null, 100), row("etf", 50)]);
 		expect(r.positions.map((p) => [p.category_id, p.name, p.icon, p.total])).toEqual([

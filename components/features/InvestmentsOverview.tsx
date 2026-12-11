@@ -3,7 +3,7 @@ import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
 import SectionTitle from "@/components/UI/SectionTitle";
 import ShareRow from "@/components/UI/ShareRow";
 import { GlassCard, StoneGroup } from "@/components/UI/Surface";
-import { fill, formatMoney, formatNumber, lookup } from "@/lib/i18n/format";
+import { fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { getI18n } from "@/lib/i18n/server";
 import type { InvestmentSummary } from "@/lib/investments";
 import { formatBalance } from "@/lib/transaction-utils";
@@ -24,8 +24,6 @@ export default async function InvestmentsOverview({ data }: { data: InvestmentSu
 	const { t, locale, currency } = await getI18n();
 
 	const percentLabel = (percent: number) => formatNumber(percent / 100, locale, { style: "percent" });
-	// Il nome è un dato del database: una tipologia che non conosciamo si mostra com'è.
-	const typeLabel = (type: string) => lookup(t.investments.types, type, (label) => label, type);
 
 	return (
 		<>
@@ -46,7 +44,7 @@ export default async function InvestmentsOverview({ data }: { data: InvestmentSu
 				<SectionTitle id="investments-positions-title">{t.investments.positions}</SectionTitle>
 				<StoneGroup>
 					{data.positions.map((p) => {
-						const type = p.investment_type ? typeLabel(p.investment_type) : undefined;
+						const type = p.investment_type ? t.investments.types[p.investment_type] : undefined;
 						return (
 							<ShareRow
 								key={p.category_id ?? "uncategorized"}
@@ -82,7 +80,7 @@ export default async function InvestmentsOverview({ data }: { data: InvestmentSu
 							<ShareRow
 								key={s.type}
 								tone="ao"
-								title={typeLabel(s.type)}
+								title={t.investments.types[s.type]}
 								amount={formatBalance(s.total, locale, currency)}
 								share={s.share?.ratio ?? null}
 								caption={s.share ? percentLabel(s.share.percent) : undefined}
