@@ -138,8 +138,9 @@ metà, il movimento si inverte da dove si trova.
 La scelta scivola sotto le voci **appena si tocca**, prima che il server
 risponda. `aria-current` resta sulla pagina vera: cambia solo l'aspetto. Se la
 navigazione fallisce o se si tocca un'altra voce, la selezione va dove deve.
-Vale anche per la barra laterale e per ogni scelta a segmenti (il periodo di
-Analisi).
+Vale anche per la barra laterale. Il periodo di Analisi nel prototipo è un
+segmentato, nell'app una riga di chip di larghezze diverse: se e come scivola si
+decide con la 29e.
 
 ### 4.5 L'importo — [cambia]
 
@@ -296,15 +297,15 @@ Provato il 2026-12-11 in Chromium, Firefox e WebKit, con React 19.3.1:
 
 Ognuna è un prodotto finito da sola, con la sua sotto-issue della #71.
 
-1. **29a, la risposta al tocco**: misure e molla, la barra, i segmenti, i
-   bottoni.
-2. **29b, il foglio**: pannelli e conferme, il trascinamento, la pagina che
+1. **29a, la risposta al tocco** (#279): misure e molla, la barra, i bottoni,
+   l'ingresso della pagina.
+2. **29b, il foglio** (#280): pannelli e conferme, il trascinamento, la pagina che
    arretra dopo la misura su iPhone.
-3. **29c, il movimento nuovo**: importo, passi, salvataggio, riga con la goccia,
+3. **29c, il movimento nuovo** (#281): importo, passi, salvataggio, riga con la goccia,
    cifre; chiude il primo punto della #172.
-4. **29d, dalla riga al dettaglio**: conti e obiettivi, con i loro scheletri.
-5. **29e, le tendine e Analisi.**
-6. **29f, i momenti rari**: obiettivo raggiunto, sblocco, tema.
+4. **29d, dalla riga al dettaglio** (#282): conti e obiettivi, con i loro scheletri.
+5. **29e, le tendine e Analisi** (#283).
+6. **29f, i momenti rari** (#284): obiettivo raggiunto, sblocco, tema.
 
 ## 10. Come si prova
 

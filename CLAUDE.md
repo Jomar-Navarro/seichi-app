@@ -268,6 +268,7 @@ app/
 ├── sw.ts, ~offline/, manifest.ts, favicon.ico   la PWA
 └── layout.tsx         root layout: legge i cookie e decide `.dark` e `lang`
 instrumentation.ts     onRequestError: gli errori che Next cattura da sé, a Sentry
+instrumentation-client.ts   com'è cominciata l'ultima navigazione (`lib/last-navigation.ts`)
 components/UI/         componenti generici (Select, BottomSheetShell, LoadError…)
 components/features/   componenti con logica di business
 lib/                   meccanica senza testo: auth, account, totals, dates, amount,
@@ -403,6 +404,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | errori e letture fallite | `issue-124-errori`, `issue-160-osservabilita` |
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
+| movimento, animazioni | `fase-29a-risposta-al-tocco`, `issue-153-movimento-ridotto` |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
 | dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
@@ -422,7 +424,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - 29, le animazioni (#71), sulla grafica nuova;
+  - 29, le animazioni (#71), in sei pezzi (#279-#284): fatta la 29a, la risposta
+    al tocco;
   - #146, Pianifica;
   - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
