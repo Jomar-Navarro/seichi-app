@@ -881,6 +881,8 @@ export async function getAnalyticsData(requested: string = "mese", accountId?: s
 	const { totals, difference, trend, currentPoint } = flowSummary(periodo, flowRes.rows, now);
 
 	return {
+		/** L'istante dei confini: il nome del periodo si scrive da questo, non da un altro orologio. */
+		asOf: now,
 		totals,
 		difference,
 		isFirstPeriod,

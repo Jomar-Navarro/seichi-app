@@ -1,6 +1,6 @@
 import { FlowAmount, FlowParts } from "@/components/features/FlowFigure";
 import { GlassCard } from "@/components/UI/Surface";
-import { flowPeriodLabel, TRANSACTION_PERIOD_OF, type AnalyticsPeriod } from "@/lib/analytics";
+import { periodLabel, TRANSACTION_PERIOD_OF, type AnalyticsPeriod } from "@/lib/analytics";
 import { getI18n } from "@/lib/i18n/server";
 import type { FlowTotals } from "@/lib/totals";
 import { formatAmount, signOf } from "@/lib/transaction-utils";
@@ -23,12 +23,15 @@ import { formatAmount, signOf } from "@/lib/transaction-utils";
  */
 export default async function AnalyticsHero({
 	period,
+	asOf,
 	totals,
 	difference,
 	isFirstPeriod,
 	accountId,
 }: {
 	period: AnalyticsPeriod;
+	/** L'istante in cui si sono presi i numeri: il mese da nominare è il suo. */
+	asOf: Date;
 	totals: FlowTotals;
 	/** `null` su «tutto»: non c'è un prima. */
 	difference: number | null;
@@ -46,7 +49,7 @@ export default async function AnalyticsHero({
 			>
 				<div className="flex flex-col">
 					<p className="text-note text-muted">
-						{t.analytics.netFlow} · {flowPeriodLabel(period, new Date(), locale, t)}
+						{t.analytics.netFlow} · {periodLabel(period, asOf, locale, t)}
 					</p>
 					<FlowAmount amount={totals.flusso} className="mt-1" />
 					{period !== "tutto" && difference !== null && (

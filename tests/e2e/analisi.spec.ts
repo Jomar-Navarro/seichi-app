@@ -20,6 +20,9 @@ import { insertMovements, seedBasic, todayNoon } from "./support/seed";
  *        attivo al tocco»; rimettere il periodo nella `key` del Suspense: cade su
  *        «lo scheletro non si è mai visto»; `push` al posto di `replace`: cade su
  *        «Indietro esce da Analisi»;
+ *        Nel periodo scelto subito dopo un conto, e viceversa: scrivere
+ *        nell'indirizzo `period` e `accountId` al posto di `chosen` fa cadere
+ *        «il conto e il periodo scelti insieme»;
  *   c4 · in `Column` togliere il ramo dello zero: il quarto cade su «uno zero
  *        tiene il suo posto»; non leggere `hovered`: cade su «col mouse basta
  *        passarci sopra»;
@@ -220,6 +223,53 @@ test("cambiando periodo il chip è attivo al tocco e i numeri di prima restano",
 	await expect(flow(page)).toContainText(`Flusso · ${year}`);
 	await page.goBack();
 	await expect.poll(() => new URL(page.url()).pathname, { message: "Indietro esce da Analisi" }).toBe("/");
+});
+
+test("un conto e un periodo scelti uno subito dopo l'altro valgono tutti e due", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const last = `${new Date().getFullYear() - 1}-06-15T12:00:00`;
+	const row = { type: "spesa", category_id: s.cat("Alimentari") };
+	await insertMovements(account, [
+		{ ...row, amount: 30, account_id: s.accounts.principale },
+		{ ...row, amount: 7, account_id: s.accounts.revolut },
+		{ ...row, amount: 900, account_id: s.accounts.revolut, date: last },
+	]);
+	await login(page, account);
+	const period = (name: string) => page.getByRole("radio", { name }).click();
+	const pick = async (from: string, to: RegExp) => {
+		await page.getByRole("button", { name: from }).filter({ visible: true }).click();
+		await page.getByRole("button", { name: to }).filter({ visible: true }).last().click();
+	};
+	// ⚠️ La seconda scelta arriva PRIMA della pagina della prima: la si trattiene.
+	const twoChoices = async (choices: () => Promise<void>) => {
+		let release = () => {};
+		const gate = new Promise<void>((resolve) => (release = resolve));
+		await page.route("**/analisi?*", async (route) => {
+			await gate;
+			// La prima richiesta può essere già stata abbandonata.
+			await route.continue().catch(() => {});
+		});
+		await choices();
+		release();
+	};
+
+	await open(page, "/analisi?conto=");
+	await twoChoices(async () => {
+		await period("Tutto");
+		await pick("Tutti i conti", /^Revolut/);
+	});
+	await expect(flow(page), "il conto e il periodo scelti insieme").toContainText(figure("907,00"));
+	await expect(page.getByRole("radio", { name: "Tutto" })).toBeChecked();
+	await page.unroute("**/analisi?*");
+
+	await open(page, `/analisi?conto=${s.accounts.revolut}`);
+	await twoChoices(async () => {
+		await pick("Revolut", /^Tutti i conti/);
+		await period("Tutto");
+	});
+	await expect(flow(page), "e nell'altro ordine").toContainText(figure("937,00"));
+	await expect(page.getByRole("button", { name: "Tutti i conti" }).filter({ visible: true })).toBeVisible();
+	await page.unroute("**/analisi?*");
 });
 
 test("il grafico si legge nella riga in cima, al tocco o passandoci sopra", async ({ page, account }) => {

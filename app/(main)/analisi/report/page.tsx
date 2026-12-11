@@ -5,8 +5,8 @@ import { getAnalyticsData } from "@/app/(main)/action";
 import { getAccountOptions } from "@/app/(main)/conti/actions";
 import { getSelectedAccount } from "@/lib/accounts-server";
 import { getI18n } from "@/lib/i18n/server";
-import { isAnalyticsPeriod, periodoLabel } from "@/lib/analytics";
-import { fill, formatDate, formatMoney } from "@/lib/i18n/format";
+import { isAnalyticsPeriod, periodLabel } from "@/lib/analytics";
+import { capitalize, fill, formatDate, formatMoney } from "@/lib/i18n/format";
 import LoadError from "@/components/UI/LoadError";
 import FlowColumns from "@/components/features/FlowColumns";
 import SpendingPieChart from "@/components/features/SpendingPieChart";
@@ -160,7 +160,7 @@ export default async function ReportPage({
 						{t.analytics.report.title}
 					</p>
 					<h1 className="text-[26px] font-bold tracking-[-0.4px] mt-1 text-foreground">
-						{periodoLabel(periodo, locale, t)}
+						{capitalize(periodLabel(periodo, analytics.asOf, locale, t))}
 					</h1>
 					{/*
 						⚠️ Il conto c'è SEMPRE, anche quando è "Tutti i conti".

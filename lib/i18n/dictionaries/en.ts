@@ -765,8 +765,6 @@ export const en: Dictionary = {
 	analytics: {
 		title: "Analytics",
 		loadError: "We couldn't load your analytics.",
-		lastWeek: "Last week",
-		allTime: "All time",
 		// "Flow", same word as the home card: it is the same number. See it.ts.
 		netFlow: "Flow",
 		flowPeriods: {

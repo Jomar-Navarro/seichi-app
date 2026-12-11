@@ -6,6 +6,7 @@ import Chip, { ChipRow } from "@/components/UI/Chip";
 import PageHeader from "@/components/UI/PageHeader";
 import TextAction from "@/components/UI/TextAction";
 import { ANALYTICS_PERIODS, type AnalyticsPeriod } from "@/lib/analytics";
+import { AccountNavigation } from "./AccountSelector";
 import { useI18n } from "./I18nProvider";
 
 /**
@@ -18,6 +19,10 @@ import { useI18n } from "./I18nProvider";
  * (`useTransition`). Prima il chip si accendeva solo a pagina arrivata, e il
  * tocco sembrava perso. Perché funzioni, il `Suspense` del contenuto non ha il
  * periodo nella `key`: con quella, a ogni tocco tornerebbe lo scheletro.
+ *
+ * ⚠️ Il conto e il periodo stanno in una scelta sola, e l'indirizzo si scrive
+ * solo qui (`AccountNavigation`). Scelti uno subito dopo l'altro, prima che la
+ * pagina arrivi, ognuno riscriveva il valore vecchio dell'altro.
  *
  * @param accountChip il selettore del conto, dal server: aspetta i conti.
  */
@@ -35,21 +40,25 @@ export default function AnalyticsFrame({
 	const { t } = useI18n();
 	const router = useRouter();
 	const [pending, startTransition] = useTransition();
-	const [chosen, setChosen] = useOptimistic(period);
+	const [chosen, setChosen] = useOptimistic({ period, accountId });
 
 	/*
 	 * Il conto è scritto anche quando sono tutti (`conto=` vuoto): è
 	 * un'istruzione e batte il cookie, così cambiare periodo non può cambiare
 	 * anche il conto, se un'altra scheda ne ha scelto uno nel frattempo.
 	 */
-	const query = `periodo=${chosen}&conto=${accountId ?? ""}`;
+	const query = (c: typeof chosen) => `periodo=${c.period}&conto=${c.accountId ?? ""}`;
 
-	function choose(next: AnalyticsPeriod) {
-		if (next === chosen) return;
+	function choose(next: Partial<typeof chosen>) {
+		const choice = { ...chosen, ...next };
+		if (query(choice) === query(chosen)) return;
 		startTransition(() => {
-			setChosen(next);
-			// `replace`: i periodi non sono pagine, e Indietro esce da Analisi.
-			router.replace(`/analisi?periodo=${next}&conto=${accountId ?? ""}`, { scroll: false });
+			setChosen(choice);
+			const url = `/analisi?${query(choice)}`;
+			// `replace` sul periodo: i periodi non sono pagine, e Indietro esce da
+			// Analisi. Il conto è un passo indietro, come in home e in Investimenti.
+			if (choice.accountId === chosen.accountId) router.replace(url, { scroll: false });
+			else router.push(url);
 		});
 	}
 
@@ -62,18 +71,24 @@ export default function AnalyticsFrame({
 				backHref="/"
 				backPhoneOnly
 				action={
-					<TextAction href={`/analisi/report?${query}`} size="body" className="shrink-0">
+					<TextAction href={`/analisi/report?${query(chosen)}`} size="body" className="shrink-0">
 						{t.analytics.report.title}
 					</TextAction>
 				}
 			/>
 
 			<div className="mt-2 flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-6">
-				{accountChip}
+				<AccountNavigation value={(id) => choose({ accountId: id })}>{accountChip}</AccountNavigation>
 				{/* `max-w-full`: su uno schermo da 320 i quattro chip scorrono invece di allargare la pagina. */}
 				<ChipRow role="radiogroup" aria-label={t.transactions.filterNames.period} className="max-w-full">
 					{ANALYTICS_PERIODS.map((id) => (
-						<Chip key={id} role="radio" aria-checked={id === chosen} selected={id === chosen} onClick={() => choose(id)}>
+						<Chip
+							key={id}
+							role="radio"
+							aria-checked={id === chosen.period}
+							selected={id === chosen.period}
+							onClick={() => choose({ period: id })}
+						>
 							{t.analytics.tabs[id]}
 						</Chip>
 					))}

@@ -32,30 +32,18 @@ export function isAnalyticsPeriod(value: string | undefined): value is Analytics
 }
 
 /**
- * L'intestazione del periodo: "Ultima settimana", "2026", "Agosto 2026".
+ * Il nome del periodo: «novembre 2026», «ultimi 7 giorni», «2026», «tutto lo
+ * storico». La pagina lo scrive dopo «Flusso ·», il report come titolo, con la
+ * maiuscola (`capitalize`).
  *
- * ⚠️ `MESI_LUNGHI` non esiste più: era un array di dodici nomi di mese in
- * italiano, e `Intl` li conosce per ogni lingua. La maiuscola iniziale la mette
- * `capitalize`, perché `Intl` restituisce "agosto" minuscolo mentre qui il
- * design vuole "Agosto". L'anno da solo non si traduce.
+ * ⚠️ Una funzione sola: fino alla 30j erano due, e la stessa settimana si
+ * chiamava «ultimi 7 giorni» sulla pagina e «Ultima settimana» sul foglio.
  *
- * ⚠️ Condivisa fra la pagina e il report: se fossero due funzioni, lo stesso
- * periodo potrebbe avere due nomi nelle due schermate — la classe di difetto
- * che questo progetto ha già pagato con "Flusso" contro "Flusso netto".
+ * @param now l'istante dei numeri (`getAnalyticsData().asOf`), non un secondo
+ *   `new Date()`: a cavallo del mese scriverebbe «dicembre» sopra i totali di
+ *   novembre.
  */
-export function periodoLabel(periodo: string, locale: Locale, t: Dictionary): string {
-	const now = new Date();
-	if (periodo === "settimana") return t.analytics.lastWeek;
-	if (periodo === "tutto") return t.analytics.allTime;
-	if (periodo === "anno") return String(now.getFullYear());
-	return capitalize(formatDate(now, locale, { month: "long", year: "numeric" }));
-}
-
-/**
- * Il periodo dentro una riga, dopo «Flusso ·»: «novembre 2026», «ultimi 7
- * giorni», «2026». `periodoLabel()` è lo stesso fatto come titolo del foglio.
- */
-export function flowPeriodLabel(periodo: AnalyticsPeriod, now: Date, locale: Locale, t: Dictionary): string {
+export function periodLabel(periodo: AnalyticsPeriod, now: Date, locale: Locale, t: Dictionary): string {
 	if (periodo === "settimana" || periodo === "tutto") return t.analytics.flowPeriods[periodo];
 	if (periodo === "anno") return String(now.getFullYear());
 	return formatDate(now, locale, { month: "long", year: "numeric" });

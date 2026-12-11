@@ -55,8 +55,8 @@ describe("flowSummary — il flusso, le sue parti e il confronto (30j)", () => {
 
 	it("un movimento alla mezzanotte del primo del mese sta in un mese solo, il suo", () => {
 		// Il database tiene l'ora in UTC: le 23 del 31 ottobre sono la mezzanotte del
-		// 1° novembre a Roma. Letta nel fuso del processo starebbe in ottobre; col
-		// confine in fondo compreso, in tutti e due.
+		// 1° novembre a Roma. Letta nel fuso del processo finirebbe in ottobre, e
+		// con un confine in fondo compreso conterebbe due volte.
 		const midnight = { date: "2026-10-31T23:00:00", type: "spesa", amount: 50 };
 		const { totals, difference, trend } = flowSummary("mese", [midnight], NOW);
 		expect(totals.spese).toBe(50);

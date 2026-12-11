@@ -532,8 +532,8 @@ try {
 		await page.goto(`${BASE}/analisi?periodo=anno`, { waitUntil: "domcontentloaded" });
 		await page.waitForLoadState("networkidle").catch(() => {});
 		await expectText(page, nomeConto, "13 /analisi eredita il conto senza passare dalla home");
-		// ⚠️ Il periodo NON deve essere cambiato dal selettore: `keepParams` esiste
-		// per questo, o un tocco cambierebbe DUE variabili e una in silenzio.
+		// ⚠️ Il periodo NON deve essere cambiato dal selettore: `AccountNavigation`
+		// esiste per questo, o un tocco cambierebbe DUE variabili e una in silenzio.
 		const annoOk = page.url().includes("periodo=anno") || (await page.getByText(String(new Date().getFullYear()), { exact: false }).first().isVisible().catch(() => false));
 		(annoOk ? ok : ko).push(`${annoOk ? "OK " : "KO "} 13 il periodo sopravvive al selettore conti`);
 		console.log("shot:", await shot(page, "analisi-selettore"));

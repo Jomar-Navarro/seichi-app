@@ -1327,14 +1327,6 @@ export const it = {
 	analytics: {
 		title: "Analisi",
 		loadError: "Non è stato possibile caricare le analisi.",
-		lastWeek: "Ultima settimana",
-		/**
-		 * ⚠️ Il TITOLO del periodo, non l'etichetta del tab (che è "Tutto").
-		 * Su un foglio stampato "Tutto" da solo non dice tutto DI COSA: l'unica
-		 * riga che colloca il documento nel tempo è questa, e va letta senza lo
-		 * schermo intorno.
-		 */
-		allTime: "Tutto lo storico",
 		/**
 		 * ⚠️ "Flusso", non più "Flusso netto" — ed è la stessa parola della home
 		 * (`t.home.flowTitle`) perché è **lo stesso identico numero**, calcolato
@@ -1354,7 +1346,13 @@ export const it = {
 		 * scopre solo mettendo le due schermate una accanto all'altra.
 		 */
 		netFlow: "Flusso",
-		/** Dopo «Flusso ·», nel vetro. Il mese e l'anno li scrive `Intl`. */
+		/**
+		 * Dopo «Flusso ·» nel vetro, e titolo del report con la maiuscola. Il mese e
+		 * l'anno li scrive `Intl`.
+		 *
+		 * ⚠️ «tutto lo storico», non «tutto» come il chip: su un foglio stampato,
+		 * letto senza lo schermo intorno, «Tutto» non dice tutto DI COSA.
+		 */
 		flowPeriods: {
 			settimana: "ultimi 7 giorni",
 			tutto: "tutto lo storico",
@@ -1431,9 +1429,9 @@ export const it = {
 		 * accanto a un testo può rendere quel testo ambiguo senza toccarlo.*
 		 */
 		spendingLabel: "Spese",
-		/** Stato vuoto del donut: "Nessuna spesa questo mese". */
+		/** Un periodo senza spese, al posto delle categorie: "Nessuna spesa questo mese". */
 		noSpending: "Nessuna spesa {window}",
-		/** Periodo vuoto nel donut: "nessuna spesa questa settimana". */
+		/** La finestra dentro quella frase. */
 		windows: {
 			settimana: "questa settimana",
 			mese: "questo mese",
@@ -1448,14 +1446,14 @@ export const it = {
 
 		/**
 		 * Scorciatoia verso /impostazioni/ricorrenti (issue #86, chiesto usando
-		 * l'app): il donut qui sopra esclude deliberatamente gli abbonamenti
+		 * l'app): le spese per categoria qui sopra escludono gli abbonamenti
 		 * (sono uscite fisse, non spese variabili), e senza un collegamento da
 		 * qui l'unico modo di scoprire "quali abbonamenti ho e quanto mi
 		 * costano" è sapere che la gestione vive nelle impostazioni. Non
 		 * ripete l'elenco (già in `RecurringManager`): solo il totale e un link.
 		 */
 		/**
-		 * ⚠️ «di questo mese» sta nel titolo (#121): la card vive sotto i tab
+		 * ⚠️ «di questo mese» sta nel titolo (#121): la riga vive sotto i chip
 		 * Settimana, Anno e Tutto, ma la cifra è SEMPRE il mese corrente.
 		 */
 		fixedOutflowsTitle: "Uscite fisse di questo mese",

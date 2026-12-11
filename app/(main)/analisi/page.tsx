@@ -57,7 +57,7 @@ export default async function AnalyticsPage({
 				accountId={accountId}
 				accountChip={
 					<Suspense fallback={<AccountChipSkeleton />}>
-						<AccountChip period={period} accountId={accountId} accounts={accounts} />
+						<AccountChip accountId={accountId} accounts={accounts} />
 					</Suspense>
 				}
 			>
@@ -83,7 +83,7 @@ interface ContentProps {
 	accounts: AccountsPromise;
 }
 
-async function AccountChip({ period, accountId, accounts }: ContentProps) {
+async function AccountChip({ accountId, accounts }: Omit<ContentProps, "period">) {
 	const result = await accounts;
 	/*
 	 * ⚠️ I conti DEGRADANO, non bloccano: un errore qui non deve far sparire i
@@ -98,9 +98,8 @@ async function AccountChip({ period, accountId, accounts }: ContentProps) {
 		<AccountSelector
 			accounts={result.data}
 			selectedId={accountId}
+			// L'indirizzo lo scrive `AnalyticsFrame`, col periodo scelto.
 			basePath="/analisi"
-			// Scegliere un conto non cambia il periodo: sarebbero due cose per un tocco solo.
-			keepParams={{ periodo: period }}
 		/>
 	);
 }
@@ -146,6 +145,7 @@ async function AnalyticsContent({ period, accountId, accounts }: ContentProps) {
 			<div className="xl:flex-1 xl:min-w-0">
 				<AnalyticsHero
 					period={period}
+					asOf={analytics.asOf}
 					totals={analytics.totals}
 					difference={analytics.difference}
 					isFirstPeriod={analytics.isFirstPeriod}
