@@ -73,13 +73,19 @@ export default function Template({ children }: { children: ReactNode }) {
 	);
 }
 
-/** Tutto ciò che non sta sulla linea del titolo, a qualunque profondità sia il titolo. */
+/**
+ * Tutto ciò che non sta sulla linea del titolo, a qualunque profondità sia il titolo.
+ * Non i `fixed`: un pannello aperto mentre la pagina entra è un fratello dei suoi
+ * blocchi, ma ha il suo movimento, e i due si sommerebbero.
+ */
 function belowTitle(root: HTMLElement): Element[] {
 	const row = root.querySelector("h1")?.parentElement;
 	if (!row || !root.contains(row) || row === root) return [root];
 	const blocks: Element[] = [];
 	for (let node: HTMLElement = row; node !== root && node.parentElement; node = node.parentElement) {
-		for (const sibling of node.parentElement.children) if (sibling !== node) blocks.push(sibling);
+		for (const sibling of node.parentElement.children) {
+			if (sibling !== node && getComputedStyle(sibling).position !== "fixed") blocks.push(sibling);
+		}
 	}
 	return blocks;
 }

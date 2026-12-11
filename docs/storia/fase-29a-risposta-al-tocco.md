@@ -72,13 +72,18 @@ degli script.
 - **La barra dei progressi cambiava larghezza**, l'unica animazione dell'app che
   faceva ricalcolare la pagina a ogni fotogramma. Ora si sposta; a schermo è
   uguale.
+- **Un pannello aperto mentre la pagina entra si muoveva con lei** (code review).
+  I pannelli sono `fixed`, ma stanno accanto ai blocchi della pagina: l'ingresso
+  prendeva anche loro. Ora `belowTitle()` li lascia stare. Le altre cinque
+  segnalazioni, verificate una per una, erano infondate o innocue.
 
 ### Come è stato collaudato
 
 - **Sette scenari** (`tests/e2e/risposta.spec.ts`) e otto test della molla.
 - **Controprove**: tolte una alla volta le difese (la voce dal solo percorso, la
   ripartenza dalla posizione, il controllo su `lastNavigation()`, il
-  `MutationObserver`, il rientro del «+», il movimento ridotto nei due posti),
+  `MutationObserver`, il salto dei `fixed`, il rientro del «+», il movimento
+  ridotto nei due posti),
   sono caduti gli scenari attesi e nessun altro.
 - **Nel motore di Safari e in Firefox**, a mano, con la larghezza di un telefono.
 - **Non provato su un iPhone vero.**
@@ -94,3 +99,10 @@ degli script.
 - **`page.clock` ferma l'orologio di JavaScript, non le animazioni**: chiedere
   `getAnimations()` dopo un'attesa dà una risposta che dipende dalla macchina. Si
   registrano le chiamate a `animate()`.
+- **Anche i dati, non solo il titolo.** Nella suite intera è caduto «tornando
+  indietro»: le animazioni registrate erano quelle di Obiettivi, i cui dati erano
+  arrivati dopo la lettura del registro. Prima di svuotarlo si aspetta il
+  contenuto della pagina.
+- **Con `page.clock` fermo i dati non arrivano mai a schermo**: React li mostra
+  con un timer. In quella prova un pannello vero non si può aprire, e al suo posto
+  c'è un nodo `fixed`.

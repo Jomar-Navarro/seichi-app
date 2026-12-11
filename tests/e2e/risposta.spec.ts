@@ -203,6 +203,9 @@ test("la pagina entra dopo un tocco, non all'apertura e non tornando indietro", 
 
 	await bar(page).getByRole("link", { name: "Obiettivi" }).click();
 	await expect(page.getByRole("heading", { level: 1, name: "Obiettivi" })).toBeVisible();
+	// Anche i dati, non solo il titolo: quelli che arrivano a metà ingresso entrano, e
+	// letti dopo l'Indietro sembrerebbero suoi.
+	await expect(page.getByText("Vacanza")).toBeVisible();
 	const forward = await entered();
 	expect(forward.length, "dopo un tocco").toBeGreaterThan(0);
 	expect(forward.every((a) => a.moves && !a.title), "si muove il contenuto, il titolo c'è da subito").toBe(true);
@@ -223,7 +226,8 @@ test("la pagina entra dopo un tocco, non all'apertura e non tornando indietro", 
  * posto arriva un nodo della prova. L'orologio della pagina è fermo, quindi è
  * sempre dentro i 300 ms.
  *
- * Controprova: togliere il `MutationObserver` dal template.
+ * Controprova: togliere il `MutationObserver` dal template; per il pannello,
+ * togliere da `belowTitle()` il salto degli elementi `fixed`.
  */
 test("chi arriva durante l'ingresso entra anche lui, chi arriva dopo no", async ({ page, account }) => {
 	await seedBasic(account);
@@ -236,16 +240,25 @@ test("chi arriva durante l'ingresso entra anche lui, chi arriva dopo no", async 
 	const heading = page.getByRole("heading", { level: 1, name: "Conti" });
 	await expect(heading).toBeVisible();
 
-	const arrive = (text: string) =>
-		heading.evaluate((h1, t) => {
-			const node = document.createElement("p");
-			node.textContent = t;
-			h1.parentElement!.after(node);
-		}, text);
+	const arrive = (text: string, position = "static") =>
+		heading.evaluate(
+			(h1, [t, p]) => {
+				const node = document.createElement("p");
+				node.textContent = t;
+				node.style.position = p;
+				h1.parentElement!.after(node);
+			},
+			[text, position],
+		);
 	const entered = async (text: string) => (await animations()).filter((a) => a.text === text).length;
 
 	await arrive("arrivato a metà");
 	expect(await entered("arrivato a metà")).toBe(1);
+
+	// Un pannello aperto adesso non è contenuto che arriva: ha il suo movimento.
+	await arrive("pannello", "fixed");
+	expect(await entered("pannello")).toBe(0);
+
 	await page.clock.runFor(400);
 	await arrive("arrivato dopo");
 	expect(await entered("arrivato dopo")).toBe(0);
