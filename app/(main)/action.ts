@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getI18n } from "@/lib/i18n/server";
-import { fill, formatDate, shortMonth } from "@/lib/i18n/format";
+import { fill } from "@/lib/i18n/format";
 import { isStorableNotes, NOTES_MAX } from "@/lib/notes";
 import { requireUser } from "@/lib/auth";
 import { isAccountId, isUuid } from "@/lib/accounts";
@@ -13,13 +13,21 @@ import {
 	isDueNow,
 	rollForwardPastToday,
 } from "@/lib/recurring";
-import { flussoDaTotali, totaliDaRighe } from "@/lib/totals";
+import {
+	analyticsReadWindow,
+	FLOW_TYPES,
+	flowSummary,
+	isAnalyticsPeriod,
+	spesePerCategoria,
+	TRANSACTION_PERIOD_OF,
+	trendLabels,
+} from "@/lib/analytics";
+import { flussoDaTotali } from "@/lib/totals";
 import { isStorableAmount } from "@/lib/amount";
 import { periodWindow } from "@/lib/transaction-utils";
 import { RECEIPT_BUCKET } from "@/lib/attachments";
 import { removeStorageFiles } from "@/lib/storage-files";
 import { readAll } from "@/lib/read-all";
-import { endOfDayInMonth } from "@/lib/dates";
 import { receiptPathsOf } from "@/lib/attachment-paths";
 import { genericError, logServerError } from "@/lib/errors";
 import type { Frequency, Transaction } from "@/types";
@@ -776,376 +784,109 @@ export async function getDashboardTotals(accountId?: string | null) {
 	};
 }
 
-/*
- * ⚠️ `MESI` e `GIORNI` erano due array italiani cablati — le etichette dell'asse
- * X dei grafici. Sono l'unico testo di questo file, che per il resto fa solo
- * query e aritmetica sulle date, ed erano invisibili al controllo sulle stringhe
- * perché una sigla come "Ago" non ha spazi e non somiglia a una frase.
- *
- * Ora le produce `Intl` nella lingua dell'utente: il grafico è un server
- * component e la lingua sta nel cookie, quindi la si legge qui e le etichette
- * arrivano già giuste, senza cambiare la forma dei dati.
- */
-
 /**
+ * I numeri di `/analisi` e del suo report: il flusso del periodo con le sue
+ * parti, quanto è cambiato, le colonne del grafico e le spese per categoria.
+ *
+ * Qui si legge e si dà un nome alle cose; l'aritmetica è in `lib/analytics.ts`,
+ * dove i test la vedono.
+ *
  * ⚠️ `accountId` NON è un'aggiunta di comodo: senza, questa pagina contraddice
- * la home.
+ * la home. La 20a ha reso la home filtrabile per conto: scegliendo «Contanti»
+ * la home diceva «Flusso · € 120» e la card Analisi, sotto, apriva un flusso di
+ * € 1.540 calcolato su tutti i conti.
  *
- * `totaliDaRighe()` (nata come `sommaUscite()`) esiste perché home e `/analisi` mostravano due
- * numeri diversi sotto la stessa parola. Ma la 20a ha reso la home filtrabile
- * per conto **nello stesso commit**: selezionando "Contanti" la home dice
- * "Flusso · € 120" e il collegamento "Analisi" — due card più sotto — apriva un
- * "Flusso netto · € 1.540" calcolato su tutti i conti, senza alcun segno che i
- * due fossero su insiemi diversi. La correzione e la sua riapertura erano nella
- * stessa PR.
- *
- * Il filtro agisce su `account_id` come ovunque: l'ORIGINE del movimento.
+ * Il filtro guarda l'ORIGINE (`account_id`), e la differenza con
+ * `getTransactions()`, che dalla 20b prende origine **o** destinazione, è
+ * deliberata: qui si guarda il FLUSSO di un conto, e i trasferimenti non ci
+ * entrano; là il suo ESTRATTO CONTO, che deve riconciliare col saldo. Entrate,
+ * spese e abbonamenti una destinazione non l'hanno, quindi le parti del flusso
+ * aprono una lista che somma lo stesso numero.
  */
-export async function getAnalyticsData(periodo: string = "mese", accountId?: string | null) {
+export async function getAnalyticsData(requested: string = "mese", accountId?: string | null) {
 	const { supabase, user } = await requireUser();
 
 	const { locale, t } = await getI18n();
-	const month = (d: Date) => shortMonth(d, locale);
-	const weekday = (d: Date) =>
-		formatDate(d, locale, { weekday: "short" });
 
 	if (!user) return { error: t.errors.notAuthenticated };
 
+	// Un periodo che non è nell'elenco è il mese, come il chip che la pagina accende.
+	const periodo = isAnalyticsPeriod(requested) ? requested : "mese";
+
+	/*
+	 * Un istante solo per i confini, il confronto e i nomi delle colonne. È
+	 * l'orologio del SERVER, come i mesi della home: le due pagine mostrano lo
+	 * stesso flusso, a un tocco di distanza.
+	 */
 	const now = new Date();
-	const oggi = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	const shown = periodWindow(TRANSACTION_PERIOD_OF[periodo], now);
+	const read = analyticsReadWindow(periodo, now);
 
-	// Calcola range corrente, precedente e punti del trend in base al periodo
-	let rangeStart: Date;
-	let rangeEnd: Date;
-	let prevStart: Date;
-	let prevEnd: Date;
-	let trendPoints: { label: string; start: Date; end: Date }[];
-	let fetchStart: Date;
-	/*
-	 * ⚠️ Mese e anno sono IN CORSO, e si confrontano a parità di giorni (#121):
-	 * vedi `previousCompareEnd` più sotto. Settimana e «tutto» no — la prima
-	 * sono due finestre intere, il secondo non ha un periodo precedente.
-	 */
-	let sameSpan: "mese" | "anno" | null = null;
-
-	if (periodo === "settimana") {
-		rangeStart = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - 6);
-		rangeEnd = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() + 1);
-		prevStart = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - 13);
-		prevEnd = rangeStart;
-		fetchStart = prevStart;
-		trendPoints = Array.from({ length: 7 }, (_, i) => {
-			const d = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - 6 + i);
-			return {
-				label: weekday(d),
-				start: d,
-				end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1),
-			};
-		});
-	} else if (periodo === "anno") {
-		rangeStart = new Date(now.getFullYear(), 0, 1);
-		rangeEnd = new Date(now.getFullYear() + 1, 0, 1);
-		prevStart = new Date(now.getFullYear() - 1, 0, 1);
-		prevEnd = rangeStart;
-		fetchStart = prevStart;
-		sameSpan = "anno";
-		trendPoints = Array.from({ length: 12 }, (_, i) => ({
-			label: month(new Date(now.getFullYear(), i, 1)),
-			start: new Date(now.getFullYear(), i, 1),
-			end: new Date(now.getFullYear(), i + 1, 1),
-		}));
-	} else if (periodo === "tutto") {
+	const [flowRes, spendingRes, earlierRes] = await Promise.all([
+		readAll((from, to) => {
+			let query = supabase
+				.from("transactions")
+				.select("amount, type, date")
+				.eq("user_id", user.id)
+				.in("type", FLOW_TYPES)
+				/*
+				 * ⚠️⚠️ Ordinamento TOTALE, o la paginazione perde righe. Senza
+				 * `order by` ogni pagina è una query a sé e Postgres può restituire le
+				 * righe in un ordine diverso a ogni giro: con gli offset una riga
+				 * finisce in due blocchi e un'altra in nessuno. Misurato con blocchi da
+				 * 5, il flusso di «tutto» usciva € 2.766,12 invece di € 6.068,95.
+				 */
+				.order("id", { ascending: true });
+			if (accountId) query = query.eq("account_id", accountId);
+			if (read.from) query = query.gte("date", read.from.toISOString());
+			if (read.to) query = query.lt("date", read.to.toISOString());
+			return query.range(from, to);
+		}, "analytics"),
+		readAll((from, to) => {
+			let query = supabase
+				.from("transactions")
+				.select("amount, category_id, categories(name, icon)")
+				.eq("user_id", user.id)
+				.eq("type", "spesa")
+				.order("id", { ascending: true });
+			if (accountId) query = query.eq("account_id", accountId);
+			if (shown.from) query = query.gte("date", shown.from.toISOString());
+			if (shown.to) query = query.lt("date", shown.to.toISOString());
+			return query.range(from, to);
+		}, "analytics"),
 		/*
-		 * ⚠️ Serve la data del PRIMO movimento, e si chiede al database invece di
-		 * inventare un inizio: partire da una data fissa riempirebbe il grafico di
-		 * anni vuoti prima che l'utente esistesse.
+		 * C'è qualcosa PRIMA di questo periodo? Se no, il confronto sarebbe con un
+		 * tempo in cui non usavi ancora Seichi, e la pagina dice «Il tuo primo mese».
 		 *
-		 * La query è minuscola (una riga) e vive solo su questo periodo. Il filtro
-		 * conto si applica anche qui, o la prima colonna del grafico potrebbe
-		 * essere l'anno di un conto che non si sta guardando.
+		 * ⚠️ Su tutti i conti, anche con un conto scelto: «il tuo» parla di te. Un
+		 * conto aperto ieri non è il tuo primo mese, e il suo confronto con zero è
+		 * vero (scheda §6, tavola 7). E di qualunque tipo: chi il mese scorso ha
+		 * registrato solo un trasferimento non è al primo mese.
 		 */
-		let primaQuery = supabase
-			.from("transactions")
-			.select("date")
-			.eq("user_id", user.id)
-			/*
-			 * ⚠️ Gli STESSI tipi del trend, o l'ancora non descrive il grafico:
-			 * un trasferimento più vecchio di ogni altro movimento aggiungerebbe
-			 * colonne d'anno strutturalmente vuote — proprio ciò che partire dal
-			 * primo movimento serve a evitare.
-			 */
-			.in("type", ["entrata", "spesa", "risparmio", "investimento", "abbonamento"])
-			.order("date", { ascending: true })
-			.limit(1);
-		if (accountId) primaQuery = primaQuery.eq("account_id", accountId);
-
-		/*
-		 * ⚠️ L'errore si GUARDA. Scartandolo, una lettura fallita faceva ripiegare
-		 * su `now.getFullYear()`: «tutto» diventava in silenzio «quest'anno» per il
-		 * KPI, il trend e la torta, senza che nulla lo dicesse. È la classe già
-		 * corretta due volte in questa fase — una lettura fallita travestita da
-		 * fatto — e ogni altra query di questa funzione l'errore lo restituisce.
-		 */
-		const { data: prima, error: primaError } = await primaQuery;
-		if (primaError) return { error: genericError("analisi: primo movimento", primaError, t) };
-
-		/*
-		 * ⚠️ `Math.min` con l'anno corrente: una data FUTURA (si inserisce a mano,
-		 * e il form la accetta) darebbe `anni = 0`, cioè trend vuoto e finestra
-		 * `rangeStart > rangeEnd` — una pagina di zeri su un archivio pieno.
-		 */
-		const primoAnno = Math.min(
-			prima?.[0]?.date ? new Date(prima[0].date).getFullYear() : now.getFullYear(),
-			now.getFullYear(),
-		);
-
-		rangeStart = new Date(primoAnno, 0, 1);
-		rangeEnd = new Date(now.getFullYear() + 1, 0, 1);
-		/*
-		 * ⚠️ Nessun periodo PRECEDENTE, e non è una svista: prima di "tutto" non
-		 * c'è niente con cui confrontarsi. Con l'intervallo vuoto `prevData` resta
-		 * vuoto, `saldoPrecedente` è 0 e `variazionePct` esce **null** — che è
-		 * esattamente ciò che la UI già sa mostrare (nessuna freccia).
-		 */
-		prevStart = rangeStart;
-		prevEnd = rangeStart;
-		fetchStart = rangeStart;
-
-		// Un punto per ANNO: su una storia lunga i mesi sarebbero illeggibili.
-		const anni = now.getFullYear() - primoAnno + 1;
-		trendPoints = Array.from({ length: anni }, (_, i) => ({
-			label: String(primoAnno + i),
-			start: new Date(primoAnno + i, 0, 1),
-			end: new Date(primoAnno + i + 1, 0, 1),
-		}));
-	} else {
-		// mese (default)
-		rangeStart = new Date(now.getFullYear(), now.getMonth(), 1);
-		rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-		prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-		prevEnd = rangeStart;
-		fetchStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-		sameSpan = "mese";
-		trendPoints = Array.from({ length: 6 }, (_, i) => {
-			const m = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
-			return {
-				label: month(m),
-				start: m,
-				end: new Date(now.getFullYear(), now.getMonth() - 5 + i + 1, 1),
-			};
-		});
-	}
-
-	/*
-	 * Il filtro conto si applica a ENTRAMBE le query: il KPI e la torta devono
-	 * parlare dello stesso insieme, o la pagina si contraddice al proprio interno.
-	 *
-	 * ⚠️ Solo `account_id`, cioè l'ORIGINE — e la differenza con
-	 * `getTransactions()`, che dalla 20b prende origine **o** destinazione, è
-	 * deliberata. Non allinearle per simmetria: rispondono a domande diverse.
-	 * Qui si guarda il FLUSSO di un conto (quanto è entrato, quanto è uscito) e i
-	 * trasferimenti non ci entrano affatto, perché spostare denaro non è né
-	 * guadagnarlo né spenderlo; là si guarda il suo ESTRATTO CONTO, che deve
-	 * riconciliare col saldo e quindi include ciò che è arrivato.
-	 */
-	const byAccount = <T>(q: T): T =>
-		accountId ? ((q as { eq: (c: string, v: string) => T }).eq("account_id", accountId)) : q;
-
-	const [trendRes, speseRes] = await Promise.all([
-		readAll((from, to) =>
-			byAccount(
-				supabase
-					.from("transactions")
-					.select("amount, type, date")
-					.eq("user_id", user.id)
-					.in("type", ["entrata", "spesa", "risparmio", "investimento", "abbonamento"])
-					/*
-					 * ⚠️⚠️ Ordinamento TOTALE, o la paginazione perde righe.
-					 *
-					 * Senza `order by`, ogni pagina è una query a sé e Postgres può
-					 * restituire le righe in un ordine diverso a ogni giro: con gli offset
-					 * una riga finisce in due blocchi e un'altra in nessuno.
-					 *
-					 * Non è teoria: misurato abbassando il blocco (`ANALYTICS_CHUNK`, oggi `READ_ALL_CHUNK`) a 5, il Flusso di
-					 * «tutto» usciva **€ 2.766,12** invece di € 6.068,95. È la stessa
-					 * correzione che il code-review della 23a aveva imposto a
-					 * `getTransactions` — riapplicata qui perché il difetto sta nella
-					 * PAGINAZIONE, non in quella funzione, e chi ne scrive una nuova se lo
-					 * ritrova identico. `id` è la chiave primaria: basta lei.
-					 */
-					.order("id", { ascending: true })
-					.gte("date", fetchStart.toISOString())
-					.lt("date", rangeEnd.toISOString()),
-			).range(from, to),
-			"analytics",
-		),
-		readAll((from, to) =>
-			byAccount(
-				supabase
-					.from("transactions")
-					.select("amount, category_id, categories(name, color)")
-					.eq("user_id", user.id)
-					.eq("type", "spesa")
-					// ⚠️ Stesso motivo della query qui sopra: senza ordinamento totale la
-					// paginazione perde righe, e qui il sintomo sarebbe una torta con le
-					// fette sbagliate invece di un numero sbagliato.
-					.order("id", { ascending: true })
-					.gte("date", rangeStart.toISOString())
-					.lt("date", rangeEnd.toISOString()),
-			).range(from, to),
-			"analytics",
-		),
+		shown.from
+			? supabase.from("transactions").select("id").eq("user_id", user.id).lt("date", shown.from.toISOString()).limit(1)
+			: null,
 	]);
 
-	if (trendRes.error || speseRes.error) {
-		return { error: genericError("analisi: letture", trendRes.error ?? speseRes.error!, t) };
+	if (flowRes.error || spendingRes.error) {
+		return { error: genericError("analisi: letture", flowRes.error ?? spendingRes.error!, t) };
 	}
-	const trendData = trendRes.rows;
-	const speseData = speseRes.rows;
-
-	// Trend
-	const trend = trendPoints.map(({ label, start, end }) => {
-		const pts = trendData?.filter((t) => {
-			const d = new Date(t.date);
-			return d >= start && d < end;
-		}) ?? [];
-		const { entrate, uscite } = totaliDaRighe(pts);
-		return { mese: label, entrate, uscite };
-	});
-
 	/*
-	 * Entrate, uscite e righe di una finestra. UNA definizione, usata sia per il
-	 * KPI sia per il periodo con cui lo si confronta (review della #121): scritte
-	 * due volte, una modifica a cosa conta come entrata avrebbe toccato l'una e
-	 * non l'altra — la divergenza per cui esiste `totaliDaRighe()`.
+	 * ⚠️ Su questo errore si DEGRADA, non si fa cadere la pagina: è una
+	 * didascalia, e il confronto con zero resta vero (review della #121).
 	 */
-	const finestra = (da: Date, a: Date) => {
-		const rows = trendData.filter((t) => {
-			const d = new Date(t.date);
-			return d >= da && d < a;
-		});
-		return { rows, ...totaliDaRighe(rows) };
-	};
+	if (earlierRes?.error) logServerError("[analisi] movimenti precedenti:", earlierRes.error.message);
+	const isFirstPeriod = earlierRes?.data?.length === 0;
 
-	// KPI periodo corrente
-	const corrente = finestra(rangeStart, rangeEnd);
-	const entrateCorrente = corrente.entrate;
-	const usciteCorrente = corrente.uscite;
-	const saldoMese = corrente.flusso;
-
-	/*
-	 * ⚠️ Il periodo precedente si taglia allo stesso tratto che il KPI copre
-	 * (#121, deciso con Jomar il 2026-10-01). Il 2 del mese, con l'affitto già
-	 * uscito e lo stipendio non ancora arrivato, `/analisi` mostrava "↓ 139%" in
-	 * rosso: un mese appena iniziato accanto a uno intero.
-	 *
-	 * ⚠️ "Fin dove arriva il KPI" è l'ULTIMO giorno con un movimento, se è oltre
-	 * oggi, e non oggi e basta (review della #121). Il form accetta date future:
-	 * con lo stipendio già registrato al 27, il Flusso lo comprende, e un
-	 * confronto fermato a oggi metteva accanto a quel numero una percentuale
-	 * calcolata senza di lui — una cifra che descrive un altro numero. Così il
-	 * confronto è sempre fatto sul numero che gli sta accanto.
-	 *
-	 * Attenua anche l'orologio del SERVER (UTC su Vercel, indietro di 1-2 ore
-	 * sull'Italia): un movimento registrato "oggi" porta con sé il proprio
-	 * giorno. Resta il caso di zero movimenti oggi fra mezzanotte e le 2, dove il
-	 * periodo precedente si ferma un giorno prima — lo stesso debito già
-	 * dichiarato per i confini dei mesi di questa funzione.
-	 */
-	let previousCompareEnd = prevEnd;
-	if (sameSpan) {
-		const ultimo = corrente.rows.reduce((max, t) => {
-			const d = new Date(t.date);
-			return d > max ? d : max;
-		}, oggi);
-		previousCompareEnd =
-			sameSpan === "mese"
-				? endOfDayInMonth(prevStart.getFullYear(), prevStart.getMonth(), ultimo.getDate())
-				: endOfDayInMonth(prevStart.getFullYear(), ultimo.getMonth(), ultimo.getDate());
-	}
-	const saldoPrecedente = finestra(prevStart, previousCompareEnd).flusso;
-	const variazionePct = saldoPrecedente !== 0
-		? Math.round(((saldoMese - saldoPrecedente) / Math.abs(saldoPrecedente)) * 100)
-		: null;
-
-	/*
-	 * ⚠️ «— primo mese» solo se è VERO (#121). Prima compariva ogni volta che la
-	 * variazione era nulla — cioè con un flusso precedente pari a zero — anche
-	 * sui tab Anno e Settimana: nel 2026 ogni utente leggeva "primo mese" sul
-	 * tab Anno. Ora è un fatto chiesto al database: nessun movimento prima di
-	 * questo mese, con lo stesso filtro conto del resto della pagina.
-	 */
-	let primoMese = false;
-	if (
-		variazionePct === null &&
-		sameSpan === "mese" &&
-		// I dati letti coprono già i cinque mesi prima: se lì c'è una riga, la
-		// risposta è no senza chiedere niente (review della #121).
-		!trendData.some((t) => new Date(t.date) < rangeStart)
-	) {
-		let primaQuery = supabase
-			.from("transactions")
-			.select("id")
-			.eq("user_id", user.id)
-			.in("type", ["entrata", "spesa", "risparmio", "investimento", "abbonamento"])
-			.lt("date", rangeStart.toISOString())
-			.limit(1);
-		if (accountId) primaQuery = primaQuery.eq("account_id", accountId);
-		const { data: prima, error: primaError } = await primaQuery;
-		/*
-		 * ⚠️ Su un errore si DEGRADA a `false`, non si fa cadere la pagina: è una
-		 * didascalia, e "non dirla" resta vero. Restituire l'errore spegneva
-		 * l'intera `/analisi` — e il report, che la didascalia non la mostra
-		 * nemmeno — per una query di contorno (review della #121).
-		 */
-		if (primaError) logServerError("[analisi] primo mese:", primaError.message);
-		else primoMese = (prima ?? []).length === 0;
-	}
-
-	// Spese per categoria (donut)
-	// Fuori dal `reduce`, dove `t` è la riga e non il dizionario.
-	const senzaCategoria = t.common.uncategorized;
-	const spesePerCategoria = speseData?.reduce(
-		(acc, t) => {
-			const cat = t.categories as unknown as { name: string; color: string } | null;
-			/*
-			 * ⚠️ Una spesa SENZA categoria non si scarta (#121): la categoria è
-			 * facoltativa, e la card Uscite e il Flusso qui accanto la contano.
-			 * Scartata, la torta sommava meno della cifra sopra di lei.
-			 */
-			const nome = cat?.name ?? senzaCategoria;
-			const color = cat?.color ?? "";
-			/*
-			 * Per CATEGORIA, non per nome (review della #121): con una categoria
-			 * chiamata davvero "Senza categoria" le due fette si fondevano, e una
-			 * categoria non si distingueva più dai movimenti che non ne hanno.
-			 */
-			const id = t.category_id ?? "senza-categoria";
-			if (!acc[id]) {
-				acc[id] = { id, name: nome, color, total: t.amount };
-			} else {
-				acc[id].total += t.amount;
-			}
-			return acc;
-		},
-		{} as Record<string, { id: string; name: string; color: string; total: number }>,
-	);
+	const { totals, difference, trend, currentPoint } = flowSummary(periodo, flowRes.rows, now);
 
 	return {
-		spese: Object.values(spesePerCategoria ?? {}),
-		/*
-		 * ⚠️ Entrate e uscite del periodo escono di qui, e NON è un dato nuovo:
-		 * sono i due addendi di `saldoMese`, già calcolati sopra con
-		 * `totaliDaRighe()`. Li usa il report stampabile (23b), che per regola non
-		 * introduce un solo numero proprio — ricalcolarli là avrebbe creato la
-		 * quarta definizione di "uscita" dopo le tre che la review della 20a ha
-		 * dovuto unificare, e le tre divergevano già fra loro.
-		 */
-		entrate: entrateCorrente,
-		uscite: usciteCorrente,
-		saldoMese,
-		variazionePct,
-		primoMese,
-		trend,
+		totals,
+		difference,
+		isFirstPeriod,
+		// I nomi li scrive il server, dallo stesso istante dei confini.
+		columns: trend.map(({ start, entrate, uscite }) => ({ ...trendLabels(periodo, start, locale), entrate, uscite })),
+		currentPoint,
+		categories: spesePerCategoria(spendingRes.rows),
 	};
 }

@@ -764,11 +764,20 @@ export const en: Dictionary = {
 
 	analytics: {
 		title: "Analytics",
+		loadError: "We couldn't load your analytics.",
 		lastWeek: "Last week",
 		allTime: "All time",
 		// "Flow", same word as the home card: it is the same number. See it.ts.
 		netFlow: "Flow",
-		firstMonth: "— first month",
+		flowPeriods: {
+			settimana: "last 7 days",
+			tutto: "all time",
+		},
+		firstPeriod: {
+			settimana: "Your first week",
+			mese: "Your first month",
+			anno: "Your first year",
+		},
 		compareTo: {
 			settimana: "vs the 7 days before",
 			mese: "vs the same days last month",
@@ -806,7 +815,6 @@ export const en: Dictionary = {
 		fixedOutflowsHint: "Subscriptions and scheduled payments",
 
 		report: {
-			open: "Printable report",
 			title: "Report",
 			print: "Print",
 			generatedOn: "generated on {date}",

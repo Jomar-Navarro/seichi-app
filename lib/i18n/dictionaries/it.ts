@@ -1326,6 +1326,7 @@ export const it = {
 
 	analytics: {
 		title: "Analisi",
+		loadError: "Non è stato possibile caricare le analisi.",
 		lastWeek: "Ultima settimana",
 		/**
 		 * ⚠️ Il TITOLO del periodo, non l'etichetta del tab (che è "Tutto").
@@ -1337,7 +1338,7 @@ export const it = {
 		/**
 		 * ⚠️ "Flusso", non più "Flusso netto" — ed è la stessa parola della home
 		 * (`t.home.flowTitle`) perché è **lo stesso identico numero**, calcolato
-		 * dalla stessa `sommaUscite()`.
+		 * dalla stessa `flussoDaTotali()`.
 		 *
 		 * Fino alla 20a i due valori DIVERGEVANO — `/analisi` sottraeva anche
 		 * risparmi e investimenti — e due nomi diversi erano coerenti con due cose
@@ -1353,13 +1354,23 @@ export const it = {
 		 * scopre solo mettendo le due schermate una accanto all'altra.
 		 */
 		netFlow: "Flusso",
+		/** Dopo «Flusso ·», nel vetro. Il mese e l'anno li scrive `Intl`. */
+		flowPeriods: {
+			settimana: "ultimi 7 giorni",
+			tutto: "tutto lo storico",
+		},
 		/**
-		 * Solo sul tab Mese e solo se prima non c'è alcun movimento (#121): prima
-		 * compariva con qualunque variazione nulla, anche sul tab Anno.
+		 * Al posto del confronto, quando prima del periodo non c'è alcun movimento
+		 * (#121): «+ € 900 rispetto all'anno scorso» a chi l'anno scorso non usava
+		 * Seichi sarebbe falso.
 		 */
-		firstMonth: "— primo mese",
+		firstPeriod: {
+			settimana: "La tua prima settimana",
+			mese: "Il tuo primo mese",
+			anno: "Il tuo primo anno",
+		},
 		/**
-		 * Con che cosa si confronta la variazione accanto al Flusso (#121). Mese e
+		 * Dopo la differenza in denaro: «+ € 333,68 rispetto…» (D25). Mese e
 		 * anno sono IN CORSO, quindi il confronto è a parità di giorni: dal 1° a
 		 * oggi contro lo stesso tratto del periodo prima. La settimana sono due
 		 * finestre intere di sette giorni.
@@ -1428,7 +1439,7 @@ export const it = {
 			mese: "questo mese",
 			anno: "quest'anno",
 			/**
-			 * ⚠️ Senza questa voce `SpendingPieChart` ripiegava su `mese`, e sotto
+			 * ⚠️ Senza questa voce la ciambella ripiegava su `mese`, e sotto
 			 * l'intestazione "Tutto lo storico" compariva "Nessuna spesa questo
 			 * mese". Una frase FALSA — e sul report finisce stampata e archiviata.
 			 */
@@ -1457,8 +1468,7 @@ export const it = {
 
 		/** Il report stampabile — Fase 23b. */
 		report: {
-			/** Il comando su /analisi che porta al report. */
-			open: "Report stampabile",
+			/** Sul foglio, e il comando di /analisi che lo apre. */
 			title: "Report",
 			print: "Stampa",
 			/**

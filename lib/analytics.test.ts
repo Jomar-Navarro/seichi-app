@@ -191,7 +191,7 @@ describe("spesePerCategoria", () => {
 	const spesa = (category_id: string | null, amount: number, name = category_id ?? ""): SpendingRow => ({
 		category_id,
 		amount,
-		categories: category_id ? { name, icon: "Car", color: "#b47358" } : null,
+		categories: category_id ? { name, icon: "Car" } : null,
 	});
 
 	it("dalla più grande, con la sua parte del totale", () => {

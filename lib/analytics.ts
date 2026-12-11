@@ -52,6 +52,16 @@ export function periodoLabel(periodo: string, locale: Locale, t: Dictionary): st
 }
 
 /**
+ * Il periodo dentro una riga, dopo «Flusso ·»: «novembre 2026», «ultimi 7
+ * giorni», «2026». `periodoLabel()` è lo stesso fatto come titolo del foglio.
+ */
+export function flowPeriodLabel(periodo: AnalyticsPeriod, now: Date, locale: Locale, t: Dictionary): string {
+	if (periodo === "settimana" || periodo === "tutto") return t.analytics.flowPeriods[periodo];
+	if (periodo === "anno") return String(now.getFullYear());
+	return formatDate(now, locale, { month: "long", year: "numeric" });
+}
+
+/**
  * La finestra di Movimenti uguale a quella di Analisi (30j, D14). Le parti del
  * flusso aprono la lista su questo periodo, e i confini vengono dalla stessa
  * `periodWindow()`: le righe sommano il numero appena toccato.
@@ -228,7 +238,7 @@ export function trendLabels(periodo: AnalyticsPeriod, start: Date, locale: Local
 export interface SpendingRow {
 	category_id: string | null;
 	amount: number;
-	categories: { name: string; icon: string; color: string } | null;
+	categories: { name: string; icon: string } | null;
 }
 
 export interface CategorySpending {
@@ -236,7 +246,6 @@ export interface CategorySpending {
 	category_id: string | null;
 	name: string | null;
 	icon: string | null;
-	color: string | null;
 	total: number;
 	share: Share;
 }
@@ -256,7 +265,6 @@ export function spesePerCategoria(rows: readonly SpendingRow[]): CategorySpendin
 		const found = byCategory.get(row.category_id) ?? {
 			name: row.categories?.name ?? null,
 			icon: row.categories?.icon ?? null,
-			color: row.categories?.color ?? null,
 			total: 0,
 		};
 		found.total += row.amount;
