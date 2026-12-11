@@ -7,7 +7,7 @@ paths:
 # Stili: Zen Glass, temi, Tailwind
 
 Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta` fino a `fase-30i-investimenti`, `fase-18-tema`, `issue-081-firefox-bordi`,
-`issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
+`issue-126-contrasto`, `fase-27-mobile`,
 `fase-28-responsive`, `fase-28e-desktop`, `issue-261-computer`.
 
 L'estetica è il minimalismo giapponese: vetro satinato, pietra, carta di riso.
@@ -152,21 +152,8 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
 5. **Una controprova sul CSS si fa su una build di produzione**, mai sul dev
    server: in sviluppo Tailwind accumula le classi già generate.
 
-## Movimento
-
-1. **Ogni animazione dichiara accanto alla sua definizione cosa fa con
-   `prefers-reduced-motion`.**
-   - Si ferma con `animation: none` più l'opacità di un fotogramma che
-     l'animazione mostra davvero.
-   - Oppure resta, con la ragione scritta lì.
-   - Niente regola globale che azzera le durate.
-2. **Lo splash (`zg-boot-out`) resta anche con il movimento ridotto**: è una
-   dissolvenza, e con `animation: none` coprirebbe l'app per sempre.
-3. **In Recharts `isAnimationActive` resta su `"auto"`**, che legge da sé il
-   movimento ridotto; `false` solo per la stampa.
-4. **Gli scorrimenti chiesti da JavaScript passano da `scrollBehavior()`**
-   (`lib/motion.ts`). Le transizioni che spostano molto hanno
-   `motion-reduce:transition-none`.
+Il movimento (transizioni, animazioni, risposta al tocco) sta in
+`.claude/rules/movimento.md`.
 
 ## Telefono, tablet, desktop
 
