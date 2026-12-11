@@ -5,7 +5,7 @@ import CategoryIcon from "@/components/UI/CategoryIcon";
 import { ListDay, ListRow, ListSheet, type RowTone } from "@/components/UI/List";
 import { parseLocalDate, toLocalISODate } from "@/lib/dates";
 import { capitalize, formatDate, relativeDayLabel } from "@/lib/i18n/format";
-import { DIRECTION_ARROW, amountSign, formatAmount } from "@/lib/transaction-utils";
+import { DIRECTION_ARROW, amountSign, formatAmount, movementDetail } from "@/lib/transaction-utils";
 import { ArrowLeftRightIcon } from "@/lib/seichi-icons";
 import { useUIStore } from "@/store/useUIStore";
 import type { Transaction } from "@/types";
@@ -115,26 +115,6 @@ export default function TransactionSheet({
 						const title = isTransfer
 							? `${accountName.get(tx.account_id) ?? "—"} ${DIRECTION_ARROW} ${toName ?? "—"}`
 							: (cat?.name ?? "—");
-						/*
-							⚠️ La destinazione di un risparmio o di un investimento si dice
-							(20b): quel movimento SPOSTA denaro, e senza scriverlo la riga
-							sembra identica a uno che non lo sposta, mentre i due lasciano
-							saldi diversi. Dopo la nota, o da sola: in quel caso prende il
-							posto del conto, che la riga di un movimento spostato direbbe
-							a metà.
-						*/
-						const destination = !isTransfer && toName ? `${DIRECTION_ARROW} ${toName}` : null;
-						/*
-							D9: la nota; senza nota il conto, solo guardando tutti i conti.
-							Un trasferimento senza nota ha una riga sola: i conti li dice già
-							il titolo.
-						*/
-						const subtitle = tx.notes
-							? destination
-								? `${tx.notes} · ${destination}`
-								: tx.notes
-							: (destination ??
-								(isTransfer || viewedAccountId ? undefined : accountName.get(tx.account_id)));
 						const receipts = attachmentCounts[tx.id] ?? 0;
 						const amount = formatAmount(tx.amount, amountSign(tx, viewedAccountId), locale, currency);
 
@@ -162,7 +142,7 @@ export default function TransactionSheet({
 										/>
 									) : undefined
 								}
-								subtitle={subtitle}
+								subtitle={movementDetail(tx, accountName, viewedAccountId)}
 								amount={hideable ? <HideableAmount value={amount} /> : amount}
 							/>
 						);

@@ -206,6 +206,31 @@ export function formatDate(iso: string, locale: Locale): string {
  */
 export const DIRECTION_ARROW = "→";
 
+/**
+ * Il sottotitolo di una riga di movimento (D9): la nota, e dopo la nota la
+ * destinazione, se il denaro si è spostato; senza nota la destinazione da sola,
+ * o il conto da cui il denaro è partito. `undefined` = la riga ha una linea sola.
+ *
+ * ⚠️ La destinazione di un risparmio o di un investimento si dice sempre (20b):
+ * quel movimento SPOSTA denaro, e senza scriverlo la riga sembra identica a uno
+ * che non lo sposta, mentre i due lasciano saldi diversi.
+ *
+ * Il conto di partenza solo guardando tutti i conti: con un conto davanti lo
+ * direbbe a ogni riga uguale. I conti di un trasferimento li dice già il titolo.
+ * Un nome che manca (i conti non sono arrivati) si tace.
+ */
+export function movementDetail(
+	tx: { type: string; account_id: string; to_account_id: string | null; notes: string | null },
+	accountName: ReadonlyMap<string, string>,
+	viewedAccountId?: string | null,
+): string | undefined {
+	const isTransfer = tx.type === "trasferimento";
+	const toName = tx.to_account_id ? accountName.get(tx.to_account_id) : undefined;
+	const destination = !isTransfer && toName ? `${DIRECTION_ARROW} ${toName}` : undefined;
+	if (tx.notes) return destination ? `${tx.notes} · ${destination}` : tx.notes;
+	return destination ?? (isTransfer || viewedAccountId ? undefined : accountName.get(tx.account_id));
+}
+
 /** `null` = nessun segno: il movimento non entra né esce. */
 export type AmountSign = "+" | "−" | null;
 
