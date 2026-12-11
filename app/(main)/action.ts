@@ -219,8 +219,10 @@ export async function getTransactions(opts: {
 		 */
 		.order("id", { ascending: false });
 
-	if (typeof tipo === "object") query = query.in("type", tipo);
-	else if (tipo) query = query.eq("type", tipo);
+	// `Array.isArray` e non `typeof "object"`: questa è una server action, e con
+	// un `{}` al posto della lista `in()` lancerebbe, un 500 invece di un esito.
+	if (Array.isArray(tipo)) query = query.in("type", tipo);
+	else if (typeof tipo === "string" && tipo) query = query.eq("type", tipo);
 
 	/*
 	 * ⚠️ Il filtro prende ORIGINE **o** DESTINAZIONE, e nella 20a prendeva solo
