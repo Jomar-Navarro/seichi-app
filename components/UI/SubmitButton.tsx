@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 /** Stile condiviso: un unico punto di verità per bottoni e link-bottone. */
-const BASE = "w-full py-4.5 rounded-[22px] text-[15px] font-semibold transition-opacity";
+const BASE = "w-full py-4.5 rounded-[22px] text-[15px] font-semibold press";
 
 /*
  * issue #81 — l'anello (`box-shadow`) sostituisce il bordo, ma qui il colore

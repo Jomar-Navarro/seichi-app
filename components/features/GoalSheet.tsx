@@ -176,7 +176,7 @@ export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 					type="button"
 					onClick={onClose}
 					aria-label={t.common.close}
-					className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+					className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 				>
 					<X size={20} strokeWidth={1.75} />
 				</button>

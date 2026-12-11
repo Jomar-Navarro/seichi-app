@@ -204,7 +204,7 @@ export default function CategoryManager({ categories }: { categories: Category[]
 					<div className="flex gap-2.5">
 						<button
 							onClick={closeDialog}
-							className="flex-1 py-3 rounded-2xl text-sm font-semibold bg-control ring-border active:opacity-80"
+							className="flex-1 py-3 rounded-2xl text-sm font-semibold bg-control ring-border press"
 						>
 							{t.common.cancel}
 						</button>
@@ -212,7 +212,7 @@ export default function CategoryManager({ categories }: { categories: Category[]
 							<button
 								onClick={confirmDelete}
 								disabled={deleting}
-								className="flex-1 py-3 rounded-2xl text-sm font-semibold disabled:opacity-50 active:opacity-80"
+								className="flex-1 py-3 rounded-2xl text-sm font-semibold disabled:opacity-50 press"
 								// ⚠️ Era `color: "#fff"`. Sopra un riempimento d'accento va
 								// `--on-accent`: gli accenti invertono la luminosità fra i
 								// temi, quindi un bianco cablato è il tema scuro dato per

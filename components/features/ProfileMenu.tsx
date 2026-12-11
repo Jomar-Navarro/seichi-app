@@ -99,7 +99,7 @@ export default function ProfileMenu({
 				<Link
 					href="/impostazioni"
 					onClick={() => setOpen(false)}
-					className="flex items-center gap-3 px-4 h-12 border-b border-subtle active:opacity-80"
+					className="flex items-center gap-3 px-4 h-12 border-b border-subtle active:opacity-70"
 				>
 					<Settings size={16} className="text-secondary" />
 					<span className="text-sm font-medium">{t.profileMenu.settings}</span>
@@ -108,7 +108,7 @@ export default function ProfileMenu({
 			<form action={signOut}>
 				<button
 					type="submit"
-					className={`flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-80 ${itemHover}`}
+					className={`flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-70 ${itemHover}`}
 				>
 					<LogOut size={16} style={{ color: "var(--color-aka)" }} />
 					<span className="text-sm font-medium" style={{ color: "var(--ink-aka)" }}>
@@ -135,7 +135,7 @@ export default function ProfileMenu({
 					aria-haspopup="menu"
 					aria-expanded={open}
 					aria-controls={open ? panelId : undefined}
-					className="flex items-center gap-3 w-full h-14 px-3 rounded-inner surface-stone text-left cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-foreground"
+					className="flex items-center gap-3 w-full h-14 px-3 rounded-inner surface-stone text-left cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 				>
 					{/* Le misure del canvas A2 (Fase 30b): avatar tondo da 36, nome
 					    e conteggio in due righe, alto 56 come il segnaposto
@@ -179,7 +179,7 @@ export default function ProfileMenu({
 				ref={triggerRef}
 				type="button"
 				onClick={() => setOpen((o) => !o)}
-				className="flex items-center gap-3 p-1 -m-1 cursor-pointer active:opacity-80 rounded-2xl"
+				className="flex items-center gap-3 p-1 -m-1 cursor-pointer active:opacity-70 rounded-2xl"
 				// NIENTE aria-label: il bottone contiene già nome e saluto, e un
 				// label lo sovrascriverebbe — uno screen reader leggerebbe "Profilo"
 				// al posto di "Bentornato, <nome>".

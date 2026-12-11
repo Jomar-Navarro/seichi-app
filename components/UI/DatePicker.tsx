@@ -179,7 +179,7 @@ export default function DatePicker({
 						setOpen(false);
 						triggerRef.current?.focus();
 					}}
-					className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center rounded-inner text-muted cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+					className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center rounded-inner text-muted cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 				>
 					<X size={18} strokeWidth={1.75} aria-hidden />
 				</button>
@@ -276,7 +276,7 @@ export default function DatePicker({
 							}}
 							// issue #69 — pt-3.5 pb-3.5 invece di pt-2: ~44px, bottone
 							// largo quanto il pannello, solo l'altezza era corta.
-							className="w-full mt-2 pt-3.5 pb-3.5 border-t border-subtle text-[11px] text-muted active:opacity-60"
+							className="w-full mt-2 pt-3.5 pb-3.5 border-t border-subtle text-[11px] text-muted active:opacity-70"
 						>
 							{placeholder}
 						</button>

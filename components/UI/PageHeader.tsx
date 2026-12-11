@@ -72,7 +72,7 @@ export default function PageHeader({
 				<Link
 					href={backHref}
 					aria-label={t.common.back}
-					className={`w-11 h-11 -ml-3 shrink-0 flex items-center justify-center rounded-full text-foreground active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground ${backHidden}`}
+					className={`w-11 h-11 -ml-3 shrink-0 flex items-center justify-center rounded-full text-foreground press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground ${backHidden}`}
 				>
 					<ChevronLeft size={24} strokeWidth={1.75} aria-hidden />
 				</Link>

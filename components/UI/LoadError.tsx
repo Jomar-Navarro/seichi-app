@@ -77,7 +77,7 @@ export default function LoadError({
 					onClick={retry}
 					disabled={pending}
 					// issue #69 — 44px di bersaglio anche nella forma compatta.
-					className="shrink-0 min-h-11 px-4 rounded-full text-[12.5px] font-medium bg-surface card-shadow-ring text-secondary active:opacity-80 disabled:opacity-50 cursor-pointer"
+					className="shrink-0 min-h-11 px-4 rounded-full text-[12.5px] font-medium bg-surface card-shadow-ring text-secondary press disabled:opacity-50 cursor-pointer"
 				>
 					{pending ? t.common.loading : t.common.retry}
 				</button>
@@ -93,7 +93,7 @@ export default function LoadError({
 				onClick={retry}
 				disabled={pending}
 				// issue #69 — ~44px di altezza, come il comando di EmptyState.
-				className="px-5.5 py-3.5 rounded-full text-[13px] font-medium bg-surface card-shadow-ring text-secondary active:opacity-80 disabled:opacity-50 cursor-pointer"
+				className="px-5.5 py-3.5 rounded-full text-[13px] font-medium bg-surface card-shadow-ring text-secondary press disabled:opacity-50 cursor-pointer"
 			>
 				{pending ? t.common.loading : t.common.retry}
 			</button>

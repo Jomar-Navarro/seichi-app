@@ -44,7 +44,7 @@ export default async function PageHeader({ title, backHref, tone, backHiddenOnSp
 				// `lg:` non vuol dire mouse — un iPad Pro in verticale è largo 1024px
 				// e usa il layout con la sidebar col dito. Del mockup si prende il
 				// solo raggio.
-				className={`w-11 h-11 rounded-xl lg:rounded-[14px] flex items-center justify-center bg-control ring-border shrink-0 active:opacity-80 ${backHiddenOnSplit ? "xl:hidden" : ""}`}
+				className={`w-11 h-11 rounded-xl lg:rounded-[14px] flex items-center justify-center bg-control ring-border shrink-0 press-small active:opacity-70 ${backHiddenOnSplit ? "xl:hidden" : ""}`}
 				aria-label={t.common.back}
 			>
 				<ChevronLeft size={17} className="text-secondary" />

@@ -2,7 +2,7 @@
 
 import { Suspense, use, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import Button from "./Button";
 import Enso from "./Enso";
@@ -16,7 +16,9 @@ import { plural } from "@/lib/i18n/format";
 import type { SidebarProfile } from "@/lib/account";
 import { SIDEBAR_MEDIA_QUERY, writeSidebarCookie } from "@/lib/sidebar";
 import { useNavHidden } from "./useNavVisibility";
-import { NAV_ITEMS, isNavActive } from "./navItems";
+import { useNavTarget } from "./useNavTarget";
+import { NAV_ITEMS } from "./navItems";
+import Pebble from "./Pebble";
 
 /**
  * La rail persistente da `lg:` in su (Fase 28a) — sostituisce la pillola
@@ -39,7 +41,7 @@ import { NAV_ITEMS, isNavActive } from "./navItems";
  */
 export default function Sidebar({ profile }: { profile: Promise<SidebarProfile | null> | null }) {
 	const { openTransactionModal } = useUIStore();
-	const pathname = usePathname();
+	const { current, lit, go } = useNavTarget();
 	const router = useRouter();
 	const { t } = useI18n();
 	const hidden = useNavHidden();
@@ -79,6 +81,8 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 	}, [skipped, hidden, router]);
 
 	if (hidden) return null;
+
+	const litItem = NAV_ITEMS.findIndex((item) => lit(item.href));
 
 	return (
 		/*
@@ -121,26 +125,33 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 					{t.nav.addTransaction}
 				</Button>
 
-				<nav aria-label={t.nav.label} className="flex flex-col gap-1">
-					{NAV_ITEMS.map(({ href, icon: Icon, key }) => {
-						const active = isNavActive(pathname, href);
-						return (
-							<Link
-								key={href}
-								href={href}
-								aria-current={active ? "page" : undefined}
-								// La voce attiva dal fondo e dal peso, senza pallini (v2 §10).
-								className={`h-11 px-3 rounded-inner flex items-center gap-3 text-note transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
-									active
-										? "bg-selected font-semibold text-foreground"
-										: "font-medium text-muted hover:text-foreground"
-								}`}
-							>
-								<Icon size={18} strokeWidth={1.5} className="shrink-0" aria-hidden />
-								{t.nav[key]}
-							</Link>
-						);
-					})}
+				<nav aria-label={t.nav.label} className="relative flex flex-col gap-1">
+					{/* 48: una voce da 44 e i 4 fino alla prossima. */}
+					<Pebble
+						index={litItem === -1 ? null : litItem}
+						axis="y"
+						size="48px"
+						shape="h-11 rounded-inner"
+						className="inset-0"
+					/>
+					{NAV_ITEMS.map(({ href, icon: Icon, key }) => (
+						<Link
+							key={href}
+							href={href}
+							onNavigate={go(href)}
+							aria-current={current(href) ? "page" : undefined}
+							// La voce attiva dal fondo e dal peso, senza pallini (v2 §10).
+							// Il fondo è il ciottolo, e parte al tocco (#279).
+							className={`relative h-11 px-3 rounded-inner flex items-center gap-3 text-note transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
+								lit(href)
+									? "font-semibold text-foreground"
+									: "font-medium text-muted hover:text-foreground"
+							}`}
+						>
+							<Icon size={18} strokeWidth={1.5} className="shrink-0" aria-hidden />
+							{t.nav[key]}
+						</Link>
+					))}
 				</nav>
 			</div>
 

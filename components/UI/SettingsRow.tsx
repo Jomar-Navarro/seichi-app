@@ -152,7 +152,7 @@ export default function SettingsRow({
 
 	const className = [
 		"flex items-center gap-3 h-15.5 px-4 w-full",
-		interactive ? "active:opacity-80" : "",
+		interactive ? "active:opacity-70" : "",
 		disabled ? "opacity-45" : "",
 	]
 		.filter(Boolean)

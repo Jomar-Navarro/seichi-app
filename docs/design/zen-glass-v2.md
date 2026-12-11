@@ -253,9 +253,16 @@ in `.claude/rules/stili.md`.
 
 ## 12. Movimento
 
-Rimanda alla Fase 29 (#71), che viene dopo questa. Il principio che vale già:
-si muove solo ciò che risponde a un gesto dell'utente, e i numeri non si
-animano mai. Ogni animazione dichiara cosa fa con `prefers-reduced-motion`.
+L'idea è «carta, vetro, inchiostro»: la carta arretra e fa posto, il vetro ha un
+peso, l'inchiostro segna ciò che è successo. Regole, misure e momenti stanno
+nella scheda `docs/design/schede/movimento.md` (Fase 29, #71).
+
+- **Si muove solo ciò che risponde a un gesto dell'utente.** Niente entra da solo
+  all'apertura di una pagina.
+- **Di un numero girano solo le cifre che cambiano** per quel gesto (D27). Mai un
+  conteggio che sale, mai all'apertura.
+- **I pannelli sono calmi** (D28): arrivano e si fermano, senza rimbalzo.
+- **Ogni animazione dichiara cosa fa con `prefers-reduced-motion`.**
 
 ## 13. Il marchio
 
@@ -395,3 +402,13 @@ Approvati da Jomar insieme alle tre schede (`obiettivi.md`, `investimenti.md`,
 | **D24** | Cosa apre il tocco su un obiettivo? | **La sua pagina**, gemella del conto, con tutti i suoi versamenti; «Modifica» sta nell'intestazione | Chi tocca vuole guardare. I versamenti di un obiettivo non si vedevano da nessuna parte, e il tocco apriva un modulo | Il pannello di modifica subito, con i versamenti recenti di tutti in fondo alla lista |
 | **D25** | Come si dice un confronto fra periodi? | **In denaro, sempre neutro, e solo in Analisi** | Il flusso passa per lo zero, e una percentuale lì inganna («↑ 188%») o sparisce. La differenza in denaro si controlla a mente. Da Investimenti la variazione esce: confrontava i versamenti del mese e si leggeva sotto il capitale | La percentuale con la freccia; il verde e il rosso sul confronto della settimana |
 | **D26** | Che forma hanno entrate e uscite nel tempo? | **Due colonne affiancate** per periodo, entrate a sinistra | Ogni periodo è un totale chiuso, e una colonna è la forma di un totale. Regge una settimana quasi vuota e uno storico con un anno solo | Due linee: fra un giorno e l'altro disegnano una salita che non c'è stata, e con un anno solo sono un punto |
+
+### Dal prototipo del movimento (2026-12-11)
+
+Approvati da Jomar insieme alla scheda (`docs/design/schede/movimento.md`),
+toccando il prototipo.
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D27** | Un numero si può animare? | **Girano solo le cifre che cambiano** per un gesto dell'utente, dalla vecchia alla nuova. Un numero diverso (un altro periodo) o più lungo si scambia intero | Si vede quale cifra è cambiata, e le altre restano ferme da leggere. Cifra per cifra fra due numeri diversi si legge per un istante un importo mai esistito: da 12.677 a 1.973 passava «2.677» | «I numeri non si animano mai», la regola di prima, scritta contro i conteggi che salgono, che restano fuori; le cifre che cambiano di colpo |
+| **D28** | Che carattere hanno i pannelli? | **Calmo**: una molla senza rimbalzo | È un'app di denaro, aperta più volte al giorno: il rimbalzo diverte la prima volta e pesa alla cinquantesima | Vivo: il pannello passa di poco la posizione e torna |

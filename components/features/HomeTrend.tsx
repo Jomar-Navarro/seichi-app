@@ -52,7 +52,7 @@ export default function HomeTrend({ values, months, href }: HomeTrendProps) {
 	return (
 		<Link
 			href={href}
-			className="surface-stone rounded-card flex flex-col gap-4 p-5 text-foreground lg:px-6 lg:pb-6 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+			className="surface-stone rounded-card flex flex-col gap-4 p-5 text-foreground lg:px-6 lg:pb-6 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 		>
 			<span className="flex items-start justify-between gap-3">
 				<span className="flex flex-col gap-0.5">

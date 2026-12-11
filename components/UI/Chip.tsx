@@ -43,7 +43,7 @@ export default function Chip({ selected = false, dot, trailing, children, classN
 			type={type}
 			{...rest}
 			tabIndex={tabIndex}
-			className={`shrink-0 inline-flex items-center gap-2 h-9 my-1 px-3.5 rounded-full text-note text-foreground whitespace-nowrap enabled:cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+			className={`shrink-0 inline-flex items-center gap-2 h-9 my-1 px-3.5 rounded-full text-note text-foreground whitespace-nowrap press enabled:cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
 				selected ? "surface-selected font-medium" : "surface-stone font-normal"
 			} ${className}`}
 		>

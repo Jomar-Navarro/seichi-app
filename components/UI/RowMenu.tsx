@@ -125,7 +125,7 @@ export default function RowMenu({
 				aria-haspopup="listbox"
 				aria-expanded={open}
 				aria-describedby={describedBy}
-				className={`flex items-center gap-3 h-15.5 px-4 w-full text-left active:opacity-80 disabled:opacity-60 ${className}`}
+				className={`flex items-center gap-3 h-15.5 px-4 w-full text-left active:opacity-70 disabled:opacity-60 ${className}`}
 			>
 				<span aria-hidden="true" className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-control">
 					{icon}

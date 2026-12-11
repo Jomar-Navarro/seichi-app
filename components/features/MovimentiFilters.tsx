@@ -65,7 +65,7 @@ export function TransactionSearch({
 						onChange("");
 						inputRef.current?.focus();
 					}}
-					className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-muted cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+					className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-muted cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 				>
 					<X size={18} strokeWidth={1.75} aria-hidden />
 				</button>

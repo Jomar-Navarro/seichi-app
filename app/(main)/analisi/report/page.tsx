@@ -131,7 +131,7 @@ export default async function ReportPage({
 				    e può mostrare un conto diverso da quello appena stampato. */}
 				<Link
 					href={`/analisi?periodo=${periodo}&conto=${accountId ?? ""}`}
-					className="w-10 h-10 rounded-2xl bg-card ring-border flex items-center justify-center active:opacity-80"
+					className="w-10 h-10 rounded-2xl bg-card ring-border flex items-center justify-center press-small active:opacity-70"
 					aria-label={t.analytics.title}
 				>
 					<ArrowLeft size={17} className="text-secondary" />

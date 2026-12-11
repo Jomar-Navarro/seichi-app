@@ -93,7 +93,10 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
 2. **Ogni comando funziona anche da tastiera** (`onClick`, non solo
    `onPointerDown`). Un ascoltatore globale dei tasti vive solo nel passo che lo
    usa.
-3. **Un trascinamento usa `setPointerCapture`**, e un flag che sopprime il click
+3. **Una voce di navigazione si accende al tocco**, non all'arrivo della pagina:
+   `useNavTarget()`, con `aria-current` sulla pagina vera. Perché: finché il
+   server non rispondeva il tocco sembrava perso (#279).
+4. **Un trascinamento usa `setPointerCapture`**, e un flag che sopprime il click
    si azzera a ogni nuovo `pointerdown`.
 
 ## Accessibilità
