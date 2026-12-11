@@ -1399,6 +1399,8 @@ export const it = {
 		/** Una coppia di colonne letta da uno screen reader: «Novembre: entrate € 2.150,00, uscite € 806,32». */
 		columnLabel: "{name}: entrate {income}, uscite {expenses}",
 		spendingByCategory: "Spese per categoria",
+		/** Sotto le prime cinque, finché non si apre il resto: come i budget in Movimenti. */
+		showAllCategories: "Mostra tutte le categorie",
 		/**
 		 * ⚠️ L'etichetta al centro del donut: **"Spese", non "Uscite"**.
 		 *

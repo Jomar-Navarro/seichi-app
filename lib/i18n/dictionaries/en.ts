@@ -791,6 +791,7 @@ export const en: Dictionary = {
 		},
 		columnLabel: "{name}: income {income}, money out {expenses}",
 		spendingByCategory: "Spending by category",
+		showAllCategories: "Show all categories",
 		spendingLabel: "Expenses",
 		noSpending: "No spending {window}",
 		windows: {
