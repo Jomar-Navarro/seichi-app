@@ -1323,6 +1323,10 @@ export const it = {
 		total: "Totale",
 		positions: "Posizioni",
 		invested: "Investito",
+		/** Gli ultimi movimenti dei due tipi, accanto al capitale che sommano (30i). */
+		recent: "Acquisti e vendite",
+		recentLoadError: "Non è stato possibile caricare gli acquisti.",
+		noRecent: "Nessun acquisto e nessuna vendita, per ora.",
 		/** Tipologie: le chiavi sono i valori di transactions.investment_type. */
 		types: {
 			etf: "ETF",

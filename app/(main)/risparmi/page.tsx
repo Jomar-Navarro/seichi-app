@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import GoalsPageClient from "@/components/features/GoalsPageClient";
 import GoalsSkeleton from "@/components/features/GoalsSkeleton";
-import RecentDeposits from "@/components/features/RecentDeposits";
+import RecentMovements from "@/components/features/RecentMovements";
 import LoadError from "@/components/UI/LoadError";
 import PageHeader from "@/components/UI/PageHeader";
 import { logServerError } from "@/lib/errors";
@@ -80,9 +80,12 @@ async function ObiettiviContent({ split }: { split: boolean }) {
 				<GoalsPageClient goals={result.data} />
 			</div>
 			<div className="hidden xl:block">
-				<RecentDeposits
+				<RecentMovements
+					kind="deposits"
 					transactions={"error" in deposits ? null : ((deposits.data as Transaction[]) ?? [])}
 					accounts={"error" in accounts ? [] : accounts.data}
+					// 10 sopra: il titolo sta sulla linea di «Obiettivi», al centro dei suoi 44.
+					className="pt-2.5"
 				/>
 			</div>
 		</>

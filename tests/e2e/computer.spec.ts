@@ -6,7 +6,7 @@ import { seedBasic, todayNoon } from "./support/seed";
  * riempiono lo schermo del computer invece di lasciarne metà vuota.
  *
  * Controprove:
- *   c1 · togliere `RecentDeposits` da `app/(main)/risparmi/page.tsx`: il primo
+ *   c1 · togliere `RecentMovements` da `app/(main)/risparmi/page.tsx`: il primo
  *        test cade su «la colonna dei versamenti accanto alla lista»;
  *   c2 · rimettere `xl:h-67.5` al grafico di `MonthlyLineChart`: il secondo
  *        cade su «il grafico è alto il 45% della finestra».

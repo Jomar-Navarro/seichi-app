@@ -754,6 +754,9 @@ export const en: Dictionary = {
 		total: "Total",
 		positions: "Positions",
 		invested: "Invested",
+		recent: "Purchases and sales",
+		recentLoadError: "Could not load your purchases.",
+		noRecent: "No purchases or sales yet.",
 		types: {
 			etf: "ETF",
 			azioni: "Stocks",
