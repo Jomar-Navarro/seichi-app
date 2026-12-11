@@ -19,7 +19,9 @@ import { insertMovements, seedBasic } from "./support/seed";
  *   − trasferimento                                = 1520
  *
  * Controprova: in `totaliDaRighe()` contare come uscita ogni tipo diverso da
- * `entrata` (la formula di prima).
+ * `entrata` (la formula di prima) **e** aggiungere quei tipi a `FLOW_TYPES`.
+ * Dalla 30j servono tutte e due: la lettura di /analisi prende solo i tre tipi
+ * del flusso, e una delle due da sola non sposta il numero.
  */
 test("home e /analisi danno lo stesso Flusso, filtrate o no", async ({ page, account }) => {
 	const s = await seedBasic(account);

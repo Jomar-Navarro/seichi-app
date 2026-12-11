@@ -10,21 +10,21 @@ import { insertMovements, seedBasic, todayNoon } from "./support/seed";
  * parti e il confronto, entrate e uscite a colonne, le spese per categoria.
  *
  * Controprove:
- *   c1 · in `periodWindow()` far partire i «7 giorni» da sette giorni fa, o
- *        lasciarli aperti in avanti: il primo test cade su «la lista aperta da
- *        Spese (settimana)»; togliere `&conto=` da `FlowParts`: cade su «il conto
- *        guardato, nella lista»;
+ *   c1 · in `getTransactions()` far partire la finestra un giorno prima: il
+ *        primo test cade su «la lista aperta da Spese (settimana)»; farlo in
+ *        `periodWindow()`: cade su «Spese (settimana)»; togliere `&conto=` da
+ *        `FlowParts`: cade su «il conto guardato, nella lista»;
  *   c2 · in `flowSummary()` confrontare col mese prima INTERO: il secondo cade su
  *        «a parità di giorni»;
  *   c3 · togliere `setChosen` da `AnalyticsFrame`: il terzo cade su «il chip è
  *        attivo al tocco»; rimettere il periodo nella `key` del Suspense: cade su
- *        «i numeri di prima restano»; `push` al posto di `replace`: cade su
+ *        «lo scheletro non si è mai visto»; `push` al posto di `replace`: cade su
  *        «Indietro esce da Analisi»;
  *   c4 · in `Column` togliere il ramo dello zero: il quarto cade su «uno zero
  *        tiene il suo posto»; non leggere `hovered`: cade su «col mouse basta
  *        passarci sopra»;
- *   c5 · sommare gli abbonamenti in `spesePerCategoria`: il quinto cade su «la
- *        somma delle righe è la parte Spese del vetro»;
+ *   c5 · sommare gli abbonamenti in `spesePerCategoria`: il quinto cade
+ *        sull'elenco, dove compare Spotify;
  *   c6 · restituire zeri al posto dell'errore da `getAnalyticsData()`: il sesto
  *        cade su «un errore non è un mese vuoto»;
  *   c7 · filtrare per conto la lettura di «c'è qualcosa prima?»: il settimo cade
@@ -32,7 +32,7 @@ import { insertMovements, seedBasic, todayNoon } from "./support/seed";
  *   c8 · togliere `periodo=` dal `redirect()` della pagina: l'ottavo cade su «il
  *        periodo resta»;
  *   c9 · dividere il vetro con `lg:` e non con la sua larghezza: l'ultimo cade su
- *        «le parti stanno su una riga, a 1280».
+ *        «a 1280 le parti stanno sotto la cifra».
  */
 
 const flow = (page: Page) => page.getByRole("region", { name: "Flusso" });
@@ -189,6 +189,14 @@ test("cambiando periodo il chip è attivo al tocco e i numeri di prima restano",
 		await gate;
 		await route.continue();
 	});
+	// ⚠️ Lo scheletro, se tornasse, durerebbe un lampo: fra l'involucro della
+	// risposta e i dati. Si registra se compare, invece di guardare in un istante.
+	await page.evaluate(() => {
+		const seen = window as unknown as { skeletonSeen?: boolean };
+		new MutationObserver(() => {
+			if (document.querySelector('[data-skeleton="analisi"]')) seen.skeletonSeen = true;
+		}).observe(document.body, { childList: true, subtree: true });
+	});
 	const chip = (name: string) => page.getByRole("radio", { name });
 	await expect(chip("Mese")).toBeChecked();
 	await chip("Tutto").click();
@@ -198,12 +206,13 @@ test("cambiando periodo il chip è attivo al tocco e i numeri di prima restano",
 	const content = page.locator('[aria-busy="true"]');
 	await expect(content).toHaveCSS("opacity", "0.5");
 	await expect(content, "i numeri di prima restano").toContainText(figure("30,00"));
-	await expect(page.locator('[data-skeleton="analisi"]'), "e non torna lo scheletro").toHaveCount(0);
 
 	release();
 	await expect(flow(page)).toContainText(figure("930,00"));
 	await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 	await expect(page).toHaveURL(/periodo=tutto/);
+	const skeletonSeen = await page.evaluate(() => (window as unknown as { skeletonSeen?: boolean }).skeletonSeen ?? false);
+	expect(skeletonSeen, "lo scheletro non si è mai visto").toBe(false);
 	await page.unroute("**/analisi?*");
 
 	// I periodi non sono pagine.
