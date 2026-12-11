@@ -103,6 +103,12 @@ async function passaImporto(page) {
 	await page.getByRole("button", { name: "Continua" }).filter({ visible: true }).first().click();
 }
 
+/** Il Flusso di /analisi: la riga sotto «Flusso · novembre 2026», nel vetro (30j). */
+async function analisiFlowText(page) {
+	const label = page.getByRole("region", { name: /^(Flusso|Flow)$/ }).getByText(/^(Flusso|Flow) · /);
+	return label.locator("xpath=following-sibling::p[1]").innerText();
+}
+
 /**
  * La cifra del Flusso in home: il paragrafo dopo l'etichetta «Flusso · mese»
  * nel vetro «Saldo e flusso» (30b), come `homeFlow()` dei collaudi e2e.
@@ -295,7 +301,7 @@ try {
 	await page.goto(`${BASE}/analisi?conto=`, { waitUntil: "domcontentloaded" });
 	await page.waitForLoadState("networkidle").catch(() => {});
 	const analisiFlow = toNumber(
-		await page.getByText(/^(Flusso|Flow)$/).first().locator("..").innerText(),
+		await analisiFlowText(page),
 	);
 	console.log("shot:", await shot(page, "analisi"));
 
@@ -346,7 +352,7 @@ try {
 				await page.goto(`${BASE}/analisi?conto=${conto}`, { waitUntil: "domcontentloaded" });
 				await page.waitForLoadState("networkidle").catch(() => {});
 				const analisiFiltrato = toNumber(
-					await page.getByText(/^(Flusso|Flow)$/).first().locator("..").innerText(),
+					await analisiFlowText(page),
 				);
 				console.log("shot:", await shot(page, "analisi-filtrata"));
 				const coincidonoF =
@@ -526,8 +532,8 @@ try {
 		await page.goto(`${BASE}/analisi?periodo=anno`, { waitUntil: "domcontentloaded" });
 		await page.waitForLoadState("networkidle").catch(() => {});
 		await expectText(page, nomeConto, "13 /analisi eredita il conto senza passare dalla home");
-		// ⚠️ Il periodo NON deve essere cambiato dal selettore: `keepParams` esiste
-		// per questo, o un tocco cambierebbe DUE variabili e una in silenzio.
+		// ⚠️ Il periodo NON deve essere cambiato dal selettore: `AccountNavigation`
+		// esiste per questo, o un tocco cambierebbe DUE variabili e una in silenzio.
 		const annoOk = page.url().includes("periodo=anno") || (await page.getByText(String(new Date().getFullYear()), { exact: false }).first().isVisible().catch(() => false));
 		(annoOk ? ok : ko).push(`${annoOk ? "OK " : "KO "} 13 il periodo sopravvive al selettore conti`);
 		console.log("shot:", await shot(page, "analisi-selettore"));

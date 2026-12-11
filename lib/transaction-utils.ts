@@ -57,21 +57,54 @@ export const SEARCH_SCAN_LIMIT = 500;
  * string. Scritta a mano due volte, la lista sarebbe la terza occasione di
  * divergere in questo file — dopo `categoryTypeFor`, che è nato proprio così.
  *
- * ⚠️ E la validazione all'ingresso dell'export non è cerimonia: `getTransactions`
- * su un periodo che non riconosce non lascia passare tutto, calcola
- * `new Date()` senza scostamento e filtra **al giorno corrente**. Su una lista si
- * vedrebbe; dentro un file scaricato diventerebbe un CSV quasi vuoto che si legge
- * come "non hai movimenti".
+ * ⚠️ E la validazione all'ingresso dell'export non è cerimonia: su un periodo che
+ * non riconosce `periodWindow()` non filtra. Una lista lo mostrerebbe nel chip;
+ * un file scaricato direbbe un periodo nel nome e ne conterrebbe un altro.
  *
- * «mese» è il mese di calendario in corso, con gli stessi confini del mese
- * della home (Fase 30b, D14): le parti del flusso in home aprono Movimenti
- * filtrato su un tipo e su questo periodo, e le righe che si vedono devono
- * sommare il numero appena toccato. Le altre finestre sono mobili e non lo
- * farebbero: «30 giorni» il 24 novembre comprende una settimana di ottobre.
+ * «7d», «mese» e «anno» sono le finestre di Analisi e della home (D14): le parti
+ * del flusso aprono Movimenti filtrato su un tipo e su quel periodo, e le righe
+ * che si vedono devono sommare il numero appena toccato. «30 giorni» non lo
+ * farebbe: il 24 novembre comprende una settimana di ottobre.
  */
-export const TRANSACTION_PERIODS = ["7d", "30d", "mese", "3m", "tutto"] as const;
+export const TRANSACTION_PERIODS = ["7d", "30d", "mese", "3m", "anno", "tutto"] as const;
 
 export type TransactionPeriod = (typeof TRANSACTION_PERIODS)[number];
+
+/**
+ * Da quando a quando va un periodo: `from` compreso, `to` escluso, `null` dove
+ * non c'è un confine.
+ *
+ * ⚠️ La leggono la lista dei movimenti e `getAnalyticsData()`, ed è il punto:
+ * scritta due volte, i «7 giorni» di Movimenti erano otto giorni di calendario
+ * (partivano da sette giorni fa) e quelli di Analisi sette. Nessuno se n'era
+ * accorto finché un numero di Analisi non è diventato la porta di quella lista
+ * (30j).
+ *
+ * Le finestre che Analisi mostra sono chiuse anche in fondo: un movimento datato
+ * la settimana prossima non è negli «ultimi 7 giorni», né il suo numero lo
+ * conta. «30d» e «3m» restano aperte: lì un movimento futuro si vede, e nessun
+ * numero le prende a riferimento.
+ *
+ * `now` è l'orologio del processo (UTC su Vercel), come per i mesi della home:
+ * fra mezzanotte e le 2 il giorno è ancora quello prima, nelle due schermate.
+ */
+export function periodWindow(periodo: string | undefined, now: Date): { from: Date | null; to: Date | null } {
+	const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
+	switch (periodo) {
+		case "7d":
+			return { from: new Date(y, m, d - 6), to: new Date(y, m, d + 1) };
+		case "mese":
+			return { from: new Date(y, m, 1), to: new Date(y, m + 1, 1) };
+		case "anno":
+			return { from: new Date(y, 0, 1), to: new Date(y + 1, 0, 1) };
+		case "30d":
+			return { from: new Date(y, m, d - 30), to: null };
+		case "3m":
+			return { from: new Date(y, m - 3, d), to: null };
+		default:
+			return { from: null, to: null };
+	}
+}
 
 /**
  * Di quale TIPO sono le categorie che un movimento di questo tipo può usare.
@@ -290,6 +323,14 @@ export function formatAmount(amount: number, sign: AmountSign, locale: Locale, c
 		decimals: 2,
 	});
 	return sign ? `${sign} ${money}` : money;
+}
+
+/**
+ * Il segno di un numero che può essere sopra o sotto lo zero: il flusso, una
+ * differenza. Lo zero non ne ha: «+ € 0,00» direbbe che qualcosa è cresciuto.
+ */
+export function signOf(value: number): AmountSign {
+	return value > 0 ? "+" : value < 0 ? "−" : null;
 }
 
 /**

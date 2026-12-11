@@ -1179,6 +1179,8 @@ export const it = {
 			"30d": "30 giorni",
 			mese: "Questo mese",
 			"3m": "3 mesi",
+			/** L'anno solare, come il chip «Anno» di Analisi, che apre questa lista (30j). */
+			anno: "Quest'anno",
 			tutto: "Tutto",
 		},
 	},
@@ -1324,18 +1326,11 @@ export const it = {
 
 	analytics: {
 		title: "Analisi",
-		lastWeek: "Ultima settimana",
-		/**
-		 * ⚠️ Il TITOLO del periodo, non l'etichetta del tab (che è "Tutto").
-		 * Su un foglio stampato "Tutto" da solo non dice tutto DI COSA: l'unica
-		 * riga che colloca il documento nel tempo è questa, e va letta senza lo
-		 * schermo intorno.
-		 */
-		allTime: "Tutto lo storico",
+		loadError: "Non è stato possibile caricare le analisi.",
 		/**
 		 * ⚠️ "Flusso", non più "Flusso netto" — ed è la stessa parola della home
 		 * (`t.home.flowTitle`) perché è **lo stesso identico numero**, calcolato
-		 * dalla stessa `sommaUscite()`.
+		 * dalla stessa `flussoDaTotali()`.
 		 *
 		 * Fino alla 20a i due valori DIVERGEVANO — `/analisi` sottraeva anche
 		 * risparmi e investimenti — e due nomi diversi erano coerenti con due cose
@@ -1352,12 +1347,28 @@ export const it = {
 		 */
 		netFlow: "Flusso",
 		/**
-		 * Solo sul tab Mese e solo se prima non c'è alcun movimento (#121): prima
-		 * compariva con qualunque variazione nulla, anche sul tab Anno.
+		 * Dopo «Flusso ·» nel vetro, e titolo del report con la maiuscola. Il mese e
+		 * l'anno li scrive `Intl`.
+		 *
+		 * ⚠️ «tutto lo storico», non «tutto» come il chip: su un foglio stampato,
+		 * letto senza lo schermo intorno, «Tutto» non dice tutto DI COSA.
 		 */
-		firstMonth: "— primo mese",
+		flowPeriods: {
+			settimana: "ultimi 7 giorni",
+			tutto: "tutto lo storico",
+		},
 		/**
-		 * Con che cosa si confronta la variazione accanto al Flusso (#121). Mese e
+		 * Al posto del confronto, quando prima del periodo non c'è alcun movimento
+		 * (#121): «+ € 900 rispetto all'anno scorso» a chi l'anno scorso non usava
+		 * Seichi sarebbe falso.
+		 */
+		firstPeriod: {
+			settimana: "La tua prima settimana",
+			mese: "Il tuo primo mese",
+			anno: "Il tuo primo anno",
+		},
+		/**
+		 * Dopo la differenza in denaro: «+ € 333,68 rispetto…» (D25). Mese e
 		 * anno sono IN CORSO, quindi il confronto è a parità di giorni: dal 1° a
 		 * oggi contro lo stesso tratto del periodo prima. La settimana sono due
 		 * finestre intere di sette giorni.
@@ -1386,7 +1397,19 @@ export const it = {
 		 * descriveva.
 		 */
 		legendExpenses: "Uscite",
+		/** Il titolo del grafico, e accanto che cosa è ogni colonna (30j). */
+		trendTitle: "Entrate e uscite",
+		trendUnit: {
+			settimana: "giorno per giorno",
+			mese: "ultimi sei mesi",
+			anno: "mese per mese",
+			tutto: "anno per anno",
+		},
+		/** Una coppia di colonne letta da uno screen reader: «Novembre: entrate € 2.150,00, uscite € 806,32». */
+		columnLabel: "{name}: entrate {income}, uscite {expenses}",
 		spendingByCategory: "Spese per categoria",
+		/** Sotto le prime cinque, finché non si apre il resto: come i budget in Movimenti. */
+		showAllCategories: "Mostra tutte le categorie",
 		/**
 		 * ⚠️ L'etichetta al centro del donut: **"Spese", non "Uscite"**.
 		 *
@@ -1406,15 +1429,15 @@ export const it = {
 		 * accanto a un testo può rendere quel testo ambiguo senza toccarlo.*
 		 */
 		spendingLabel: "Spese",
-		/** Stato vuoto del donut: "Nessuna spesa questo mese". */
+		/** Un periodo senza spese, al posto delle categorie: "Nessuna spesa questo mese". */
 		noSpending: "Nessuna spesa {window}",
-		/** Periodo vuoto nel donut: "nessuna spesa questa settimana". */
+		/** La finestra dentro quella frase. */
 		windows: {
 			settimana: "questa settimana",
 			mese: "questo mese",
 			anno: "quest'anno",
 			/**
-			 * ⚠️ Senza questa voce `SpendingPieChart` ripiegava su `mese`, e sotto
+			 * ⚠️ Senza questa voce la ciambella ripiegava su `mese`, e sotto
 			 * l'intestazione "Tutto lo storico" compariva "Nessuna spesa questo
 			 * mese". Una frase FALSA — e sul report finisce stampata e archiviata.
 			 */
@@ -1423,14 +1446,14 @@ export const it = {
 
 		/**
 		 * Scorciatoia verso /impostazioni/ricorrenti (issue #86, chiesto usando
-		 * l'app): il donut qui sopra esclude deliberatamente gli abbonamenti
+		 * l'app): le spese per categoria qui sopra escludono gli abbonamenti
 		 * (sono uscite fisse, non spese variabili), e senza un collegamento da
 		 * qui l'unico modo di scoprire "quali abbonamenti ho e quanto mi
 		 * costano" è sapere che la gestione vive nelle impostazioni. Non
 		 * ripete l'elenco (già in `RecurringManager`): solo il totale e un link.
 		 */
 		/**
-		 * ⚠️ «di questo mese» sta nel titolo (#121): la card vive sotto i tab
+		 * ⚠️ «di questo mese» sta nel titolo (#121): la riga vive sotto i chip
 		 * Settimana, Anno e Tutto, ma la cifra è SEMPRE il mese corrente.
 		 */
 		fixedOutflowsTitle: "Uscite fisse di questo mese",
@@ -1443,8 +1466,7 @@ export const it = {
 
 		/** Il report stampabile — Fase 23b. */
 		report: {
-			/** Il comando su /analisi che porta al report. */
-			open: "Report stampabile",
+			/** Sul foglio, e il comando di /analisi che lo apre. */
 			title: "Report",
 			print: "Stampa",
 			/**

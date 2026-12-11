@@ -5,13 +5,14 @@ import { getAnalyticsData } from "@/app/(main)/action";
 import { getAccountOptions } from "@/app/(main)/conti/actions";
 import { getSelectedAccount } from "@/lib/accounts-server";
 import { getI18n } from "@/lib/i18n/server";
-import { isAnalyticsPeriod, periodoLabel } from "@/lib/analytics";
-import { fill, formatDate, formatMoney } from "@/lib/i18n/format";
+import { isAnalyticsPeriod, periodLabel } from "@/lib/analytics";
+import { capitalize, fill, formatDate, formatMoney } from "@/lib/i18n/format";
 import LoadError from "@/components/UI/LoadError";
-import MonthlyLineChart from "@/components/features/MonthlyLineChart";
+import FlowColumns from "@/components/features/FlowColumns";
 import SpendingPieChart from "@/components/features/SpendingPieChart";
 import PrintButton from "@/components/features/PrintButton";
 import { logServerError } from "@/lib/errors";
+import { formatAmount, signOf } from "@/lib/transaction-utils";
 
 /**
  * Il report stampabile (Fase 23b, issue #60).
@@ -27,9 +28,8 @@ import { logServerError } from "@/lib/errors";
  *
  * ## ⚠️ Il report non introduce un solo numero nuovo
  *
- * Ogni cifra viene da `getAnalyticsData()`, la stessa che alimenta `/analisi` —
- * `entrate` e `uscite` comprese, che quella funzione calcolava già e ora
- * restituisce. Ricalcolarle qui avrebbe creato la quarta definizione di
+ * Ogni cifra viene da `getAnalyticsData()`, la stessa che alimenta `/analisi`,
+ * entrate e uscite comprese. Ricalcolarle qui avrebbe creato la quarta definizione di
  * "uscita", dopo che la review della 20a ha dovuto unificarne tre che
  * divergevano già fra loro.
  *
@@ -114,7 +114,7 @@ export default async function ReportPage({
 	const nomeConto = accounts.find((a) => a.id === accountId)?.name ?? t.accounts.all;
 	const money = (v: number) =>
 		formatMoney(v, { locale, currency, decimals: 2 });
-	const positivo = analytics.saldoMese >= 0;
+	const { totals } = analytics;
 
 	/*
 	 * ⚠️ `pb-12` e non `pb-34` come le altre pagine: qui la `BottomNav` non
@@ -160,7 +160,7 @@ export default async function ReportPage({
 						{t.analytics.report.title}
 					</p>
 					<h1 className="text-[26px] font-bold tracking-[-0.4px] mt-1 text-foreground">
-						{periodoLabel(periodo, locale, t)}
+						{capitalize(periodLabel(periodo, analytics.asOf, locale, t))}
 					</h1>
 					{/*
 						⚠️ Il conto c'è SEMPRE, anche quando è "Tutti i conti".
@@ -187,14 +187,13 @@ export default async function ReportPage({
 						⚠️ Il segno è tipografico e il colore NON c'è: l'importo resta
 						`text-foreground`, cioè inchiostro su carta.
 
-						A schermo `/analisi` lo lascia neutro per la stessa ragione, ma qui
-						si aggiunge quella della stampa: un verde tenue su bianco a 600 dpi
+						A schermo `/analisi` lo colora (30j); qui no: un verde tenue su bianco a 600 dpi
 						è quasi illeggibile, e su una stampante in bianco e nero il colore
 						sparisce del tutto portandosi via l'unica differenza fra un mese
 						positivo e uno negativo. Il segno la porta sempre.
 					*/}
 					<p className="text-[34px] font-semibold tracking-[-0.5px] text-foreground mt-1">
-						{positivo ? "+" : "−"} {money(Math.abs(analytics.saldoMese))}
+						{formatAmount(totals.flusso, signOf(totals.flusso), locale, currency)}
 					</p>
 					<p className="text-[12px] text-muted mt-1.5">{t.analytics.report.flowExplain}</p>
 				</section>
@@ -211,13 +210,13 @@ export default async function ReportPage({
 					<div className="rounded-2xl ring-border p-4 print:border print:border-subtle">
 						<p className="text-[12px] text-muted">{t.analytics.legendIncome}</p>
 						<p className="text-[19px] font-semibold text-midori-ink mt-1">
-							{money(analytics.entrate)}
+							{money(totals.entrate)}
 						</p>
 					</div>
 					<div className="rounded-2xl ring-border p-4 print:border print:border-subtle">
 						<p className="text-[12px] text-muted">{t.analytics.legendExpenses}</p>
 						<p className="text-[19px] font-semibold text-aka-ink mt-1">
-							{money(analytics.uscite)}
+							{money(totals.uscite)}
 						</p>
 					</div>
 				</section>
@@ -228,16 +227,16 @@ export default async function ReportPage({
 						{t.analytics.report.trendTitle}
 					</p>
 					{/*
-						⚠️ `animated={false}`: Recharts anima al mount, e chi apre il report
-						per stamparlo preme Stampa subito — catturando il grafico a metà
-						disegno, che sulla carta resta così per sempre.
+						Le stesse colonne di `/analisi`, senza comandi e senza animazione:
+						chi apre il report per stamparlo preme Stampa subito, e catturerebbe
+						il grafico a metà disegno, che sulla carta resta così per sempre.
 					*/}
-					<MonthlyLineChart trend={analytics.trend} animated={false} />
+					<FlowColumns columns={analytics.columns} label={t.analytics.trendTitle} printable />
 				</section>
 
 				{/* Spese per categoria */}
 				<section className="print-block mt-2">
-					<SpendingPieChart spese={analytics.spese} periodo={periodo} animated={false} />
+					<SpendingPieChart categories={analytics.categories} period={periodo} />
 				</section>
 			</article>
 		</div>

@@ -53,8 +53,9 @@ export async function homeFlow(page: Page) {
 	return money(text);
 }
 
-/** La cifra del KPI «Flusso» di /analisi: il testo del contenitore dell'etichetta. */
+/** La cifra del Flusso in /analisi: la riga subito sotto l'etichetta, nel vetro (30j). */
 export async function analisiFlow(page: Page) {
-	const text = await page.getByText(/^Flusso$/).filter({ visible: true }).first().locator("..").innerText();
+	const label = page.getByRole("region", { name: "Flusso" }).getByText(/^Flusso · /);
+	const text = await label.locator("xpath=following-sibling::p[1]").innerText();
 	return money(text);
 }

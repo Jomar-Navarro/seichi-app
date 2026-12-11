@@ -668,6 +668,7 @@ export const en: Dictionary = {
 			"30d": "30 days",
 			mese: "This month",
 			"3m": "3 months",
+			anno: "This year",
 			tutto: "All time",
 		},
 	},
@@ -763,11 +764,18 @@ export const en: Dictionary = {
 
 	analytics: {
 		title: "Analytics",
-		lastWeek: "Last week",
-		allTime: "All time",
+		loadError: "We couldn't load your analytics.",
 		// "Flow", same word as the home card: it is the same number. See it.ts.
 		netFlow: "Flow",
-		firstMonth: "— first month",
+		flowPeriods: {
+			settimana: "last 7 days",
+			tutto: "all time",
+		},
+		firstPeriod: {
+			settimana: "Your first week",
+			mese: "Your first month",
+			anno: "Your first year",
+		},
 		compareTo: {
 			settimana: "vs the 7 days before",
 			mese: "vs the same days last month",
@@ -781,7 +789,16 @@ export const en: Dictionary = {
 		},
 		legendIncome: "Income",
 		legendExpenses: "Money out",
+		trendTitle: "Income and money out",
+		trendUnit: {
+			settimana: "day by day",
+			mese: "last six months",
+			anno: "month by month",
+			tutto: "year by year",
+		},
+		columnLabel: "{name}: income {income}, money out {expenses}",
 		spendingByCategory: "Spending by category",
+		showAllCategories: "Show all categories",
 		spendingLabel: "Expenses",
 		noSpending: "No spending {window}",
 		windows: {
@@ -796,7 +813,6 @@ export const en: Dictionary = {
 		fixedOutflowsHint: "Subscriptions and scheduled payments",
 
 		report: {
-			open: "Printable report",
 			title: "Report",
 			print: "Print",
 			generatedOn: "generated on {date}",

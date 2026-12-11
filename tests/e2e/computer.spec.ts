@@ -8,7 +8,7 @@ import { seedBasic, todayNoon } from "./support/seed";
  * Controprove:
  *   c1 · togliere `RecentMovements` da `app/(main)/risparmi/page.tsx`: il primo
  *        test cade su «la colonna dei versamenti accanto alla lista»;
- *   c2 · rimettere `xl:h-67.5` al grafico di `MonthlyLineChart`: il secondo
+ *   c2 · togliere l'altezza da `xl:` al grafico di `FlowColumns`: il secondo
  *        cade su «il grafico è alto il 45% della finestra».
  */
 

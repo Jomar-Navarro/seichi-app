@@ -1,11 +1,11 @@
 /**
- * Che cosa sono «uscite» e «flusso» quando si parte dai TOTALI PER TIPO.
+ * Che cosa sono «uscite» e «flusso», in un posto solo.
  *
- * ⚠️ Esiste già `sommaUscite()` in `app/(main)/action.ts`, e non è un duplicato:
- * quella somma righe di transazione (`{type, amount}[]`), questa parte da totali
- * già aggregati per tipo — cioè da `dashboard_totals()`. Stessa definizione, due
- * forme di ingresso, e vale la pena che ciascuna abbia un nome invece di essere
- * ricopiata a mano dove serve.
+ * Due forme di ingresso per la stessa definizione: i TOTALI PER TIPO già
+ * aggregati da `dashboard_totals()` (la home, il coach) e le RIGHE di
+ * transazione (`totaliDaRighe()`, `/analisi`), che passano dalle stesse due
+ * funzioni. Fino alla 30j le righe avevano una somma loro, `sommaUscite()` in
+ * `app/(main)/action.ts`, che univa spese e abbonamenti.
  *
  * ⚠️ Perché in `lib/` e non accanto a `getDashboardTotals()`: da un file
  * `"use server"` si possono esportare **solo funzioni async**. Una funzione
@@ -13,10 +13,11 @@
  * be exported"*, e né `tsc` né il lint lo vedono — la stessa trappola già
  * registrata per `TRANSACTIONS_PAGE_SIZE` nella 21c.
  *
- * La storia di questa definizione è documentata in `sommaUscite()`: `/analisi`
- * sommava come uscita ogni tipo diverso da `entrata`, quindi anche `risparmio` e
- * `investimento`. Con i conti quel denaro è ancora tuo — solo altrove — e
- * contarlo come uscita lo fa sembrare speso.
+ * ⚠️ Uscite sono `spesa` e `abbonamento`, non «tutto ciò che non è entrata».
+ * `/analisi` sommava così, quindi anche `risparmio` e `investimento`: con i conti
+ * quel denaro è ancora tuo, solo altrove, e contarlo come uscita lo fa sembrare
+ * speso. Finché la home aveva la stessa formula non si vedeva; quando la 20a
+ * l'ha corretta lì, le due schermate hanno dato due flussi per lo stesso mese.
  */
 
 /**
@@ -45,7 +46,42 @@ export function flussoDaTotali(
 	spese: number,
 	abbonamenti: number,
 ): number {
-	return entrate - usciteDaTotali(spese, abbonamenti);
+	// Al centesimo: 300,30 − (100,10 + 200,20) fa −5,7e-14, e la home scriveva
+	// «− € 0,00» in rosso sotto un mese in pari.
+	return alCentesimo(entrate - usciteDaTotali(spese, abbonamenti));
+}
+
+/** Le tre parti del flusso (D14), con ciò che se ne ricava. */
+export interface FlowTotals {
+	entrate: number;
+	spese: number;
+	abbonamenti: number;
+	/** spese + abbonamenti. */
+	uscite: number;
+	flusso: number;
+}
+
+/**
+ * Le parti del flusso, e il flusso, da righe di transazione (30j).
+ *
+ * Le parti sono tre e non due perché `/analisi` le mostra separate, come la home
+ * (D14), e il KPI, il confronto e il grafico devono muoversi insieme: vengono
+ * tutti da qui. Ogni altro tipo (risparmio, investimento, trasferimento,
+ * disinvestimento) non conta: è denaro spostato.
+ */
+export function totaliDaRighe(rows: readonly { type: string; amount: number }[]): FlowTotals {
+	const somma = (tipo: string) =>
+		alCentesimo(rows.reduce((acc, r) => (r.type === tipo ? acc + r.amount : acc), 0));
+	const entrate = somma("entrata");
+	const spese = somma("spesa");
+	const abbonamenti = somma("abbonamento");
+	return {
+		entrate,
+		spese,
+		abbonamenti,
+		uscite: alCentesimo(usciteDaTotali(spese, abbonamenti)),
+		flusso: flussoDaTotali(entrate, spese, abbonamenti),
+	};
 }
 
 /**
@@ -79,6 +115,39 @@ export function disponibileDaTotali(entrate: number, usciteFisse: number): numbe
 export function saldoContiAttivi(accounts: readonly { balance: number; archived: boolean }[]): number {
 	const sum = accounts.reduce((total, a) => (a.archived ? total : total + a.balance), 0);
 	return alCentesimo(sum);
+}
+
+/**
+ * Una parte di un totale: il rapporto per la barra, la percentuale da scrivere.
+ * `null` dove una parte non c'è (vedi `partiDi()`).
+ */
+export type Share = { ratio: number; percent: number } | null;
+
+/**
+ * La parte di ognuno sul totale, fra 0 e 1 e in percentuale: le righe con la
+ * barra (D23) di Investimenti e delle categorie di Analisi.
+ *
+ * ⚠️ Il totale è quello delle sole parti POSITIVE. Una posizione venduta per più
+ * di quanto vi era stato versato è negativa, e si mostra col suo segno; ma
+ * dentro al denominatore darebbe percentuali che non sommano a 100 e, con un
+ * totale vicino allo zero, valori come 1.400% (21b). La proporzione si calcola
+ * su ciò che una proporzione può descrivere.
+ *
+ * `null` = nessuna parte da disegnare: un totale nullo o negativo, o l'unico
+ * positivo, perché un grafico del 100% non dice niente (v2 §9).
+ *
+ * La percentuale sta fra 1 e 99, come quella degli obiettivi: se le parti sono
+ * almeno due, «0%» accanto a un importo e «100%» accanto a un altro sono
+ * entrambe false.
+ */
+export function partiDi(totali: readonly number[]): (totale: number) => Share {
+	const positivi = totali.filter((v) => v > 0);
+	const base = positivi.reduce((acc, v) => acc + v, 0);
+	return (totale) => {
+		if (totale <= 0 || positivi.length < 2) return null;
+		const ratio = totale / base;
+		return { ratio, percent: Math.min(99, Math.max(1, Math.round(ratio * 100))) };
+	};
 }
 
 /** Le due colonne da cui nasce ogni numero di un obiettivo. */

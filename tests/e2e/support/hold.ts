@@ -36,8 +36,8 @@ import { BASE_URL } from "./env";
  * PRECEDENTE, o che porta quel `<meta>`, e tutto ciò che viene dopo.
  *
  * - ⚠️ Mai un confine che si apre e si chiude nello stesso chunk: in
- *   `/analisi` i tab fanno così dentro `#0`, e tagliare lì trattiene `#1`, i
- *   dati dell'involucro. La pagina non si idrata, e il + non risponde più.
+ *   `/analisi` i tab facevano così dentro `#0` (fino alla 30j), e tagliare lì
+ *   trattiene `#1`, i dati dell'involucro. La pagina non si idrata, e il + non risponde più.
  * - ⚠️ Il `<meta>`, lasciato passare, dopo un secondo fa ricaricare al browser
  *   la pagina di arrivo, e il test proverebbe quella.
  * - I dati RSC che arrivano dopo l'involucro passano, e non fanno danno:
@@ -47,8 +47,8 @@ import { BASE_URL } from "./env";
  * - Il primo confine a chiudersi dopo l'involucro non è per forza quello della
  *   pagina: il piede della sidebar ha un Suspense suo, nel layout, quindi su
  *   ogni pagina (review della #217). Quando la sua lettura arriva tardi, il
- *   proxy trattiene da lì, anche su una pagina che per il resto arriva intera
- *   come `/analisi`. Non fa danno: tutto ciò che segue resta trattenuto, e la
+ *   proxy trattiene da lì, anche su una pagina che per il resto arriva intera.
+ *   Non fa danno: tutto ciò che segue resta trattenuto, e la
  *   dichiarazione del conto e il + stanno nell'involucro.
  *
  * ⚠️ I marcatori sono dettagli interni di React e di Next. Se un giorno

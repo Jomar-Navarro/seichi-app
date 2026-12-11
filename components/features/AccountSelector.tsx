@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Check, ArrowRight } from "lucide-react";
@@ -23,16 +23,20 @@ interface AccountSelectorProps {
 	 * schermata, non necessariamente la home.
 	 */
 	basePath?: string;
-	/**
-	 * Gli altri parametri da conservare (es. `periodo` su `/analisi`).
-	 *
-	 * ⚠️ Dati semplici, NON una funzione che costruisca l'URL. Il selettore è un
-	 * client component istanziato da un server component, e una prop funzione fa
-	 * fallire la serializzazione RSC — l'errore che `tsc` e `next build` non
-	 * vedono e che compare solo aprendo la pagina (regola della Fase 19).
-	 */
-	keepParams?: Record<string, string>;
 }
+
+/**
+ * Chi naviga al posto del selettore, dove il conto non è l'unica scelta della
+ * pagina (30j): in Analisi l'indirizzo porta anche il periodo, e lo scrive
+ * `AnalyticsFrame`, che conosce tutti e due anche mentre la pagina nuova è in
+ * arrivo. Con l'indirizzo scritto qui, scegliendo un conto subito dopo un
+ * periodo si tornava al periodo di prima.
+ *
+ * ⚠️ Un contesto e non una prop: il selettore lo monta un server component, e
+ * una prop funzione fa fallire la serializzazione RSC — l'errore che `tsc` e
+ * `next build` non vedono e che compare solo aprendo la pagina (Fase 19).
+ */
+export const AccountNavigation = createContext<((id: string | null) => void) | null>(null);
 
 /**
  * Il selettore "Tutti i conti" in cima alla home.
@@ -55,10 +59,10 @@ export default function AccountSelector({
 	accounts,
 	selectedId,
 	basePath = "/",
-	keepParams,
 }: AccountSelectorProps) {
 	const { locale, t } = useI18n();
 	const router = useRouter();
+	const navigate = useContext(AccountNavigation);
 	const [open, setOpen] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -101,12 +105,10 @@ export default function AccountSelector({
 		 */
 		rememberAccount(id);
 
-		const params = new URLSearchParams(keepParams);
+		if (navigate) return navigate(id);
 		// `?conto=` sparisce del tutto per "tutti i conti": un parametro vuoto
-		// nell'URL è rumore, e il server lo leggerebbe comunque come assente.
-		if (id) params.set("conto", id);
-		const qs = params.toString();
-		router.push(qs ? `${basePath}?${qs}` : basePath);
+		// nell'URL è rumore, e il cookie che batterebbe è appena stato cancellato.
+		router.push(id ? `${basePath}?conto=${id}` : basePath);
 	}
 
 	return (

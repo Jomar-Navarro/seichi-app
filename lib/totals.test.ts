@@ -6,6 +6,7 @@ import {
 	flussoDaTotali,
 	progressoTraguardi,
 	saldoContiAttivi,
+	totaliDaRighe,
 	usciteDaTotali,
 } from "./totals";
 
@@ -23,6 +24,45 @@ describe("totals", () => {
 		// La firma è la garanzia: risparmi e investimenti non sono nemmeno un parametro.
 		expect(flussoDaTotali.length).toBe(3);
 		expect(flussoDaTotali(2400, 1240, 51.9)).toBeCloseTo(1108.1, 10);
+	});
+
+	it("un mese in pari è zero, non un residuo col segno", () => {
+		// 300,30 − (100,10 + 200,20) in virgola mobile fa −5,7e-14: la home
+		// scriveva «− € 0,00» in rosso.
+		expect(Object.is(flussoDaTotali(300.3, 100.1 + 200.2, 0), 0)).toBe(true);
+	});
+
+	it("le parti del flusso dalle righe: solo entrate, spese e abbonamenti", () => {
+		// Ogni tipo ha una cifra che nessun'altra somma può imitare.
+		const rows = [
+			{ type: "entrata", amount: 2000 },
+			{ type: "entrata", amount: 150.5 },
+			{ type: "spesa", amount: 300.1 },
+			{ type: "spesa", amount: 0.2 },
+			{ type: "abbonamento", amount: 63.97 },
+			{ type: "risparmio", amount: 7000 },
+			{ type: "investimento", amount: 11000 },
+			{ type: "trasferimento", amount: 13000 },
+			{ type: "disinvestimento", amount: 17000 },
+		];
+		expect(totaliDaRighe(rows)).toEqual({
+			entrate: 2150.5,
+			spese: 300.3,
+			abbonamenti: 63.97,
+			uscite: 364.27,
+			flusso: 1786.23,
+		});
+		expect(totaliDaRighe([])).toEqual({ entrate: 0, spese: 0, abbonamenti: 0, uscite: 0, flusso: 0 });
+	});
+
+	it("righe e totali danno lo stesso flusso", () => {
+		const t = totaliDaRighe([
+			{ type: "entrata", amount: 300.3 },
+			{ type: "spesa", amount: 100.1 },
+			{ type: "abbonamento", amount: 200.2 },
+		]);
+		expect(t.flusso).toBe(flussoDaTotali(t.entrate, t.spese, t.abbonamenti));
+		expect(Object.is(t.flusso, 0)).toBe(true);
 	});
 
 	it("il disponibile può essere negativo: lo stipendio non è ancora arrivato", () => {
