@@ -164,7 +164,8 @@ export default function FlowColumns({
 							// darebbero due giri di Tab.
 							accessibilityLayer={false}
 						>
-							<CartesianGrid vertical={false} stroke="var(--line)" />
+							{/* Solo sui valori della scala: da solo ne disegna una anche in cima. */}
+							<CartesianGrid vertical={false} syncWithTicks stroke="var(--line)" />
 							<XAxis dataKey="long" hide />
 							<YAxis
 								width={axisWidth}
@@ -173,7 +174,10 @@ export default function FlowColumns({
 								interval={0}
 								axisLine={false}
 								tickLine={false}
-								tickMargin={8}
+								// ⚠️ `tickSize` conta anche senza il trattino: senza azzerarlo il
+								// valore slitta di 6 e «2,000» esce tagliato a sinistra.
+								tickSize={0}
+								tickMargin={10}
 								tickFormatter={tickLabel}
 								tick={{ fill: "var(--text-muted)", fontSize: 12 }}
 								className="tabular-nums"
