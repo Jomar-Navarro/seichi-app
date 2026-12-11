@@ -9,7 +9,8 @@
 > Si prova nel prototipo «Seichi · Il movimento», che si tocca, anche dal
 > telefono: un'animazione non si giudica da una tavola ferma.
 > **Seconda stesura.** La prima era prudente, otto scelte fra «poco» e «niente»,
-> e Jomar l'ha respinta: vuole un'esperienza premium. Restano due scelte, al §5.
+> e Jomar l'ha respinta: vuole un'esperienza premium. Questa è **approvata il
+> 2026-12-11**, con le due scelte del §5 (D27 e D28 nella v2).
 
 ---
 
@@ -183,10 +184,9 @@ L'opacità al tocco è una sola, 70, uno dei tre valori di oggi.
 
 ## 5. Le due scelte di Jomar
 
-### 5.1 Le cifre possono girare?
+### 5.1 Le cifre possono girare? Sì (D27)
 
-La v2 dice «i numeri non si animano mai». **Consigliata: cambiare la regola**, e
-solo in questa forma:
+La v2 diceva «i numeri non si animano mai». La regola nuova è:
 
 > Girano le cifre di un numero che è cambiato per un gesto dell'utente, ognuna
 > dalla vecchia alla nuova. Mai un conteggio, mai all'apertura di una pagina.
@@ -197,12 +197,12 @@ ferme. Un numero **diverso** (il flusso di un altro periodo) o **più lungo** si
 scambia intero: cifra per cifra, per un istante si legge un importo mai esistito.
 Nel prototipo, passando da 12.677 a 1.973 si leggeva «2.677».
 
-L'altra strada: cambiano di colpo, e parla solo la riga con la goccia.
+Scartata: cambiano di colpo, e parla solo la riga con la goccia.
 
-### 5.2 Che carattere hanno i pannelli?
+### 5.2 Che carattere hanno i pannelli? Calmo (D28)
 
-- **Calmo** (consigliato): arrivano e si fermano, senza rimbalzo.
-- **Vivo**: passano di poco la posizione e tornano.
+Arrivano e si fermano, senza rimbalzo. Scartato «vivo»: passano di poco la
+posizione e tornano.
 
 ## 6. Cosa resta fermo
 
