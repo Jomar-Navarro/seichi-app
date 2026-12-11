@@ -182,7 +182,7 @@ dizionari e nei commenti.
 | **Disponibile** | entrate del mese − uscite fisse previste. Mai «stipendio»: l'app non sa quale entrata lo sia | `disponibileDaTotali()` |
 | **Saldo · N conti attivi** | somma dei saldi dei conti non archiviati; importo neutro, mai colorato. Mai «Saldo totale» | vista `account_balances` |
 | **Giacenza** | dove sta il denaro (pagina Conti) | `account_balances` |
-| **Capitale versato** | acquisti − vendite (pagina Investimenti). Seichi non ha quotazioni: mai «valore» | `getInvestments()` |
+| **Capitale versato** | acquisti − vendite (pagina Investimenti). Seichi non ha quotazioni: mai «valore» | `riepilogoInvestimenti()` |
 | **Obiettivo** | una categoria `risparmio` con un traguardo; un **conto** è un luogo. Non coincidono | `getGoals()` |
 | **Conto guardato** | il conto che la pagina mostra: l'URL è un'istruzione, il cookie una memoria | `getSelectedAccount()` |
 | **Lapide** | riga di `budgets` con `amount` NULL: da quel periodo, nessun budget | `set_budget()` |
@@ -394,7 +394,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | movimenti: lista, form, importi | `issue-009-lista-movimenti`, `issue-148-movimenti`, `issue-150-form-tre-stati`, `issue-122-form-movimento`, `issue-119-importi`, `issue-220-note-lunghe`, `issue-222-ricorrenza-dal-movimento`, `fase-30c-movimenti`, `fase-30d-pannello` |
 | home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home` |
 | import ed export | `fase-21-import`, `issue-118-import`, `fase-23-export-report`, `issue-162-archivio` |
-| investimenti | `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie` |
+| investimenti | `fase-30i-investimenti`, `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie` |
 | ricevute, avatar, Storage | `fase-22-ricevute`, `issue-120-ricevute-orfane`, `fase-16-storage` |
 | coach | `fase-24a-disponibile`, `fase-24b-coach`, `fase-24c-chat-progetto` |
 | tema, stili, accessibilità | `zen-glass-origine` (la filosofia e il prompt originale), `fase-30a-fondamenta` (token e pezzi della v2), `fase-30b-home` (la home, le barre di navigazione), `fase-18-tema`, `issue-081-firefox-bordi`, `issue-126-contrasto`, `issue-153-movimento-ridotto`, `issue-165-dialog`, `issue-214-indietro`, `fase-30f-impostazioni` (Impostazioni) |
@@ -414,7 +414,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 ## Stato, al 2026-12-11
 
 - **Fatto**: fasi 1-28, eccetto 24c e 29; della 30 i pezzi 30a-30g
-  (#241-#247), la 30h (Obiettivi) e il computer (#261); le issue fino alla #163, e #165, #171,
+  (#241-#247), la 30h (Obiettivi), la 30i (Investimenti) e il computer (#261); le issue fino alla #163, e #165, #171,
   #173, #175, #211, #214, #217, #220, #222, #233, #251, #260,
   #263.
 - **In produzione e sorvegliata** (#160): il job notturno da healthchecks.io,
@@ -422,8 +422,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
   - 29, le animazioni (#71), e il resto della 30, la rifinitura del design
-    (#225): Investimenti e Analisi, con scheda e mockup approvati, non sono
-    ancora passate alla v2;
+    (#225): Analisi, con scheda e mockup approvati, non è ancora passata
+    alla v2;
   - #146, Pianifica;
   - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari

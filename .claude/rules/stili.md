@@ -6,7 +6,7 @@ paths:
 
 # Stili: Zen Glass, temi, Tailwind
 
-Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta` fino a `fase-30h-obiettivi`, `fase-18-tema`, `issue-081-firefox-bordi`,
+Storia: `docs/storia/zen-glass-origine`, `fase-30a-fondamenta` fino a `fase-30i-investimenti`, `fase-18-tema`, `issue-081-firefox-bordi`,
 `issue-126-contrasto`, `issue-153-movimento-ridotto`, `fase-27-mobile`,
 `fase-28-responsive`, `fase-28e-desktop`, `issue-261-computer`.
 
@@ -90,7 +90,7 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
 5. **Un pezzo per tipo, in `components/UI/`**: `Button` (principale e
    secondario), `TextAction`, `SectionTitle`, `PageHeader`, `GlassCard` e
    `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay`, `ListRows` e `ListRow`
-   (`List.tsx`), `ShareRow` (una parte di un totale, D23), `EmptyGroup`,
+   (`List.tsx`), `ShareRow` (una parte di un totale, D23), `CategoryIcon`, `EmptyGroup`,
    `CommandRow`, `Chip` e `ChipRow`, `Field`, `SelectField`, `Checkbox` e
    `CheckMark`, `ProgressBar`, `ChoiceMenu`, `ExplainLabel` e `HeroAmount`
    (`HeroFigure.tsx`). Una schermata li compone e non ne

@@ -238,4 +238,4 @@ Per tipologia: ETF € 2.400,00 (67%) · Obbligazioni € 900,00 (25%) · Crypto
   - posizioni e tipologie tengono due denominatori diversi, calcolati sulle
     sole parti positive (`numeri.md`);
   - «Acquisti e vendite» e «Versamenti recenti» sono lo stesso componente
-    (`RecentDeposits`), con un altro filtro.
+    (`RecentMovements`, che era `RecentDeposits`), con un altro filtro.
