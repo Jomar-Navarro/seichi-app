@@ -1,6 +1,17 @@
 /**
  * Movimento ridotto (issue #153) — la parte che il CSS non raggiunge.
  *
+ * Chi anima da JavaScript lo chiede a `prefersReducedMotion()` al momento del
+ * gesto, e lì scrive che cosa fa invece di muovere.
+ */
+export function prefersReducedMotion(): boolean {
+	if (typeof window === "undefined" || !window.matchMedia) return false;
+	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * Uno scorrimento chiesto da JavaScript, col movimento ridotto.
+ *
  * Le animazioni CSS si regolano da sé in `globals.css`, con una regola
  * `prefers-reduced-motion` accanto a ciascuna. Uno scorrimento chiesto da
  * JavaScript (`scrollTo`, `scrollIntoView`) invece no: `behavior: "smooth"` fa
@@ -24,6 +35,5 @@
  * `FlowColumns` e `SpendingPieChart`.
  */
 export function scrollBehavior(): ScrollBehavior {
-	if (typeof window === "undefined" || !window.matchMedia) return "smooth";
-	return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+	return prefersReducedMotion() ? "auto" : "smooth";
 }

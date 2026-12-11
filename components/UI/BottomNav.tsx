@@ -1,13 +1,17 @@
 "use client";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useNavHidden } from "./useNavVisibility";
-import { NAV_ITEMS, isNavActive } from "./navItems";
+import { useNavTarget } from "./useNavTarget";
+import { NAV_ITEMS } from "./navItems";
+import Pebble from "./Pebble";
 
 const BAR_ITEMS = NAV_ITEMS.filter((item) => item.bar);
+
+/** La colonna di ogni voce: al centro c'è il «+». */
+const COLUMN = [0, 1, 3, 4];
 
 /**
  * La distanza della barra dal bordo dello schermo (#260).
@@ -33,6 +37,8 @@ const NAV_BOTTOM = "max(24px, calc(env(safe-area-inset-bottom) - 10px))";
  *   esce più sopra la barra: dentro i suoi 68 ci sta, e la barra può
  *   ritagliare il suo vetro senza tagliarlo.
  * - La voce attiva si riconosce dal fondo e dal peso del testo, senza pallini.
+ *   Il fondo scivola sulla voce toccata appena la si tocca (`Pebble`,
+ *   `useNavTarget`), prima che il server risponda.
  *
  * Sparisce insieme alla barra laterale (`useNavHidden`): rotte-documento e
  * flussi a schermo intero, come il wizard del PIN.
@@ -41,21 +47,21 @@ const NAV_BOTTOM = "max(24px, calc(env(safe-area-inset-bottom) - 10px))";
  */
 export default function BottomNav() {
 	const { openTransactionModal } = useUIStore();
-	const pathname = usePathname();
+	const { current, lit, go } = useNavTarget();
 	const { t } = useI18n();
 	const hidden = useNavHidden();
 
 	if (hidden) return null;
 
 	const link = ({ href, icon: Icon, key }: (typeof BAR_ITEMS)[number]) => {
-		const active = isNavActive(pathname, href);
 		return (
 			<Link
 				key={href}
 				href={href}
-				aria-current={active ? "page" : undefined}
-				className={`h-13 mx-0.5 rounded-full flex flex-col items-center justify-center gap-1 text-caption focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
-					active ? "bg-selected font-semibold text-foreground" : "text-muted"
+				onNavigate={go(href)}
+				aria-current={current(href) ? "page" : undefined}
+				className={`relative h-13 mx-0.5 rounded-full flex flex-col items-center justify-center gap-1 text-caption transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
+					lit(href) ? "font-semibold text-foreground" : "text-muted"
 				}`}
 			>
 				<Icon size={20} strokeWidth={1.5} aria-hidden />
@@ -63,6 +69,8 @@ export default function BottomNav() {
 			</Link>
 		);
 	};
+
+	const litItem = BAR_ITEMS.findIndex((item) => lit(item.href));
 
 	return (
 		<>
@@ -100,6 +108,14 @@ export default function BottomNav() {
 			>
 				<div aria-hidden className="absolute inset-0 backdrop-blur-xl" />
 				<div className="relative h-full px-2 grid grid-cols-5 items-center">
+					{/* 8 ai lati come il `px-2` della griglia, 8 sopra e sotto: 68 meno i 52 di una voce. */}
+					<Pebble
+						index={litItem === -1 ? null : COLUMN[litItem]}
+						axis="x"
+						size="20%"
+						shape="h-full mx-0.5 rounded-full"
+						className="inset-2"
+					/>
 					{BAR_ITEMS.slice(0, 2).map(link)}
 					<button
 						type="button"
@@ -107,7 +123,7 @@ export default function BottomNav() {
 						aria-label={t.nav.addTransaction}
 						// Il collaudo trova il «+» da qui (`newMovement`, `hold.ts`).
 						data-fab
-						className="justify-self-center w-14 h-14 rounded-full flex items-center justify-center bg-cta text-cta-text shadow-[var(--shadow-glass)] cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+						className="relative justify-self-center w-14 h-14 rounded-full flex items-center justify-center bg-cta text-cta-text shadow-[var(--shadow-glass)] cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 					>
 						<Plus size={24} strokeWidth={1.75} aria-hidden />
 					</button>
