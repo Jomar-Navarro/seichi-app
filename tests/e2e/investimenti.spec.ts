@@ -14,7 +14,8 @@ import { insertMovements, seedBasic, todayNoon, type Seeded } from "./support/se
  *   c2 · far contare a `acquistiMese` anche le vendite: il secondo cade su «gli
  *        acquisti di questo mese sono quelli della home»;
  *   c3 · togliere `soloOrigine` dalla lettura della pagina: il terzo cade su
- *        «l'acquisto arrivato da un altro conto»;
+ *        «l'acquisto arrivato da un altro conto»; togliere il filtro sul conto da
+ *        `getInvestments()`: cade su «il capitale di questo conto»;
  *   c4 · togliere `oneAccount` da `InvestmentsEmpty`: il quarto cade su «Nessun
  *        investimento su questo conto»;
  *   c5 · in `partiDi()` dare una parte anche a chi è solo: il quinto cade su «una
@@ -54,7 +55,7 @@ test("il capitale, le parti di ogni posizione e la stessa somma per tipologia", 
 	await open(page, "/investimenti?conto=");
 
 	const glass = page.getByRole("region", { name: "Capitale versato" });
-	await expect(glass).toContainText("3480");
+	await expect(glass).toContainText(/€.3480,00/);
 	await expect(page.getByRole("link", { name: "Indietro" }), "dal telefono ci si arriva dalla home").toBeVisible();
 	await expect(glass.getByText(/Acquisti di questo mese/), "nessun acquisto nel mese, nessuna riga").toHaveCount(0);
 
@@ -98,7 +99,7 @@ test("gli acquisti di questo mese sono quelli della home, anche con una vendita"
 	await expect(line).toBeVisible();
 	expect(money(await line.innerText()), "gli acquisti di questo mese sono quelli della home").toBe(atHome);
 	// Il capitale invece toglie la vendita: due numeri, due parole.
-	await expect(glass).toContainText("180");
+	await expect(glass).toContainText(/€.180,00/);
 });
 
 test("con un conto scelto, capitale ed elenco guardano le stesse righe", async ({ page, account }) => {
@@ -111,7 +112,9 @@ test("con un conto scelto, capitale ed elenco guardano le stesse righe", async (
 	await login(page, account);
 	await open(page, `/investimenti?conto=${s.accounts.revolut}`);
 
-	await expect(page.getByRole("region", { name: "Capitale versato" })).toContainText("70");
+	// ⚠️ Col simbolo davanti: «70» da solo si trova anche in «570», il numero sbagliato.
+	const glass = page.getByRole("region", { name: "Capitale versato" });
+	await expect(glass, "il capitale di questo conto").toContainText(/€.70,00/);
 	const recent = page.getByRole("region", { name: "Acquisti e vendite" });
 	await expect(recent.getByText(/Partito/)).toBeVisible();
 	await expect(recent.getByText(/Arrivato/), "l'acquisto arrivato da un altro conto").toHaveCount(0);
@@ -119,7 +122,7 @@ test("con un conto scelto, capitale ed elenco guardano le stesse righe", async (
 	// Dal chip a tutti i conti: le righe diventano due, e la somma con loro.
 	await page.getByRole("button", { name: "Revolut" }).filter({ visible: true }).click();
 	await page.getByRole("button", { name: /^Tutti i conti/ }).filter({ visible: true }).last().click();
-	await expect(page.getByRole("region", { name: "Capitale versato" })).toContainText("570");
+	await expect(glass).toContainText(/€.570,00/);
 	await expect(recent.getByRole("button")).toHaveCount(2);
 });
 
@@ -170,7 +173,7 @@ test("una posizione sola, e il tocco su un acquisto apre il movimento", async ({
 	await dialog.getByRole("button", { name: /^Elimina/ }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(rows, "l'elenco si aggiorna").toHaveCount(1);
-	await expect(page.getByRole("region", { name: "Capitale versato" }), "e il capitale con lui").toContainText("200");
+	await expect(page.getByRole("region", { name: "Capitale versato" }), "e il capitale con lui").toContainText(/€.200,00/);
 });
 
 test("sul computer due colonne, il chip accanto al titolo e nessuna freccia @desktop", async ({ page, account }) => {
