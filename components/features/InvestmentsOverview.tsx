@@ -58,10 +58,11 @@ export default async function InvestmentsOverview({ data }: { data: InvestmentSu
 								/*
 									⚠️ Un capitale negativo senza la sua frase si legge come un
 									errore dell'app: è la frase a dire che il denaro è rientrato
-									(21b). Senza una parte, la tipologia prende il posto della
-									percentuale, come la scadenza in Obiettivi.
+									(21b). Senza una parte non c'è la barra e nemmeno la riga sotto,
+									tipologia compresa (tavola 3): con una posizione sola sarebbe
+									«ETF» sotto «ETF».
 								*/
-								caption={p.total < 0 ? t.investments.negativeNote : p.share ? percentLabel(p.share.percent) : type}
+								caption={p.total < 0 ? t.investments.negativeNote : p.share ? percentLabel(p.share.percent) : undefined}
 								captionEnd={p.share ? type : undefined}
 							/>
 						);

@@ -29,7 +29,7 @@ export default function InvestmentsSkeleton({ title, loadingLabel }: { title: st
 					<div className="surface-glass rounded-glass p-5 lg:p-6 flex flex-col">
 						<span className={`w-30 h-3.5 my-0.75 rounded-full ${BLOCK}`} />
 						<span className={`mt-1.5 w-52 h-11 rounded-inner ${BLOCK}`} />
-						<span className={`mt-2 w-48 h-3.5 my-0.75 rounded-full ${BLOCK}`} />
+						<span className={`mt-2.75 mb-0.75 w-48 h-3.5 rounded-full ${BLOCK}`} />
 					</div>
 					<span className={`block mt-9 mb-4 w-24 h-4 rounded-full ${BLOCK}`} />
 					<div className="surface-stone rounded-card overflow-hidden">
@@ -38,7 +38,7 @@ export default function InvestmentsSkeleton({ title, loadingLabel }: { title: st
 								{i > 0 && <div className="h-px ml-14 bg-line" />}
 								<div className="flex items-center gap-3.5 px-5 py-4">
 									<span className={`w-5.5 h-5.5 rounded-full shrink-0 ${BLOCK}`} />
-									<span className="flex-1 flex flex-col gap-2.5 py-1">
+									<span className="flex-1 flex flex-col gap-2.5 py-0.75">
 										<span className="flex justify-between gap-2">
 											<span className={`h-3.5 rounded-full ${BLOCK} ${width}`} />
 											<span className={`w-16 h-3.5 rounded-full ${BLOCK}`} />
