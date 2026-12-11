@@ -39,12 +39,16 @@ interface StoneGroupProps {
 	/**
 	 * Dove comincia il divisore fra due righe. `"icon"` lo fa partire dopo
 	 * l'icona, allineato al testo, come nei canvas (20 di margine, 22 di icona,
-	 * 14 di spazio): è il divisore delle righe con l'icona. `"full"` lo porta da
-	 * bordo a bordo, per righe senza icona.
+	 * 14 di spazio): è il divisore delle righe con l'icona. `"text"` lo fa partire
+	 * dal margine, per righe senza icona (le tipologie di Investimenti, 30i), come
+	 * `ListRows`. `"full"` lo porta da bordo a bordo.
 	 */
-	divider?: "icon" | "full";
+	divider?: "icon" | "text" | "full";
 	className?: string;
 }
+
+// Classi per intero: lo scanner di Tailwind legge il testo, non il codice.
+const DIVIDER_INSET = { icon: "ml-14", text: "ml-5", full: "" };
 
 /**
  * Il gruppo mette da sé un divisore fra un figlio e l'altro: chi lo usa mette
@@ -58,7 +62,7 @@ export function StoneGroup({ children, divider = "icon", className = "" }: Stone
 		<div className={`surface-stone rounded-card overflow-hidden ${className}`}>
 			{rows.map((row, i) => (
 				<Fragment key={isValidElement(row) && row.key != null ? row.key : i}>
-					{i > 0 && <div aria-hidden className={`h-px bg-line ${divider === "icon" ? "ml-14" : ""}`} />}
+					{i > 0 && <div aria-hidden className={`h-px bg-line ${DIVIDER_INSET[divider]}`} />}
 					{row}
 				</Fragment>
 			))}
