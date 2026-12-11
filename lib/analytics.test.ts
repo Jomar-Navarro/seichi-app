@@ -53,6 +53,17 @@ describe("flowSummary — il flusso, le sue parti e il confronto (30j)", () => {
 		expect(flowSummary("mese", rows, NOW).difference).toBe(373.68);
 	});
 
+	it("un movimento alla mezzanotte del primo del mese sta in un mese solo, il suo", () => {
+		// Il database tiene l'ora in UTC: le 23 del 31 ottobre sono la mezzanotte del
+		// 1° novembre a Roma. Letta nel fuso del processo starebbe in ottobre; col
+		// confine in fondo compreso, in tutti e due.
+		const midnight = { date: "2026-10-31T23:00:00", type: "spesa", amount: 50 };
+		const { totals, difference, trend } = flowSummary("mese", [midnight], NOW);
+		expect(totals.spese).toBe(50);
+		expect(difference).toBe(-50);
+		expect(trend.slice(-2).map((p) => p.uscite)).toEqual([0, 50]);
+	});
+
 	it("il 31 marzo si confronta con tutto febbraio, e non di più", () => {
 		const rows = [
 			row("2026-02-28", "spesa", 10),
