@@ -103,6 +103,12 @@ async function passaImporto(page) {
 	await page.getByRole("button", { name: "Continua" }).filter({ visible: true }).first().click();
 }
 
+/** Il Flusso di /analisi: la riga sotto «Flusso · novembre 2026», nel vetro (30j). */
+async function analisiFlowText(page) {
+	const label = page.getByRole("region", { name: /^(Flusso|Flow)$/ }).getByText(/^(Flusso|Flow) · /);
+	return label.locator("xpath=following-sibling::p[1]").innerText();
+}
+
 /**
  * La cifra del Flusso in home: il paragrafo dopo l'etichetta «Flusso · mese»
  * nel vetro «Saldo e flusso» (30b), come `homeFlow()` dei collaudi e2e.
@@ -295,7 +301,7 @@ try {
 	await page.goto(`${BASE}/analisi?conto=`, { waitUntil: "domcontentloaded" });
 	await page.waitForLoadState("networkidle").catch(() => {});
 	const analisiFlow = toNumber(
-		await page.getByText(/^(Flusso|Flow)$/).first().locator("..").innerText(),
+		await analisiFlowText(page),
 	);
 	console.log("shot:", await shot(page, "analisi"));
 
@@ -346,7 +352,7 @@ try {
 				await page.goto(`${BASE}/analisi?conto=${conto}`, { waitUntil: "domcontentloaded" });
 				await page.waitForLoadState("networkidle").catch(() => {});
 				const analisiFiltrato = toNumber(
-					await page.getByText(/^(Flusso|Flow)$/).first().locator("..").innerText(),
+					await analisiFlowText(page),
 				);
 				console.log("shot:", await shot(page, "analisi-filtrata"));
 				const coincidonoF =
