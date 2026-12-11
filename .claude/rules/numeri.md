@@ -9,6 +9,7 @@ paths:
   - "lib/recurring.ts"
   - "lib/read-all.ts"
   - "lib/analytics.ts"
+  - "lib/chart-scale.ts"
   - "app/**/action.ts"
   - "app/**/analisi/**"
   - "app/**/investimenti/**"
@@ -19,7 +20,11 @@ paths:
   - "components/features/HomeSaved.tsx"
   - "components/features/HomeTrend.tsx"
   - "components/features/HideableAmount.tsx"
-  - "components/features/BudgetCards.tsx"
+  - "components/features/Flow*.tsx"
+  - "components/features/Analytics*.tsx"
+  - "components/features/SpendingByCategory.tsx"
+  - "components/features/FixedOutflowsLink.tsx"
+  - "components/features/BudgetGroup.tsx"
   - "components/features/GlobalBudgetSection.tsx"
   - "components/features/InvestmentsOverview.tsx"
   - "components/features/RecentMovements.tsx"
@@ -33,14 +38,15 @@ paths:
 Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
 `fase-21b-disinvestimento`, `issue-121-numeri`, `issue-119-importi`,
 `fase-17-budget-notifiche`, `fase-24a-disponibile`, `issue-009-lista-movimenti`,
-`fase-30i-investimenti`.
+`fase-30i-investimenti`, `fase-30j-analisi`.
 
 ## Che cosa conta un numero
 
 1. **Ogni definizione sta in un posto solo.** Flusso, uscite e disponibile stanno
-   in `lib/totals.ts` (da totali aggregati) e in `sommaUscite()` (da righe).
-   Prima di scrivere un filtro sui tipi, cerca se la definizione esiste già: tre
-   `filter` scritti a mano erano tre numeri diversi.
+   in `lib/totals.ts`: da totali aggregati (`flussoDaTotali()`…) e da righe
+   (`totaliDaRighe()`, che passa dalle stesse funzioni). Prima di scrivere un
+   filtro sui tipi, cerca se la definizione esiste già: tre `filter` scritti a
+   mano erano tre numeri diversi.
 2. **I tipi e il saldo**:
    - `entrata` e `disinvestimento` aumentano il saldo del conto;
    - gli altri tipi lo diminuiscono;
@@ -78,28 +84,35 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
 ## Confronti e periodi
 
 1. **Un confronto si calcola sullo stesso tratto del numero che affianca.**
+   - Sta solo in Analisi, **in denaro e sempre neutro** (D25). Perché: il flusso
+     passa per lo zero, e lì una percentuale inganna («↑ 188%») o sparisce.
    - Mese e anno si confrontano a parità di giorni, fino all'ultimo giorno con un
-     movimento se è oltre oggi (`endOfDayInMonth()`), con il colore neutro.
-   - La settimana è già intera, e resta colorata.
-   - «— primo mese» compare solo se prima non c'è nessun movimento.
-2. **I periodi dei budget sono di calendario**: la settimana da lunedì, il mese
+     movimento se è oltre oggi (`endOfDayInMonth()`); la settimana è già intera.
+   - «Il tuo primo mese» prende il posto del confronto solo se prima non c'è nessun
+     movimento, di nessun tipo e su nessun conto: «il tuo» parla della persona.
+2. **La finestra di un periodo viene da `periodWindow()`**
+   (`lib/transaction-utils.ts`), in Movimenti e in Analisi. Perché: le parti del
+   flusso aprono la lista, e le righe devono sommare il numero toccato; scritti
+   due volte, i «7 giorni» erano otto di qua e sette di là. Una finestra con un
+   numero accanto è chiusa anche in fondo.
+3. **I periodi dei budget sono di calendario**: la settimana da lunedì, il mese
    dal 1°, l'anno solare.
    - La data la manda il client.
    - `set_budget()` calcola `valid_from`.
    - Un cambio di periodo vale subito.
-3. **Le date**:
+4. **Le date**:
    - `transactions.date` è un timestamp senza fuso;
    - l'oggi e i confini dei periodi vengono dal client (`ClientClock` porta la
      data e lo scostamento del fuso);
    - i confronti passano da `dbInstant()`, mai come stringhe: `2026-10-01T00:00:00`
      è «minore» di `…00.000Z`.
-4. **Ricorrenti**:
+5. **Ricorrenti**:
    - la prima esecuzione di una regola con partenza passata è l'occorrenza più
      recente già dovuta, alla sua data (`firstRunForNewRule`);
    - «Ripeti» solo sui tipi ammessi da `recurring_rules_type_check`
      (`canRepeat()`);
    - riprendere una regola su un conto archiviato si rifiuta.
-5. **Un tetto suggerito non supera il disponibile**: è il disponibile stesso,
+6. **Un tetto suggerito non supera il disponibile**: è il disponibile stesso,
    troncato ai decimali della valuta (30f): i centesimi in euro, l'intero in
    yen. Un tetto si abbassa, non si alza: mai un arrotondamento per eccesso.
 

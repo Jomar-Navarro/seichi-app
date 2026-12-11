@@ -191,6 +191,9 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    lg:max-w-360 lg:mx-auto lg:w-full`: cresce fino a 1440 con i margini, poi
    l'app si ingrandisce (D22, `.app-scale`). Perché: a 1152 da 1920 in su la
    pagina era una colonna in mezzo al vuoto (#261).
+   - Un pezzo che sta in una delle due colonne si divide sulla **sua** larghezza
+     (`@container`, `lg:@min-[640px]:`), non su `lg:`. Perché: a 1280 la colonna
+     è più stretta che a 1024, e gli importi andavano a capo (`fase-30j-analisi`).
 4. **Un pezzo montato due volte, uno per breakpoint**, ha la copia nascosta in
    `display: none`, quindi fuori dal Tab e dall'albero di accessibilità.
 5. **L'hover si attiva solo con un puntatore che non preme**: `onPointerEnter`

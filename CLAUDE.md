@@ -120,7 +120,7 @@ perché. Le regole di dettaglio sono nei file di `.claude/rules/`.
    `useI18n()`, `getI18n()` o `requireUser()` (un cookie, come la lingua),
    e decide anche i decimali: lo yen non ne ha. Storia: `issue-171-valuta`.
 3. **Un numero mostrato in due posti viene dalla stessa funzione**
-   (`lib/totals.ts`, `sommaUscite()`). Due schermate non possono rispondere
+   (`lib/totals.ts`, `periodWindow()`). Due schermate non possono rispondere
    diversamente alla stessa domanda; una differenza di ambito è ammessa solo se
    la pagina la dichiara («su tutti i conti»).
 4. **Nessun totale memorizzato** (speso, saldo, risparmiato, conteggi): si
@@ -175,7 +175,7 @@ dizionari e nei commenti.
 
 | parola | significa | dove si calcola |
 |---|---|---|
-| **Flusso** | entrate − spese − abbonamenti del periodo. Non contiene trasferimenti, risparmi, investimenti né disinvestimenti | `flussoDaTotali()`, `sommaUscite()` |
+| **Flusso** | entrate − spese − abbonamenti del periodo. Non contiene trasferimenti, risparmi, investimenti né disinvestimenti | `flussoDaTotali()`, `totaliDaRighe()` |
 | **Uscite** | spese + abbonamenti. **Spese** sono solo le `spesa`. Mai «spese totali» | `usciteDaTotali()` |
 | **Spese variabili** | ciò su cui vale il budget globale: le `spesa`, non gli abbonamenti | budget |
 | **Uscite fisse** | abbonamenti del mese, registrati e ancora da generare dalle ricorrenti | `getBudgetOverview()` |
@@ -392,7 +392,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | conti, saldi, trasferimenti, conto ricordato | `fase-20a-conti`, `fase-20b-trasferimenti`, `issue-112-conto-guardato`, `issue-217-conto-durante-scheletro`, `issue-062-conti-swipe`, `issue-175-collaudi-conti`, `fase-30e-conti` |
 | obiettivi | `fase-30h-obiettivi`, `issue-117-ricorrenti-obiettivi`, `issue-121-numeri` |
 | movimenti: lista, form, importi | `issue-009-lista-movimenti`, `issue-148-movimenti`, `issue-150-form-tre-stati`, `issue-122-form-movimento`, `issue-119-importi`, `issue-220-note-lunghe`, `issue-222-ricorrenza-dal-movimento`, `fase-30c-movimenti`, `fase-30d-pannello` |
-| home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home` |
+| home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home`, `fase-30j-analisi` |
 | import ed export | `fase-21-import`, `issue-118-import`, `fase-23-export-report`, `issue-162-archivio` |
 | investimenti | `fase-30i-investimenti`, `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie` |
 | ricevute, avatar, Storage | `fase-22-ricevute`, `issue-120-ricevute-orfane`, `fase-16-storage` |
@@ -414,16 +414,15 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 ## Stato, al 2026-12-11
 
 - **Fatto**: fasi 1-28, eccetto 24c e 29; della 30 i pezzi 30a-30g
-  (#241-#247), la 30h (Obiettivi), la 30i (Investimenti) e il computer (#261); le issue fino alla #163, e #165, #171,
+  (#241-#247), la 30h (Obiettivi), la 30i (Investimenti), la 30j (Analisi) e il
+  computer (#261): ogni schermata è sulla v2; le issue fino alla #163, e #165, #171,
   #173, #175, #211, #214, #217, #220, #222, #233, #251, #260,
   #263.
 - **In produzione e sorvegliata** (#160): il job notturno da healthchecks.io,
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - 29, le animazioni (#71), e il resto della 30, la rifinitura del design
-    (#225): Analisi, con scheda e mockup approvati, non è ancora passata
-    alla v2;
+  - 29, le animazioni (#71), sulla grafica nuova;
   - #146, Pianifica;
   - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
