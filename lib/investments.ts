@@ -10,7 +10,11 @@ import { alCentesimo } from "./totals";
 /** I due tipi di movimento che fanno una posizione: un acquisto e una vendita. */
 export const INVESTMENT_MOVEMENT_TYPES = ["investimento", "disinvestimento"] as const;
 
-/** Le tipologie che si conoscono: i valori che l'import scrive in `investment_type`. */
+/**
+ * Le tipologie che si conoscono, i valori di `transactions.investment_type`.
+ * L'import non scrive mai `obbligazioni`: il file di Trade Republic non le
+ * distingue dagli ETF (`lib/import/trade-republic.ts`).
+ */
 const KNOWN_INVESTMENT_TYPES = ["etf", "azioni", "obbligazioni", "crypto"] as const;
 
 /**
