@@ -78,7 +78,7 @@ export function disponibileDaTotali(entrate: number, usciteFisse: number): numbe
  */
 export function saldoContiAttivi(accounts: readonly { balance: number; archived: boolean }[]): number {
 	const sum = accounts.reduce((total, a) => (a.archived ? total : total + a.balance), 0);
-	return Math.round(sum * 100) / 100 || 0;
+	return alCentesimo(sum);
 }
 
 /** Le due colonne da cui nasce ogni numero di un obiettivo. */
@@ -88,7 +88,7 @@ export interface GoalAmounts {
 }
 
 /** Al centesimo, con `|| 0` contro il `-0` (`numeri.md`). */
-const alCentesimo = (x: number) => Math.round(x * 100) / 100 || 0;
+export const alCentesimo = (x: number) => Math.round(x * 100) / 100 || 0;
 
 /**
  * A che punto è UN obiettivo (30h): la riga della lista e il vetro della sua

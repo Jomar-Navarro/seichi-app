@@ -2,15 +2,14 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import CategoryIcon from "@/components/UI/CategoryIcon";
 import EmptyGroup from "@/components/UI/EmptyGroup";
 import PageHeader from "@/components/UI/PageHeader";
 import SectionTitle from "@/components/UI/SectionTitle";
 import ShareRow from "@/components/UI/ShareRow";
 import { StoneGroup } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
-import { GOAL_ICON_MAP } from "@/lib/goal-icons";
 import { deadlineMonth, goalMoney, reachedOnLabel } from "@/lib/goals";
-import { ICON_MAP } from "@/lib/icon-map";
 import { fill } from "@/lib/i18n/format";
 import { avanzamentoObiettivo, progressoTraguardi } from "@/lib/totals";
 import type { GoalWithProgress } from "@/types";
@@ -115,7 +114,6 @@ export default function GoalsPageClient({ goals, rail = false, heading = "h1", c
 function GoalRow({ goal, current }: { goal: GoalWithProgress; current: boolean }) {
 	const { locale, t, currency } = useI18n();
 	const progress = avanzamentoObiettivo(goal);
-	const Icon = GOAL_ICON_MAP[goal.icon] ?? ICON_MAP[goal.icon];
 	const deadline = goal.target_date ? deadlineMonth(goal.target_date, locale) : undefined;
 
 	let caption: string | undefined;
@@ -134,15 +132,7 @@ function GoalRow({ goal, current }: { goal: GoalWithProgress; current: boolean }
 			href={`/risparmi/${goal.id}`}
 			current={current}
 			tone="kin"
-			icon={
-				Icon ? (
-					<Icon size={22} strokeWidth={1.5} />
-				) : (
-					<span className="w-5.5 h-5.5 flex items-center justify-center">
-						<span className="w-2 h-2 rounded-full bg-current" />
-					</span>
-				)
-			}
+			icon={<CategoryIcon name={goal.icon} />}
 			title={goal.name}
 			amount={goalMoney(goal.saved_amount, locale, currency)}
 			share={progress?.ratio ?? null}

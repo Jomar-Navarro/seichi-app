@@ -740,20 +740,18 @@ export const en: Dictionary = {
 		title: "Investments",
 		loadError: "Could not load your investments.",
 		emptyTitle: "No investments yet",
-		emptyDescription:
-			"Add a transaction of type “{type}” to start tracking your portfolio.",
-		positionCount: { one: "{n} active position", other: "{n} active positions" },
-		typeCount: { one: "{n} type", other: "{n} types" },
-		/** ⚠️ Non è il valore di mercato — vedi la nota estesa in it.ts. */
-		portfolioValue: "Capital contributed",
-		/** Mostrata quando una posizione è stata liquidata oltre il versato. */
-		negativeNote: "you took out more than you put in: the difference is gain",
-		vsLastMonth: "vs the same days last month",
-		composition: "Composition",
-		byTypeTitle: "By asset class",
-		total: "Total",
+		emptyTitleAccount: "No investments in this account",
+		emptyDescription: "Add a transaction of type {type}: here you'll see how much you put in, and where.",
+		/** ⚠️ Non è il valore di mercato: vedi la nota in it.ts. */
+		capital: "Capital contributed",
+		capitalNote: "Purchases minus sales: not the market value, which Seichi doesn't know.",
+		monthlyPurchases: "Purchases this month {amount}",
+		negativeNote: "You sold for more than you put in: the difference is gain.",
 		positions: "Positions",
-		invested: "Invested",
+		byTypeTitle: "By asset class",
+		recent: "Purchases and sales",
+		recentLoadError: "Could not load your purchases.",
+		noRecent: "No purchases or sales yet.",
 		types: {
 			etf: "ETF",
 			azioni: "Stocks",

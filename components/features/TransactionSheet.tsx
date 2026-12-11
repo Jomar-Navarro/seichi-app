@@ -1,12 +1,11 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
+import CategoryIcon from "@/components/UI/CategoryIcon";
 import { ListDay, ListRow, ListSheet, type RowTone } from "@/components/UI/List";
-import { ICON_MAP } from "@/lib/icon-map";
-import { GOAL_ICON_MAP } from "@/lib/goal-icons";
 import { parseLocalDate, toLocalISODate } from "@/lib/dates";
 import { capitalize, formatDate, relativeDayLabel } from "@/lib/i18n/format";
-import { DIRECTION_ARROW, amountSign, formatAmount } from "@/lib/transaction-utils";
+import { DIRECTION_ARROW, amountSign, formatAmount, movementDetail } from "@/lib/transaction-utils";
 import { ArrowLeftRightIcon } from "@/lib/seichi-icons";
 import { useUIStore } from "@/store/useUIStore";
 import type { Transaction } from "@/types";
@@ -106,15 +105,6 @@ export default function TransactionSheet({
 					{items.map((tx) => {
 						const isTransfer = tx.type === "trasferimento";
 						const cat = tx.categories;
-						/*
-							Un trasferimento non ha categoria (è un CHECK del database), quindi
-							nemmeno l'icona che da lei deriva: prende le due frecce.
-						*/
-						const Icon = isTransfer
-							? ArrowLeftRightIcon
-							: cat
-								? (ICON_MAP[cat.icon] ?? GOAL_ICON_MAP[cat.icon])
-								: null;
 						// Senza nome (i conti non sono ancora arrivati) la destinazione si tace.
 						const toName = tx.to_account_id ? (accountName.get(tx.to_account_id) ?? null) : null;
 						/*
@@ -125,26 +115,6 @@ export default function TransactionSheet({
 						const title = isTransfer
 							? `${accountName.get(tx.account_id) ?? "—"} ${DIRECTION_ARROW} ${toName ?? "—"}`
 							: (cat?.name ?? "—");
-						/*
-							⚠️ La destinazione di un risparmio o di un investimento si dice
-							(20b): quel movimento SPOSTA denaro, e senza scriverlo la riga
-							sembra identica a uno che non lo sposta, mentre i due lasciano
-							saldi diversi. Dopo la nota, o da sola: in quel caso prende il
-							posto del conto, che la riga di un movimento spostato direbbe
-							a metà.
-						*/
-						const destination = !isTransfer && toName ? `${DIRECTION_ARROW} ${toName}` : null;
-						/*
-							D9: la nota; senza nota il conto, solo guardando tutti i conti.
-							Un trasferimento senza nota ha una riga sola: i conti li dice già
-							il titolo.
-						*/
-						const subtitle = tx.notes
-							? destination
-								? `${tx.notes} · ${destination}`
-								: tx.notes
-							: (destination ??
-								(isTransfer || viewedAccountId ? undefined : accountName.get(tx.account_id)));
 						const receipts = attachmentCounts[tx.id] ?? 0;
 						const amount = formatAmount(tx.amount, amountSign(tx, viewedAccountId), locale, currency);
 
@@ -153,14 +123,12 @@ export default function TransactionSheet({
 								key={tx.id}
 								onClick={() => openEditModal(tx)}
 								tone={TONE[tx.type] ?? "neutral"}
+								/*
+									Un trasferimento non ha categoria (è un CHECK del database),
+									quindi nemmeno l'icona che da lei deriva: prende le due frecce.
+								*/
 								icon={
-									Icon ? (
-										<Icon size={22} strokeWidth={1.5} />
-									) : (
-										<span className="w-5.5 h-5.5 flex items-center justify-center">
-											<span className="w-2 h-2 rounded-full bg-current" />
-										</span>
-									)
+									isTransfer ? <ArrowLeftRightIcon size={22} strokeWidth={1.5} /> : <CategoryIcon name={cat?.icon} />
 								}
 								title={title}
 								titleMark={
@@ -174,7 +142,7 @@ export default function TransactionSheet({
 										/>
 									) : undefined
 								}
-								subtitle={subtitle}
+								subtitle={movementDetail(tx, accountName, viewedAccountId)}
 								amount={hideable ? <HideableAmount value={amount} /> : amount}
 							/>
 						);

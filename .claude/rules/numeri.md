@@ -21,7 +21,9 @@ paths:
   - "components/features/HideableAmount.tsx"
   - "components/features/BudgetCards.tsx"
   - "components/features/GlobalBudgetSection.tsx"
-  - "components/features/InvestimentiTab.tsx"
+  - "components/features/InvestmentsOverview.tsx"
+  - "components/features/RecentMovements.tsx"
+  - "lib/investments.ts"
   - "components/features/*Chart.tsx"
   - "components/UI/TransactionForm.tsx"
 ---
@@ -30,7 +32,8 @@ paths:
 
 Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
 `fase-21b-disinvestimento`, `issue-121-numeri`, `issue-119-importi`,
-`fase-17-budget-notifiche`, `fase-24a-disponibile`, `issue-009-lista-movimenti`.
+`fase-17-budget-notifiche`, `fase-24a-disponibile`, `issue-009-lista-movimenti`,
+`fase-30i-investimenti`.
 
 ## Che cosa conta un numero
 
@@ -52,13 +55,19 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
 4. **Un movimento senza categoria non sparisce da un totale** che un'altra
    schermata include: c'è una fetta e una posizione «Senza categoria», aggregate
    per id.
-5. **Investimenti** (capitale versato netto, per posizione):
-   - `investment_type` lo scrive solo l'import, quindi la tipologia si prende
-     dagli acquisti;
-   - una tipologia ignota non è una tipologia diversa: il ripiego `altro` non
-     conta;
-   - una posizione negativa si mostra, ma il donut vede solo le positive;
-   - posizioni e tipologie hanno due denominatori diversi.
+5. **Investimenti** (`riepilogoInvestimenti()`, `lib/investments.ts`: capitale
+   versato netto, per posizione e per tipologia):
+   - `investment_type` lo scrive solo l'import; NULL e `altro` dicono la stessa
+     cosa, «non si sa», e non rendono mista una posizione;
+   - una posizione negativa si mostra col suo segno, ma la parte di ognuna è sul
+     totale delle sole positive, e un'unica positiva non ha parte;
+   - posizioni e tipologie hanno due denominatori diversi;
+   - «Acquisti di questo mese» è `investimentiMese` della home: i soli
+     `investimento`, senza togliere le vendite, sul mese del server come lì.
+     Perché: la riga della home porta a questa pagina, e due definizioni
+     divergono nel mese in cui si vende.
+   - l'elenco accanto al capitale legge con `soloOrigine`: le stesse righe che il
+     capitale somma.
 6. **Un disinvestimento prende una categoria di tipo `investimento`**
    (`categoryTypeFor()`), ovunque: form, import, filtri e server.
 7. **I residui si arrotondano al centesimo, con `|| 0`**: 100,10 + 200,20 −

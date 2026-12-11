@@ -145,9 +145,19 @@ export async function saveTransaction(
  * non produce un guasto, produce una pagina di risultati sbagliata.
  */
 export async function getTransactions(opts: {
-	tipo?: string;
+	/** Un tipo, o più d'uno: «Acquisti e vendite» ne vuole due (30i). */
+	tipo?: string | readonly string[];
 	periodo?: string;
 	conto?: string;
+	/**
+	 * Con `conto`: solo i movimenti che PARTONO da quel conto, non anche quelli
+	 * che vi arrivano (30i).
+	 *
+	 * Serve a una lista accanto a un numero che guarda la sola origine, come il
+	 * capitale versato: con le destinazioni dentro, un acquisto arrivato sul
+	 * conto titoli starebbe nell'elenco e non nel capitale scritto sopra.
+	 */
+	soloOrigine?: boolean;
 	categoria?: string;
 	limit?: number;
 	offset?: number;
@@ -173,7 +183,7 @@ export async function getTransactions(opts: {
 	 */
 	withAttachmentCounts?: boolean;
 } = {}) {
-	const { tipo, periodo, conto, categoria, limit, offset, withAttachmentCounts } = opts;
+	const { tipo, periodo, conto, soloOrigine, categoria, limit, offset, withAttachmentCounts } = opts;
 	const { supabase, user, t } = await requireUser();
 
 	if (!user) return { error: t.errors.notAuthenticated };
@@ -209,7 +219,10 @@ export async function getTransactions(opts: {
 		 */
 		.order("id", { ascending: false });
 
-	if (tipo) query = query.eq("type", tipo);
+	// `Array.isArray` e non `typeof "object"`: questa è una server action, e con
+	// un `{}` al posto della lista `in()` lancerebbe, un 500 invece di un esito.
+	if (Array.isArray(tipo)) query = query.in("type", tipo);
+	else if (typeof tipo === "string" && tipo) query = query.eq("type", tipo);
 
 	/*
 	 * ⚠️ Il filtro prende ORIGINE **o** DESTINAZIONE, e nella 20a prendeva solo
@@ -239,7 +252,9 @@ export async function getTransactions(opts: {
 	 * il valore arriva a Postgres come uuid e la pagina intera morirebbe.
 	 */
 	if (isAccountId(conto)) {
-		query = query.or(`account_id.eq.${conto},to_account_id.eq.${conto}`);
+		query = soloOrigine
+			? query.eq("account_id", conto)
+			: query.or(`account_id.eq.${conto},to_account_id.eq.${conto}`);
 	}
 
 	if (periodo === "mese") {

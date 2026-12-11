@@ -42,40 +42,46 @@ test("il nuovo movimento propone il conto guardato", async ({ page, account }) =
  * arrivata dopo non lo correggeva. Lo scenario qui sopra lo prendeva solo col
  * server carico (#165); qui lo scheletro lo tiene fermo `openHeld`, apposta.
  *
- * `/analisi` e `/investimenti` oggi arrivano intere: nessun Suspense né
+ * `/investimenti` ha il suo scheletro dalla 30i, con la dichiarazione fuori dal
+ * Suspense come la home. `/analisi` oggi arriva intera: nessun Suspense né
  * `loading.tsx` sopra la dichiarazione, che sta nell'involucro (il proxy al
  * più trattiene il piede della sidebar, vedi `hold.ts`). Il controllo
- * custodisce il giorno in cui uno dei due comparisse.
+ * custodisce il giorno in cui ne comparisse uno.
  *
  * Un id nell'URL che non è dell'utente: la home lo dichiara prima di
  * scartarlo, e il form non deve proporlo mai.
  *
  * Controprove: (1) rimettere `<ViewedAccount>` in fondo a `DashboardContent`
- * → la home propone «Conto principale»; (2) un `loading.tsx` in `/analisi`
+ * → la home propone «Conto principale», e lo stesso in `InvestimentiContent`; (2) un `loading.tsx` in `/analisi`
  * → lo stesso su `/analisi`; (3) nel form proporre `viewedAccountId` senza
  * cercarlo fra i conti letti → l'id inventato lascia il campo senza un conto.
  */
 test("il + durante lo scheletro propone il conto guardato", async ({ page, account }) => {
 	const s = await seedBasic(account);
+	// Senza, «Posizioni» non ci sarebbe nemmeno a pagina arrivata, e non
+	// trovarla durante lo scheletro non direbbe niente.
+	await insertMovements(account, [
+		{ type: "investimento", amount: 70, account_id: s.accounts.revolut, category_id: s.cat("ETF") },
+	]);
 	await login(page, account);
 
 	const cases = [
-		{ path: `/?conto=${s.accounts.revolut}`, skeleton: true, expected: "Revolut" },
-		{ path: `/?conto=${randomUUID()}`, skeleton: true, expected: "Conto principale" },
-		{ path: `/analisi?conto=${s.accounts.revolut}`, skeleton: false, expected: "Revolut" },
-		{ path: `/investimenti?conto=${s.accounts.revolut}`, skeleton: false, expected: "Revolut" },
+		{ path: `/?conto=${s.accounts.revolut}`, skeleton: "home", heading: "Movimenti recenti", expected: "Revolut" },
+		{ path: `/?conto=${randomUUID()}`, skeleton: "home", heading: "Movimenti recenti", expected: "Conto principale" },
+		{ path: `/analisi?conto=${s.accounts.revolut}`, skeleton: null, expected: "Revolut" },
+		{ path: `/investimenti?conto=${s.accounts.revolut}`, skeleton: "investimenti", heading: "Posizioni", expected: "Revolut" },
 	];
 	for (const c of cases) {
 		const held = await openHeld(page, c.path);
 		try {
 			if (c.skeleton) {
 				await held.holding;
-				// Lo scheletro della home, e niente ancora del contenuto vero.
-				await expect(page.locator('[data-skeleton="home"]')).toBeVisible();
+				// Lo scheletro della pagina, e niente ancora del contenuto vero.
+				await expect(page.locator(`[data-skeleton="${c.skeleton}"]`)).toBeVisible();
 				// Per ruolo, non per testo: il contenuto può essere già arrivato
 				// nel `<div hidden>` dello stream, in attesa dello scambio che il
 				// proxy trattiene. Lì è HTML fermo, né visibile né idratato.
-				await expect(page.getByRole("heading", { name: "Movimenti recenti" })).toHaveCount(0);
+				await expect(page.getByRole("heading", { name: c.heading })).toHaveCount(0);
 			}
 			await newMovement(page, "Spesa", "12");
 			// `soft`: un giro dice quali pagine sbagliano, non solo la prima.

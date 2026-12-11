@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRANSACTION_TYPES } from "@/types";
-import { amountSign, categoryTypeFor, formatAmount, formatBalance, formatDate, TYPE_GROUPS } from "./transaction-utils";
+import { amountSign, categoryTypeFor, formatAmount, formatBalance, formatDate, movementDetail, TYPE_GROUPS } from "./transaction-utils";
 
 const tx = (type: string, account_id = "A", to_account_id: string | null = null) => ({
 	type,
@@ -39,6 +39,40 @@ describe("amountSign — il segno dipende da chi guarda (20b)", () => {
 
 	it("un'entrata guardata dal suo conto resta +", () => {
 		expect(amountSign(tx("entrata"), "A")).toBe("+");
+	});
+});
+
+describe("movementDetail — il sottotitolo di una riga (D9, 20b)", () => {
+	const names = new Map([
+		["A", "Conto corrente"],
+		["B", "Conto titoli"],
+	]);
+	const detail = (notes: string | null, to: string | null = null, type = "investimento", viewed?: string | null) =>
+		movementDetail({ ...tx(type, "A", to), notes }, names, viewed);
+
+	it("la nota; senza nota il conto", () => {
+		expect(detail("PAC mensile")).toBe("PAC mensile");
+		expect(detail(null)).toBe("Conto corrente");
+	});
+
+	it("la destinazione si dice sempre: dopo la nota, o al posto del conto", () => {
+		expect(detail("PAC mensile", "B")).toBe("PAC mensile · → Conto titoli");
+		expect(detail(null, "B")).toBe("→ Conto titoli");
+		expect(detail(null, "B", "investimento", "A")).toBe("→ Conto titoli");
+	});
+
+	it("con un conto davanti il conto non si ripete a ogni riga", () => {
+		expect(detail(null, null, "investimento", "A")).toBeUndefined();
+		expect(detail("PAC mensile", null, "investimento", "A")).toBe("PAC mensile");
+	});
+
+	it("un trasferimento ha già i conti nel titolo", () => {
+		expect(detail(null, "B", "trasferimento")).toBeUndefined();
+		expect(detail("affitto", "B", "trasferimento")).toBe("affitto");
+	});
+
+	it("un nome che manca si tace", () => {
+		expect(movementDetail({ ...tx("risparmio", "X", "Y"), notes: null }, names)).toBeUndefined();
 	});
 });
 

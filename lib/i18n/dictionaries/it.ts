@@ -1287,42 +1287,31 @@ export const it = {
 		/** Una lettura fallita, detta come tale e non come una lista vuota (#124): vedi `LoadError`. */
 		loadError: "Non è stato possibile caricare gli investimenti.",
 		emptyTitle: "Nessun investimento ancora",
+		/** Con un conto scelto: «ancora» era falso per chi ne ha su un altro conto (30i). */
+		emptyTitleAccount: "Nessun investimento su questo conto",
 		/** ⚠️ Cita il nome del tipo: arriva da `t.transactionTypes.investimento.label`. */
-		emptyDescription:
-			"Aggiungi un movimento di tipo «{type}» per iniziare a tracciare il tuo portafoglio.",
-		positionCount: { one: "{n} posizione attiva", other: "{n} posizioni attive" },
-		typeCount: { one: "{n} tipologia", other: "{n} tipologie" },
+		emptyDescription: "Registra un movimento di tipo {type}: qui vedrai quanto hai versato e dove.",
 		/**
-		 * ⚠️ Era "Valore portafoglio", ed era **falso da sempre**: Seichi non ha
-		 * quotazioni, quindi questo numero non è il valore di mercato ma la somma
-		 * di quanto hai versato — ora al netto di quanto hai liquidato (#52).
-		 *
-		 * La #52 non ha creato la bugia, l'ha resa visibile: finché il totale
-		 * poteva solo crescere, "valore" e "versato" sembravano la stessa cosa.
-		 * È la regola della 17a — *un numero sbagliato che sembra giusto è peggio
-		 * di un numero assente* — e la stessa correzione già fatta su "spese
-		 * totali" → "spese variabili" e su "Saldo totale" → "Saldo · N conti".
+		 * ⚠️ Mai «valore» né «portafoglio»: Seichi non ha quotazioni, e questo
+		 * numero è la somma di quanto hai versato meno quanto hai ripreso (#52).
 		 */
-		portfolioValue: "Capitale versato",
-		/** Mostrata quando una posizione è stata liquidata oltre il versato. */
-		negativeNote: "hai liquidato più di quanto versato: la differenza è guadagno",
-		/** A parità di giorni: dal 1° a oggi contro lo stesso tratto del mese scorso (#121). */
-		vsLastMonth: "rispetto allo stesso periodo del mese scorso",
-		composition: "Composizione",
+		capital: "Capitale versato",
+		capitalNote: "Gli acquisti meno le vendite: non il valore di mercato, che Seichi non conosce.",
+		/** Il numero di «Investimenti» in home: i soli acquisti, senza togliere le vendite. */
+		monthlyPurchases: "Acquisti di questo mese {amount}",
+		/** Sotto una posizione negativa: senza, il «−» sembra un errore dell'app. */
+		negativeNote: "Hai venduto per più di quanto hai versato: la differenza è guadagno.",
+		positions: "Posizioni",
 		/**
-		 * ⚠️ La ripartizione per ASSET, che è un'altra partizione da
-		 * "Composizione" — quella divide per POSIZIONE, cioè per categoria.
-		 *
-		 * Due titoli diversi perché sono due numeri diversi: i denominatori sono
-		 * separati (vedi `getInvestments`) e i totali positivi non coincidono
-		 * quando una posizione mescola più asset. Chiamarle entrambe
-		 * "Composizione" avrebbe messo la stessa parola sopra due cifre diverse —
-		 * il difetto che il report della 23b ha appena fatto correggere altrove.
+		 * ⚠️ Un'altra divisione dello stesso capitale, non un sinonimo di
+		 * «Posizioni»: una posizione è una categoria, e può mescolare più asset
+		 * (#61). Due titoli diversi perché i numeri sono diversi.
 		 */
 		byTypeTitle: "Per tipologia",
-		total: "Totale",
-		positions: "Posizioni",
-		invested: "Investito",
+		/** Gli ultimi movimenti dei due tipi, accanto al capitale che sommano (30i). */
+		recent: "Acquisti e vendite",
+		recentLoadError: "Non è stato possibile caricare gli acquisti.",
+		noRecent: "Nessun acquisto e nessuna vendita, per ora.",
 		/** Tipologie: le chiavi sono i valori di transactions.investment_type. */
 		types: {
 			etf: "ETF",
