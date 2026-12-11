@@ -120,7 +120,7 @@ export default function SpendingPieChart({
 				`lg:`, un nome e la sua percentuale ai due capi della card.
 			*/}
 			<div className={`flex items-center gap-5 ${inCard ? "lg:flex-wrap" : ""} ${card}`}>
-				{/* Donut — lg: più grande (Fase 28b), stesso trattamento di InvestimentiTab. */}
+				{/* Donut — lg: più grande (Fase 28b). */}
 				<div
 					className={
 						inCard

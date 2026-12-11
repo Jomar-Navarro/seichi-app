@@ -4,7 +4,7 @@ import { useCallback, useState, type CSSProperties } from "react";
 
 /**
  * issue #86 punto 5 — la posizione del tooltip di un donut CON etichetta al
- * centro (`SpendingPieChart`, `InvestimentiTab`).
+ * centro (`SpendingPieChart`).
  *
  * ⚠️ Il primo tentativo fissava il tooltip SEMPRE nello stesso punto (sotto
  * l'anello), per impedirgli di sovrapporre l'etichetta centrale — funzionava,

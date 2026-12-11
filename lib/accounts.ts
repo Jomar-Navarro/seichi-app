@@ -55,7 +55,7 @@ export const ACCOUNT_TYPE_COLOR: Record<AccountTypeId, string> = {
  * assegnato a una variabile maiuscola quando arriva da una CHIAMATA: non può
  * dimostrare che il valore sia stabile, e un componente ricreato a ogni render
  * perderebbe il proprio stato. Un accesso a mappa lo lascia passare, ed è la
- * forma già usata da `GoalsPageClient` e `InvestimentiTab`.
+ * forma già usata da `CategoryIcon`.
  */
 export const ACCOUNT_ICON_FALLBACK: ElementType = WalletIcon;
 const FALLBACK_COLOR = "var(--color-kiri)";
