@@ -95,7 +95,7 @@ non succede.
 Tutto sul Supabase locale (Docker), niente sulla produzione.
 
 - `lib/investments.test.ts`, dodici prove sulla funzione pura, provate rompendo
-  il calcolo in dodici punti.
+  il calcolo in tredici punti.
 - `tests/e2e/investimenti.spec.ts`, sei scenari: le parti con una posizione
   negativa, gli acquisti del mese uguali alla home anche in un mese con una
   vendita, il filtro sul conto, il vuoto di un conto, una posizione sola con un
