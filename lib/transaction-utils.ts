@@ -326,6 +326,14 @@ export function formatAmount(amount: number, sign: AmountSign, locale: Locale, c
 }
 
 /**
+ * Il segno di un numero che può essere sopra o sotto lo zero: il flusso, una
+ * differenza. Lo zero non ne ha: «+ € 0,00» direbbe che qualcosa è cresciuto.
+ */
+export function signOf(value: number): AmountSign {
+	return value > 0 ? "+" : value < 0 ? "−" : null;
+}
+
+/**
  * Il saldo di un conto (30e): neutro, con il «−» tipografico davanti al simbolo
  * quando è negativo, come ogni altro importo di Seichi (v2 §5). `formatMoney`
  * da solo scriveva «€ -12,40», col trattino di `Intl` dopo il simbolo, accanto

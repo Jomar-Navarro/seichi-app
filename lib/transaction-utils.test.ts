@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRANSACTION_TYPES } from "@/types";
-import { amountSign, categoryTypeFor, formatAmount, formatBalance, formatDate, movementDetail, periodWindow, TRANSACTION_PERIODS, TYPE_GROUPS } from "./transaction-utils";
+import { amountSign, categoryTypeFor, formatAmount, formatBalance, formatDate, movementDetail, periodWindow, signOf, TRANSACTION_PERIODS, TYPE_GROUPS } from "./transaction-utils";
 
 const tx = (type: string, account_id = "A", to_account_id: string | null = null) => ({
 	type,
@@ -154,6 +154,12 @@ describe("periodWindow — da quando a quando va un periodo (30j)", () => {
 		expect(open).toEqual(["tutto"]);
 		expect(periodWindow(undefined, now)).toEqual({ from: null, to: null });
 		expect(periodWindow("ieri", now)).toEqual({ from: null, to: null });
+	});
+});
+
+describe("signOf — il segno del flusso e di una differenza (30j)", () => {
+	it("lo zero non ha segno, nemmeno quello negativo", () => {
+		expect([12.5, -0.01, 0, -0].map(signOf)).toEqual(["+", "−", null, null]);
 	});
 });
 

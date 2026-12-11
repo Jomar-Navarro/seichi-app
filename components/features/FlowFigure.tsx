@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useI18n } from "@/components/features/I18nProvider";
 import { currencyDecimals, currencySymbol, formatNumber, splitAmount } from "@/lib/i18n/format";
-import type { TransactionPeriod } from "@/lib/transaction-utils";
+import { signOf, type AmountSign, type TransactionPeriod } from "@/lib/transaction-utils";
 import HideableAmount from "./HideableAmount";
 
 /**
@@ -23,10 +23,9 @@ export interface FlowPartsData {
  * Il segno del flusso e il suo inchiostro (mai l'accento, `stili.md`). Lo zero
  * è neutro e senza segno: un periodo in pari non è né buono né cattivo.
  */
-export function flowTone(flow: number): { sign: "+" | "−" | null; ink: string } {
-	if (flow > 0) return { sign: "+", ink: "text-midori-ink" };
-	if (flow < 0) return { sign: "−", ink: "text-aka-ink" };
-	return { sign: null, ink: "text-foreground" };
+export function flowTone(flow: number): { sign: AmountSign; ink: string } {
+	const sign = signOf(flow);
+	return { sign, ink: sign === "+" ? "text-midori-ink" : sign === "−" ? "text-aka-ink" : "text-foreground" };
 }
 
 /**
