@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { GlassCard } from "@/components/UI/Surface";
 import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
-import { currencyDecimals, formatNumber } from "@/lib/i18n/format";
 import { formatAmount } from "@/lib/transaction-utils";
 import { useUIStore } from "@/store/useUIStore";
+import { FlowParts, flowTone, type FlowPartsData } from "./FlowFigure";
 import HideableAmount from "./HideableAmount";
 
 interface HomeHeroProps {
@@ -19,7 +18,7 @@ interface HomeHeroProps {
 	/** entrate − spese − abbonamenti del mese (`flussoDaTotali`). */
 	flow: number;
 	/** Le tre parti del flusso, dagli stessi totali (D14). */
-	parts: { income: number; expenses: number; subscriptions: number };
+	parts: FlowPartsData;
 	/**
 	 * Il nome del mese, dal SERVER: i confini del mese li calcola
 	 * `getDashboardTotals` col suo orologio, e l'etichetta deve descrivere gli
@@ -30,19 +29,6 @@ interface HomeHeroProps {
 	/** Il conto guardato: le parti del flusso lo portano in Movimenti. */
 	accountId: string | null;
 }
-
-type PartKey = keyof HomeHeroProps["parts"];
-
-/*
- * Le parti del flusso: il tipo che filtrano in Movimenti, il segno e il
- * pallino del colore del tipo. Classi scritte per intero (lo scanner di
- * Tailwind legge il testo).
- */
-const PARTS: { key: PartKey; type: string; sign: "+" | "−"; dot: string }[] = [
-	{ key: "income", type: "entrata", sign: "+", dot: "bg-midori" },
-	{ key: "expenses", type: "spesa", sign: "−", dot: "bg-aka" },
-	{ key: "subscriptions", type: "abbonamento", sign: "−", dot: "bg-murasaki" },
-];
 
 /**
  * Il vetro della home (D12): la sola superficie di vetro della pagina, con i
@@ -57,7 +43,7 @@ const PARTS: { key: PartKey; type: string; sign: "+" | "−"; dot: string }[] = 
  * - **Flusso**, colorato dal segno, e sotto **le sue parti** (D14): entrate,
  *   spese e abbonamenti, ognuna una porta su Movimenti filtrato su quel tipo e
  *   sul mese. Sono la spiegazione del flusso: la frase che prima stava sotto il
- *   numero non serve più.
+ *   numero non serve più. Sono le stesse di Analisi (`FlowFigure.tsx`).
  *
  * ⚠️ Senza conti il saldo NON si rende. `getAccounts()` può fallire e la home
  * degrada invece di sparire; ma questa card afferma, e «Saldo € 0,00» a chi ha
@@ -71,19 +57,7 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 	const hidden = useUIStore((s) => s.amountsHidden);
 	const toggleHidden = useUIStore((s) => s.toggleAmountsHidden);
 
-	const flowSign = flow > 0 ? "+" : flow < 0 ? "−" : null;
-	// L'inchiostro, non l'accento (stili.md); zero e coperto restano neutri.
-	const flowInk = hidden || flowSign === null ? "text-foreground" : flowSign === "+" ? "text-midori-ink" : "text-aka-ink";
-
-	// Le parti si scrivono senza simbolo: il simbolo l'ha già detto il flusso sopra.
-	const decimals = currencyDecimals(currency);
-	const partText = (value: number, sign: "+" | "−") => {
-		const digits = formatNumber(value, locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-		return value === 0 ? digits : `${sign} ${digits}`;
-	};
-
-	const partHref = (type: string) =>
-		`/transazioni?tipo=${type}&periodo=mese${accountId ? `&conto=${accountId}` : ""}`;
+	const { sign, ink } = flowTone(flow);
 
 	return (
 		<GlassCard
@@ -124,26 +98,10 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 				<p className="text-note text-muted">
 					{t.home.flowTitle} · {monthLabel}
 				</p>
-				<p className={`mt-1 text-title tracking-[-0.4px] tabular-nums lg:mt-1.5 lg:leading-11 ${flowInk}`}>
-					<HideableAmount value={formatAmount(flow, flowSign, locale, currency)} />
+				<p className={`mt-1 text-title tracking-[-0.4px] tabular-nums lg:mt-1.5 lg:leading-11 ${hidden ? "text-foreground" : ink}`}>
+					<HideableAmount value={formatAmount(flow, sign, locale, currency)} />
 				</p>
-				<div className="mt-4 grid grid-cols-3 gap-2 lg:mt-2.5 lg:gap-3">
-					{PARTS.map((part) => (
-						<Link
-							key={part.key}
-							href={partHref(part.type)}
-							className="min-h-11 flex flex-col gap-0.5 text-foreground rounded-inner active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-						>
-							<span className="flex items-center gap-1.5 text-caption text-muted">
-								<span aria-hidden className={`w-1.5 h-1.5 rounded-full shrink-0 ${part.dot}`} />
-								{t.home.parts[part.key]}
-							</span>
-							<span className="text-note font-medium tabular-nums">
-								<HideableAmount value={partText(parts[part.key], part.sign)} mask="bare" />
-							</span>
-						</Link>
-					))}
-				</div>
+				<FlowParts parts={parts} period="mese" accountId={accountId} hideable className="mt-4 lg:mt-2.5" />
 			</div>
 		</GlassCard>
 	);
