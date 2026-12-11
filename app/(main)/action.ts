@@ -13,7 +13,7 @@ import {
 	isDueNow,
 	rollForwardPastToday,
 } from "@/lib/recurring";
-import { flussoDaTotali } from "@/lib/totals";
+import { flussoDaTotali, totaliDaRighe } from "@/lib/totals";
 import { isStorableAmount } from "@/lib/amount";
 import { RECEIPT_BUCKET } from "@/lib/attachments";
 import { removeStorageFiles } from "@/lib/storage-files";
@@ -659,33 +659,6 @@ export async function setRecurringActive(id: string, active: boolean) {
 	return { success: true };
 }
 
-/**
- * Che cosa conta come USCITA, in un posto solo.
- *
- * ⚠️ `spesa` e `abbonamento`, non "tutto ciò che non è entrata".
- *
- * Prima `/analisi` sommava come uscita ogni tipo diverso da `entrata`, quindi
- * anche `risparmio` e `investimento`. Con i conti quel denaro è ancora tuo —
- * solo altrove — e contarlo come uscita lo fa sembrare speso: è la premessa
- * dell'intera Fase 20a, quella per cui `saldoTotale` è stato cancellato.
- *
- * ⚠️ Il difetto era invisibile finché la home non ha cambiato formula: da quel
- * momento la home diceva "Flusso · agosto € 1.540" e `/analisi` — raggiungibile
- * col collegamento due righe più sotto, e con l'etichetta **"Flusso netto"**,
- * la stessa parola — ne diceva un altro per lo stesso mese. Due schermate, due
- * risposte: esattamente ciò che la fase esisteva per chiudere, ricreato togliendo
- * il numero da una schermata sola.
- *
- * Sta qui, come funzione condivisa, perché la definizione di "uscita" non può
- * vivere in tre `filter` scritti a mano: il KPI, la variazione e il grafico
- * mensile devono muoversi insieme o la pagina si contraddice da sé.
- */
-function sommaUscite(rows: { type: string; amount: number }[]) {
-	return rows
-		.filter((t) => t.type === "spesa" || t.type === "abbonamento")
-		.reduce((acc, t) => acc + t.amount, 0);
-}
-
 /*
  * Il lettore a blocchi delle serie storiche è `readAll()` in `lib/read-all.ts`:
  * nato qui come `leggiTutte` (23b), spostato dalla review della #120 perché le
@@ -831,7 +804,7 @@ export async function getDashboardTotals(accountId?: string | null) {
  * ⚠️ `accountId` NON è un'aggiunta di comodo: senza, questa pagina contraddice
  * la home.
  *
- * `sommaUscite()` è stata introdotta perché home e `/analisi` mostravano due
+ * `totaliDaRighe()` (nata come `sommaUscite()`) esiste perché home e `/analisi` mostravano due
  * numeri diversi sotto la stessa parola. Ma la 20a ha reso la home filtrabile
  * per conto **nello stesso commit**: selezionando "Contanti" la home dice
  * "Flusso · € 120" e il collegamento "Analisi" — due card più sotto — apriva un
@@ -1049,27 +1022,22 @@ export async function getAnalyticsData(periodo: string = "mese", accountId?: str
 			const d = new Date(t.date);
 			return d >= start && d < end;
 		}) ?? [];
-		return {
-			mese: label,
-			entrate: pts.filter((t) => t.type === "entrata").reduce((acc, t) => acc + t.amount, 0),
-			uscite: sommaUscite(pts),
-		};
+		const { entrate, uscite } = totaliDaRighe(pts);
+		return { mese: label, entrate, uscite };
 	});
 
 	/*
 	 * Entrate, uscite e righe di una finestra. UNA definizione, usata sia per il
 	 * KPI sia per il periodo con cui lo si confronta (review della #121): scritte
 	 * due volte, una modifica a cosa conta come entrata avrebbe toccato l'una e
-	 * non l'altra — la divergenza per cui esiste `sommaUscite()`.
+	 * non l'altra — la divergenza per cui esiste `totaliDaRighe()`.
 	 */
 	const finestra = (da: Date, a: Date) => {
 		const rows = trendData.filter((t) => {
 			const d = new Date(t.date);
 			return d >= da && d < a;
 		});
-		const entrate = rows.filter((t) => t.type === "entrata").reduce((acc, t) => acc + t.amount, 0);
-		const uscite = sommaUscite(rows);
-		return { rows, entrate, uscite, flusso: entrate - uscite };
+		return { rows, ...totaliDaRighe(rows) };
 	};
 
 	// KPI periodo corrente
@@ -1181,7 +1149,7 @@ export async function getAnalyticsData(periodo: string = "mese", accountId?: str
 		/*
 		 * ⚠️ Entrate e uscite del periodo escono di qui, e NON è un dato nuovo:
 		 * sono i due addendi di `saldoMese`, già calcolati sopra con
-		 * `sommaUscite()`. Li usa il report stampabile (23b), che per regola non
+		 * `totaliDaRighe()`. Li usa il report stampabile (23b), che per regola non
 		 * introduce un solo numero proprio — ricalcolarli là avrebbe creato la
 		 * quarta definizione di "uscita" dopo le tre che la review della 20a ha
 		 * dovuto unificare, e le tre divergevano già fra loro.

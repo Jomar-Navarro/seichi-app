@@ -257,7 +257,7 @@ export async function getBudgetOverview(
  * ⚠️ **Le entrate non si risommano qui**: le chiede a `dashboard_totals()`, la
  * stessa funzione che alimenta la home. Riscrivere il filtro creerebbe una
  * definizione concorrente di «entrata», che è esattamente il difetto che la
- * review della 20a ha dovuto unificare in `sommaUscite()` dopo averlo trovato
+ * review della 20a ha dovuto unificare (oggi `totaliDaRighe()`) dopo averlo trovato
  * divergente in tre punti scritti a mano.
  *
  * ⚠️ **Rimpiazza `getFixedOutflows()`**, che restituiva il solo secondo numero
