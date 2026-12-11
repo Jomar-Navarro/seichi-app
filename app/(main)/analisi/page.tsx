@@ -154,8 +154,8 @@ async function AnalyticsContent({ period, accountId, accounts }: ContentProps) {
 				<section aria-labelledby="analytics-trend-title" className="mt-8">
 					{/* Che cosa è ogni colonna: la cifra in cima è di un mese, e il grafico ne mostra sei. */}
 					<SectionTitle id="analytics-trend-title">
-						{t.analytics.trendTitle}
-						<span className="ms-2 text-note font-normal text-muted">{unit}</span>
+						{t.analytics.trendTitle}{" "}
+						<span className="ms-1 text-note font-normal text-muted">{unit}</span>
 					</SectionTitle>
 					{/* La `key`: cambiando periodo si ricomincia dalla colonna di adesso. */}
 					<FlowColumns

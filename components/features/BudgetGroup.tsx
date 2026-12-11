@@ -65,8 +65,9 @@ export default function BudgetGroup({
 	return (
 		<section aria-labelledby={titleId} className={className}>
 			<SectionTitle id={titleId}>
-				{t.budget.sectionTitle}
-				<span className="ms-2 text-note font-normal text-muted">{windowOf(titlePeriod)}</span>
+				{/* Lo spazio è vero e non solo un margine, o uno screen reader lega le due parole. */}
+				{t.budget.sectionTitle}{" "}
+				<span className="ms-1 text-note font-normal text-muted">{windowOf(titlePeriod)}</span>
 			</SectionTitle>
 			{accountFiltered && <p className="-mt-1 mb-3 text-note text-muted">{t.budget.acrossAllAccounts}</p>}
 
@@ -140,8 +141,8 @@ function BudgetRow({
 		<div className={`flex flex-col gap-2 py-4 ${first ? "" : "shadow-[inset_0_1px_0_var(--line)]"}`}>
 			<div className="flex items-baseline justify-between gap-3">
 				<span className="min-w-0 truncate text-body font-medium">
-					{name}
-					{window && <span className="ms-2 text-note font-normal text-muted">{window}</span>}
+					{name}{" "}
+					{window && <span className="ms-1 text-note font-normal text-muted">{window}</span>}
 				</span>
 				<span className="shrink-0 text-note tabular-nums whitespace-nowrap">
 					<span className={`font-semibold ${SPENT_INK[tone]}`}>{money(budget.spent)}</span>
