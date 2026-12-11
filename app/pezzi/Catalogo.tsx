@@ -143,6 +143,11 @@ function Tema({ dark = false }: { dark?: boolean }) {
 						<ShareRow icon={<Plane {...ICON} />} tone="kin" title="Vacanza in Giappone" amount="€ 1.200,00" share={0.4} caption="40% di € 3.000" captionEnd="agosto 2027" href="/pezzi" current />
 						<ShareRow icon={<TrendingUp {...ICON} />} tone="ao" title="Investimenti" amount="€ 3.500,00" />
 					</StoneGroup>
+					{/* Senza icona la linea parte dal margine, sotto il testo (30i). */}
+					<StoneGroup divider="text" className="mt-3">
+						<ShareRow tone="ao" title="Obbligazioni" amount="€ 900,00" share={0.75} caption="75%" />
+						<ShareRow tone="ao" title="Crypto" amount="€ 300,00" share={0.25} caption="25%" />
+					</StoneGroup>
 				</section>
 
 				<section>
