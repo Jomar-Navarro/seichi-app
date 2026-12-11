@@ -21,7 +21,7 @@
  *
  * ⚠️ I grafici non passano di qui: Recharts 3 la legge da sé quando
  * `isAnimationActive` vale `"auto"`, che è il suo default. Vedi
- * `MonthlyLineChart` e `SpendingPieChart`.
+ * `FlowColumns` e `SpendingPieChart`.
  */
 export function scrollBehavior(): ScrollBehavior {
 	if (typeof window === "undefined" || !window.matchMedia) return "smooth";
