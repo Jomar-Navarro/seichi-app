@@ -106,6 +106,10 @@ describe("riepilogoInvestimenti", () => {
 		const rows = [row("etf", 100, { investment_type: "etf" }), row("etf", 50)];
 		expect(posizioni(rows)[0][3]).toBe("etf");
 		expect(tipologie(rows).map(([type]) => type)).toEqual(["etf", "altro"]);
+		// Lo stesso per «altro» scritto dall'import, che non ha riconosciuto l'asset.
+		const daImport = [row("etf", 100, { investment_type: "etf" }), row("etf", 50, { investment_type: "altro" })];
+		expect(posizioni(daImport)[0][3]).toBe("etf");
+		expect(posizioni([row("etf", 50, { investment_type: "altro" })])[0][3]).toBeNull();
 	});
 
 	it("i movimenti senza categoria sono una posizione sola (#121)", () => {

@@ -10,7 +10,11 @@ import { alCentesimo } from "./totals";
 /** I due tipi di movimento che fanno una posizione: un acquisto e una vendita. */
 export const INVESTMENT_MOVEMENT_TYPES = ["investimento", "disinvestimento"] as const;
 
-/** La tipologia di un movimento che non ne ha una: la scrive solo l'import. */
+/**
+ * La tipologia che non si conosce. `investment_type` la scrive solo l'import: è
+ * NULL su un movimento registrato a mano, ed è «altro» quando l'estratto conto
+ * non dice quale asset sia. I due casi si contano insieme.
+ */
 export const INVESTMENT_TYPE_FALLBACK = "altro";
 
 /** Ciò che serve di un movimento per sapere quanto è stato versato, e dove. */
@@ -150,10 +154,10 @@ export function riepilogoInvestimenti(rows: readonly InvestmentRow[], now: Date)
 		 * Il pannello del movimento non la scrive mai, e un acquisto aggiunto a mano
 		 * su una posizione importata tutta ETF la farebbe sembrare mista.
 		 */
-		if (row.investment_type) position.types.add(row.investment_type);
+		const type = row.investment_type ?? INVESTMENT_TYPE_FALLBACK;
+		if (type !== INVESTMENT_TYPE_FALLBACK) position.types.add(type);
 		positions.set(row.category_id, position);
 
-		const type = row.investment_type ?? INVESTMENT_TYPE_FALLBACK;
 		types.set(type, (types.get(type) ?? 0) + value);
 	}
 
