@@ -117,6 +117,39 @@ export function saldoContiAttivi(accounts: readonly { balance: number; archived:
 	return alCentesimo(sum);
 }
 
+/**
+ * Una parte di un totale: il rapporto per la barra, la percentuale da scrivere.
+ * `null` dove una parte non c'è (vedi `partiDi()`).
+ */
+export type Share = { ratio: number; percent: number } | null;
+
+/**
+ * La parte di ognuno sul totale, fra 0 e 1 e in percentuale: le righe con la
+ * barra (D23) di Investimenti e delle categorie di Analisi.
+ *
+ * ⚠️ Il totale è quello delle sole parti POSITIVE. Una posizione venduta per più
+ * di quanto vi era stato versato è negativa, e si mostra col suo segno; ma
+ * dentro al denominatore darebbe percentuali che non sommano a 100 e, con un
+ * totale vicino allo zero, valori come 1.400% (21b). La proporzione si calcola
+ * su ciò che una proporzione può descrivere.
+ *
+ * `null` = nessuna parte da disegnare: un totale nullo o negativo, o l'unico
+ * positivo, perché un grafico del 100% non dice niente (v2 §9).
+ *
+ * La percentuale sta fra 1 e 99, come quella degli obiettivi: se le parti sono
+ * almeno due, «0%» accanto a un importo e «100%» accanto a un altro sono
+ * entrambe false.
+ */
+export function partiDi(totali: readonly number[]): (totale: number) => Share {
+	const positivi = totali.filter((v) => v > 0);
+	const base = positivi.reduce((acc, v) => acc + v, 0);
+	return (totale) => {
+		if (totale <= 0 || positivi.length < 2) return null;
+		const ratio = totale / base;
+		return { ratio, percent: Math.min(99, Math.max(1, Math.round(ratio * 100))) };
+	};
+}
+
 /** Le due colonne da cui nasce ogni numero di un obiettivo. */
 export interface GoalAmounts {
 	saved_amount: number;
