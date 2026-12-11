@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRANSACTION_TYPES } from "@/types";
-import { amountSign, categoryTypeFor, formatAmount, formatBalance, formatDate, movementDetail, TYPE_GROUPS } from "./transaction-utils";
+import { amountSign, categoryTypeFor, formatAmount, formatBalance, formatDate, movementDetail, periodWindow, TRANSACTION_PERIODS, TYPE_GROUPS } from "./transaction-utils";
 
 const tx = (type: string, account_id = "A", to_account_id: string | null = null) => ({
 	type,
@@ -122,6 +122,38 @@ describe("formatDate delle liste", () => {
 
 	it("oltre, la data", () => {
 		expect(formatDate("2026-08-15", "it")).toBe("15 agosto");
+	});
+});
+
+describe("periodWindow — da quando a quando va un periodo (30j)", () => {
+	const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
+
+	it("«7 giorni» sono sette giorni di calendario, oggi compreso, e finiscono oggi", () => {
+		// Martedì 24 novembre, di sera: da mercoledì 18 a stanotte. Dal 17 erano otto.
+		const now = new Date(2026, 10, 24, 22, 30);
+		expect(periodWindow("7d", now)).toEqual({ from: day(2026, 11, 18), to: day(2026, 11, 25) });
+		// A cavallo dell'anno, e del cambio dell'ora (25 ottobre 2026).
+		expect(periodWindow("7d", new Date(2027, 0, 3))).toEqual({ from: day(2026, 12, 28), to: day(2027, 1, 4) });
+		expect(periodWindow("7d", new Date(2026, 9, 27))).toEqual({ from: day(2026, 10, 21), to: day(2026, 10, 28) });
+	});
+
+	it("mese e anno sono di calendario, chiusi dai due lati", () => {
+		expect(periodWindow("mese", new Date(2026, 11, 31, 23, 59))).toEqual({ from: day(2026, 12, 1), to: day(2027, 1, 1) });
+		expect(periodWindow("anno", new Date(2026, 1, 28))).toEqual({ from: day(2026, 1, 1), to: day(2027, 1, 1) });
+	});
+
+	it("30 giorni e 3 mesi sono finestre mobili, aperte in avanti", () => {
+		const now = new Date(2026, 10, 24);
+		expect(periodWindow("30d", now)).toEqual({ from: day(2026, 10, 25), to: null });
+		expect(periodWindow("3m", now)).toEqual({ from: day(2026, 8, 24), to: null });
+	});
+
+	it("solo «tutto», e ciò che non è un periodo, non filtra", () => {
+		const now = new Date(2026, 10, 24);
+		const open = TRANSACTION_PERIODS.filter((p) => periodWindow(p, now).from === null);
+		expect(open).toEqual(["tutto"]);
+		expect(periodWindow(undefined, now)).toEqual({ from: null, to: null });
+		expect(periodWindow("ieri", now)).toEqual({ from: null, to: null });
 	});
 });
 

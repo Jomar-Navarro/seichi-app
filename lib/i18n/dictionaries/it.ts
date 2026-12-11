@@ -1179,6 +1179,8 @@ export const it = {
 			"30d": "30 giorni",
 			mese: "Questo mese",
 			"3m": "3 mesi",
+			/** L'anno solare, come il chip «Anno» di Analisi, che apre questa lista (30j). */
+			anno: "Quest'anno",
 			tutto: "Tutto",
 		},
 	},

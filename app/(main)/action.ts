@@ -15,6 +15,7 @@ import {
 } from "@/lib/recurring";
 import { flussoDaTotali, totaliDaRighe } from "@/lib/totals";
 import { isStorableAmount } from "@/lib/amount";
+import { periodWindow } from "@/lib/transaction-utils";
 import { RECEIPT_BUCKET } from "@/lib/attachments";
 import { removeStorageFiles } from "@/lib/storage-files";
 import { readAll } from "@/lib/read-all";
@@ -257,28 +258,14 @@ export async function getTransactions(opts: {
 			: query.or(`account_id.eq.${conto},to_account_id.eq.${conto}`);
 	}
 
-	if (periodo === "mese") {
-		/*
-		 * Il mese di calendario in corso, chiuso da entrambi i lati: gli stessi
-		 * due confini del bucket del mese di `getDashboardTotals` (stessa
-		 * costruzione, stesso orologio del processo). La home ne mostra le somme
-		 * e le sue parti aprono questa lista (Fase 30b, D14): con un confine
-		 * diverso la lista che si apre non sommerebbe il numero toccato. Il
-		 * limite superiore serve per la stessa ragione: un movimento datato il
-		 * mese prossimo non sta nel bucket della home.
-		 */
-		const now = new Date();
-		const from = new Date(now.getFullYear(), now.getMonth(), 1);
-		const to = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-		query = query.gte("date", from.toISOString()).lt("date", to.toISOString());
-	} else if (periodo && periodo !== "tutto") {
-		const from = new Date();
-		if (periodo === "7d") from.setDate(from.getDate() - 7);
-		else if (periodo === "30d") from.setDate(from.getDate() - 30);
-		else if (periodo === "3m") from.setMonth(from.getMonth() - 3);
-		from.setHours(0, 0, 0, 0);
-		query = query.gte("date", from.toISOString());
-	}
+	/*
+	 * I confini vengono da `periodWindow()`, la stessa di Analisi: le parti del
+	 * flusso, in home e in Analisi, aprono questa lista (D14), e con un confine
+	 * diverso le righe non sommerebbero il numero toccato.
+	 */
+	const { from, to } = periodWindow(periodo, new Date());
+	if (from) query = query.gte("date", from.toISOString());
+	if (to) query = query.lt("date", to.toISOString());
 
 	/*
 	 * ⚠️ Il filtro CATEGORIA usa `isUuid()` per la stessa ragione del conto, ma
@@ -306,8 +293,8 @@ export async function getTransactions(opts: {
 	 * all'attenzione di chi scrive la prossima pagina.
 	 */
 	if (limit !== undefined) {
-		const from = offset ?? 0;
-		query = query.range(from, from + limit); // `range` è inclusivo: limit + 1 righe
+		const start = offset ?? 0;
+		query = query.range(start, start + limit); // `range` è inclusivo: limit + 1 righe
 	}
 
 	const { data, error } = await query;

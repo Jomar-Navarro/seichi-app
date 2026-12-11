@@ -668,6 +668,7 @@ export const en: Dictionary = {
 			"30d": "30 days",
 			mese: "This month",
 			"3m": "3 months",
+			anno: "This year",
 			tutto: "All time",
 		},
 	},
