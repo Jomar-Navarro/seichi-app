@@ -18,7 +18,7 @@ import { insertMovements, seedBasic } from "./support/seed";
  *   − entrambi                                     = 1020
  *   − trasferimento                                = 1520
  *
- * Controprova: in `sommaUscite()` contare come uscita ogni tipo diverso da
+ * Controprova: in `totaliDaRighe()` contare come uscita ogni tipo diverso da
  * `entrata` (la formula di prima).
  */
 test("home e /analisi danno lo stesso Flusso, filtrate o no", async ({ page, account }) => {
