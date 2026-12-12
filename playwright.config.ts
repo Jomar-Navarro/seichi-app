@@ -41,6 +41,11 @@ export default defineConfig({
 		// in inglese. Il fuso è quello di chi la usa.
 		locale: "it-IT",
 		timezoneId: "Europe/Rome",
+		// #280 — col movimento ridotto, salvo gli scenari del movimento
+		// (`risposta`, `foglio`), che lo tolgono: alla chiusura di un pannello
+		// una sua copia esce con gli stessi testi, e il resto della suite non
+		// deve aspettarla (scheda del movimento, §8).
+		reducedMotion: "reduce",
 		trace: "retain-on-failure",
 		screenshot: "only-on-failure",
 	},

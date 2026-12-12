@@ -7,7 +7,10 @@ import { seedBasic } from "./support/seed";
  *
  * Si misurano posizioni e stati, mai scatti a metà corsa: un'animazione dura
  * meno di un fotogramma di ritardo del browser di prova.
+ *
+ * Il resto della suite gira col movimento ridotto (#280); questi scenari no.
  */
+test.use({ reducedMotion: "no-preference" });
 
 /**
  * Le navigazioni del browser ferme finché non si chiama `release()`: è il tempo
