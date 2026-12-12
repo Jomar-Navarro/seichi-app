@@ -51,3 +51,15 @@ export function springFrameCount(spring: Spring, precision: number): number {
 	}
 	return limit;
 }
+
+/**
+ * Le posizioni della molla fotogramma per fotogramma, l'ultima sulla meta: da
+ * dare a `element.animate()`, che interpola fra l'una e l'altra. La durata è
+ * `(frames.length - 1) * FRAME_SECONDS`. Già ferma sulla meta, due fotogrammi.
+ */
+export function springFrames(spring: Spring, precision: number): number[] {
+	const count = Math.max(springFrameCount(spring, precision), 1);
+	return Array.from({ length: count + 1 }, (_, i) =>
+		i === count ? spring.to : springAt(spring, i * FRAME_SECONDS).value,
+	);
+}

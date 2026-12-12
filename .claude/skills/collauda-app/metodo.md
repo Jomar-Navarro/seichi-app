@@ -84,6 +84,15 @@ ricordato, splash) sono nella sezione 5 di `SKILL.md`.
    da solo non lo rispetta negli scorrimenti `smooth`.
 5. **In un contesto `hasTouch` il tastierino del PIN si preme con `tap()`**:
    deduplica pointerdown e click.
+6. **Firefox e WebKit senza schermo non disegnano `backdrop-filter`**: un vetro
+   che perde la sfocatura si vede solo in Chromium, o sul telefono. In quei due
+   motori un controllo sulla sfocatura è verde sia col difetto sia senza
+   (`fase-29b-il-foglio`).
+7. **WebKit toglie il fuoco a un bottone cliccato col mouse**: per provare dove
+   torna il fuoco alla chiusura di un pannello, aprilo con `focus()` e Invio.
+8. **Un movimento si confronta col primo fotogramma di chi subentra**, non con
+   una posizione letta prima del clic: quella misura anche i tempi di React, e
+   in WebKit lo stile calcolato resta indietro rispetto a `currentTime`.
 
 ## Dati
 

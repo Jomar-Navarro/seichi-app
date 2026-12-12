@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useDialog } from "./useDialog";
 import { useScrollFocusedIntoView } from "./useScrollFocusedIntoView";
+import { useSheetMotion } from "./useSheetMotion";
+import { InSheetLayer } from "./SheetLayer";
 
 interface BottomSheetShellProps {
 	onClose: () => void;
@@ -77,6 +79,11 @@ interface BottomSheetShellProps {
  * arrotondati (`lg:rounded-4xl`, non solo quelli in alto) e manico nascosto
  * (`lg:hidden`: nessuno swipe da mouse).
  *
+ * #280 — il movimento: il foglio sale con la molla e la pagina arretra, si prende
+ * dalla maniglia e dall'intestazione, e alla chiusura una copia esce
+ * (`useSheetMotion`). Per questo il guscio si scrive nello strato dei pannelli
+ * (`InSheetLayer`), e fra il guscio e il pannello c'è chi si muove.
+ *
  * ⚠️⚠️ L'ombra cambia utility, non solo intensità. `modal-shadow-ring` è
  * un'ombra DIREZIONALE (`0px -24px 70px`, solo verso l'alto): corretta per un
  * foglio il cui fondo è fuori schermo, sbagliata per un dialog che fluttua
@@ -97,51 +104,117 @@ export default function BottomSheetShell({ onClose, children, titleId, material 
 	const scrollRef = useRef<HTMLDivElement>(null);
 	useScrollFocusedIntoView(scrollRef);
 
+	// #280 — sale, si prende col dito, e una sua copia esce. Vedi useSheetMotion.
+	const carrierRef = useRef<HTMLDivElement>(null);
+	const scrimRef = useRef<HTMLDivElement>(null);
+	const { grab } = useSheetMotion({ kind: "sheet", rootRef, carrierRef, scrimRef, onClose });
+
+	/*
+	 * #280 — il foglio si prende anche dall'intestazione, non solo dalla
+	 * maniglia (scheda §4.1). L'intestazione la scrive ogni foglio: è la riga
+	 * che contiene il titolo, la prima del contenuto. Trovata qui, vale per i
+	 * cinque fogli e per il prossimo, senza che nessuno se ne ricordi.
+	 * `touch-action: none`: un dito che la trascina muove il foglio, non scorre.
+	 * ⚠️ `user-select: none`: il primo trascinamento selezionava il titolo, e il
+	 * secondo, partito sopra la selezione, la trascinava al posto del foglio (in
+	 * WebKit gli eventi del puntatore non arrivavano più).
+	 */
+	useLayoutEffect(() => {
+		const title = document.getElementById(titleId);
+		const header = Array.from(scrollRef.current?.children ?? []).find((child) => title && child.contains(title));
+		if (!(header instanceof HTMLElement)) return;
+		header.setAttribute("data-sheet-grab", "");
+		header.style.touchAction = "none";
+		header.style.userSelect = "none";
+		header.style.setProperty("-webkit-user-select", "none");
+	}, [titleId]);
+
 	return (
-		<div ref={rootRef} className="fixed inset-0 z-50 flex items-end lg:items-center lg:justify-center lg:p-6">
-			<div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
+		<InSheetLayer>
+			<div ref={rootRef} className="fixed inset-0 z-50 flex items-end lg:items-center lg:justify-center lg:p-6">
+				{/* #280 — sul telefono il velo sfuma mentre il foglio sale e la pagina
+				    arretra: senza sfocatura, che si ricalcolerebbe a ogni fotogramma. */}
+				<div ref={scrimRef} className="absolute inset-0 bg-black/30 lg:backdrop-blur-[2px]" onClick={onClose} />
 
-			{/* `outline-none`: il fuoco arriva sul pannello all'apertura (#165), e
-			    un contorno attorno all'intero foglio non indica niente. I comandi
-			    dentro tengono il loro. */}
-			<div
-				{...dialogProps}
-				className={`relative w-full overflow-hidden outline-none ${
-					v2
-						? "lg:max-w-[560px] rounded-t-glass lg:rounded-glass surface-sheet"
-						: "lg:max-w-md rounded-t-4xl lg:rounded-4xl modal-shadow-ring lg:box-shadow-ring"
-				}`}
-			>
-				{/* Il vetro: riempie il guscio, non ha angoli propri da ritagliare. */}
-				{!v2 && <div className="absolute inset-0 bg-modal backdrop-blur-2xl" />}
+				{/*
+					#280 — ciò che si muove: il pannello e, sotto il suo bordo, la sua
+					continuazione, che si vede solo tirando il foglio oltre la cima. Il
+					pannello ritaglia i suoi angoli (`overflow-hidden`), quindi la
+					continuazione non può stare dentro di lui.
+				*/}
+				<div ref={carrierRef} className={`relative w-full ${v2 ? "lg:max-w-[560px]" : "lg:max-w-md"}`}>
+					{/*
+						#280 — l'ombra e l'anello del vetro stanno su uno strato loro, dietro
+						il guscio, non sul guscio: dove il pannello sfuma (il computer, il
+						movimento ridotto) sfumano gli strati, perché un guscio che sfuma
+						toglierebbe la sfocatura al vetro dentro di lui
+						(`sheet-motion.ts`, `fadeTargets`). Lo stesso raggio, lo stesso
+						disegno: l'anello stava già sotto il vetro.
+					*/}
+					{!v2 && (
+						<div
+							aria-hidden
+							data-sheet-fade=""
+							className="absolute inset-0 pointer-events-none rounded-t-4xl lg:rounded-4xl modal-shadow-ring lg:box-shadow-ring"
+						/>
+					)}
+					{/* `outline-none`: il fuoco arriva sul pannello all'apertura (#165), e
+					    un contorno attorno all'intero foglio non indica niente. I comandi
+					    dentro tengono il loro. */}
+					<div
+						{...dialogProps}
+						className={`relative w-full overflow-hidden outline-none ${
+							v2 ? "rounded-t-glass lg:rounded-glass surface-sheet" : "rounded-t-4xl lg:rounded-4xl"
+						}`}
+					>
+						{/* Il vetro: riempie il guscio, non ha angoli propri da ritagliare. */}
+						{!v2 && <div data-sheet-fade="" className="absolute inset-0 bg-modal backdrop-blur-2xl" />}
 
-				<div
-					ref={scrollRef}
-					// issue #69 — overscroll-contain: senza, il rimbalzo a fine scroll
-					// di questo contenitore annidato si propaga alla pagina sotto
-					// (rubber-band/pull che scappa dal foglio).
-					// Fase 28d — `maxHeight` sposta da inline a classi: un valore
-					// inline non può differenziarsi per breakpoint, una classe sì.
-					className={`relative flex flex-col scrollbar-none overscroll-contain max-h-[90dvh] lg:max-h-[calc(85dvh/var(--app-zoom,1))] ${
-						v2 ? "pt-2 px-5 lg:px-7 lg:pt-6" : "pt-3.5 px-6"
-					}`}
-					// issue #86 — il foglio è flush col fondo reale dello schermo
-					// (`items-end`, nessun margine): senza l'inset l'ultimo elemento
-					// finisce ridosso alla home indicator. `max()` perché `pb-8` (32px)
-					// resta il minimo voluto anche su un device senza notch, dove
-					// l'inset è 0 — altrimenti lì si perderebbe il respiro attuale.
-					style={{
-						overflowY: "auto",
-						paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
-					}}
-				>
+						<div
+							ref={scrollRef}
+							{...grab}
+							data-sheet-fade={v2 ? undefined : ""}
+							// issue #69 — overscroll-contain: senza, il rimbalzo a fine scroll
+							// di questo contenitore annidato si propaga alla pagina sotto
+							// (rubber-band/pull che scappa dal foglio).
+							// Fase 28d — `maxHeight` sposta da inline a classi: un valore
+							// inline non può differenziarsi per breakpoint, una classe sì.
+							className={`relative flex flex-col scrollbar-none overscroll-contain max-h-[90dvh] lg:max-h-[calc(85dvh/var(--app-zoom,1))] ${
+								v2 ? "pt-2 px-5 lg:px-7 lg:pt-6" : "pt-3.5 px-6"
+							}`}
+							// issue #86 — il foglio è flush col fondo reale dello schermo
+							// (`items-end`, nessun margine): senza l'inset l'ultimo elemento
+							// finisce ridosso alla home indicator. `max()` perché `pb-8` (32px)
+							// resta il minimo voluto anche su un device senza notch, dove
+							// l'inset è 0 — altrimenti lì si perderebbe il respiro attuale.
+							style={{
+								overflowY: "auto",
+								paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
+							}}
+						>
+							{/*
+								La maniglia (#280): non più un disegno, il punto da cui il foglio
+								si prende. L'area è più grande del segno, 8 sopra e 8 sotto, senza
+								spostare niente (i margini negativi la riportano dov'era).
+							*/}
+							<div
+								data-sheet-grab=""
+								className={`-mt-2 pt-2 pb-2 shrink-0 touch-none select-none lg:hidden ${v2 ? "-mx-5" : "-mx-6 -mb-1"}`}
+							>
+								<div
+									aria-hidden
+									className={`rounded-full mx-auto bg-modal-handle ${v2 ? "w-9 h-1" : "w-10 h-1"}`}
+								/>
+							</div>
+							{children}
+						</div>
+					</div>
 					<div
 						aria-hidden
-						className={`rounded-full mx-auto bg-modal-handle shrink-0 lg:hidden ${v2 ? "w-9 h-1 mb-2" : "w-10 h-1 mb-1"}`}
+						className={`absolute inset-x-0 top-[calc(100%-1px)] h-[50dvh] lg:hidden ${v2 ? "bg-sheet" : "bg-modal backdrop-blur-2xl"}`}
 					/>
-					{children}
 				</div>
 			</div>
-		</div>
+		</InSheetLayer>
 	);
 }

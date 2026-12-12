@@ -1,7 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useDialog } from "./useDialog";
+import { useSheetMotion } from "./useSheetMotion";
+import { InSheetLayer } from "./SheetLayer";
 
 interface ConfirmDialogProps {
 	/** Il titolo visibile, che è anche il nome del dialog. */
@@ -22,27 +24,46 @@ interface ConfirmDialogProps {
  *
  * Si monta all'apertura, come ogni pannello: `{pending && <ConfirmDialog />}`.
  *
- * ⚠️ TRE livelli — issue #81. Guscio → vetro → contenuto.
+ * ⚠️ TRE livelli — issue #81. Guscio → vetro → contenuto. Dalla #280 l'ombra
+ * e l'anello stanno su uno strato accanto al guscio, perché sfumi anche lei.
  */
 export default function ConfirmDialog({ title, onClose, children }: ConfirmDialogProps) {
 	const { rootRef, dialogProps, titleId } = useDialog(onClose);
 
+	// #280 — una conferma non viene da nessun bordo: sfuma, entrando e uscendo
+	// (scheda §4.1). Vedi useSheetMotion.
+	const carrierRef = useRef<HTMLDivElement>(null);
+	const scrimRef = useRef<HTMLDivElement>(null);
+	useSheetMotion({ kind: "dialog", rootRef, carrierRef, scrimRef, onClose });
+
 	return (
-		<div ref={rootRef} className="fixed inset-0 z-50 flex items-center justify-center px-8">
-			<div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
-			{/* `outline-none`: il fuoco arriva sul pannello all'apertura. */}
-			<div
-				{...dialogProps}
-				className="relative w-full max-w-xs rounded-3xl overflow-hidden modal-shadow-ring outline-none"
-			>
-				<div className="absolute inset-0 bg-modal backdrop-blur-2xl" />
-				<div className="relative p-6">
-					<h3 id={titleId} className="text-[17px] font-semibold mb-2">
-						{title}
-					</h3>
-					{children}
+		<InSheetLayer>
+			<div ref={rootRef} className="fixed inset-0 z-50 flex items-center justify-center px-8">
+				<div ref={scrimRef} className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
+				{/*
+					#280 — sfumano gli strati, non il guscio: un guscio che sfuma
+					toglierebbe la sfocatura al vetro dentro di lui, e la ridarebbe di
+					scatto alla fine (`sheet-motion.ts`, `fadeTargets`). Per questo
+					l'ombra e l'anello stanno su uno strato loro, dietro il guscio.
+				*/}
+				<div ref={carrierRef} className="relative w-full max-w-xs">
+					<div
+						aria-hidden
+						data-sheet-fade=""
+						className="absolute inset-0 pointer-events-none rounded-3xl modal-shadow-ring"
+					/>
+					{/* `outline-none`: il fuoco arriva sul pannello all'apertura. */}
+					<div {...dialogProps} className="relative rounded-3xl overflow-hidden outline-none">
+						<div data-sheet-fade="" className="absolute inset-0 bg-modal backdrop-blur-2xl" />
+						<div data-sheet-fade="" className="relative p-6">
+							<h3 id={titleId} className="text-[17px] font-semibold mb-2">
+								{title}
+							</h3>
+							{children}
+						</div>
+					</div>
 				</div>
 			</div>
-		</div>
+		</InSheetLayer>
 	);
 }

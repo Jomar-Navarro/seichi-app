@@ -107,9 +107,10 @@ usano `BottomSheetShell` e `TransactionModal`.
   Trascinare chiude come la X, e perde le stesse cose che si perdono oggi con
   lei.
 - Un foglio sopra un altro (un elenco aperto dentro il pannello) sale allo stesso
-  modo, ma la pagina è già arretrata e non arretra due volte.
+  modo, ma la pagina è già arretrata e non arretra due volte. Oggi nessun
+  pannello ne apre un secondo: il caso è previsto (`claimPage`), non raggiunto.
 - Sul computer, dove il pannello è centrato, sfuma e basta: non viene da nessun
-  bordo. Lo stesso per le conferme.
+  bordo. Le conferme sfumano ovunque: sono centrate anche sul telefono.
 
 ### 4.2 Il salvataggio — [cambia]
 
@@ -264,30 +265,41 @@ Provato il 2026-12-11 in Chromium, Firefox e WebKit, con React 19.3.1:
 
 - **La pagina che arretra**: un `transform` su un antenato sposta tutto ciò che
   è `fixed` dentro di lui. Va sul contenuto, mai su un contenitore della barra in
-  basso, e con l'origine al centro di ciò che si vede, non della pagina. ⚠️ Da
-  misurare su un iPhone con una lista lunga, **prima** di scrivere il resto: se
-  perde fotogrammi, la pagina si scurisce soltanto.
+  basso, e con l'origine in cima a ciò che si vede (al centro in orizzontale,
+  come nel prototipo), non della pagina. Un elemento arretrato si misura senza
+  il suo `transform`, o girando il telefono ritaglio e origine scivolano. ⚠️ Da
+  misurare su un iPhone con una lista lunga: la 29b non ha potuto farlo prima di
+  scrivere il resto. Se perde fotogrammi, si tolgono i segni `data-recede` e la
+  pagina si scurisce soltanto.
 - **Un `transform` che resta** sul pannello sposta le tendine `fixed` che ha
   dentro: a fine corsa torna `none`. Niente `forwards`, niente `will-change`
   permanente.
-- **Riaprire mentre esce** riprende dalla posizione della copia, non da capo.
-- **La copia ha gli stessi testi e gli stessi `id`** del pannello: gli `id` si
-  tolgono, e gli scenari end-to-end girano con movimento ridotto, salvo quelli
-  del movimento.
+- **Riaprire mentre esce** riprende dalla posizione della copia, non da capo, e
+  solo da una copia dello stesso tipo: una conferma non riprende un foglio.
+- **La copia ha gli stessi testi, gli stessi `id` e gli stessi ruoli** del
+  pannello: `id`, ruoli e rimandi `aria-*` si tolgono, e gli scenari end-to-end
+  girano con movimento ridotto, salvo quelli del movimento.
 - **La copia si prende in `useLayoutEffect`**, quando il nodo è ancora nella
   pagina, e si mostra solo se il pannello è davvero uscito: in sviluppo React
   smonta e rimonta ogni componente.
 - **Un colpo rapido può arrivare come un solo evento**: il punto di partenza del
   dito conta nella velocità. E dopo una pausa di 60 ms la velocità è zero, o il
-  pannello si chiude a chi ci aveva ripensato.
+  pannello si chiude a chi ci aveva ripensato. Un tocco annullato dal sistema
+  non è un rilascio: il foglio torna su.
+- **L'intestazione che si trascina non si seleziona**: il primo trascinamento
+  selezionava il titolo, e il secondo, in WebKit, trascinava la selezione.
 - **Una dissolvenza finisce all'opacità vera dell'elemento**, non a 1: un bottone
   disattivato entrava acceso e si spegneva di scatto.
 - **La tendina si copre prima di finire di crescere** (opaca già a un quinto
   della corsa), o i testi dietro si leggono in mezzo ai suoi.
 - **La spunta ha bisogno di tempo per essere vista**: chiudendo alla risposta non
   compariva affatto.
-- **La sfocatura dentro un elemento che sfuma** può sparire durante la
-  dissolvenza e tornare di scatto: da guardare sulle tendine, nei tre motori.
+- **La sfocatura dentro un elemento che sfuma** sparisce durante la dissolvenza
+  e torna di scatto: è successo ai pannelli (29b). Sfumano gli strati, mai un
+  antenato del vetro. Da guardare sulle tendine in Chromium e sul telefono:
+  Firefox e WebKit senza schermo non disegnano la sfocatura.
+- **Una dissolvenza si legge prima di fermarla**: chiuso a metà ingresso, il
+  pannello usciva da opaco.
 - **Lo zoom degli schermi grandi** (`--app-zoom`, #261) moltiplica anche le
   posizioni lette da JavaScript: passano da `lib/app-zoom.ts`.
 - **Uno screen reader legge il numero intero**, non le cifre che girano: quelle
@@ -300,7 +312,7 @@ Ognuna è un prodotto finito da sola, con la sua sotto-issue della #71.
 1. **29a, la risposta al tocco** (#279): misure e molla, la barra, i bottoni,
    l'ingresso della pagina.
 2. **29b, il foglio** (#280): pannelli e conferme, il trascinamento, la pagina che
-   arretra dopo la misura su iPhone.
+   arretra; la misura su iPhone la fa Jomar sul telefono.
 3. **29c, il movimento nuovo** (#281): importo, passi, salvataggio, riga con la goccia,
    cifre; chiude il primo punto della #172.
 4. **29d, dalla riga al dettaglio** (#282): conti e obiettivi, con i loro scheletri.

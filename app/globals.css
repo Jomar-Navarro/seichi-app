@@ -104,6 +104,10 @@
 		#e6dfd1 100%
 	);
 	--background-secondary: #e2ded4;
+	/* #280 — ciò che si vede dietro la pagina quando arretra sotto un foglio:
+	   più scuro del fondo, perché la pagina si stacchi come una card (scheda del
+	   movimento §4.1). Solo da `sheet-motion.ts`. */
+	--background-under: #c9c0ae;
 
 	--surface: rgba(255, 255, 255, 0.52);
 	--surface-elevated: rgba(255, 255, 255, 0.7);
@@ -285,6 +289,7 @@
 	);
 	/* Il colore pieno più vicino al bordo del fondo (vedi `html` più sotto). */
 	--background-secondary: #1b1a18;
+	--background-under: #0b0b0a;
 
 	/* Fase 30 — i token di prima, ritinti: il bianco freddo (230, 233, 239)
 	   diventa il colore carta (236, 230, 218) con le stesse opacità. Le

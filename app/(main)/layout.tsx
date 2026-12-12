@@ -3,6 +3,7 @@ import BottomNav from "@/components/UI/BottomNav";
 import Sidebar from "@/components/UI/Sidebar";
 import MainContentShell from "@/components/UI/MainContentShell";
 import TransactionModal from "@/components/UI/TransactionModal";
+import { SheetLayers } from "@/components/UI/SheetLayer";
 import AppLockProvider from "@/components/features/AppLockProvider";
 import Announcer from "@/components/UI/Announcer";
 import PwaStatus from "@/components/features/PwaStatus";
@@ -79,9 +80,11 @@ export default async function RootLayout({
 			className="app-scale overflow-x-hidden flex flex-col"
 			// issue #86 — nessuna pagina di `(main)` ha un header FISSO: sono tutte
 			// scroll naturale con lo stesso `pt-7`/`pt-8` di apertura, copiato in
-			// ~15 file. Un solo punto qui, ADDITIVO al padding di ognuna (0 su un
+			// ~15 file. Un solo punto, ADDITIVO al padding di ognuna (0 su un
 			// device senza notch, quindi nessun cambiamento lì), evita di toccarli
-			// tutti per lo stesso motivo. In basso lo stesso ragionamento vale per
+			// tutti per lo stesso motivo. In alto sta in `MainContentShell` dalla
+			// #280: la pagina che arretra dietro un foglio comincia dal bordo
+			// dello schermo, notch compresa. In basso lo stesso ragionamento vale per
 			// il margine oltre `BottomNav`. Dalla #260 la barra sta a 24 dal bordo
 			// vero (vedi BottomNav.tsx), più in basso del bordo della safe area:
 			// questo padding più il `pb-34`/`pb-36` di ogni pagina lasciano ~100 px
@@ -89,7 +92,6 @@ export default async function RootLayout({
 			style={{
 				background: "var(--background)",
 				color: "var(--text-primary)",
-				paddingTop: "env(safe-area-inset-top)",
 				paddingBottom: "env(safe-area-inset-bottom)",
 			}}
 		>
@@ -109,6 +111,10 @@ export default async function RootLayout({
 				</MainContentShell>
 				<BottomNav />
 				<TransactionModal />
+				{/* #280 — i pannelli vivono qui, fuori dal contenuto che arretra
+				    dietro di loro, ma dentro ciò che il velo del PIN rende inerte.
+				    Vedi SheetLayer. */}
+				<SheetLayers />
 			</AppLockProvider>
 			{/* #165 — la regione degli annunci: una sola, sempre montata, fuori dal
 			    contenuto che il velo del PIN rende inerte. Vedi Announcer. */}

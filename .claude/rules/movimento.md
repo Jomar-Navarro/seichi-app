@@ -4,11 +4,15 @@ paths:
   - "app/globals.css"
   - "lib/spring.ts"
   - "lib/motion.ts"
+  - "lib/sheet-gesture.ts"
+  - "components/UI/sheet-motion.ts"
+  - "components/UI/useSheetMotion.ts"
 ---
 
 # Movimento
 
-Storia: `docs/storia/issue-153-movimento-ridotto`, `fase-29a-risposta-al-tocco`.
+Storia: `docs/storia/issue-153-movimento-ridotto`, `fase-29a-risposta-al-tocco`,
+`fase-29b-il-foglio`.
 Il progetto è `docs/design/schede/movimento.md`, con le misure e i momenti; D27 e
 D28 nella v2.
 
@@ -36,3 +40,32 @@ D28 nella v2.
    chiedendo `prefersReducedMotion()`. Mai un ciclo `requestAnimationFrame`.
    Perché: si ferma mentre React monta la pagina, cioè proprio durante il gesto.
    Ciò che si può interrompere usa la molla (`lib/spring.ts`).
+
+## I pannelli (#280)
+
+8. **Un pannello passa da `BottomSheetShell` o da `ConfirmDialog`**, che lo
+   scrivono nello strato dei pannelli (`InSheetLayer`) e lo muovono con
+   `useSheetMotion`: salita, trascinamento, dissolvenza, e la copia che esce
+   dopo lo smontaggio. Perché: dietro un foglio il contenuto arretra con un
+   `transform`, che porterebbe con sé un pannello `fixed` scritto dentro di lui.
+9. **Arretra solo ciò che porta `data-recede`** (il contenuto e la barra in
+   basso, ognuno per sé), mai un loro antenato comune: sposterebbe i `fixed`.
+   Un elemento arretrato si misura senza il suo `transform`
+   (`untransformedTop`), o a ogni ridimensionamento origine e ritaglio
+   scivolano.
+10. ⚠️ **Mai un'opacità sotto 1 su un antenato di un `backdrop-filter`**: ne
+    diventa la radice, e il vetro non sfoca più niente fino all'ultimo
+    fotogramma. Sfumano gli strati, segnati `data-sheet-fade`: il vetro, il
+    contenuto, e l'ombra su uno strato suo accanto al guscio. L'opacità del
+    vetro stesso va bene.
+11. **Un'animazione si legge prima di fermarla**: chi le subentra (la copia, il
+    pannello riaperto) parte da dove era arrivata, con posizione, velocità o
+    opacità, e solo da una dello stesso tipo. Perché: chiuso a metà ingresso,
+    la copia ripartiva opaca.
+12. **Un'area da trascinare ha `touch-none` e `select-none`**, e un
+    `pointercancel` non è un rilascio: non chiude mai. Perché: un trascinamento
+    selezionava il titolo e il successivo, in WebKit, perdeva il puntatore; e un
+    gesto del sistema chiudeva il foglio con ciò che c'era scritto.
+13. **La copia che esce è muta**: senza `id`, ruoli e rimandi `aria-*`, `inert`
+    e `aria-hidden`. Si prende in `useLayoutEffect` e compare solo se il
+    pannello vero è davvero smontato (in sviluppo React lo rimonta).

@@ -88,6 +88,7 @@ export default function BottomNav() {
 			*/}
 			<div
 				aria-hidden
+				data-recede="bar"
 				className="no-print lg:hidden fixed inset-x-0 bottom-0 h-30 z-39 pointer-events-none backdrop-blur-2xl"
 				style={{
 					WebkitMaskImage: "linear-gradient(to top, black 40%, transparent 100%)",
@@ -101,8 +102,11 @@ export default function BottomNav() {
 				porta il materiale di ciò che galleggia (fondo e ombra: un'ombra non la
 				ritaglia il proprio `overflow`), il vetro sfoca, il contenuto sta sopra.
 			*/}
+			{/* #280 — il velo e la barra arretrano con la pagina dietro un foglio
+			    (`data-recede`): restando ferme, sarebbero più larghe di lei. */}
 			<nav
 				aria-label={t.nav.label}
+				data-recede="bar"
 				className="no-print lg:hidden fixed left-4 right-4 z-40 h-17 rounded-full overflow-hidden surface-float"
 				style={{ bottom: NAV_BOTTOM }}
 			>

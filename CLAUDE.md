@@ -404,7 +404,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | errori e letture fallite | `issue-124-errori`, `issue-160-osservabilita` |
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
-| movimento, animazioni | `fase-29a-risposta-al-tocco`, `issue-153-movimento-ridotto` |
+| movimento, animazioni | `fase-29a-risposta-al-tocco`, `fase-29b-il-foglio` (i pannelli), `issue-153-movimento-ridotto` |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
 | dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
@@ -413,7 +413,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | documentazione, README, memoria del progetto | `issue-159-documentazione` |
 | l'ordine delle fasi com'era | `ordine-delle-fasi` |
 
-## Stato, al 2026-12-11
+## Stato, al 2026-12-12
 
 - **Fatto**: fasi 1-28, eccetto 24c e 29; della 30 i pezzi 30a-30g
   (#241-#247), la 30h (Obiettivi), la 30i (Investimenti), la 30j (Analisi) e il
@@ -424,8 +424,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - 29, le animazioni (#71), in sei pezzi (#279-#284): fatta la 29a, la risposta
-    al tocco;
+  - 29, le animazioni (#71), in sei pezzi (#279-#284): fatte la 29a, la risposta
+    al tocco, e la 29b, il foglio;
   - #146, Pianifica;
   - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
