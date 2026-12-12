@@ -10,6 +10,8 @@ import Button from "./Button";
 import { StoneGroup } from "./Surface";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useDialog } from "./useDialog";
+import { useSheetMotion } from "./useSheetMotion";
+import { InSheetLayer } from "./SheetLayer";
 import { currencyDecimals, currencySymbol, formatMoney } from "@/lib/i18n/format";
 import {
 	amountErrorMessage,
@@ -219,203 +221,228 @@ function TransactionModalContent() {
 	// dell'importo non tocca Esc, che arriva qui.
 	const { rootRef, dialogProps, titleId } = useDialog(handleClose);
 
+	// #280 — sale, si prende col dito, e una sua copia esce. Vedi useSheetMotion.
+	const carrierRef = useRef<HTMLDivElement>(null);
+	const scrimRef = useRef<HTMLDivElement>(null);
+	const { grab } = useSheetMotion({ kind: "sheet", rootRef, carrierRef, scrimRef, onClose: handleClose });
+
 	return (
-		<div ref={rootRef} className="fixed inset-0 z-50 flex items-end lg:items-center lg:justify-center lg:p-6">
-			{/* La pagina sotto, velata (v2 §8, pannelli). */}
-			<div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={handleClose} />
+		<InSheetLayer>
+			<div ref={rootRef} className="fixed inset-0 z-50 flex items-end lg:items-center lg:justify-center lg:p-6">
+				{/* La pagina sotto, velata (v2 §8, pannelli). #280: sul telefono il velo
+				    sfuma mentre il foglio sale e la pagina arretra, senza sfocatura, che si
+				    ricalcolerebbe a ogni fotogramma. */}
+				<div ref={scrimRef} className="absolute inset-0 bg-black/30 lg:backdrop-blur-[2px]" onClick={handleClose} />
 
-			{/*
-				Il pannello della 30d (scheda §2): dal basso sul telefono, alto quasi
-				quanto lo schermo, raggio 28 in alto; sul computer un dialogo di 560,
-				raggio 28 tutto intorno. Fra la sua cima e quella dello schermo resta
-				almeno la safe area: il pannello non finisce più sotto la notch, e il
-				raggio torna a dire «questo galleggia sopra la pagina».
+				{/*
+					#280 — ciò che si muove: il pannello e, sotto il suo bordo, la sua
+					continuazione, che si vede solo tirandolo oltre la cima.
+				*/}
+				<div ref={carrierRef} className="relative w-full lg:max-w-[560px]">
+					{/*
+						Il pannello della 30d (scheda §2): dal basso sul telefono, alto quasi
+						quanto lo schermo, raggio 28 in alto; sul computer un dialogo di 560,
+						raggio 28 tutto intorno. Fra la sua cima e quella dello schermo resta
+						almeno la safe area: il pannello non finisce più sotto la notch, e il
+						raggio torna a dire «questo galleggia sopra la pagina».
 
-				`surface-sheet` è opaco: niente sfocatura, quindi niente tre livelli
-				(`stili.md`), e `overflow-hidden` ritaglia gli angoli da solo.
-				`outline-none`: il fuoco arriva sul pannello all'apertura (#165).
-			*/}
-			<div
-				{...dialogProps}
-				className="relative w-full flex flex-col overflow-hidden rounded-t-glass surface-sheet outline-none h-[calc(100dvh-max(2.25rem,env(safe-area-inset-top)))] lg:h-[min(780px,calc(90dvh/var(--app-zoom,1)))] lg:max-w-[560px] lg:rounded-glass"
-			>
-				{/* La maniglia: nessuno swipe da mouse su un dialogo centrato. */}
-				<div aria-hidden className="w-9 h-1 rounded-full mx-auto mt-2 shrink-0 bg-modal-handle lg:hidden" />
-
-				{/* L'intestazione: indietro, titolo, chiusura (scheda §2). */}
-				<div className="flex items-start gap-1 shrink-0 px-5 pt-3 pb-3 lg:px-7 lg:pt-6">
-					{backTo && (
-						<button
-							type="button"
-							onClick={() => setStep(backTo)}
-							aria-label={t.common.back}
-							className="w-11 h-11 -ml-3 -mt-1.5 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
-						>
-							<ChevronLeft size={20} strokeWidth={1.75} />
-						</button>
-					)}
-					<div className="flex-1 min-w-0 flex flex-col gap-0.5">
-						{/* Sopra il titolo, al passo dell'importo, il tipo scelto
-						    nell'inchiostro del tipo: l'unico punto di colore del passo. */}
-						{step === "amount" && selectedType && (
-							<span className="text-caption" style={{ color: typeInk }}>
-								{t.transactionTypes[selectedType.id].label}
-							</span>
-						)}
-						<h2 id={titleId} className="text-section text-foreground">
-							{editingTransaction ? t.transactions.modalEdit : t.transactions.modalNew}
-						</h2>
-						{step === "type" && <p className="text-note text-muted">{t.transactions.modalTypeQuestion}</p>}
-					</div>
-					<button
-						type="button"
-						onClick={handleClose}
-						aria-label={t.common.close}
-						className="w-11 h-11 -mr-3 -mt-1.5 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+						`surface-sheet` è opaco: niente sfocatura, quindi niente tre livelli
+						(`stili.md`), e `overflow-hidden` ritaglia gli angoli da solo.
+						`outline-none`: il fuoco arriva sul pannello all'apertura (#165).
+					*/}
+					<div
+						{...dialogProps}
+						className="relative w-full flex flex-col overflow-hidden rounded-t-glass surface-sheet outline-none h-[calc(100dvh-max(2.25rem,env(safe-area-inset-top)))] lg:h-[min(780px,calc(90dvh/var(--app-zoom,1)))] lg:rounded-glass"
 					>
-						<X size={20} strokeWidth={1.75} />
-					</button>
-				</div>
+						{/*
+							#280 — la maniglia e l'intestazione sono il punto da cui il foglio si
+							prende (scheda §4.1); il contenuto no, perché scorre. `touch-none`: un
+							dito che le trascina muove il foglio. Indietro e la X restano tocchi.
+							⚠️ `select-none`: il primo trascinamento selezionava il titolo, e il
+							secondo trascinava la selezione al posto del foglio.
+						*/}
+						<div data-sheet-grab="" {...grab} className="shrink-0 touch-none select-none">
+							{/* La maniglia: nessuno swipe da mouse su un dialogo centrato. */}
+							<div aria-hidden className="w-9 h-1 rounded-full mx-auto mt-2 shrink-0 bg-modal-handle lg:hidden" />
 
-				{/*
-					Passo 1, il tipo (scheda §3): sette righe in tre gruppi di pietra,
-					con i nomi della home. Prima erano sette card alte 180 in una
-					griglia, ognuna con una freccia anche se tutta la card era il
-					bottone. Nessuna freccia: la riga si usa sul posto (D17).
-				*/}
-				{step === "type" && (
-					<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none px-5 pt-2 pb-8 lg:px-7">
-						<div className="flex flex-col gap-6">
-							{TYPE_GROUPS.map((group) => (
-								<section key={group.key} aria-labelledby={`${titleId}-${group.key}`}>
-									<h3 id={`${titleId}-${group.key}`} className="mb-2 text-note font-medium text-muted">
-										{t.transactions.typeGroups[group.key]}
-									</h3>
-									<StoneGroup>
-										{group.types.map((id) => {
-											const type = TRANSACTION_TYPES.find((x) => x.id === id);
-											if (!type) return null;
-											const Icon = type.icon;
-											return (
-												<button
-													key={id}
-													type="button"
-													onClick={() => handleTypeSelect(id)}
-													className="w-full min-h-16 px-5 py-3 flex items-center gap-3.5 text-left cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
-												>
-													{/* L'icona al tratto, nel colore del tipo, senza pastiglia (D13). */}
-													<Icon size={22} strokeWidth={1.5} aria-hidden className="shrink-0" style={{ color: type.color }} />
-													<span className="flex-1 min-w-0 flex flex-col">
-														<span className="text-body font-medium text-foreground">
-															{t.transactionTypes[id].label}
-														</span>
-														<span className="text-note text-muted">{t.transactionTypes[id].description}</span>
-													</span>
-												</button>
-											);
-										})}
-									</StoneGroup>
-								</section>
-							))}
-						</div>
-					</div>
-				)}
-
-				{/* Passo 2, l'importo (scheda §4). */}
-				{step === "amount" && selectedType && (
-					<>
-						<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
-							<div className="flex-1 min-h-35 flex flex-col items-center justify-center gap-1">
-								<span className="text-note text-muted">{t.transactions.form.amount}</span>
-								<AmountTyped amount={amount} />
-								{amountProblem && (
-									<p role="alert" className="px-4 text-center text-note text-aka-ink">
-										{amountProblem}
-									</p>
-								)}
-							</div>
-
-							{/* Importi rapidi: chip da 36, 44 di bersaglio (v2 §8). */}
-							<div className="flex gap-2 pb-2 shrink-0">
-								{QUICK_AMOUNTS.map((v) => (
+							{/* L'intestazione: indietro, titolo, chiusura (scheda §2). */}
+							<div className="flex items-start gap-1 shrink-0 px-5 pt-3 pb-3 lg:px-7 lg:pt-6">
+								{backTo && (
 									<button
-										key={v}
 										type="button"
-										onClick={() => setAmount(String(v))}
-										className="flex-1 min-w-0 h-11 flex items-center cursor-pointer group focus-visible:outline-none"
+										onClick={() => setStep(backTo)}
+										aria-label={t.common.back}
+										className="w-11 h-11 -ml-3 -mt-1.5 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 									>
-										<span className="w-full h-9 flex items-center justify-center rounded-full surface-stone text-note text-foreground tabular-nums whitespace-nowrap group-active:bg-selected group-focus-visible:outline-2 group-focus-visible:outline-foreground">
-											{formatMoney(v, { locale, currency })}
-										</span>
+										<ChevronLeft size={20} strokeWidth={1.75} />
 									</button>
-								))}
-							</div>
-
-							{/*
-								Il tastierino: dodici tasti SENZA fondo (scheda §4, [cambia]).
-								Prima ogni tasto era una card col suo anello, dodici superfici;
-								la griglia si legge da sola, e il tocco lo dice un fondo di
-								pietra che compare e sparisce.
-
-								`onClick` e non `onPointerDown`: un tasto funziona anche da
-								tastiera (`react.md`), e `touch-manipulation` toglie l'attesa
-								del doppio tocco, che era il motivo per scrivere al primo
-								contatto.
-							*/}
-							<div className="grid grid-cols-3 gap-1 pb-2 shrink-0">
-								{AMOUNT_KEYS.map((key, i) =>
-									// Una valuta senza decimali (lo yen) non ha un separatore
-									// (#171): una casella vuota, così lo zero resta sotto l'8.
-									key === "sep" && currencyDecimals(currency) === 0 ? (
-										<span key={i} aria-hidden="true" />
-									) : (
-										<button
-											key={i}
-											type="button"
-											onClick={() => handleAmountKey(key)}
-											aria-label={key === "⌫" ? t.transactions.form.deleteDigit : undefined}
-											className="h-16 flex items-center justify-center rounded-inner text-title font-normal text-foreground tabular-nums touch-manipulation cursor-pointer select-none active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
-										>
-											{key === "⌫" ? (
-												<Delete size={26} strokeWidth={1.5} aria-hidden />
-											) : key === "sep" ? (
-												decimalSeparator(locale)
-											) : (
-												key
-											)}
-										</button>
-									),
 								)}
+								<div className="flex-1 min-w-0 flex flex-col gap-0.5">
+									{/* Sopra il titolo, al passo dell'importo, il tipo scelto
+									    nell'inchiostro del tipo: l'unico punto di colore del passo. */}
+									{step === "amount" && selectedType && (
+										<span className="text-caption" style={{ color: typeInk }}>
+											{t.transactionTypes[selectedType.id].label}
+										</span>
+									)}
+									<h2 id={titleId} className="text-section text-foreground">
+										{editingTransaction ? t.transactions.modalEdit : t.transactions.modalNew}
+									</h2>
+									{step === "type" && <p className="text-note text-muted">{t.transactions.modalTypeQuestion}</p>}
+								</div>
+								<button
+									type="button"
+									onClick={handleClose}
+									aria-label={t.common.close}
+									className="w-11 h-11 -mr-3 -mt-1.5 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+								>
+									<X size={20} strokeWidth={1.75} />
+								</button>
 							</div>
 						</div>
 
-						<WizardFooter>
-							<Button onClick={continueToForm} disabled={!amountValid} className="w-full">
-								{t.common.continue}
-							</Button>
-						</WizardFooter>
-					</>
-				)}
+						{/*
+							Passo 1, il tipo (scheda §3): sette righe in tre gruppi di pietra,
+							con i nomi della home. Prima erano sette card alte 180 in una
+							griglia, ognuna con una freccia anche se tutta la card era il
+							bottone. Nessuna freccia: la riga si usa sul posto (D17).
+						*/}
+						{step === "type" && (
+							<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none px-5 pt-2 pb-8 lg:px-7">
+								<div className="flex flex-col gap-6">
+									{TYPE_GROUPS.map((group) => (
+										<section key={group.key} aria-labelledby={`${titleId}-${group.key}`}>
+											<h3 id={`${titleId}-${group.key}`} className="mb-2 text-note font-medium text-muted">
+												{t.transactions.typeGroups[group.key]}
+											</h3>
+											<StoneGroup>
+												{group.types.map((id) => {
+													const type = TRANSACTION_TYPES.find((x) => x.id === id);
+													if (!type) return null;
+													const Icon = type.icon;
+													return (
+														<button
+															key={id}
+															type="button"
+															onClick={() => handleTypeSelect(id)}
+															className="w-full min-h-16 px-5 py-3 flex items-center gap-3.5 text-left cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+														>
+															{/* L'icona al tratto, nel colore del tipo, senza pastiglia (D13). */}
+															<Icon size={22} strokeWidth={1.5} aria-hidden className="shrink-0" style={{ color: type.color }} />
+															<span className="flex-1 min-w-0 flex flex-col">
+																<span className="text-body font-medium text-foreground">
+																	{t.transactionTypes[id].label}
+																</span>
+																<span className="text-note text-muted">{t.transactionTypes[id].description}</span>
+															</span>
+														</button>
+													);
+												})}
+											</StoneGroup>
+										</section>
+									))}
+								</div>
+							</div>
+						)}
 
-				{/*
-					Passo 3, i dettagli: montato dal primo arrivo in poi, nascosto negli
-					altri passi (vedi `formReached`). `contents`: il form porta il suo
-					contenuto che scorre e il suo fondo, figli diretti del pannello.
-				*/}
-				{formReached && selectedType && (
-					<div className={step === "form" ? "contents" : "hidden"}>
-						<TransactionForm
-							selectedType={selectedType}
-							transaction={editingTransaction ?? undefined}
-							amount={amount}
-							createdId={createdId}
-							onWrite={handleWrite}
-							onEditAmount={() => setStep("amount")}
-						/>
+						{/* Passo 2, l'importo (scheda §4). */}
+						{step === "amount" && selectedType && (
+							<>
+								<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
+									<div className="flex-1 min-h-35 flex flex-col items-center justify-center gap-1">
+										<span className="text-note text-muted">{t.transactions.form.amount}</span>
+										<AmountTyped amount={amount} />
+										{amountProblem && (
+											<p role="alert" className="px-4 text-center text-note text-aka-ink">
+												{amountProblem}
+											</p>
+										)}
+									</div>
+
+									{/* Importi rapidi: chip da 36, 44 di bersaglio (v2 §8). */}
+									<div className="flex gap-2 pb-2 shrink-0">
+										{QUICK_AMOUNTS.map((v) => (
+											<button
+												key={v}
+												type="button"
+												onClick={() => setAmount(String(v))}
+												className="flex-1 min-w-0 h-11 flex items-center cursor-pointer group focus-visible:outline-none"
+											>
+												<span className="w-full h-9 flex items-center justify-center rounded-full surface-stone text-note text-foreground tabular-nums whitespace-nowrap group-active:bg-selected group-focus-visible:outline-2 group-focus-visible:outline-foreground">
+													{formatMoney(v, { locale, currency })}
+												</span>
+											</button>
+										))}
+									</div>
+
+									{/*
+										Il tastierino: dodici tasti SENZA fondo (scheda §4, [cambia]).
+										Prima ogni tasto era una card col suo anello, dodici superfici;
+										la griglia si legge da sola, e il tocco lo dice un fondo di
+										pietra che compare e sparisce.
+
+										`onClick` e non `onPointerDown`: un tasto funziona anche da
+										tastiera (`react.md`), e `touch-manipulation` toglie l'attesa
+										del doppio tocco, che era il motivo per scrivere al primo
+										contatto.
+									*/}
+									<div className="grid grid-cols-3 gap-1 pb-2 shrink-0">
+										{AMOUNT_KEYS.map((key, i) =>
+											// Una valuta senza decimali (lo yen) non ha un separatore
+											// (#171): una casella vuota, così lo zero resta sotto l'8.
+											key === "sep" && currencyDecimals(currency) === 0 ? (
+												<span key={i} aria-hidden="true" />
+											) : (
+												<button
+													key={i}
+													type="button"
+													onClick={() => handleAmountKey(key)}
+													aria-label={key === "⌫" ? t.transactions.form.deleteDigit : undefined}
+													className="h-16 flex items-center justify-center rounded-inner text-title font-normal text-foreground tabular-nums touch-manipulation cursor-pointer select-none active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+												>
+													{key === "⌫" ? (
+														<Delete size={26} strokeWidth={1.5} aria-hidden />
+													) : key === "sep" ? (
+														decimalSeparator(locale)
+													) : (
+														key
+													)}
+												</button>
+											),
+										)}
+									</div>
+								</div>
+
+								<WizardFooter>
+									<Button onClick={continueToForm} disabled={!amountValid} className="w-full">
+										{t.common.continue}
+									</Button>
+								</WizardFooter>
+							</>
+						)}
+
+						{/*
+							Passo 3, i dettagli: montato dal primo arrivo in poi, nascosto negli
+							altri passi (vedi `formReached`). `contents`: il form porta il suo
+							contenuto che scorre e il suo fondo, figli diretti del pannello.
+						*/}
+						{formReached && selectedType && (
+							<div className={step === "form" ? "contents" : "hidden"}>
+								<TransactionForm
+									selectedType={selectedType}
+									transaction={editingTransaction ?? undefined}
+									amount={amount}
+									createdId={createdId}
+									onWrite={handleWrite}
+									onEditAmount={() => setStep("amount")}
+								/>
+							</div>
+						)}
 					</div>
-				)}
+				<div aria-hidden className="absolute inset-x-0 top-[calc(100%-1px)] h-[50dvh] bg-sheet lg:hidden" />
+				</div>
 			</div>
-		</div>
+		</InSheetLayer>
 	);
 }
 
