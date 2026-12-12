@@ -42,9 +42,11 @@ export default defineConfig({
 		locale: "it-IT",
 		timezoneId: "Europe/Rome",
 		// #280 — col movimento ridotto, salvo gli scenari del movimento
-		// (`risposta`, `foglio`), che lo tolgono: alla chiusura di un pannello
-		// una sua copia esce con gli stessi testi, e il resto della suite non
-		// deve aspettarla (scheda del movimento, §8).
+		// (`risposta`, `foglio`), che lo tolgono (scheda del movimento, §8).
+		// Niente si sposta sotto un clic, e la copia di un pannello chiuso
+		// sfuma sul posto in 130 ms invece di scendere per mezzo secondo.
+		// ⚠️ In quei 130 ms la copia ha gli stessi testi del pannello: la
+		// salta `getByRole` (è `aria-hidden`), non `getByText`.
 		reducedMotion: "reduce",
 		trace: "retain-on-failure",
 		screenshot: "only-on-failure",

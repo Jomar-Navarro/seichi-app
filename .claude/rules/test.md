@@ -114,6 +114,18 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    - con più worker di quanti la macchina ne regga, cadono anche scenari
      sani: richieste da 25 secondi, timeout ovunque. Prima di dare la colpa
      al codice, riprova con meno worker e guarda la RAM libera (#217).
+   - la suite gira col movimento ridotto (`reducedMotion` nella
+     configurazione), e gli scenari del movimento lo tolgono con `test.use`.
+     Anche così, un pannello chiuso lascia per 130 ms una copia con gli stessi
+     testi: si cerca per ruolo (la copia è `aria-hidden`), non con `getByText`
+     (`fase-29b-il-foglio`);
+   - un gesto in cui conta la velocità si manda con CDP e il suo `timestamp`
+     (`gesture()` in `foglio.spec.ts`), non con `page.mouse`: sotto carico fra
+     due eventi passano più di 60 ms, e un colpo secco diventa un ripensamento.
+     Ciò che dura un istante (chiudere e leggere la copia) sta in un solo
+     `evaluate`;
+   - Firefox e WebKit senza schermo non disegnano `backdrop-filter`: una
+     sfocatura si prova in Chromium.
 8. **I servizi esterni sono finti, e locali** (#160): Sentry sulla 3298,
    acceso dal `globalSetup` per tutta la suite, scrive ogni envelope in
    `.next/e2e-sentry.jsonl`; healthchecks sulla 3299, lo accende

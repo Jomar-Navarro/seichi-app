@@ -38,8 +38,10 @@ const FADE_ATTR = "data-sheet-fade";
  *
  * ⚠️ Un'opacità sotto 1 su un antenato del vetro diventa la radice del suo
  * `backdrop-filter`: il vetro sfoca solo ciò che sta dentro il pannello, cioè
- * niente, e alla fine della dissolvenza la sfocatura torna di scatto (Safari e
- * Firefox; Chromium no). La sua opacità invece non lo stacca da ciò che ha
+ * niente, e alla fine della dissolvenza la sfocatura torna di scatto. È la
+ * «backdrop root» della specifica, e Chromium la applica (provato su una pagina
+ * nuda); Firefox e WebKit senza schermo non disegnano `backdrop-filter`, e lì non
+ * si è potuto vedere. La sua opacità invece non lo stacca da ciò che ha
  * dietro: il vetro sfuma da sé, e il contenuto e l'ombra accanto a lui. Gli strati
  * li segna `data-sheet-fade` (il guscio di vetro di `BottomSheetShell`,
  * `ConfirmDialog`); un pannello opaco sfuma intero.
