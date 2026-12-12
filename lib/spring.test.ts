@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FRAME_SECONDS, springAt, springFrameCount, type Spring } from "./spring";
+import { FRAME_SECONDS, springAt, springFrameCount, springFrames, type Spring } from "./spring";
 
 const rest: Spring = { from: 0, to: 100, velocity: 0, response: 0.4 };
 
@@ -58,5 +58,18 @@ describe("springFrameCount", () => {
 
 	it("una molla già ferma al suo posto non ha fotogrammi", () => {
 		expect(springFrameCount({ ...rest, from: 100 }, 0.1)).toBe(0);
+	});
+});
+
+describe("springFrames", () => {
+	it("parte da dove si trova e finisce esattamente sulla meta", () => {
+		const values = springFrames({ ...rest, from: 30 }, 0.5);
+		expect(values[0]).toBe(30);
+		expect(values.at(-1)).toBe(100);
+		expect(values.length).toBe(springFrameCount({ ...rest, from: 30 }, 0.5) + 1);
+	});
+
+	it("già ferma sulla meta, due fotogrammi uguali: un'animazione che non muove", () => {
+		expect(springFrames({ ...rest, from: 100 }, 0.5)).toEqual([100, 100]);
 	});
 });
