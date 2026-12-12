@@ -24,6 +24,7 @@ import {
 	settleStill,
 	sheetMode,
 	takeOver,
+	type SheetKind,
 	type SheetMode,
 	type SheetRun,
 } from "./sheet-motion";
@@ -54,7 +55,7 @@ export function useSheetMotion({
 	scrimRef,
 	onClose,
 }: {
-	kind: "sheet" | "dialog";
+	kind: SheetKind;
 	/** L'elemento più esterno, velo compreso: è lui che si copia. */
 	rootRef: RefObject<HTMLElement | null>;
 	/** Ciò che si muove: il pannello e la sua continuazione sotto il bordo. */
@@ -91,7 +92,7 @@ export function useSheetMotion({
 		};
 		state.current = motion;
 
-		const inherited = takeOver(mode);
+		const inherited = takeOver(kind, mode);
 		if (mode === "slide") {
 			// La guida della pagina: quella della copia ripresa, o la pagina libera.
 			// Un foglio aperto sopra un altro la trova presa, e non la tocca.
@@ -118,6 +119,7 @@ export function useSheetMotion({
 					: { value: motion.offset, velocity: 0 };
 			cancelRun(motion.run);
 			exitSheet({
+				kind,
 				mode,
 				root,
 				carrier,
@@ -175,18 +177,26 @@ export function useSheetMotion({
 	function onPointerUp(e: ReactPointerEvent<HTMLElement>) {
 		const motion = state.current;
 		if (!motion?.drag || e.pointerId !== motion.drag.pointerId) return;
-		const velocity = e.type === "pointercancel" ? 0 : releaseVelocity(motion.drag.samples, e.timeStamp);
+		// ⚠️ Un tocco annullato (un gesto del sistema, una chiamata) non è un
+		// rilascio: il foglio torna su, anche oltre il 42%. Chiuderlo perderebbe
+		// ciò che c'è scritto per una scelta che nessuno ha fatto.
+		const cancelled = e.type === "pointercancel";
+		const velocity = cancelled ? 0 : releaseVelocity(motion.drag.samples, e.timeStamp);
 		motion.drag = { ...motion.drag, releaseVelocity: velocity };
 
-		if (shouldDismiss(motion.offset, velocity, motion.height)) {
+		if (!cancelled && shouldDismiss(motion.offset, velocity, motion.height)) {
 			// La stessa strada della X: smontaggio, cronologia, fuoco. La copia
 			// parte da qui, con la velocità del dito.
 			motion.release = velocity;
 			closeRef.current();
 			motion.drag = null;
-			// Chi non si chiude (un salvataggio in corso lo trattiene) torna su.
+			// Chi non si chiude (un salvataggio in corso lo trattiene) torna su, e
+			// dimentica la velocità del colpo: la chiusura vera, più tardi, partirà
+			// da ferma, non con quello slancio.
 			requestAnimationFrame(() => {
-				if (!motion.unmounted && !motion.drag && !motion.run) settle(motion, 0);
+				if (motion.unmounted) return;
+				motion.release = undefined;
+				if (!motion.drag && !motion.run) settle(motion, 0);
 			});
 			return;
 		}

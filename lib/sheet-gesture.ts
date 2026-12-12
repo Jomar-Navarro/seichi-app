@@ -95,6 +95,20 @@ export function recedeTransform(progress: number): string {
 	return `translateY(${round(p * RECEDE.shift)}px) scale(${round(1 - p * RECEDE.scale)})`;
 }
 
+/**
+ * Dove sta il bordo alto di un elemento nella pagina, senza la trasformazione
+ * che lo fa arretrare: `getBoundingClientRect()` dà quello disegnato. Con
+ * `translateY(shift) scale(scale)` e l'origine `originY` pixel sotto il bordo,
+ * il bordo disegnato è `top + originY · (1 − scale) + shift`.
+ *
+ * ⚠️ Serve quando la finestra cambia a pagina già arretrata (rotazione; la
+ * tastiera di Android, che con `interactive-widget=resizes-content` ridimensiona
+ * la pagina): misurata così com'è, l'origine e il ritaglio scivolavano.
+ */
+export function untransformedTop(drawnTop: number, originY: number, scale: number, shift: number): number {
+	return drawnTop - originY * (1 - scale) - shift;
+}
+
 /** Quattro decimali: un pixel su un telefono è già meno di 0,001 della pagina. */
 function round(n: number): number {
 	return Math.round(n * 10000) / 10000;

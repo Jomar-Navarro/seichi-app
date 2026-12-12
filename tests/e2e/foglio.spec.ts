@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, login, open, test } from "./support/fixtures";
-import { seedBasic } from "./support/seed";
+import { insertMovements, seedBasic, todayNoon } from "./support/seed";
 
 /**
  * Il foglio (#280): sale con la molla, la pagina arretra, si trascina, e alla
@@ -112,6 +112,53 @@ test("il foglio sale con la molla, e la pagina arretra con lui", async ({ page, 
 	expect(end.page, "la pagina è arretrata del tutto").toBe(RECEDED);
 	expect(end.clip, "ritagliata a ciò che si vede, con gli angoli a 28").toMatch(/^inset\(.*round 28px\)$/);
 	expect(end.overflow, "e dietro il foglio non scorre").toBe("hidden");
+});
+
+/**
+ * La finestra cambia a foglio aperto (il telefono si gira; su Android la
+ * tastiera, con `interactive-widget=resizes-content`, ridimensiona la pagina):
+ * la card arretrata resta ritagliata a ciò che si vede, con l'origine in cima.
+ *
+ * ⚠️ Il difetto che custodisce: la misura leggeva il rettangolo della pagina
+ * già arretrata, e origine e ritaglio scivolavano di 7,5% dello scorrimento più 14.
+ *
+ * Controprova: in `fit()`, usare `rect.top` così com'è.
+ */
+test("girando il telefono col foglio aperto, la pagina resta ritagliata a ciò che si vede", async ({
+	page,
+	account,
+}) => {
+	const seeded = await seedBasic(account);
+	await insertMovements(
+		account,
+		Array.from({ length: 40 }, (_, i) => ({
+			type: "spesa",
+			amount: 10 + i,
+			account_id: seeded.accounts.principale,
+			category_id: seeded.cat("Alimentari"),
+			date: todayNoon(i),
+		})),
+	);
+	await login(page, account);
+	await open(page, "/transazioni?conto=");
+	// Le righe arrivano dal browser dopo lo scheletro: si scorre finché ci sono.
+	await expect
+		.poll(() => page.evaluate(() => (window.scrollTo(0, 900), scrollY)), { message: "la lista scorre" })
+		.toBeGreaterThan(500);
+	const scrolled = await page.evaluate(() => scrollY);
+	await openSheet(page);
+
+	// La card comincia in cima al documento: scorsa di `scrolled`, ciò che si vede
+	// comincia `scrolled` pixel sotto il suo bordo.
+	const before = await page.evaluate(() => document.querySelector<HTMLElement>('[data-recede="page"]')!.style.transformOrigin);
+	expect(before).toBe(`50% ${scrolled}px`);
+
+	await page.setViewportSize({ width: 414, height: 700 });
+	await expect
+		.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[data-recede="page"]')!.style.transformOrigin))
+		.toBe(`50% ${scrolled}px`);
+	const clip = await page.evaluate(() => document.querySelector<HTMLElement>('[data-recede="page"]')!.style.clipPath);
+	expect(clip, "il ritaglio comincia dove comincia ciò che si vede").toMatch(new RegExp(`^inset\\(${scrolled}px 0px `));
 });
 
 /**

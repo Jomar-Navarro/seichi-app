@@ -8,6 +8,7 @@ import {
 	sheetProgress,
 	shouldDismiss,
 	trimSamples,
+	untransformedTop,
 	VELOCITY_STALE_MS,
 } from "./sheet-gesture";
 
@@ -103,5 +104,21 @@ describe("recedeTransform", () => {
 		expect(recedeTransform(1)).toBe(`translateY(${RECEDE.shift}px) scale(${1 - RECEDE.scale})`);
 		expect(recedeTransform(0)).toBe("none");
 		expect(recedeTransform(0.5)).toBe("translateY(7px) scale(0.9625)");
+	});
+});
+
+describe("untransformedTop", () => {
+	// Una pagina scorsa di 600: il suo bordo alto sta 600 sopra lo schermo, e
+	// l'origine dell'arretramento è la cima di ciò che si vede, 600 sotto il bordo.
+	const drawn = (scale: number, shift: number) => -600 + 600 * (1 - scale) + shift;
+
+	it("ritrova il bordo vero della pagina arretrata del tutto", () => {
+		expect(drawn(0.925, 14)).toBeCloseTo(-541);
+		expect(untransformedTop(drawn(0.925, 14), 600, 0.925, 14)).toBeCloseTo(-600);
+	});
+
+	it("e a metà corsa, e da ferma", () => {
+		expect(untransformedTop(drawn(0.9625, 7), 600, 0.9625, 7)).toBeCloseTo(-600);
+		expect(untransformedTop(-600, 600, 1, 0)).toBe(-600);
 	});
 });

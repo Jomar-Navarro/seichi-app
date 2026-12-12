@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from "@/lib/motion";
-import { RECEDE, recedeTransform, sheetProgress } from "@/lib/sheet-gesture";
+import { RECEDE, recedeTransform, sheetProgress, untransformedTop } from "@/lib/sheet-gesture";
 import { FRAME_SECONDS, springAt, springFrames, type Spring } from "@/lib/spring";
 
 /*
@@ -57,12 +57,15 @@ function fadeTargets(carrier: HTMLElement): HTMLElement[] {
  */
 export type SheetMode = "slide" | "fade";
 
+/** Che pannello è: un foglio (che sul computer è un dialog centrato), o una conferma. */
+export type SheetKind = "sheet" | "dialog";
+
 /** Da `lg:` in su i fogli sono dialog centrati (`BottomSheetShell`, 28d). */
 export function isWide(): boolean {
 	return window.matchMedia("(min-width: 64rem)").matches;
 }
 
-export function sheetMode(kind: "sheet" | "dialog"): SheetMode {
+export function sheetMode(kind: SheetKind): SheetMode {
 	if (kind === "dialog" || prefersReducedMotion() || isWide()) return "fade";
 	return "slide";
 }
@@ -188,12 +191,18 @@ function engagePage() {
 	const fit = () => {
 		const viewport = window.innerHeight;
 		for (const el of targets) {
+			// ⚠️ Il rettangolo letto è quello disegnato: a pagina già arretrata (la
+			// finestra cambia col foglio aperto) va riportato a quello vero.
 			const rect = el.getBoundingClientRect();
-			el.style.setProperty("transform-origin", `50% ${-rect.top}px`);
+			const style = getComputedStyle(el);
+			const matrix = new DOMMatrix(style.transform);
+			const originY = parseFloat(style.transformOrigin.split(" ")[1] ?? "0") || 0;
+			const top = untransformedTop(rect.top, originY, matrix.a, matrix.f);
+			const bottom = top + rect.height / matrix.a;
+			el.style.setProperty("transform-origin", `50% ${-top}px`);
 			if (el.dataset.recede === "page") {
-				const top = Math.max(0, -rect.top);
-				const bottom = Math.max(0, rect.bottom - viewport);
-				el.style.setProperty("clip-path", `inset(${top}px 0 ${bottom}px 0 round ${RECEDE.radius}px)`);
+				const inset = `${Math.max(0, -top)}px 0 ${Math.max(0, bottom - viewport)}px 0`;
+				el.style.setProperty("clip-path", `inset(${inset} round ${RECEDE.radius}px)`);
 			}
 		}
 	};
@@ -279,6 +288,7 @@ function settlePage(token: object) {
  * all'originale.
  */
 interface Exit {
+	kind: SheetKind;
 	mode: SheetMode;
 	clone: HTMLElement;
 	/** Nella copia: chi si muove, e il velo. */
@@ -307,11 +317,16 @@ export interface Inherited {
  * Riaprire mentre esce riprende dalla posizione della copia, non da capo
  * (scheda §8): la copia sparisce e il pannello nuovo parte da lì, con la sua
  * velocità, e prende la guida della pagina se la copia la aveva.
+ *
+ * Solo una copia dello stesso tipo e che esca allo stesso modo: una conferma
+ * aperta mentre un foglio sfuma via non è il foglio riaperto, e se lo prendesse
+ * il foglio sparirebbe di colpo.
  */
-export function takeOver(mode: SheetMode): Inherited | null {
+export function takeOver(kind: SheetKind, mode: SheetMode): Inherited | null {
+	const same = (exit: Exit) => exit.kind === kind && exit.mode === mode;
 	// Prima quella che guida la pagina: è il foglio più in basso.
-	const index = exits.findLastIndex((exit) => exit.mode === mode && exit.pageToken !== null);
-	const at = index !== -1 ? index : exits.findLastIndex((exit) => exit.mode === mode);
+	const index = exits.findLastIndex((exit) => same(exit) && exit.pageToken !== null);
+	const at = index !== -1 ? index : exits.findLastIndex(same);
 	if (at === -1) return null;
 	const [exit] = exits.splice(at, 1);
 	exit.taken = true;
@@ -368,6 +383,7 @@ function copyOf(root: HTMLElement) {
  * appena lasciato); `fades` le dissolvenze d'ingresso ancora in corso.
  */
 export function exitSheet({
+	kind,
 	mode,
 	root,
 	carrier,
@@ -387,6 +403,7 @@ export function exitSheet({
 	height: number;
 	pageToken: object | null;
 	fades: Animation[];
+	kind: SheetKind;
 }) {
 	// ⚠️ Prima si legge, poi si fermano le dissolvenze: fermate, l'opacità torna
 	// quella d'arrivo, e un pannello chiuso a metà entrata si accendeva di colpo
@@ -397,7 +414,11 @@ export function exitSheet({
 	fades.forEach((animation) => animation.cancel());
 
 	const parent = root.parentElement;
-	if (!parent) return;
+	if (!parent) {
+		// Nessuna copia da mostrare: la pagina, se la guidava, torna libera.
+		if (pageToken) settlePage(pageToken);
+		return;
+	}
 	const next = root.nextSibling;
 
 	const { clone, scrolls } = copyOf(root);
@@ -410,6 +431,7 @@ export function exitSheet({
 	};
 	const follow = (steps: number[]) => steps.reduce<Element>((node, i) => node.children[i], clone) as HTMLElement;
 	const exit: Exit = {
+		kind,
 		mode,
 		clone,
 		carrier: follow(path(carrier)),
