@@ -265,6 +265,19 @@ export default function MovimentiClient({
 	const requestId = useRef(0);
 
 	/*
+	 * 29c, #281 — per quali filtri (e quale modo, ricerca o pagine) c'è a schermo
+	 * una prima pagina CON righe. Dopo un salvataggio la copia ricordata è scaduta
+	 * (`transactionSavedAt`) e la lettura ripartirebbe con lo scheletro al posto
+	 * della lista: la riga nuova non avrebbe posizioni vecchie da cui far posto
+	 * (`useInkDrop`). Con gli stessi filtri e le righe già a schermo l'aggiornamento
+	 * è invece SILENZIOSO, lo stesso di `refreshing`: le righe vecchie restano
+	 * finché arrivano le nuove. Un cambio di filtro, il primo caricamento e un
+	 * errore di prima pagina restano con lo scheletro: righe di un altro filtro
+	 * sarebbero false.
+	 */
+	const shownFor = useRef<string | null>(null);
+
+	/*
 	 * Per quale `transactionSavedAt` conti e categorie del filtro sono già
 	 * arrivati. Diverso dall'attuale = vanno chiesti insieme ai movimenti
 	 * (all'apertura, e dopo un salvataggio, che può averne creati di nuovi).
@@ -280,6 +293,9 @@ export default function MovimentiClient({
 			const filters: Filters = { tipo, periodo, conto, categoria };
 			const key = filtersKey(filters);
 			const remembered = !append && !searching ? recallPage(userId, key) : undefined;
+			const shownKey = `${key}|${searching}`;
+			// Niente copia, ma le righe di questi stessi filtri sono già a schermo (29c, #281).
+			const quiet = !remembered && !append && shownFor.current === shownKey;
 
 			// Con la copia a schermo l'aggiornamento è SILENZIOSO: niente
 			// scheletro, che toglierebbe proprio ciò che la copia esiste per dare.
@@ -288,12 +304,15 @@ export default function MovimentiClient({
 				setHasMore(remembered.hasMore);
 				setAttachmentCounts(remembered.attachmentCounts);
 				setLoading(false);
+				shownFor.current = remembered.transactions.length > 0 ? shownKey : null;
+			} else if (quiet) {
+				// Righe a schermo: non si toccano (né `loading`, né `transactions`).
 			} else if (append) {
 				setLoadingMore(true);
 			} else {
 				setLoading(true);
 			}
-			setRefreshing(Boolean(remembered));
+			setRefreshing(Boolean(remembered) || quiet);
 			setLoadError(null);
 
 			/*
@@ -308,8 +327,10 @@ export default function MovimentiClient({
 			 */
 			const fail = () => {
 				if (append) setLoadError("more");
-				else if (remembered) setLoadError("refresh");
+				// Anche `quiet`: le righe a schermo restano e la pagina dice che potrebbero essere vecchie.
+				else if (remembered || quiet) setLoadError("refresh");
 				else {
+					shownFor.current = null;
 					setTransactions([]);
 					setHasMore(false);
 					setLoadError("page");
@@ -396,6 +417,7 @@ export default function MovimentiClient({
 				setTransactions((prev) => (append ? [...prev, ...rows] : rows));
 				setHasMore(result.hasMore);
 				setAttachmentCounts((prev) => (append ? { ...prev, ...counts } : counts));
+				if (!append) shownFor.current = rows.length > 0 ? shownKey : null;
 				if (!append && !searching) {
 					rememberPage(
 						userId,

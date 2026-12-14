@@ -1,8 +1,10 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
+import { useRef } from "react";
 import CategoryIcon from "@/components/UI/CategoryIcon";
 import { ListDay, ListRow, ListSheet, type RowTone } from "@/components/UI/List";
+import { useInkDrop } from "@/components/UI/useInkDrop";
 import { parseLocalDate, toLocalISODate } from "@/lib/dates";
 import { capitalize, formatDate, relativeDayLabel } from "@/lib/i18n/format";
 import { DIRECTION_ARROW, amountSign, formatAmount, movementDetail } from "@/lib/transaction-utils";
@@ -76,6 +78,10 @@ export default function TransactionSheet({
 	const { locale, t, currency } = useI18n();
 	const today = useClientToday();
 
+	// La riga appena salvata si posa con la goccia, e la lista fa posto (29c, #281).
+	const sheetRef = useRef<HTMLDivElement>(null);
+	useInkDrop(transactions, sheetRef);
+
 	const accountName = new Map(accounts.map((a) => [a.id, a.name]));
 
 	/*
@@ -99,9 +105,9 @@ export default function TransactionSheet({
 	}
 
 	return (
-		<ListSheet>
+		<ListSheet containerRef={sheetRef}>
 			{days.map(({ day, items }) => (
-				<ListDay key={day} label={dayLabel(day)}>
+				<ListDay key={day} label={dayLabel(day)} rowKey={`day:${day}`}>
 					{items.map((tx) => {
 						const isTransfer = tx.type === "trasferimento";
 						const cat = tx.categories;
@@ -121,6 +127,7 @@ export default function TransactionSheet({
 						return (
 							<ListRow
 								key={tx.id}
+								rowKey={tx.id}
 								onClick={() => openEditModal(tx)}
 								tone={TONE[tx.type] ?? "neutral"}
 								/*

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import EmptyGroup from "@/components/UI/EmptyGroup";
 import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
@@ -11,6 +11,7 @@ import ProgressBar from "@/components/UI/ProgressBar";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { GlassCard } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
+import { useInkDrop } from "@/components/UI/useInkDrop";
 import { deadlineMonth, goalMoney, reachedOnLabel } from "@/lib/goals";
 import { fill, formatDate, plural } from "@/lib/i18n/format";
 import { avanzamentoObiettivo } from "@/lib/totals";
@@ -107,6 +108,10 @@ function GoalDeposits({ goalId, accounts }: { goalId: string } & Pick<GoalDetail
 	// categoria che ha cambiato tipo porta con sé anche altri movimenti.
 	const list = useTransactionPages({ categoria: goalId, tipo: "risparmio", logLabel: "[obiettivo] versamenti:" });
 	const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+	// Il versamento appena salvato si posa con la goccia, e la lista fa posto (29c,
+	// #281). Prima dei `return`: un gancio non salta un render.
+	const sheetRef = useRef<HTMLDivElement>(null);
+	useInkDrop(list.transactions, sheetRef);
 
 	if (list.failed) return <LoadError variant="group" message={t.goals.depositsLoadError} onRetry={list.retry} />;
 	if (list.loading) return <GoalDepositsSkeleton label={t.common.loading} />;
@@ -139,11 +144,12 @@ function GoalDeposits({ goalId, accounts }: { goalId: string } & Pick<GoalDetail
 
 	return (
 		<div className="flex flex-col gap-4">
-			<ListSheet>
+			<ListSheet containerRef={sheetRef}>
 				<ListRows inset="text">
 					{list.transactions.map((tx) => (
 						<ListRow
 							key={tx.id}
+							rowKey={tx.id}
 							onClick={() => openEditModal(tx)}
 							tone="kin"
 							title={dayTitle(tx)}
