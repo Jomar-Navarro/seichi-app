@@ -63,7 +63,8 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 	// Le cifre del flusso girano quando cambia per un gesto (29c, #281, D27); con
 	// l'occhio chiuso, di colpo.
 	const flowRef = useRef<HTMLParagraphElement>(null);
-	useRollingDigits(flowRef, { value: flow, enabled: !hidden });
+	// Un altro conto o un altro mese è un altro numero: si scambia intero (D27).
+	useRollingDigits(flowRef, { value: flow, enabled: !hidden, scope: `${accountId ?? ""}|${monthLabel}` });
 
 	return (
 		<GlassCard
@@ -92,7 +93,7 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 					<div className="flex flex-col pr-10 lg:pr-0">
 						{/* L'etichetta che si tocca (D5) e la cifra: gli stessi pezzi di Conti (30e). */}
 						<ExplainLabel label={balance.label} note={balance.note} />
-						<HeroAmount amount={balance.amount} hidden={hidden} className="mt-1.5" />
+						<HeroAmount amount={balance.amount} hidden={hidden} scope={accountId ?? ""} className="mt-1.5" />
 					</div>
 
 					{/* La linea: orizzontale sul telefono, verticale fra le colonne dal computer. */}

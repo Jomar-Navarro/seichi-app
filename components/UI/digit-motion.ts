@@ -44,9 +44,13 @@ export function remember(el: HTMLElement, value: number, enabled: boolean): Digi
 	return { text: el.textContent ?? "", value, snapshot: copyOf(el).clone, enabled };
 }
 
-/** Un giro in corso: `stop()` toglie le copie e riporta l'originale com'era. */
+/**
+ * Un giro: `stop()` toglie le copie e riporta l'originale com'era; `active()`
+ * dice se sta ancora girando (finito da sé, non lo è più).
+ */
 export interface DigitsRun {
 	stop: () => void;
+	active: () => boolean;
 }
 
 /** Posa una copia sopra l'originale, nello stesso contenitore posizionato. */
@@ -161,7 +165,7 @@ function roll(el: HTMLElement, fresh: HTMLElement, changes: DigitChange[], direc
 		restore();
 	};
 	finish(animations, stop);
-	return { stop };
+	return { stop, active: () => !over };
 }
 
 function swap(el: HTMLElement, old: HTMLElement): DigitsRun {
@@ -195,7 +199,7 @@ function swap(el: HTMLElement, old: HTMLElement): DigitsRun {
 		copy.remove();
 	};
 	finish([leaving, entering], stop);
-	return { stop };
+	return { stop, active: () => !over };
 }
 
 /**
@@ -207,8 +211,9 @@ export function startDigits(
 	before: DigitsMemory,
 	now: { text: string; value: number },
 	fresh: HTMLElement,
+	options: { other?: boolean } = {},
 ): DigitsRun | null {
-	const plan = planDigits(before, now);
+	const plan = planDigits(before, now, options);
 	if (plan.kind === "roll") return roll(el, fresh, plan.changes, plan.direction);
 	if (plan.kind === "swap") return swap(el, before.snapshot);
 	return null;
