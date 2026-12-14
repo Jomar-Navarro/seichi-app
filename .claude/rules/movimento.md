@@ -7,12 +7,18 @@ paths:
   - "lib/sheet-gesture.ts"
   - "components/UI/sheet-motion.ts"
   - "components/UI/useSheetMotion.ts"
+  - "components/UI/*-motion.ts"
+  - "components/UI/useRollingDigits.ts"
+  - "components/UI/useInkDrop.ts"
+  - "lib/digits.ts"
+  - "lib/flip.ts"
+  - "lib/ink-drop.ts"
 ---
 
 # Movimento
 
 Storia: `docs/storia/issue-153-movimento-ridotto`, `fase-29a-risposta-al-tocco`,
-`fase-29b-il-foglio`.
+`fase-29b-il-foglio`, `fase-29c-il-movimento-nuovo`.
 Il progetto è `docs/design/schede/movimento.md`, con le misure e i momenti; D27 e
 D28 nella v2.
 
@@ -69,3 +75,25 @@ D28 nella v2.
 13. **La copia che esce è muta**: senza `id`, ruoli e rimandi `aria-*`, `inert`
     e `aria-hidden`. Si prende in `useLayoutEffect` e compare solo se il
     pannello vero è davvero smontato (in sviluppo React lo rimonta).
+
+## Il movimento nuovo (#281)
+
+14. **Un numero che cambia per un gesto passa da `useRollingDigits`**, con
+    `scope` se può mostrare un altro conto o un altro periodo. Gira una copia
+    muta posata sopra; il numero vero resta nel DOM a opacità 0, letto dallo
+    screen reader. Perché: un testo spezzato in colonne si leggerebbe a pezzi.
+15. **Un segnale che parte da un salvataggio aspetta la chiusura del pannello**:
+    il «prima» (posizioni, cifre) si congela finché `isTransactionModalOpen`.
+    Perché: la risposta dell'action porta già la pagina rivalidata, e il numero
+    cambiava dietro il foglio prima di diventare un gesto.
+16. **Una lista che riceve la goccia** (`useInkDrop`) passa righe con
+    un'identità stabile (`useMemo`) e `rowKey` su ogni riga. Perché: la goccia
+    cade quando l'array cambia dopo il salvataggio, e uno ricostruito a ogni
+    render la fa cadere sui dati vecchi.
+17. **Un bottone che salva e chiude è `SaveButton`**: le liste si aggiornano
+    (`onWrite`) e l'annuncio parte PRIMA della spunta. Perché: chiudendo
+    durante la spunta le liste restavano vecchie (#122).
+18. **Una copia che si anima nasce da `copyOf`** (`sheet-motion.ts`): muta come
+    quelle dei pannelli. Ciò che si cerca nel pannello salta le copie
+    (`[data-step-exit]`). Perché: una copia nascosta ha un box, e il volo
+    dell'importo girava su di lei.
