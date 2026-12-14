@@ -41,8 +41,14 @@ const STAIN_FADE_REDUCED_MS = 2200;
 const STAIN_EASE = "cubic-bezier(0.16, 0.84, 0.3, 1)";
 /** Dove il gradiente della macchia si fa trasparente, in frazione del raggio. */
 const STAIN_VISIBLE = 0.6;
-/** Il segno della goccia: la riconoscono gli scenari e2e. */
+/** Il segno della goccia, con il colore che ha usato: lo leggono gli scenari e2e. */
 export const INK_DROP_ATTR = "data-ink-drop";
+/**
+ * Da dove la goccia prende l'inchiostro: `ListRow` lo mette sull'icona, o
+ * sull'importo dove l'icona non c'è (i versamenti di un obiettivo). Mai il
+ * primo figlio a caso: senza icona era il titolo, e la goccia veniva nera (#290).
+ */
+export const INK_SOURCE_ATTR = "data-ink-source";
 /** Icona, testi, importo: i tre pezzi che entrano uno dopo l'altro. */
 const SETTLE_CHILDREN = 3;
 /** Metà dell'icona (22): da lì si allarga la goccia. */
@@ -101,9 +107,14 @@ const ink = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%
  * `bg-selected` con un cerchio a bordo netto: sul telefono si leggeva come
  * un'evidenziazione.
  *
- * Il colore è quello dell'icona della riga (`ICON_CLASS[tone]` di `ListRow`):
- * lo stesso accento, senza una prop in più. Nel tema scuro un poco più carico,
- * o sulla carta scura non si vede.
+ * Il colore è quello dell'icona della riga (`ICON_CLASS[tone]` di `ListRow`),
+ * o del suo importo dove l'icona non c'è: l'elemento segnato
+ * `INK_SOURCE_ATTR`. Nel tema scuro un poco più carico, o sulla carta scura non
+ * si vede.
+ *
+ * Una goccia ancora presente sulla stessa riga (due salvataggi in tre secondi)
+ * la toglie `playInkDrop` prima di tutto. Lo strato va in coda alla riga: in testa
+ * sarebbe diventato il «primo figlio», e `settleChildren` lo avrebbe contato.
  *
  * Tutto sta in uno strato `inset-0` ritagliato (la riga è `isolate`, così lo
  * strato `-1` sta sopra il fondo della lista e sotto il testo), creato qui e
@@ -112,8 +123,10 @@ const ink = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%
  * l'occhio della home non c'entra.
  */
 function pourDrop(row: HTMLElement, reduced: boolean) {
+	const source = row.querySelector<HTMLElement>(`[${INK_SOURCE_ATTR}]`);
+	const color = getComputedStyle(source ?? row).color;
+	// Il punto da cui si apre: l'icona, il primo pezzo della riga.
 	const first = row.firstElementChild as HTMLElement | null;
-	const color = getComputedStyle(first ?? row).color;
 	const boost = document.documentElement.classList.contains("dark") ? 5 : 0;
 	const at = (pct: number) => ink(color, pct + boost);
 
@@ -126,7 +139,7 @@ function pourDrop(row: HTMLElement, reduced: boolean) {
 
 	const drop = document.createElement("div");
 	drop.setAttribute("aria-hidden", "true");
-	drop.setAttribute(INK_DROP_ATTR, "");
+	drop.setAttribute(INK_DROP_ATTR, color);
 	Object.assign(drop.style, { position: "absolute", inset: "0", zIndex: "-1", overflow: "hidden", pointerEvents: "none" });
 
 	const stain = document.createElement("div");
@@ -145,7 +158,7 @@ function pourDrop(row: HTMLElement, reduced: boolean) {
 		].join(", "),
 	});
 	drop.append(stain);
-	row.prepend(drop);
+	row.append(drop);
 
 	if (!reduced) {
 		const touch = document.createElement("div");
@@ -197,6 +210,8 @@ export function playInkDrop(container: HTMLElement, id: string, before: Readonly
 	const row = keyed(container).find((el) => el.getAttribute(ROW_KEY_ATTR) === id);
 	if (!row) return false;
 
+	// La goccia di un salvataggio di poco fa, ancora lì: prima dei pezzi che entrano.
+	row.querySelectorAll(`:scope > [${INK_DROP_ATTR}]`).forEach((old) => old.remove());
 	const reduced = prefersReducedMotion();
 	if (!reduced) {
 		if (before) makeRoom(container, before);

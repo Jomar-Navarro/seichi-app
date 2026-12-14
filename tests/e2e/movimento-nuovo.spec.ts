@@ -48,7 +48,7 @@ type Rec = {
 	infinite: boolean;
 };
 
-type ProbeResult = { recs: Rec[]; drops: string[]; dropLooks: string[] };
+type ProbeResult = { recs: Rec[]; drops: string[]; dropLooks: string[]; dropInks: string[] };
 
 /**
  * La sonda: da qui in poi registra ogni `element.animate()` (le CSS no) con il suo
@@ -62,6 +62,9 @@ async function startProbe(page: Page) {
 		const drops: string[] = [];
 		// Com'è dipinta ogni goccia: il fondo della sua macchia (#290).
 		const dropLooks: string[] = [];
+		// Con che inchiostro, e di che colore è il testo della riga (#290): senza icona
+		// la goccia prendeva il titolo, cioè il testo.
+		const dropInks: string[] = [];
 		const skip = new Set(["offset", "easing", "composite", "computedOffset"]);
 		const tick = () => {
 			for (const a of document.getAnimations()) {
@@ -99,6 +102,7 @@ async function startProbe(page: Page) {
 						drops.push(n.parentElement.getAttribute("data-row-key")!);
 						const stain = n.firstElementChild as HTMLElement | null;
 						dropLooks.push(stain ? `${getComputedStyle(stain).backgroundImage} | ${getComputedStyle(stain).backgroundColor}` : "");
+						dropInks.push(`${n.getAttribute("data-ink-drop")} | ${getComputedStyle(n.parentElement).color}`);
 					}
 		});
 		mo.observe(document.body, { childList: true, subtree: true });
@@ -106,6 +110,7 @@ async function startProbe(page: Page) {
 			recs,
 			drops,
 			dropLooks,
+			dropInks,
 			stop() {
 				clearInterval(timer);
 				mo.disconnect();
@@ -117,9 +122,9 @@ async function startProbe(page: Page) {
 
 async function stopProbe(page: Page): Promise<ProbeResult> {
 	return page.evaluate(() => {
-		const p = (window as unknown as { __probe: { recs: Rec[]; drops: string[]; dropLooks: string[]; stop: () => void } }).__probe;
+		const p = (window as unknown as { __probe: ProbeResult & { stop: () => void } }).__probe;
 		p.stop();
-		return { recs: p.recs, drops: p.drops, dropLooks: p.dropLooks };
+		return { recs: p.recs, drops: p.drops, dropLooks: p.dropLooks, dropInks: p.dropInks };
 	});
 }
 
@@ -417,7 +422,7 @@ test("se il server fallisce, il bottone torna a «Salva» e il pannello dice l'e
 
 // ─── 4. la goccia e la lista che fa posto ───────────────────────────────────
 
-const DROP_GONE = '[data-row-key] > .bg-selected[aria-hidden="true"]';
+const DROP_GONE = "[data-row-key] > [data-ink-drop]";
 
 /**
  * Aspetta che la goccia sia comparsa (la sonda la vede), sparita dalla riga, e che
@@ -501,6 +506,41 @@ test("un movimento corretto riceve la goccia sulla sua riga", async ({ page, acc
 	await dropSettled(page);
 	const { drops } = await stopProbe(page);
 	expect(drops, "una goccia, sulla riga corretta").toEqual([row.id]);
+});
+
+/**
+ * Difetto custodito (#290, dalla revisione): i versamenti di un obiettivo non hanno
+ * icona, e la goccia prendeva il colore dal primo figlio della riga, cioè dal titolo:
+ * una macchia del colore del testo, nera sul chiaro. Ora l'inchiostro è quello
+ * dell'importo, il tono dell'obiettivo.
+ *
+ * Controprova: in `pourDrop` (`ink-motion.ts`) leggere il colore da
+ * `row.firstElementChild` invece che da `[data-ink-source]` → «non il colore del testo».
+ */
+test("la goccia su un versamento senza icona ha l'inchiostro dell'obiettivo", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const [row] = await insertMovements(account, [
+		{ type: "risparmio", amount: 150, account_id: s.accounts.principale, category_id: s.cat("Vacanza"), notes: "prima" },
+	]);
+	await login(page, account);
+	await open(page, `/risparmi/${s.cat("Vacanza")}`);
+	const target = page.locator(`[data-row-key="${row.id}"]`);
+	await expect(target).toBeVisible();
+	await expect(target.locator("svg"), "la riga di un versamento non ha icona").toHaveCount(0);
+	await target.click();
+	const wizard = page.getByRole("dialog");
+	await wizard.getByPlaceholder("Es. Trenord, Esselunga…").fill("dopo");
+	await still(page);
+
+	await startProbe(page);
+	await wizard.getByRole("button", { name: "Salva modifiche" }).click();
+	await expect(wizard).toHaveCount(0);
+	await dropSettled(page);
+	const { drops, dropInks } = await stopProbe(page);
+	expect(drops, "una goccia, sul versamento").toEqual([row.id]);
+	const [used, text] = dropInks[0].split(" | ");
+	expect(used, "un colore vero").toMatch(/^rgb/);
+	expect(used, "non il colore del testo").not.toBe(text);
 });
 
 // ─── 5 e 6. le cifre che girano ─────────────────────────────────────────────

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Children, Fragment, isValidElement, type ReactNode, type Ref } from "react";
-import { ROW_KEY_ATTR } from "./ink-motion";
+import { INK_SOURCE_ATTR, ROW_KEY_ATTR } from "./ink-motion";
 
 /**
  * La lista della v2 (D3, D9, D13; §8): **un foglio solo**, cioè un gruppo di
@@ -150,7 +150,7 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 	const content = (
 		<>
 			{icon && (
-				<span aria-hidden className={`shrink-0 flex ${ICON_CLASS[tone]}`}>
+				<span aria-hidden {...{ [INK_SOURCE_ATTR]: "" }} className={`shrink-0 flex ${ICON_CLASS[tone]}`}>
 					{icon}
 				</span>
 			)}
@@ -161,7 +161,10 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 				</span>
 				{subtitle && <span className="text-note text-muted truncate">{subtitle}</span>}
 			</span>
-			<span className={`shrink-0 text-body font-medium tabular-nums whitespace-nowrap ${AMOUNT_CLASS[tone]}`}>
+			<span
+				{...(icon ? {} : { [INK_SOURCE_ATTR]: "" })}
+				className={`shrink-0 text-body font-medium tabular-nums whitespace-nowrap ${AMOUNT_CLASS[tone]}`}
+			>
 				{amount}
 			</span>
 		</>
