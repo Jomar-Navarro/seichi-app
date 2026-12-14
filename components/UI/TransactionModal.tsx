@@ -12,6 +12,7 @@ import { useI18n } from "@/components/features/I18nProvider";
 import { useDialog } from "./useDialog";
 import { useSheetMotion } from "./useSheetMotion";
 import { InSheetLayer } from "./SheetLayer";
+import { enterStep, leaveStep, type StepChange } from "./step-motion";
 import { playAmountMotion, type AmountLayout } from "./amount-motion";
 import { currencyDecimals, currencySymbol, formatMoney } from "@/lib/i18n/format";
 import {
@@ -190,14 +191,35 @@ function TransactionModalContent() {
 		: TRANSACTION_TYPES.find((type) => type.id === selectedTransactionType);
 	const typeInk = selectedType ? (TIPO_INK[selectedType.id] ?? "var(--ink-kiri)") : undefined;
 
+	/*
+	 * Il cambio di passo (29c, #281, scheda §4.5). `leaveStep` va PRIMA di
+	 * `setStep`, quando il passo che se ne va è ancora nella pagina: ne fa la copia
+	 * che esce e misura l'importo. `enterStep` gira dopo, nel layout effect.
+	 * Nessuna animazione ritarda lo stato.
+	 */
+	const stepChange = useRef<StepChange | null>(null);
+	function goTo(next: Step) {
+		if (next === step) return;
+		const dialog = carrierRef.current?.firstElementChild;
+		if (dialog instanceof HTMLElement) stepChange.current = leaveStep(dialog, step, next);
+		setStep(next);
+	}
+	useLayoutEffect(() => {
+		const change = stepChange.current;
+		stepChange.current = null;
+		const dialog = carrierRef.current?.firstElementChild;
+		// All'apertura non c'è un cambio: il foglio sta già salendo.
+		if (change && dialog instanceof HTMLElement) enterStep(dialog, change);
+	}, [step]);
+
 	function handleTypeSelect(id: string) {
 		setTransactionType(id);
-		setStep("amount");
+		goTo("amount");
 	}
 
 	function continueToForm() {
 		setFormReached(true);
-		setStep("form");
+		goTo("form");
 	}
 
 	/*
@@ -271,7 +293,7 @@ function TransactionModalContent() {
 								{backTo && (
 									<button
 										type="button"
-										onClick={() => setStep(backTo)}
+										onClick={() => goTo(backTo)}
 										aria-label={t.common.back}
 										className="w-11 h-11 -ml-3 -mt-1.5 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 									>
@@ -416,7 +438,7 @@ function TransactionModalContent() {
 
 								<WizardFooter>
 									<Button onClick={continueToForm} disabled={!amountValid} className="w-full">
-										{t.common.continue}
+										<span>{t.common.continue}</span>
 									</Button>
 								</WizardFooter>
 							</>
@@ -435,7 +457,7 @@ function TransactionModalContent() {
 									amount={amount}
 									createdId={createdId}
 									onWrite={handleWrite}
-									onEditAmount={() => setStep("amount")}
+									onEditAmount={() => goTo("amount")}
 								/>
 							</div>
 						)}
@@ -482,6 +504,7 @@ function AmountTyped({ amount }: { amount: string }) {
 	return (
 		<p
 			ref={root}
+			data-amount="typed"
 			className={`flex items-baseline whitespace-nowrap tabular-nums text-foreground ${
 				big ? "text-amount" : "text-amount-summary"
 			}`}

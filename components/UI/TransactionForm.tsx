@@ -996,7 +996,10 @@ function AmountSummary({ amount }: { amount: string }) {
 			? splitAmount(parsed.value, { locale, currency })
 			: (([i, d]) => ({ integer: i || "0", decimal: d !== undefined ? `${sep}${d}` : "" }))(amount.split(sep));
 	return (
-		<span className="flex items-baseline whitespace-nowrap tabular-nums text-amount-summary text-foreground">
+		<span
+			data-amount="summary"
+			className="flex items-baseline whitespace-nowrap tabular-nums text-amount-summary text-foreground"
+		>
 			<span className="mr-2 text-amount-summary-symbol text-muted">{currencySymbol(currency, locale)}</span>
 			{integer}
 			{decimal && <span className="text-amount-summary-cents">{decimal}</span>}

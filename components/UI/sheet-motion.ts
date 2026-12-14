@@ -344,7 +344,7 @@ export function takeOver(kind: SheetKind, mode: SheetMode): Inherited | null {
 }
 
 /** Copia il pannello così come si vede, senza ciò che lo renderebbe un secondo pannello. */
-function copyOf(root: HTMLElement) {
+export function copyOf(root: HTMLElement) {
 	const clone = root.cloneNode(true) as HTMLElement;
 	const sources = [root, ...root.querySelectorAll<HTMLElement>("*")];
 	const copies = [clone, ...clone.querySelectorAll<HTMLElement>("*")];
