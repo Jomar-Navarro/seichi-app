@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useI18n } from "@/components/features/I18nProvider";
+import { useRollingDigits } from "@/components/UI/useRollingDigits";
 import { currencySymbol, splitAmount } from "@/lib/i18n/format";
 
 /**
@@ -58,9 +59,15 @@ export function HeroAmount({ amount, hidden = false, className = "" }: { amount:
 	const { locale, currency } = useI18n();
 	const symbol = currencySymbol(currency, locale);
 	const { sign, integer, decimal } = splitAmount(amount, { locale, currency });
+	// Le cifre girano quando il saldo cambia per un gesto (29c, #281, D27); coperto
+	// dall'occhio, di colpo.
+	const ref = useRef<HTMLParagraphElement>(null);
+	useRollingDigits(ref, { value: amount, enabled: !hidden });
 
 	return (
-		<p className={`flex items-baseline text-hero tabular-nums text-foreground ${className}`}>
+		<p
+			ref={ref}
+			className={`flex items-baseline text-hero tabular-nums text-foreground ${className}`}>
 			{hidden ? (
 				`${symbol} ••••`
 			) : (

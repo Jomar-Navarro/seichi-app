@@ -1,6 +1,8 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
+import { useRef } from "react";
+import { useRollingDigits } from "@/components/UI/useRollingDigits";
 import { useI18n } from "@/components/features/I18nProvider";
 import { GlassCard } from "@/components/UI/Surface";
 import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
@@ -58,6 +60,10 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 	const toggleHidden = useUIStore((s) => s.toggleAmountsHidden);
 
 	const { sign, ink } = flowTone(flow);
+	// Le cifre del flusso girano quando cambia per un gesto (29c, #281, D27); con
+	// l'occhio chiuso, di colpo.
+	const flowRef = useRef<HTMLParagraphElement>(null);
+	useRollingDigits(flowRef, { value: flow, enabled: !hidden });
 
 	return (
 		<GlassCard
@@ -98,7 +104,7 @@ export default function HomeHero({ balance, flow, parts, monthLabel, accountId }
 				<p className="text-note text-muted">
 					{t.home.flowTitle} · {monthLabel}
 				</p>
-				<p className={`mt-1 text-title tracking-[-0.4px] tabular-nums lg:mt-1.5 lg:leading-11 ${hidden ? "text-foreground" : ink}`}>
+				<p ref={flowRef} className={`mt-1 text-title tracking-[-0.4px] tabular-nums lg:mt-1.5 lg:leading-11 ${hidden ? "text-foreground" : ink}`}>
 					<HideableAmount value={formatAmount(flow, sign, locale, currency)} />
 				</p>
 				<FlowParts parts={parts} period="mese" accountId={accountId} hideable className="mt-4 lg:mt-2.5" />
