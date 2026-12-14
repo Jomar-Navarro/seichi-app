@@ -65,6 +65,31 @@ export interface StepChange {
 const entering = new Set<Animation>();
 let flightAnimation: Animation | null = null;
 let exitCopy: { el: HTMLElement; animation: Animation } | null = null;
+/** Chi ascolta il primo gesto durante l'entrata (vedi `settleOnGesture`). */
+let settleTarget: { dialog: HTMLElement; settle: () => void } | null = null;
+
+/**
+ * Il primo tocco o tasto dentro il pannello chiude l'entrata in corso. Un'unità
+ * che sfuma è un contesto di impilamento: una tendina `fixed` aperta dentro di
+ * lei finiva sotto i campi che seguono, e il tocco sull'opzione cadeva sulla
+ * data e chiudeva la tendina (trovato dagli e2e della 29c, col movimento
+ * ridotto). L'entrata è un ornamento: il gesto ha la precedenza.
+ */
+function settleOnGesture(dialog: HTMLElement) {
+	if (settleTarget) {
+		settleTarget.dialog.removeEventListener("pointerdown", settleTarget.settle, true);
+		settleTarget.dialog.removeEventListener("keydown", settleTarget.settle, true);
+	}
+	const settle = () => {
+		for (const animation of Array.from(entering)) animation.finish();
+		dialog.removeEventListener("pointerdown", settle, true);
+		dialog.removeEventListener("keydown", settle, true);
+		if (settleTarget?.settle === settle) settleTarget = null;
+	};
+	dialog.addEventListener("pointerdown", settle, true);
+	dialog.addEventListener("keydown", settle, true);
+	settleTarget = { dialog, settle };
+}
 
 const ORDER: Record<StepId, number> = { type: 0, amount: 1, form: 2 };
 
@@ -267,6 +292,7 @@ export function enterStep(dialog: HTMLElement, change: StepChange) {
 		entering.add(animation);
 		animation.onfinish = animation.oncancel = () => entering.delete(animation);
 	});
+	if (units.length > 0) settleOnGesture(dialog);
 
 	// Il bottone resta dov'è: si anima il contenuto, non il bottone.
 	if (footer && amountPair) {
