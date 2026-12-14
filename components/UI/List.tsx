@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Children, Fragment, isValidElement, type ReactNode } from "react";
+import { Children, Fragment, isValidElement, type ReactNode, type Ref } from "react";
+import { ROW_KEY_ATTR } from "./ink-motion";
 
 /**
  * La lista della v2 (D3, D9, D13; §8): **un foglio solo**, cioè un gruppo di
@@ -19,9 +20,22 @@ import { Children, Fragment, isValidElement, type ReactNode } from "react";
  * parte dal testo, quello fra due giorni va da bordo a bordo.
  */
 
-export function ListSheet({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function ListSheet({
+	children,
+	className = "",
+	containerRef,
+}: {
+	children: ReactNode;
+	className?: string;
+	/** Per `useInkDrop`: le posizioni delle righe si misurano da qui (29c, #281). */
+	containerRef?: Ref<HTMLDivElement>;
+}) {
 	// `pb-1`: l'ultima riga ha 16 sotto e non 12, come nel canvas.
-	return <div className={`surface-stone rounded-card overflow-hidden pb-1 ${className}`}>{children}</div>;
+	return (
+		<div ref={containerRef} className={`surface-stone rounded-card overflow-hidden pb-1 ${className}`}>
+			{children}
+		</div>
+	);
 }
 
 /**
@@ -29,10 +43,17 @@ export function ListSheet({ children, className = "" }: { children: ReactNode; c
  * secondario; dal secondo giorno in poi una linea piena lo separa dal giorno
  * prima. Il giorno non si ripete nelle righe: lo dice lui (D9).
  */
-export function ListDay({ label, children }: { label: string; children: ReactNode }) {
+export function ListDay({ label, children, rowKey }: { label: string; children: ReactNode; rowKey?: string }) {
 	return (
 		<div className="[*+&]:shadow-[inset_0_1px_0_var(--line)]">
-			<p className="px-5 pt-4 pb-1 text-caption text-muted">{label}</p>
+			{/*
+				`rowKey` sta sul TITOLO e non sul giorno: la lista che fa posto (29c)
+				sposta titoli e righe ognuno per sé, e un giorno che portasse con sé le
+				sue righe le sposterebbe due volte.
+			*/}
+			<p {...{ [ROW_KEY_ATTR]: rowKey }} className="px-5 pt-4 pb-1 text-caption text-muted">
+				{label}
+			</p>
 			<ListRows>{children}</ListRows>
 		</div>
 	);
@@ -113,6 +134,11 @@ interface ListRowProps {
 	 * `href`.
 	 */
 	current?: boolean;
+	/**
+	 * La chiave con cui la lista che fa posto ritrova la riga (`data-row-key`):
+	 * l'id del movimento (29c, #281).
+	 */
+	rowKey?: string;
 }
 
 /*
@@ -120,7 +146,7 @@ interface ListRowProps {
  * Conti §6): `hover:` in Tailwind v4 vive dentro `@media (hover: hover)`, quindi
  * un tocco sul telefono non lo accende.
  */
-export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick, current = false }: ListRowProps) {
+export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick, current = false, rowKey }: ListRowProps) {
 	const content = (
 		<>
 			{icon && (
@@ -141,13 +167,18 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 		</>
 	);
 
+	// `relative isolate`: la goccia d'inchiostro (29c) è uno strato `-1` dentro la
+	// riga, che con `isolate` sta sopra il fondo della lista e sotto il testo.
+	// Non cambia l'impilamento di nient'altro: la riga non ha z-index né figli
+	// posizionati, hover e `active:` dipingono sul suo stesso fondo.
 	const classes =
-		"flex items-center gap-3.5 w-full px-5 py-3 text-left text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
+		"relative isolate flex items-center gap-3.5 w-full px-5 py-3 text-left text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
 
 	if (href) {
 		return (
 			<Link
 				href={href}
+				{...{ [ROW_KEY_ATTR]: rowKey }}
 				aria-current={current ? "page" : undefined}
 				className={`${classes} ${current ? "bg-selected" : "hover:bg-selected active:bg-selected"}`}
 			>
@@ -157,10 +188,14 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 	}
 	if (onClick) {
 		return (
-			<button type="button" onClick={onClick} className={`${classes} hover:bg-selected active:bg-selected cursor-pointer`}>
+			<button type="button" onClick={onClick} {...{ [ROW_KEY_ATTR]: rowKey }} className={`${classes} hover:bg-selected active:bg-selected cursor-pointer`}>
 				{content}
 			</button>
 		);
 	}
-	return <div className={classes}>{content}</div>;
+	return (
+		<div {...{ [ROW_KEY_ATTR]: rowKey }} className={classes}>
+			{content}
+		</div>
+	);
 }

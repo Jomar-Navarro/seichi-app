@@ -13,6 +13,7 @@ import type { Option } from "@/components/UI/Select";
 import SelectField from "@/components/UI/SelectField";
 import Field from "@/components/UI/Field";
 import Button from "@/components/UI/Button";
+import SaveButton, { SAVE_CHECK_MS, type SaveStage } from "@/components/UI/SaveButton";
 import TextAction from "@/components/UI/TextAction";
 import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
 import FrequencySelector from "@/components/UI/FrequencySelector";
@@ -65,7 +66,9 @@ import { logClientError } from "@/lib/client-errors";
  */
 export function WizardFooter({ children }: { children: ReactNode }) {
 	return (
-		<div className="shrink-0 flex flex-col gap-3 px-5 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_var(--line)] lg:px-7 lg:pt-4 lg:pb-6">
+		<div
+			data-step-footer
+			className="shrink-0 flex flex-col gap-3 px-5 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_var(--line)] lg:px-7 lg:pt-4 lg:pb-6">
 			{children}
 		</div>
 	);
@@ -213,6 +216,28 @@ export default function TransactionForm({
 		setDestinationByType((prev) => ({ ...prev, [selectedType.id]: id }));
 	const [isDeleteConfirm, setIsDeleteConfirm] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
+	/*
+	 * 29c, #281 (scheda §4.2) — la spunta del bottone: vera solo dopo una
+	 * scrittura completamente riuscita. Resta accesa anche dopo il `finally`:
+	 * il pannello si sta chiudendo, e tornare a «Salva» mostrerebbe la scritta
+	 * per un attimo mentre il foglio scende.
+	 */
+	const [isDone, setIsDone] = useState(false);
+	const saveStage: SaveStage = isDone ? "done" : isSaving ? "saving" : "idle";
+	/*
+	 * Durante l'attesa della spunta il pannello può chiudersi (X, velo, Esc,
+	 * Indietro) e questo componente smontarsi. Un ref e non un AbortController:
+	 * non c'è niente da interrompere, il timer dura 240 ms e basta; serve solo
+	 * sapere, quando scade, se qualcuno c'è ancora. Si riaccende nell'effetto,
+	 * perché in sviluppo React smonta e rimonta di prova.
+	 */
+	const mountedRef = useRef(true);
+	useEffect(() => {
+		mountedRef.current = true;
+		return () => {
+			mountedRef.current = false;
+		};
+	}, []);
 	/*
 	 * Il salvataggio o l'eliminazione rifiutati. Prima `if (result?.error)
 	 * return` riaccendeva il bottone e basta: il testo di `contoError()` non
@@ -370,6 +395,7 @@ export default function TransactionForm({
 	async function handleSave() {
 		if (!isValid || isSaving || !accountId || parsedAmount.status !== "ok") return;
 		setIsSaving(true);
+		setIsDone(false);
 		setSaveError(null);
 		setAttachmentError(null);
 		/*
@@ -475,12 +501,39 @@ export default function TransactionForm({
 				return;
 			}
 
+			/*
+			 * 29c, #281 — tutto è andato a buon fine: la spunta compare ora, non
+			 * prima, e resta SAVE_CHECK_MS prima che il foglio si chiuda. I 240 ms
+			 * valgono anche col movimento ridotto: sono un'attesa perché la spunta
+			 * si veda, non un movimento. `isSaving` resta vero: nessun secondo
+			 * salvataggio. `notifyTransactionSaved` sta DOPO l'attesa: aggiorna le
+			 * liste e fa partire la goccia sulla riga nuova, che deve vedersi dopo
+			 * che il foglio è sceso, non dietro di lui.
+			 */
+			/*
+			 * ⚠️ Il modale deve sapere SUBITO che qualcosa è stato scritto, non nel
+			 * `finally`: chiuso durante l'attesa della spunta, `handleClose` di
+			 * `TransactionModal` non aggiornerebbe le liste, e il movimento salvato
+			 * mancherebbe fino al ricaricamento (#122). Qui i caricamenti delle
+			 * ricevute sono già finiti: la corsa col picker che il `finally` evita
+			 * non c'è più. Il `finally` lo ripete, ed è innocuo.
+			 */
+			onWrite(newId);
+			setIsDone(true);
 			// #165 — il modale si chiude: l'esito lo dice l'annuncio. Con «Ripeti»
 			// acceso su un movimento nuovo si è scritta una regola, non un movimento.
+			// Prima dell'attesa: chiuso il pannello durante la spunta, la scrittura è
+			// avvenuta lo stesso, e chi usa uno screen reader deve saperlo.
 			announce(
 				!effectiveId && recurring ? t.announce.recurringCreated : t.announce.transactionSaved,
 			);
-			notifyTransactionSaved();
+			await new Promise<void>((resolve) => setTimeout(resolve, SAVE_CHECK_MS));
+			// Chiuso nel frattempo: non c'è più un modale da chiudere (se qualcosa era
+			// scritto, `handleClose` di `TransactionModal` ha già aggiornato le liste).
+			if (!mountedRef.current) return;
+			// 29c — la riga scritta, nuova o corretta, riceverà la goccia. Una regola
+			// non ha una riga da indicare: `targetId` è nullo.
+			notifyTransactionSaved(targetId ?? undefined);
 			closeTransactionModal();
 		} catch (e) {
 			/*
@@ -492,6 +545,8 @@ export default function TransactionForm({
 			 * frase lo dice, e le ricevute non passate restano in coda nel picker.
 			 */
 			logClientError("[movimento] salvataggio:", e);
+			// Una spunta accesa resterebbe lì per sempre, col bottone senza comando.
+			setIsDone(false);
 			if (saved) setAttachmentError(t.attachments.errors.notSaved);
 			else setSaveError(t.common.genericError);
 		} finally {
@@ -894,21 +949,31 @@ export default function TransactionForm({
 						>
 							{t.common.delete}
 						</button>
-						<Button onClick={handleSave} disabled={!isValid || isSaving} className="flex-1">
-							{isSaving ? t.common.saving : t.transactions.form.saveChanges}
-						</Button>
+						<SaveButton
+							stage={saveStage}
+							label={t.transactions.form.saveChanges}
+							savingLabel={t.common.saving}
+							onClick={handleSave}
+							disabled={!isValid}
+							className="flex-1"
+						/>
 					</div>
 				) : (
-					<Button onClick={handleSave} disabled={!isValid || isSaving} className="w-full">
-						{/* `exists` e non `isEditing`: creato il movimento, «Salva» lo aggiorna. */}
-						{isSaving
-							? t.common.saving
-							: exists
+					<SaveButton
+						stage={saveStage}
+						/* `exists` e non `isEditing`: creato il movimento, «Salva» lo aggiorna. */
+						label={
+							exists
 								? t.transactions.form.saveChanges
 								: recurring
 									? t.transactions.form.createRecurring
-									: t.transactions.form.save}
-					</Button>
+									: t.transactions.form.save
+						}
+						savingLabel={t.common.saving}
+						onClick={handleSave}
+						disabled={!isValid}
+						className="w-full"
+					/>
 				)}
 			</WizardFooter>
 		</>
@@ -935,7 +1000,10 @@ function AmountSummary({ amount }: { amount: string }) {
 			? splitAmount(parsed.value, { locale, currency })
 			: (([i, d]) => ({ integer: i || "0", decimal: d !== undefined ? `${sep}${d}` : "" }))(amount.split(sep));
 	return (
-		<span className="flex items-baseline whitespace-nowrap tabular-nums text-amount-summary text-foreground">
+		<span
+			data-amount="summary"
+			className="flex items-baseline whitespace-nowrap tabular-nums text-amount-summary text-foreground"
+		>
 			<span className="mr-2 text-amount-summary-symbol text-muted">{currencySymbol(currency, locale)}</span>
 			{integer}
 			{decimal && <span className="text-amount-summary-cents">{decimal}</span>}

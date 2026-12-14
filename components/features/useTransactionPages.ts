@@ -48,21 +48,36 @@ export function useTransactionPages({
 	/** Una lettura fallita non è una lista vuota (#124). */
 	const [loadError, setLoadError] = useState<"page" | "more" | null>(null);
 	const transactionSavedAt = useUIStore((s) => s.transactionSavedAt);
+	/*
+	 * 29c, #281: dopo un salvataggio, con gli stessi filtri e le righe già a
+	 * schermo, la prima pagina si rilegge IN SILENZIO: le righe vecchie restano
+	 * finché arrivano le nuove. Con lo scheletro al posto della lista la riga nuova
+	 * non avrebbe posizioni vecchie da cui far posto (`useInkDrop`). `refreshing`
+	 * spegne «carica altri» come `loading`, o la sua richiesta numerata scarterebbe
+	 * quella dell'aggiornamento (`requestId`).
+	 */
+	const [refreshing, setRefreshing] = useState(false);
+	/** Per quali filtri c'è una prima pagina a schermo: `null` = nessuna (all'ingresso, o dopo un errore). */
+	const shownFor = useRef<string | null>(null);
 	const requestId = useRef(0);
 
 	const loadPage = useCallback(
-		async (offset: number, append: boolean) => {
+		async (offset: number, append: boolean, silent = false) => {
 			const myRequest = ++requestId.current;
+			const filtersKey = `${conto}|${categoria}|${tipo}`;
 			const fail = () => {
 				// `hasMore` resta solo dopo un «carica altri» fallito: là il bottone è
 				// il riprova. Vedi la stessa nota in `/transazioni`.
 				if (!append) {
 					setTransactions([]);
 					setHasMore(false);
+					shownFor.current = null;
 				}
 				setLoadError(append ? "more" : "page");
 			};
-			setLoading(true);
+			// Il ramo d'errore resta com'era: una lettura fallita è `LoadError`, mai un vuoto (#124).
+			if (silent && !append) setRefreshing(true);
+			else setLoading(true);
 			setLoadError(null);
 			try {
 				const result = await getTransactions({
@@ -83,12 +98,17 @@ export function useTransactionPages({
 				setTransactions((prev) => (append ? [...prev, ...rows] : rows));
 				setHasMore(result.hasMore);
 				setAttachmentCounts((prev) => (append ? { ...prev, ...counts } : counts));
+				// Senza righe non c'è niente da tenere a schermo: il prossimo ricaricamento è quello di prima.
+				if (!append) shownFor.current = rows.length > 0 ? filtersKey : null;
 			} catch (e) {
 				if (myRequest !== requestId.current) return;
 				logClientError(logLabel, e);
 				fail();
 			} finally {
-				if (myRequest === requestId.current) setLoading(false);
+				if (myRequest === requestId.current) {
+					setLoading(false);
+					setRefreshing(false);
+				}
 			}
 		},
 		[conto, categoria, tipo, withAttachmentCounts, logLabel],
@@ -96,8 +116,12 @@ export function useTransactionPages({
 
 	// Riparte dalla prima pagina all'ingresso e dopo ogni salvataggio: un
 	// movimento appena scritto va in cima, non nella pagina che si sta guardando.
-	// eslint-disable-next-line react-hooks/set-state-in-effect
-	useEffect(() => { loadPage(0, false); }, [loadPage, transactionSavedAt]);
+	// Silenzioso solo se i filtri sono quelli già a schermo (29c, #281): un altro
+	// conto, categoria o tipo mostrerebbe per un istante righe di un altro filtro.
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		loadPage(0, false, shownFor.current === `${conto}|${categoria}|${tipo}`);
+	}, [loadPage, transactionSavedAt, conto, categoria, tipo]);
 
 	return {
 		transactions,
@@ -105,7 +129,7 @@ export function useTransactionPages({
 		/** La prima pagina non è ancora arrivata. */
 		loading: loading && transactions.length === 0,
 		/** «Carica altri» sta leggendo. */
-		loadingMore: loading && transactions.length > 0,
+		loadingMore: (loading && transactions.length > 0) || refreshing,
 		failed: loadError === "page",
 		loadMoreFailed: loadError === "more",
 		hasMore: hasMore && loadError !== "page",

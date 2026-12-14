@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, X, Delete } from "lucide-react";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
 import { useUIStore } from "@/store/useUIStore";
 import { TRANSACTION_TYPES } from "@/types";
 import { TIPO_INK, TYPE_GROUPS } from "@/lib/transaction-utils";
@@ -12,6 +12,8 @@ import { useI18n } from "@/components/features/I18nProvider";
 import { useDialog } from "./useDialog";
 import { useSheetMotion } from "./useSheetMotion";
 import { InSheetLayer } from "./SheetLayer";
+import { enterStep, leaveStep, type StepChange } from "./step-motion";
+import { playAmountMotion, type AmountLayout } from "./amount-motion";
 import { currencyDecimals, currencySymbol, formatMoney } from "@/lib/i18n/format";
 import {
 	amountErrorMessage,
@@ -189,14 +191,35 @@ function TransactionModalContent() {
 		: TRANSACTION_TYPES.find((type) => type.id === selectedTransactionType);
 	const typeInk = selectedType ? (TIPO_INK[selectedType.id] ?? "var(--ink-kiri)") : undefined;
 
+	/*
+	 * Il cambio di passo (29c, #281, scheda §4.5). `leaveStep` va PRIMA di
+	 * `setStep`, quando il passo che se ne va è ancora nella pagina: ne fa la copia
+	 * che esce e misura l'importo. `enterStep` gira dopo, nel layout effect.
+	 * Nessuna animazione ritarda lo stato.
+	 */
+	const stepChange = useRef<StepChange | null>(null);
+	function goTo(next: Step) {
+		if (next === step) return;
+		const dialog = carrierRef.current?.firstElementChild;
+		if (dialog instanceof HTMLElement) stepChange.current = leaveStep(dialog, step, next);
+		setStep(next);
+	}
+	useLayoutEffect(() => {
+		const change = stepChange.current;
+		stepChange.current = null;
+		const dialog = carrierRef.current?.firstElementChild;
+		// All'apertura non c'è un cambio: il foglio sta già salendo.
+		if (change && dialog instanceof HTMLElement) enterStep(dialog, change);
+	}, [step]);
+
 	function handleTypeSelect(id: string) {
 		setTransactionType(id);
-		setStep("amount");
+		goTo("amount");
 	}
 
 	function continueToForm() {
 		setFormReached(true);
-		setStep("form");
+		goTo("form");
 	}
 
 	/*
@@ -270,7 +293,7 @@ function TransactionModalContent() {
 								{backTo && (
 									<button
 										type="button"
-										onClick={() => setStep(backTo)}
+										onClick={() => goTo(backTo)}
 										aria-label={t.common.back}
 										className="w-11 h-11 -ml-3 -mt-1.5 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 									>
@@ -415,7 +438,7 @@ function TransactionModalContent() {
 
 								<WizardFooter>
 									<Button onClick={continueToForm} disabled={!amountValid} className="w-full">
-										{t.common.continue}
+										<span>{t.common.continue}</span>
 									</Button>
 								</WizardFooter>
 							</>
@@ -434,7 +457,7 @@ function TransactionModalContent() {
 									amount={amount}
 									createdId={createdId}
 									onWrite={handleWrite}
-									onEditAmount={() => setStep("amount")}
+									onEditAmount={() => goTo("amount")}
 								/>
 							</div>
 						)}
@@ -457,22 +480,63 @@ function AmountTyped({ amount }: { amount: string }) {
 	const [integer, decimals] = amount.split(sep);
 	const big = (integer ?? "").length <= BIG_AMOUNT_MAX_DIGITS;
 
+	// Ogni carattere ha la sua chiave (29c, #281, scheda §4.5): il simbolo `cu`, lo
+	// «0» segnaposto `z`, le cifre intere `i0, i1…` contate da SINISTRA, il
+	// separatore `sep`, i decimali `f0, f1…` (la chiave è anche `data-key`, da cui
+	// l'effetto li ritrova). Scrivendo «1», «12», «125» la «1»
+	// resta la stessa e le altre entrano. Il testo del <p> non cambia.
+	const root = useRef<HTMLParagraphElement>(null);
+	const layout = useRef<AmountLayout | null>(null);
+	const wasBig = useRef(big);
+
+	// Nessuna animazione ritarda lo stato: l'effetto gira dopo il commit, e
+	// `playAmountMotion` ne spiega l'interruzione e il movimento ridotto. Al primo
+	// render `layout` è null: all'apertura del passo non entra niente.
+	useLayoutEffect(() => {
+		if (!root.current) return;
+		layout.current = playAmountMotion(root.current, layout.current, wasBig.current === big);
+		wasBig.current = big;
+	}, [amount, big]);
+
+	const char = "inline-block";
+	const digits = integer ? Array.from(integer) : [];
+
 	return (
 		<p
+			ref={root}
+			data-amount="typed"
 			className={`flex items-baseline whitespace-nowrap tabular-nums text-foreground ${
 				big ? "text-amount" : "text-amount-summary"
 			}`}
 		>
 			<span
+				key="cu"
+				data-key="cu"
 				className={`mr-2.5 text-muted ${big ? "text-amount-symbol" : "text-amount-summary-symbol"}`}
 			>
 				{currencySymbol(currency, locale)}
 			</span>
-			{integer || "0"}
+			{digits.length === 0 ? (
+				<span key="z" data-key="z" className={char}>
+					0
+				</span>
+			) : (
+				digits.map((c, i) => (
+					<span key={`i${i}`} data-key={`i${i}`} className={char}>
+						{c}
+					</span>
+				))
+			)}
 			{decimals !== undefined && (
 				<span className={big ? "text-amount-cents" : "text-amount-summary-cents"}>
-					{sep}
-					{decimals}
+					<span key="sep" data-key="sep" className={char}>
+						{sep}
+					</span>
+					{Array.from(decimals).map((c, i) => (
+						<span key={`f${i}`} data-key={`f${i}`} className={char}>
+							{c}
+						</span>
+					))}
 				</span>
 			)}
 		</p>

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { getTransactions } from "@/app/(main)/action";
 import { getMovimentiData } from "@/app/(main)/transazioni/actions";
 import { SEARCH_SCAN_LIMIT, TRANSACTIONS_PAGE_SIZE } from "@/lib/transaction-utils";
@@ -265,6 +265,19 @@ export default function MovimentiClient({
 	const requestId = useRef(0);
 
 	/*
+	 * 29c, #281 — per quali filtri (e quale modo, ricerca o pagine) c'è a schermo
+	 * una prima pagina CON righe. Dopo un salvataggio la copia ricordata è scaduta
+	 * (`transactionSavedAt`) e la lettura ripartirebbe con lo scheletro al posto
+	 * della lista: la riga nuova non avrebbe posizioni vecchie da cui far posto
+	 * (`useInkDrop`). Con gli stessi filtri e le righe già a schermo l'aggiornamento
+	 * è invece SILENZIOSO, lo stesso di `refreshing`: le righe vecchie restano
+	 * finché arrivano le nuove. Un cambio di filtro, il primo caricamento e un
+	 * errore di prima pagina restano con lo scheletro: righe di un altro filtro
+	 * sarebbero false.
+	 */
+	const shownFor = useRef<string | null>(null);
+
+	/*
 	 * Per quale `transactionSavedAt` conti e categorie del filtro sono già
 	 * arrivati. Diverso dall'attuale = vanno chiesti insieme ai movimenti
 	 * (all'apertura, e dopo un salvataggio, che può averne creati di nuovi).
@@ -280,6 +293,9 @@ export default function MovimentiClient({
 			const filters: Filters = { tipo, periodo, conto, categoria };
 			const key = filtersKey(filters);
 			const remembered = !append && !searching ? recallPage(userId, key) : undefined;
+			const shownKey = `${key}|${searching}`;
+			// Niente copia, ma le righe di questi stessi filtri sono già a schermo (29c, #281).
+			const quiet = !remembered && !append && shownFor.current === shownKey;
 
 			// Con la copia a schermo l'aggiornamento è SILENZIOSO: niente
 			// scheletro, che toglierebbe proprio ciò che la copia esiste per dare.
@@ -288,12 +304,15 @@ export default function MovimentiClient({
 				setHasMore(remembered.hasMore);
 				setAttachmentCounts(remembered.attachmentCounts);
 				setLoading(false);
+				shownFor.current = remembered.transactions.length > 0 ? shownKey : null;
+			} else if (quiet) {
+				// Righe a schermo: non si toccano (né `loading`, né `transactions`).
 			} else if (append) {
 				setLoadingMore(true);
 			} else {
 				setLoading(true);
 			}
-			setRefreshing(Boolean(remembered));
+			setRefreshing(Boolean(remembered) || quiet);
 			setLoadError(null);
 
 			/*
@@ -308,8 +327,10 @@ export default function MovimentiClient({
 			 */
 			const fail = () => {
 				if (append) setLoadError("more");
-				else if (remembered) setLoadError("refresh");
+				// Anche `quiet`: le righe a schermo restano e la pagina dice che potrebbero essere vecchie.
+				else if (remembered || quiet) setLoadError("refresh");
 				else {
+					shownFor.current = null;
 					setTransactions([]);
 					setHasMore(false);
 					setLoadError("page");
@@ -396,6 +417,7 @@ export default function MovimentiClient({
 				setTransactions((prev) => (append ? [...prev, ...rows] : rows));
 				setHasMore(result.hasMore);
 				setAttachmentCounts((prev) => (append ? { ...prev, ...counts } : counts));
+				if (!append) shownFor.current = rows.length > 0 ? shownKey : null;
 				if (!append && !searching) {
 					rememberPage(
 						userId,
@@ -499,19 +521,26 @@ export default function MovimentiClient({
 	 * riga "Corrente → Revolut" di un trasferimento, che non ha categoria, deve
 	 * comparire.
 	 */
-	const accountNames = new Map(accounts.map((a) => [a.id, a.name.toLowerCase()]));
-	const matches = (tx: Transaction, needle: string) =>
-		tx.categories?.name.toLowerCase().includes(needle) ||
-		tx.notes?.toLowerCase().includes(needle) ||
-		accountNames.get(tx.account_id)?.includes(needle) ||
-		(tx.to_account_id ? accountNames.get(tx.to_account_id)?.includes(needle) : false);
-
 	// ⚠️ L'ago è il testo SENZA spazi ai lati (#122): il suggerimento della
 	// tastiera di iOS aggiunge uno spazio dopo la parola.
 	const needle = search.trim().toLowerCase();
-	const filtered = needle
-		? transactions.filter((tx) => matches(tx, needle))
-		: transactions;
+	/*
+	 * ⚠️ `useMemo`, non un `filter` a ogni render (29c, #281): la lista riconosce
+	 * le righe nuove dall'identità dell'array (`useInkDrop`). Rifatto a ogni
+	 * render, un salvataggio durante una ricerca posava la goccia sui dati di
+	 * prima, e la riga saltava poi al suo posto senza far posto a niente.
+	 */
+	const filtered = useMemo(() => {
+		if (!needle) return transactions;
+		const accountNames = new Map(accounts.map((a) => [a.id, a.name.toLowerCase()]));
+		return transactions.filter(
+			(tx) =>
+				tx.categories?.name.toLowerCase().includes(needle) ||
+				tx.notes?.toLowerCase().includes(needle) ||
+				accountNames.get(tx.account_id)?.includes(needle) ||
+				(tx.to_account_id ? accountNames.get(tx.to_account_id)?.includes(needle) : false),
+		);
+	}, [transactions, needle, accounts]);
 
 	/*
 	 * ⚠️ Una sola espressione per DUE domande che devono restare la stessa: "la

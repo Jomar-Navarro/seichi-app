@@ -1,8 +1,10 @@
 "use client";
 
+import { useRef } from "react";
 import CategoryIcon from "@/components/UI/CategoryIcon";
 import { ListRow, ListRows, ListSheet } from "@/components/UI/List";
 import LoadError from "@/components/UI/LoadError";
+import { useInkDrop } from "@/components/UI/useInkDrop";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { formatDate } from "@/lib/i18n/format";
 import { DIRECTION_ARROW, amountSign, formatAmount, movementDetail } from "@/lib/transaction-utils";
@@ -37,6 +39,9 @@ interface RecentMovementsProps {
  *
  * Dove, quando e quali si vedono lo decide la pagina.
  */
+/** Lo stesso array vuoto a ogni render: `useInkDrop` riconosce le righe nuove dall'identità. */
+const NO_ROWS: Transaction[] = [];
+
 export default function RecentMovements({
 	kind,
 	transactions,
@@ -47,6 +52,9 @@ export default function RecentMovements({
 	const { locale, t, currency } = useI18n();
 	const { openEditModal } = useUIStore();
 	const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+	// La riga appena salvata si posa con la goccia, e la lista fa posto (29c, #281).
+	const sheetRef = useRef<HTMLDivElement>(null);
+	useInkDrop(transactions ?? NO_ROWS, sheetRef);
 	const titleId = `recent-${kind}-title`;
 	const text =
 		kind === "deposits"
@@ -73,11 +81,12 @@ export default function RecentMovements({
 			) : transactions.length === 0 ? (
 				<p className="px-1 text-note text-muted">{text.empty}</p>
 			) : (
-				<ListSheet>
+				<ListSheet containerRef={sheetRef}>
 					<ListRows>
 						{transactions.map((tx) => (
 							<ListRow
 								key={tx.id}
+								rowKey={tx.id}
 								onClick={() => openEditModal(tx)}
 								tone={TONE[tx.type] ?? "neutral"}
 								icon={<CategoryIcon name={tx.categories?.icon} />}
