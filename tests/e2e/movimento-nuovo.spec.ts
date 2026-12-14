@@ -243,19 +243,15 @@ test("scrivendo l'importo ogni cifra entra, e quelle già scritte restano gli st
  * Fra l'importo e i dettagli, l'importo vola (un'animazione di `transform` con
  * `scale` sul riepilogo).
  *
- * ⚠️ DIFETTO TROVATO (non corretto): `enterStep` sceglie l'importo con
- * `visibleAmount(dialog)`, che cerca `[data-amount]` in tutto il pannello e trova
- * PRIMA quello della copia che esce (`[data-step-exit]`, nascosta con
- * `visibility`, ma con un box). Il volo gira sulla copia (da 0,0 e scala 0,9996:
- * invisibile), e il riepilogo vero, che `skip` esclude dall'entrata, compare
- * senza muoversi. Per questo è `test.fail`: diventa verde, e Playwright lo
- * segnala, quando `visibleAmount` salta ciò che sta in `[data-step-exit]`.
+ * Difetto custodito (trovato scrivendo questi scenari): `visibleAmount(dialog)`
+ * trovava PRIMA l'importo della copia che esce (`[data-step-exit]`, nascosta con
+ * `visibility` ma con un box). Il volo girava sulla copia, invisibile, e il
+ * riepilogo vero compariva senza muoversi.
  *
- * Controprova: quella correzione (`isVisible(el) && !el.closest("[data-step-exit]")`
- * in `visibleAmount`) → il test passa, e `test.fail` lo dà per «inatteso».
+ * Controprova: togliere `!el.closest(...)` da `visibleAmount` → nessun volo sul
+ * riepilogo.
  */
 test("fra il passo dell'importo e i dettagli, l'importo vola", async ({ page, account }) => {
-	test.fail(true, "difetto: il volo gira sull'importo della copia che esce, non sul riepilogo");
 	await seedBasic(account);
 	await login(page, account);
 	await open(page, "/transazioni?conto=");
@@ -496,16 +492,17 @@ test("un movimento corretto riceve la goccia sulla sua riga", async ({ page, acc
 // ─── 5 e 6. le cifre che girano ─────────────────────────────────────────────
 
 /**
- * ⚠️ DIFETTO TROVATO (non corretto): salvando dalla home, il saldo cambia DIETRO il
+ * Difetto custodito (trovato scrivendo questi scenari): salvando dalla home, il saldo cambiava DIETRO il
  * foglio, ~160 ms dopo il clic, perché la server action fa `revalidatePath` e
  * rimanda la home nella sua stessa risposta; ma `transactionSavedAt` si scrive
  * solo dopo la spunta (`notifyTransactionSaved`, +240 ms). Quando il saldo cambia
  * il «gesto» non c'è ancora: `useRollingDigits` lo cambia di colpo, e a foglio
  * chiuso il numero è già quello nuovo. Il giro di D27 non si vede mai nel caso
- * più comune. Lo scenario sotto lo descrive; è `test.fail` finché non si corregge.
+ * più comune. Ora `useRollingDigits` tiene il «prima» finché il pannello è aperto.
+ *
+ * Controprova: togliere `if (before && covered) return;` → il saldo non gira.
  */
 test("salvando dalla home, il saldo gira quando il foglio si chiude", async ({ page, account }) => {
-	test.fail(true, "difetto: il saldo cambia dietro il foglio, prima che il salvataggio sia un gesto");
 	await seedBasic(account);
 	await login(page, account);
 	await open(page, "/?conto=");
@@ -519,48 +516,33 @@ test("salvando dalla home, il saldo gira quando il foglio si chiude", async ({ p
 });
 
 /**
- * Il saldo di 1.800 (1.500 + 300) diventa 1.700 con una spesa da 100, dietro il
- * foglio; un secondo movimento (10, scritto dal database, come da un altro
- * dispositivo) arriva con la rilettura che parte alla chiusura, dentro il gesto:
- * 1.700 → 1.690. La rilettura si trattiene finché il movimento non c'è, così la
- * corsa non dipende dai tempi.
+ * Il saldo di 1.800 (1.500 + 300) diventa 1.690 con una spesa da 110 salvata
+ * dalla home: due colonne cambiano (8→6 e 0→9), le altre restano. Il giro parte
+ * alla chiusura del foglio (vedi lo scenario sopra).
  */
-async function saveAndLateChange(page: Page, account: Parameters<typeof seedBasic>[0]) {
-	const s = await seedBasic(account);
+async function saveFromHome(page: Page, account: Parameters<typeof seedBasic>[0]) {
+	await seedBasic(account);
 	await login(page, account);
 	await open(page, "/?conto=");
 	await expect(page.locator("p.text-hero")).toContainText(/1\.?800,00/);
-	const wizard = await fillSpesa(page, "100");
+	const wizard = await fillSpesa(page, "110");
 	await still(page);
-
-	let armed = false;
-	let release!: () => void;
-	const gate = new Promise<void>((resolve) => (release = resolve));
-	await page.route("**/*", async (route) => {
-		const req = route.request();
-		if (armed && req.method() === "GET" && req.headers()["rsc"] && new URL(req.url()).pathname === "/") await gate;
-		return route.continue();
-	});
-	armed = true;
-	await wizard.getByRole("button", { name: "Salva movimento" }).click();
-	await expect(wizard).toHaveCount(0);
-	await insertMovements(account, [{ type: "spesa", amount: 10, account_id: s.accounts.principale, category_id: s.cat("Alimentari") }]);
 	const watching = watchRoll(page, /1\.?690,00/);
-	release();
+	await wizard.getByRole("button", { name: "Salva movimento" }).click();
 	return watching;
 }
 
 /**
- * Dopo un salvataggio girano SOLO le cifre cambiate del saldo: da 1.700,00 a
- * 1.690,00 sono due colonne (7→6 e 0→9). All'apertura della pagina non gira niente.
+ * Dopo un salvataggio girano SOLO le cifre cambiate del saldo: da 1.800,00 a
+ * 1.690,00 sono due colonne (8→6 e 0→9). All'apertura della pagina non gira niente.
  *
  * Controprova: in `planDigits` (`lib/digits.ts`) togliere
  * `if (a[i] === b[i]) continue;` → girano tutte le cifre (6 colonne).
  */
 test("dopo un salvataggio girano solo le cifre cambiate del saldo", async ({ page, account }) => {
-	const roll = await saveAndLateChange(page, account);
+	const roll = await saveFromHome(page, account);
 	expect(roll.copySeen, "il saldo gira").toBe(true);
-	expect(roll.columns, "due colonne: il 7 e lo 0 delle centinaia e delle decine").toBe(2);
+	expect(roll.columns, "due colonne: l'8 delle centinaia e lo 0 delle decine").toBe(2);
 	expect(roll.finalText).toMatch(/1\.?690,00/);
 });
 
@@ -626,7 +608,7 @@ test("arrivando in home dopo un salvataggio fatto altrove non gira niente", asyn
  * (`copy.removeAttribute("aria-hidden")`) → la copia, che ha il testo a pezzi, si legge.
  */
 test("durante il giro lo screen reader legge il saldo intero e la copia è muta", async ({ page, account }) => {
-	const roll = await saveAndLateChange(page, account);
+	const roll = await saveFromHome(page, account);
 	expect(roll.copySeen, "il saldo gira").toBe(true);
 	expect(roll.realText, "l'elemento vero ha già il numero intero").toMatch(/1\.?690,00/);
 	expect(roll.realAriaHidden, "e non è nascosto").toBeNull();
@@ -710,7 +692,7 @@ test.describe("con il movimento ridotto", () => {
 	 * compare la copia che gira.
 	 */
 	test("il saldo cambia di colpo, senza copia che gira", async ({ page, account }) => {
-		const roll = await saveAndLateChange(page, account);
+		const roll = await saveFromHome(page, account);
 		expect(roll.finalText, "il saldo è cambiato").toMatch(/1\.?690,00/);
 		expect(roll.copySeen, "senza giro").toBe(false);
 	});

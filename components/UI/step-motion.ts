@@ -44,6 +44,8 @@ const ENTER_SHIFT = 22;
 /** L'importo, nei due passi che lo mostrano: il tastierino (`p`) e il riepilogo (`span`). */
 const AMOUNT_SELECTOR = "[data-amount]";
 const COPY_ATTR = "data-step-exit";
+/** Il fondo col bottone (`WizardFooter`): resta fermo mentre il passo cambia. */
+const FOOTER_ATTR = "data-step-footer";
 
 /** Dove stava l'importo e con che misura, prima del cambio. */
 interface Flight {
@@ -72,7 +74,10 @@ function isVisible(el: Element): boolean {
 
 function visibleAmount(dialog: HTMLElement): HTMLElement | null {
 	for (const el of dialog.querySelectorAll<HTMLElement>(AMOUNT_SELECTOR)) {
-		if (isVisible(el)) return el;
+		// Mai quello della copia che esce: ha un box anche nascosta, e viene prima
+		// nel pannello. Il volo girerebbe su di lei, e il riepilogo vero
+		// comparirebbe fermo (trovato dagli e2e della 29c).
+		if (isVisible(el) && !el.closest(`[${COPY_ATTR}]`)) return el;
 	}
 	return null;
 }
@@ -173,7 +178,7 @@ export function leaveStep(dialog: HTMLElement, from: StepId, to: StepId): StepCh
 			pointerEvents: "none",
 		});
 		const scrolls: Array<[HTMLElement, number]> = [];
-		nodes.forEach((node, i) => {
+		nodes.forEach((node) => {
 			const { clone, scrolls: s } = copyOf(node);
 			scrolls.push(...s);
 			const sources = [node, ...node.querySelectorAll<HTMLElement>("*")];
@@ -188,7 +193,7 @@ export function leaveStep(dialog: HTMLElement, from: StepId, to: StepId): StepCh
 			if (amountPair) {
 				// L'importo vola e il bottone resta: nella copia non si vedono.
 				clone.querySelectorAll<HTMLElement>(AMOUNT_SELECTOR).forEach((a) => (a.style.visibility = "hidden"));
-				if (i === nodes.length - 1) clone.style.visibility = "hidden";
+				if (node.hasAttribute(FOOTER_ATTR)) clone.style.visibility = "hidden";
 			}
 			container.appendChild(clone);
 		});
@@ -218,8 +223,10 @@ export function enterStep(dialog: HTMLElement, change: StepChange) {
 	const reduced = prefersReducedMotion();
 	const amountPair = from !== "type" && to !== "type";
 	const nodes = stepNodes(dialog);
-	const footer = to !== "type" ? (nodes[nodes.length - 1] ?? null) : null;
-	const content = footer ? nodes.slice(0, -1) : nodes;
+	// Cercato per segno, non per posizione: un nodo aggiunto dopo il fondo non
+	// deve prenderne il posto.
+	const footer = to !== "type" ? (nodes.find((node) => node.hasAttribute(FOOTER_ATTR)) ?? null) : null;
+	const content = footer ? nodes.filter((node) => node !== footer) : nodes;
 	const amount = to !== "type" ? visibleAmount(dialog) : null;
 
 	// L'importo vola: dal centro e dalla misura di prima a quelli di adesso.

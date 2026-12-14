@@ -66,7 +66,9 @@ import { logClientError } from "@/lib/client-errors";
  */
 export function WizardFooter({ children }: { children: ReactNode }) {
 	return (
-		<div className="shrink-0 flex flex-col gap-3 px-5 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_var(--line)] lg:px-7 lg:pt-4 lg:pb-6">
+		<div
+			data-step-footer
+			className="shrink-0 flex flex-col gap-3 px-5 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_var(--line)] lg:px-7 lg:pt-4 lg:pb-6">
 			{children}
 		</div>
 	);
