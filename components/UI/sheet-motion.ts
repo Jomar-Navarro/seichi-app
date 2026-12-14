@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from "@/lib/motion";
+import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 import { RECEDE, recedeTransform, sheetProgress, untransformedTop } from "@/lib/sheet-gesture";
 import { FRAME_SECONDS, springAt, springFrames, type Spring } from "@/lib/spring";
 
@@ -23,8 +23,6 @@ export const CLOSE_RESPONSE = 0.34;
 /** Mezzo pixel: oltre, la molla è arrivata. */
 const PRECISION = 0.5;
 
-/** La curva di chi entra e di chi esce: parte subito, mai piano (scheda §3). */
-const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 const FADE_IN_MS = 200;
 const FADE_OUT_MS = 130;
 
