@@ -73,6 +73,9 @@ export function playAmountMotion(
 
 		const before = prev.get(key);
 		if (before === undefined) {
+			// Lo zero che tiene il posto a importo vuoto non è una cifra scritta:
+			// compare senza entrare.
+			if (key === "z") continue;
 			// Un carattere che non c'era: entra.
 			el.animate(
 				[
