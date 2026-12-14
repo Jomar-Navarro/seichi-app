@@ -25,10 +25,13 @@ import { measureRows, playInkDrop } from "./ink-motion";
  * partiva subito, sui dati di prima, e la riga saltava poi al suo posto nuovo
  * (un'altra data) senza far posto a niente.
  *
- * ⚠️ Il «prima» del FLIP si congela finché il pannello del movimento è aperto: è
- * ciò che si è visto per ultimo. La server action fa `revalidatePath`, quindi in
- * home la riga nuova arriva DIETRO il foglio, durante la spunta; misurata lì, la
- * lista avrebbe già fatto posto quando nessuno guardava.
+ * ⚠️ Il «prima» del FLIP si congela finché il pannello del movimento è aperto, e
+ * poi finché c'è una goccia da posare: è ciò che si è visto per ultimo. La server
+ * action fa `revalidatePath`, quindi in home la riga nuova arriva DIETRO il
+ * foglio, durante la spunta; e il render della chiusura arriva prima di
+ * `router.refresh()`. Misurata in uno dei due momenti, la lista avrebbe già
+ * fatto posto quando nessuno guardava. Il congelamento finisce quando la goccia
+ * è posata o scade.
  *
  * ⚠️ Il ricordo si rilegge dallo store dentro l'effetto, non dalla closure: in
  * sviluppo React esegue l'effetto due volte con lo stesso render, e la seconda
@@ -54,14 +57,17 @@ export function useInkDrop(rows: readonly { id: string }[], containerRef: RefObj
 		const { inkDrop: drop, isTransactionModalOpen: covered } = useUIStore.getState();
 		if (covered) return;
 
+		const pending = drop !== null && inkDropFor(drop, drop.id, Date.now());
 		if (
-			drop &&
+			pending &&
 			rowsArrivedAt.current >= drop.at &&
 			rows.some((row) => row.id === drop.id) &&
-			inkDropFor(drop, drop.id, Date.now()) &&
 			playInkDrop(container, drop.id, before.current)
 		) {
 			useUIStore.getState().consumeInkDrop(drop.id);
+		} else if (pending && before.current) {
+			// Una goccia aspetta ancora le sue righe: il «prima» resta quello visto.
+			return;
 		}
 		before.current = measureRows(container);
 	});

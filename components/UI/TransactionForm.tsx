@@ -518,17 +518,17 @@ export default function TransactionForm({
 			 */
 			onWrite(newId);
 			setIsDone(true);
-			await new Promise<void>((resolve) => setTimeout(resolve, SAVE_CHECK_MS));
-			// Chiuso nel frattempo: non c'è più un modale su cui chiudere o annunciare
-			// (se qualcosa era scritto, `handleClose` di `TransactionModal` ha già
-			// aggiornato le liste).
-			if (!mountedRef.current) return;
-
 			// #165 — il modale si chiude: l'esito lo dice l'annuncio. Con «Ripeti»
 			// acceso su un movimento nuovo si è scritta una regola, non un movimento.
+			// Prima dell'attesa: chiuso il pannello durante la spunta, la scrittura è
+			// avvenuta lo stesso, e chi usa uno screen reader deve saperlo.
 			announce(
 				!effectiveId && recurring ? t.announce.recurringCreated : t.announce.transactionSaved,
 			);
+			await new Promise<void>((resolve) => setTimeout(resolve, SAVE_CHECK_MS));
+			// Chiuso nel frattempo: non c'è più un modale da chiudere (se qualcosa era
+			// scritto, `handleClose` di `TransactionModal` ha già aggiornato le liste).
+			if (!mountedRef.current) return;
 			// 29c — la riga scritta, nuova o corretta, riceverà la goccia. Una regola
 			// non ha una riga da indicare: `targetId` è nullo.
 			notifyTransactionSaved(targetId ?? undefined);
@@ -543,6 +543,8 @@ export default function TransactionForm({
 			 * frase lo dice, e le ricevute non passate restano in coda nel picker.
 			 */
 			logClientError("[movimento] salvataggio:", e);
+			// Una spunta accesa resterebbe lì per sempre, col bottone senza comando.
+			setIsDone(false);
 			if (saved) setAttachmentError(t.attachments.errors.notSaved);
 			else setSaveError(t.common.genericError);
 		} finally {

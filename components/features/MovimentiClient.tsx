@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { getTransactions } from "@/app/(main)/action";
 import { getMovimentiData } from "@/app/(main)/transazioni/actions";
 import { SEARCH_SCAN_LIMIT, TRANSACTIONS_PAGE_SIZE } from "@/lib/transaction-utils";
@@ -521,19 +521,26 @@ export default function MovimentiClient({
 	 * riga "Corrente → Revolut" di un trasferimento, che non ha categoria, deve
 	 * comparire.
 	 */
-	const accountNames = new Map(accounts.map((a) => [a.id, a.name.toLowerCase()]));
-	const matches = (tx: Transaction, needle: string) =>
-		tx.categories?.name.toLowerCase().includes(needle) ||
-		tx.notes?.toLowerCase().includes(needle) ||
-		accountNames.get(tx.account_id)?.includes(needle) ||
-		(tx.to_account_id ? accountNames.get(tx.to_account_id)?.includes(needle) : false);
-
 	// ⚠️ L'ago è il testo SENZA spazi ai lati (#122): il suggerimento della
 	// tastiera di iOS aggiunge uno spazio dopo la parola.
 	const needle = search.trim().toLowerCase();
-	const filtered = needle
-		? transactions.filter((tx) => matches(tx, needle))
-		: transactions;
+	/*
+	 * ⚠️ `useMemo`, non un `filter` a ogni render (29c, #281): la lista riconosce
+	 * le righe nuove dall'identità dell'array (`useInkDrop`). Rifatto a ogni
+	 * render, un salvataggio durante una ricerca posava la goccia sui dati di
+	 * prima, e la riga saltava poi al suo posto senza far posto a niente.
+	 */
+	const filtered = useMemo(() => {
+		if (!needle) return transactions;
+		const accountNames = new Map(accounts.map((a) => [a.id, a.name.toLowerCase()]));
+		return transactions.filter(
+			(tx) =>
+				tx.categories?.name.toLowerCase().includes(needle) ||
+				tx.notes?.toLowerCase().includes(needle) ||
+				accountNames.get(tx.account_id)?.includes(needle) ||
+				(tx.to_account_id ? accountNames.get(tx.to_account_id)?.includes(needle) : false),
+		);
+	}, [transactions, needle, accounts]);
 
 	/*
 	 * ⚠️ Una sola espressione per DUE domande che devono restare la stessa: "la
