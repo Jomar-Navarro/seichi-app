@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Transaction } from "@/types";
+import type { InkDrop } from "@/lib/ink-drop";
 
 interface UIStore {
 	isTransactionModalOpen: boolean;
@@ -7,6 +8,13 @@ interface UIStore {
 	editingTransaction: Transaction | null;
 	recurringDefault: boolean;
 	transactionSavedAt: number;
+	/**
+	 * Il movimento appena salvato, per la goccia d'inchiostro sulla sua riga
+	 * (29c, #281; `lib/ink-drop.ts`). Lo consuma la prima lista che lo mostra:
+	 * la goccia compare una volta sola. Un salvataggio senza riga da indicare
+	 * (un'eliminazione, una regola, un import) lo azzera.
+	 */
+	inkDrop: InkDrop | null;
 	/**
 	 * Un SOTTO-flusso a schermo intero è attivo dentro una pagina di `(main)`
 	 * — oggi solo il wizard PIN (Fase 26a), che il design vuole senza barra
@@ -42,7 +50,10 @@ interface UIStore {
 	closeTransactionModal: () => void;
 	setTransactionType: (type: string | null) => void;
 	openEditModal: (transaction: Transaction) => void;
-	notifyTransactionSaved: () => void;
+	/** `savedId`: il movimento scritto, nuovo o corretto, che riceverà la goccia. */
+	notifyTransactionSaved: (savedId?: string) => void;
+	/** Toglie la goccia, se è ancora quella di `id`: l'ha già posata una lista. */
+	consumeInkDrop: (id: string) => void;
 	setFullScreenActive: (active: boolean) => void;
 	/**
 	 * Dichiara il conto guardato e restituisce la funzione che ritira la
@@ -95,6 +106,7 @@ export const useUIStore = create<UIStore>((set) => {
 		editingTransaction: null,
 		recurringDefault: false,
 		transactionSavedAt: 0,
+		inkDrop: null,
 		fullScreenActive: false,
 		viewedAccountId: null,
 		announcement: null,
@@ -118,7 +130,18 @@ export const useUIStore = create<UIStore>((set) => {
 		setTransactionType: (type) => set({ selectedTransactionType: type }),
 		openEditModal: (transaction) =>
 			set({ isTransactionModalOpen: true, editingTransaction: transaction, recurringDefault: false }),
-		notifyTransactionSaved: () => set({ transactionSavedAt: Date.now() }),
+		/*
+		 * ⚠️ `typeof === "string"`, non il valore così com'è: passata come handler
+		 * nudo riceverebbe un evento (la stessa trappola di `openTransactionModal`).
+		 */
+		notifyTransactionSaved: (savedId) => {
+			const now = Date.now();
+			set({
+				transactionSavedAt: now,
+				inkDrop: typeof savedId === "string" ? { id: savedId, at: now } : null,
+			});
+		},
+		consumeInkDrop: (id) => set((s) => (s.inkDrop?.id === id ? { inkDrop: null } : s)),
 		setFullScreenActive: (active) => set({ fullScreenActive: active }),
 		/*
 		 * Dopo qualche secondo la frase si toglie: lasciata lì, chi rilegge la

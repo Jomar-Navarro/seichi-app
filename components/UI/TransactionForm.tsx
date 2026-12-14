@@ -480,7 +480,9 @@ export default function TransactionForm({
 			announce(
 				!effectiveId && recurring ? t.announce.recurringCreated : t.announce.transactionSaved,
 			);
-			notifyTransactionSaved();
+			// 29c — la riga scritta, nuova o corretta, riceverà la goccia. Una regola
+			// non ha una riga da indicare: `targetId` è nullo.
+			notifyTransactionSaved(targetId ?? undefined);
 			closeTransactionModal();
 		} catch (e) {
 			/*
