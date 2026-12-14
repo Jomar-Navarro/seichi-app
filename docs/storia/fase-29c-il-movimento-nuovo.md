@@ -145,6 +145,28 @@ strato ritagliato dentro la riga, tolto alla fine. Lo scenario e2e custodisce
 il difetto: la macchia deve essere un gradiente senza colore di fondo, e la
 controprova (un fondo pieno) lo fa cadere.
 
+La revisione indipendente della PR (#291) ha trovato due difetti certi.
+- I versamenti di un obiettivo non hanno icona: il «primo figlio» da cui si
+  leggeva il colore era il titolo, e la macchia veniva del colore del testo.
+  Ora `ListRow` segna la fonte (`data-ink-source`), l'icona o, dove manca,
+  l'importo; uno scenario sul versamento lo custodisce.
+- L'attesa «goccia sparita» degli scenari cercava ancora `.bg-selected`, ed
+  era vera da subito: un verde che non aspettava niente (lezione 2).
+
+E un caso plausibile chiuso insieme: una seconda goccia sulla stessa riga
+entro tre secondi trovava la prima in testa ai figli. Ora la vecchia si toglie
+prima, e lo strato va in coda alla riga.
+
+Rimasto aperto, da provare sul telefono: la macchia è un cerchio grande quanto
+la diagonale della riga diviso 0,6 (oltre 1000 px su un telefono), ritagliato
+dalla riga. È composita (`transform` e `opacity`), ma su un iPhone la sua
+texture è grande; se scatta, un'ellisse alta poco più della riga la riduce di
+un ordine di grandezza, cambiando di poco la forma mentre cresce.
+
+Nello stesso giro, lo scenario della spunta cadeva 2 volte su 8: la spunta
+resta a schermo ~480 ms e un `expect` che interroga ogni 250-500 ms la
+mancava. Ora la registra la pagina stessa con un `MutationObserver`.
+
 ### Il metodo
 
 La 29c è la prima fase fatta con un orchestratore (Opus) che pianifica e
