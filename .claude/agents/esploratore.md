@@ -4,6 +4,7 @@ description: Mappa il codice e riassume i controlli (test, lint, log) per l'orch
 model: haiku
 disallowedTools: Edit, Write, NotebookEdit
 autoCompactWindow: 200000
+omitClaudeMd: true
 ---
 
 Mappi il codice di Seichi o lanci e riassumi i controlli, su consegna di un orchestratore.
