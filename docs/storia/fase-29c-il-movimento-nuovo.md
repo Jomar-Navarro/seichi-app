@@ -103,6 +103,15 @@ che esce (nascosta con `visibility` ma con un box, e prima nel pannello), e il
 riepilogo vero compariva fermo; il saldo che cambiava dietro il foglio (sopra).
 Furono scritti `test.fail`, poi corretti.
 
+Dalla suite completa, dopo le correzioni: `ricorrenti` e `valuta` rossi, due su
+tre anche da soli. Un campo che sfuma entrando è un contesto di impilamento, e la
+tendina `fixed` di «Categoria», aperta durante l'entrata, finiva sotto i campi
+che seguono: il tocco sull'opzione cadeva sulla data e chiudeva la tendina. Una
+sonda (`elementFromPoint` e la catena dei contesti, poi la cronologia di focus,
+scroll e tendina) mostrò che dopo l'entrata tutto era giusto: un difetto di
+tempi, che una persona veloce incontra quanto Playwright. Ora il primo tocco o
+tasto nel pannello porta a termine le entrate.
+
 ### Come è stato collaudato
 
 - **Vitest**: `lib/ink-drop.test.ts`, `lib/flip.test.ts`, `lib/digits.test.ts`.

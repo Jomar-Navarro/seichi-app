@@ -97,3 +97,7 @@ D28 nella v2.
     quelle dei pannelli. Ciò che si cerca nel pannello salta le copie
     (`[data-step-exit]`). Perché: una copia nascosta ha un box, e il volo
     dell'importo girava su di lei.
+19. **Un'entrata finisce al primo gesto** (`settleOnGesture` in
+    `step-motion.ts`): un tocco o un tasto la porta a termine. Perché: un
+    elemento che sfuma è un contesto di impilamento, e una tendina `fixed`
+    aperta dentro di lui finiva sotto i campi che seguono.
