@@ -48,7 +48,7 @@ type Rec = {
 	infinite: boolean;
 };
 
-type ProbeResult = { recs: Rec[]; drops: string[] };
+type ProbeResult = { recs: Rec[]; drops: string[]; dropLooks: string[]; dropInks: string[] };
 
 /**
  * La sonda: da qui in poi registra ogni `element.animate()` (le CSS no) con il suo
@@ -60,6 +60,11 @@ async function startProbe(page: Page) {
 		const seen = new Set<Animation>();
 		const recs: Rec[] = [];
 		const drops: string[] = [];
+		// Com'è dipinta ogni goccia: il fondo della sua macchia (#290).
+		const dropLooks: string[] = [];
+		// Con che inchiostro, e di che colore è il testo della riga (#290): senza icona
+		// la goccia prendeva il titolo, cioè il testo.
+		const dropInks: string[] = [];
 		const skip = new Set(["offset", "easing", "composite", "computedOffset"]);
 		const tick = () => {
 			for (const a of document.getAnimations()) {
@@ -92,13 +97,20 @@ async function startProbe(page: Page) {
 		const mo = new MutationObserver((list) => {
 			for (const m of list)
 				for (const n of m.addedNodes)
-					if (n instanceof HTMLElement && n.matches('.bg-selected[aria-hidden="true"]') && n.parentElement?.hasAttribute("data-row-key"))
+					if (n instanceof HTMLElement && n.matches('[data-ink-drop][aria-hidden="true"]') && n.parentElement?.hasAttribute("data-row-key"))
+					{
 						drops.push(n.parentElement.getAttribute("data-row-key")!);
+						const stain = n.firstElementChild as HTMLElement | null;
+						dropLooks.push(stain ? `${getComputedStyle(stain).backgroundImage} | ${getComputedStyle(stain).backgroundColor}` : "");
+						dropInks.push(`${n.getAttribute("data-ink-drop")} | ${getComputedStyle(n.parentElement).color}`);
+					}
 		});
 		mo.observe(document.body, { childList: true, subtree: true });
 		(window as unknown as { __probe: unknown }).__probe = {
 			recs,
 			drops,
+			dropLooks,
+			dropInks,
 			stop() {
 				clearInterval(timer);
 				mo.disconnect();
@@ -110,9 +122,9 @@ async function startProbe(page: Page) {
 
 async function stopProbe(page: Page): Promise<ProbeResult> {
 	return page.evaluate(() => {
-		const p = (window as unknown as { __probe: { recs: Rec[]; drops: string[]; stop: () => void } }).__probe;
+		const p = (window as unknown as { __probe: ProbeResult & { stop: () => void } }).__probe;
 		p.stop();
-		return { recs: p.recs, drops: p.drops };
+		return { recs: p.recs, drops: p.drops, dropLooks: p.dropLooks, dropInks: p.dropInks };
 	});
 }
 
@@ -373,9 +385,23 @@ test("il bottone mostra la spunta solo dopo la risposta del server", async ({ pa
 	await expect(wizard, "il pannello resta aperto").toBeVisible();
 	await expect(busy).toHaveCount(1);
 
+	// La spunta resta a schermo ~480 ms e poi il pannello si chiude: un `expect` che
+	// interroga ogni 250-500 ms sotto carico la mancava (2 volte su 8). La registra
+	// la pagina stessa, da prima della risposta. La copia che esce non ha ruolo.
+	await page.evaluate(() => {
+		const w = window as unknown as { __checkSeen: boolean };
+		w.__checkSeen = false;
+		const mo = new MutationObserver(() => {
+			if (!document.querySelector('[role="dialog"] button svg path[d^="M5.5"]')) return;
+			w.__checkSeen = true;
+			mo.disconnect();
+		});
+		mo.observe(document.body, { childList: true, subtree: true, attributes: true });
+	});
 	hold.release();
-	await expect(wizard.locator('button svg path[d^="M5.5"]'), "la spunta, dopo la risposta").toHaveCount(1);
-	await expect(wizard.locator('button[aria-busy="true"]')).toHaveCount(0);
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { __checkSeen: boolean }).__checkSeen), { message: "la spunta, dopo la risposta" })
+		.toBe(true);
 	await expect(wizard, "e poi il pannello si chiude").toHaveCount(0);
 });
 
@@ -410,7 +436,7 @@ test("se il server fallisce, il bottone torna a «Salva» e il pannello dice l'e
 
 // ─── 4. la goccia e la lista che fa posto ───────────────────────────────────
 
-const DROP_GONE = '[data-row-key] > .bg-selected[aria-hidden="true"]';
+const DROP_GONE = "[data-row-key] > [data-ink-drop]";
 
 /**
  * Aspetta che la goccia sia comparsa (la sonda la vede), sparita dalla riga, e che
@@ -452,14 +478,21 @@ test("un movimento nuovo riceve la goccia una volta sola, e le righe sotto fanno
 	await expect(wizard).toHaveCount(0);
 	await dropSettled(page);
 	await still(page);
-	const { recs, drops } = await stopProbe(page);
+	const { recs, drops, dropLooks } = await stopProbe(page);
 
 	const made = recs.filter((r) => r.rowKey === oldTop.id && r.transforms.some((t) => t.startsWith("translateY(")));
 	expect(made, "la riga che era in cima fa posto con un FLIP").toHaveLength(1);
 	expect(drops, "una goccia sola").toHaveLength(1);
 	const [fresh] = drops;
 	expect([older.id, oldTop.id, `day:`].some((k) => fresh.startsWith(k)), "è sulla riga nuova, non su una vecchia").toBe(false);
-	expect(recs.some((r) => r.inRow === fresh && r.props.includes("clipPath")), "la goccia cresce").toBe(true);
+	// La macchia (#290): si apre con una `scale` dentro la riga, e il tocco intorno all'icona la precede.
+	const inDrop = recs.filter((r) => r.inRow === fresh && r.rowKey === null && r.transforms.some((t) => t.includes("scale(")));
+	expect(inDrop.some((r) => r.transforms[0] === "scale(0.03)"), "la macchia si apre").toBe(true);
+	expect(inDrop.some((r) => r.transforms[0] === "scale(0.4)"), "il tocco sull'icona").toBe(true);
+	// Il difetto della prima versione: un fondo pieno, il grigio della selezione, che
+	// sul telefono si leggeva come un'evidenziazione. Ora è una macchia sfumata.
+	expect(dropLooks[0], "una macchia d'inchiostro, non un fondo pieno").toMatch(/^radial-gradient\(/);
+	expect(dropLooks[0], "senza colore di fondo").toMatch(/\| rgba\(0, 0, 0, 0\)$/);
 	const topAfter = (await topRow.boundingBox())!.y;
 	expect(topAfter, "e adesso sta più in basso").toBeGreaterThan(topBefore + 20);
 });
@@ -487,6 +520,41 @@ test("un movimento corretto riceve la goccia sulla sua riga", async ({ page, acc
 	await dropSettled(page);
 	const { drops } = await stopProbe(page);
 	expect(drops, "una goccia, sulla riga corretta").toEqual([row.id]);
+});
+
+/**
+ * Difetto custodito (#290, dalla revisione): i versamenti di un obiettivo non hanno
+ * icona, e la goccia prendeva il colore dal primo figlio della riga, cioè dal titolo:
+ * una macchia del colore del testo, nera sul chiaro. Ora l'inchiostro è quello
+ * dell'importo, il tono dell'obiettivo.
+ *
+ * Controprova: in `pourDrop` (`ink-motion.ts`) leggere il colore da
+ * `row.firstElementChild` invece che da `[data-ink-source]` → «non il colore del testo».
+ */
+test("la goccia su un versamento senza icona ha l'inchiostro dell'obiettivo", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const [row] = await insertMovements(account, [
+		{ type: "risparmio", amount: 150, account_id: s.accounts.principale, category_id: s.cat("Vacanza"), notes: "prima" },
+	]);
+	await login(page, account);
+	await open(page, `/risparmi/${s.cat("Vacanza")}`);
+	const target = page.locator(`[data-row-key="${row.id}"]`);
+	await expect(target).toBeVisible();
+	await expect(target.locator("svg"), "la riga di un versamento non ha icona").toHaveCount(0);
+	await target.click();
+	const wizard = page.getByRole("dialog");
+	await wizard.getByPlaceholder("Es. Trenord, Esselunga…").fill("dopo");
+	await still(page);
+
+	await startProbe(page);
+	await wizard.getByRole("button", { name: "Salva modifiche" }).click();
+	await expect(wizard).toHaveCount(0);
+	await dropSettled(page);
+	const { drops, dropInks } = await stopProbe(page);
+	expect(drops, "una goccia, sul versamento").toEqual([row.id]);
+	const [used, text] = dropInks[0].split(" | ");
+	expect(used, "un colore vero").toMatch(/^rgb/);
+	expect(used, "non il colore del testo").not.toBe(text);
 });
 
 // ─── 5 e 6. le cifre che girano ─────────────────────────────────────────────
@@ -664,7 +732,7 @@ test.describe("con il movimento ridotto", () => {
 
 	/**
 	 * Controprova: in `playInkDrop` (`ink-motion.ts`) togliere `if (!reduced)` →
-	 * la lista si muove; in `pourDrop` lo stesso → la goccia cresce.
+	 * la lista si muove; in `pourDrop` togliere `if (!reduced)` → la macchia cresce e c'è il tocco.
 	 */
 	test("la goccia sfuma senza crescere, e la lista non si sposta", async ({ page, account }) => {
 		const s = await seedBasic(account);
@@ -682,7 +750,7 @@ test.describe("con il movimento ridotto", () => {
 		const { recs, drops } = await stopProbe(page);
 		expect(drops, "la goccia c'è, una volta").toHaveLength(1);
 		const inRows = recs.filter((r) => r.inRow !== null);
-		expect(inRows.filter((r) => r.props.includes("clipPath")), "non cresce").toEqual([]);
+		expect(inRows.filter((r) => r.transforms.some((t) => t.includes("scale("))), "non cresce, e niente tocco").toEqual([]);
 		expect(inRows.filter((r) => r.props.includes("transform")), "niente si sposta").toEqual([]);
 		expect(inRows.filter((r) => r.props.includes("opacity") && r.rowKey === null).length, "ma la goccia sfuma").toBeGreaterThan(0);
 	});
