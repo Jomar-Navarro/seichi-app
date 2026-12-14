@@ -89,7 +89,9 @@ D28 nella v2.
 16. **Una lista che riceve la goccia** (`useInkDrop`) passa righe con
     un'identità stabile (`useMemo`) e `rowKey` su ogni riga. Perché: la goccia
     cade quando l'array cambia dopo il salvataggio, e uno ricostruito a ogni
-    render la fa cadere sui dati vecchi.
+    render la fa cadere sui dati vecchi. La goccia è l'inchiostro del tipo (il
+    colore dell'icona della riga, diluito), mai `bg-selected`: il grigio della
+    riga toccata si leggeva come un'evidenziazione (#290).
 17. **Un bottone che salva e chiude è `SaveButton`**: le liste si aggiornano
     (`onWrite`) e l'annuncio parte PRIMA della spunta. Perché: chiudendo
     durante la spunta le liste restavano vecchie (#122).

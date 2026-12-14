@@ -126,6 +126,13 @@ girano le cifre del saldo che cambiano (§5.1).
 - La goccia compare **una volta sola**, sulla riga nuova o corretta, e se la
   riga è nella lista che si sta guardando. È il primo punto della #172, che si
   chiude qui.
+- **La goccia è inchiostro, non selezione** (#290, scelta dal prototipo «Seichi ·
+  La goccia», variante C): prima tocca l'icona, un anello che si apre e svanisce
+  (900 ms); poi una macchia nel colore del tipo, molto diluita (22% al centro,
+  trasparente a metà raggio), densa al centro e sfumata al bordo, appena
+  irregolare, si apre rallentando (1,2 s) e sfuma (2,8 s). La prima versione era
+  il grigio della riga toccata con un cerchio a bordo netto: sul telefono si
+  leggeva come un'evidenziazione.
 
 ### 4.3 Dalla riga al dettaglio — [cambia]
 
@@ -231,7 +238,7 @@ Si sfuma, non si sposta. Accanto a ogni definizione, come chiede la #153:
 | barra, periodo, fascia di Analisi | la selezione passa di colpo |
 | cifre, colonne, barre | di colpo |
 | bottone pieno | si schiarisce, non rientra |
-| goccia sulla riga | il fondo si accende e sfuma, senza allargarsi |
+| goccia sulla riga | la macchia compare intera e sfuma: niente tocco, non si allarga |
 | obiettivo raggiunto | l'ensō compare, non si disegna |
 | tema | di colpo |
 

@@ -126,6 +126,25 @@ tasto nel pannello porta a termine le entrate.
   mutazione; i due difetti rimessi in una build sola fecero cadere i quattro
   scenari previsti e nessun altro.
 
+### Dopo il merge: la goccia diventa inchiostro (#290)
+
+Provata sul telefono, la goccia non sembrava una goccia: Jomar vedeva «solo
+l'highlight del movimento». Il codice riproduceva fedelmente il prototipo; era il
+disegno a non reggere. Quattro ragioni: il colore era `--sel`, lo stesso della
+riga toccata; con `EASE_OUT` il cerchio copriva la riga nei primi ~150 ms; il
+bordo netto e il colore uniforme sono una forma, non una macchia; mancava il
+momento della caduta.
+
+Un prototipo con tre varianti affiancate («Seichi · La goccia»: A com'era, B
+l'inchiostro morbido, C il tocco e la macchia), nei due temi e col movimento
+ridotto. Jomar ha scelto la C. Ora la goccia prende il colore dell'icona della
+riga (l'accento del tipo, letto dallo stile calcolato: nessuna prop nuova) e lo
+diluisce con `color-mix`; un anello tocca l'icona, poi la macchia (due gradienti
+radiali appena fuori centro) si apre con una `scale` e sfuma. Tutto in uno
+strato ritagliato dentro la riga, tolto alla fine. Lo scenario e2e custodisce
+il difetto: la macchia deve essere un gradiente senza colore di fondo, e la
+controprova (un fondo pieno) lo fa cadere.
+
 ### Il metodo
 
 La 29c è la prima fase fatta con un orchestratore (Opus) che pianifica e
