@@ -385,9 +385,23 @@ test("il bottone mostra la spunta solo dopo la risposta del server", async ({ pa
 	await expect(wizard, "il pannello resta aperto").toBeVisible();
 	await expect(busy).toHaveCount(1);
 
+	// La spunta resta a schermo ~480 ms e poi il pannello si chiude: un `expect` che
+	// interroga ogni 250-500 ms sotto carico la mancava (2 volte su 8). La registra
+	// la pagina stessa, da prima della risposta. La copia che esce non ha ruolo.
+	await page.evaluate(() => {
+		const w = window as unknown as { __checkSeen: boolean };
+		w.__checkSeen = false;
+		const mo = new MutationObserver(() => {
+			if (!document.querySelector('[role="dialog"] button svg path[d^="M5.5"]')) return;
+			w.__checkSeen = true;
+			mo.disconnect();
+		});
+		mo.observe(document.body, { childList: true, subtree: true, attributes: true });
+	});
 	hold.release();
-	await expect(wizard.locator('button svg path[d^="M5.5"]'), "la spunta, dopo la risposta").toHaveCount(1);
-	await expect(wizard.locator('button[aria-busy="true"]')).toHaveCount(0);
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { __checkSeen: boolean }).__checkSeen), { message: "la spunta, dopo la risposta" })
+		.toBe(true);
 	await expect(wizard, "e poi il pannello si chiude").toHaveCount(0);
 });
 
