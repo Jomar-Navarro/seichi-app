@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import EmptyGroup from "@/components/UI/EmptyGroup";
 import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
@@ -39,6 +39,8 @@ interface GoalDetailClientProps {
 export default function GoalDetailClient({ goal, accounts }: GoalDetailClientProps) {
 	const { locale, t, currency } = useI18n();
 	const [editing, setEditing] = useState(false);
+	// L'anteprima della riga toccata è servita allo scheletro: arrivata la pagina, scade (29d).
+	useEffect(() => useUIStore.getState().consumeJourneyPreview(goal.id), [goal.id]);
 
 	const progress = avanzamentoObiettivo(goal);
 	const money = (amount: number) => goalMoney(amount, locale, currency);

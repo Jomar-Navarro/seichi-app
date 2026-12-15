@@ -19,8 +19,10 @@ interface UIStore {
 	/**
 	 * La riga di un conto o di un obiettivo appena toccata (29d, #282): nome e
 	 * cifra, che lo scheletro del dettaglio mostra prima che il server risponda.
-	 * Lo scheletro la usa solo se il suo id è quello dell'URL; la sovrascrive il
-	 * tocco successivo.
+	 * Lo scheletro la usa solo se il suo id è quello dell'URL. La consuma la
+	 * pagina vera quando arriva: tenuta, un'apertura più tardi da un altro link
+	 * mostrerebbe nello scheletro un nome o un saldo che nel frattempo sono
+	 * cambiati (react.md, la memoria scade).
 	 */
 	journeyPreview: JourneyPreview | null;
 	/**
@@ -63,6 +65,8 @@ interface UIStore {
 	/** Toglie la goccia, se è ancora quella di `id`: l'ha già posata una lista. */
 	consumeInkDrop: (id: string) => void;
 	setJourneyPreview: (preview: JourneyPreview) => void;
+	/** Toglie l'anteprima, se è ancora quella di `id`: la sua pagina è arrivata. */
+	consumeJourneyPreview: (id: string) => void;
 	setFullScreenActive: (active: boolean) => void;
 	/**
 	 * Dichiara il conto guardato e restituisce la funzione che ritira la
@@ -153,6 +157,7 @@ export const useUIStore = create<UIStore>((set) => {
 		},
 		consumeInkDrop: (id) => set((s) => (s.inkDrop?.id === id ? { inkDrop: null } : s)),
 		setJourneyPreview: (preview) => set({ journeyPreview: preview }),
+		consumeJourneyPreview: (id) => set((s) => (s.journeyPreview?.id === id ? { journeyPreview: null } : s)),
 		setFullScreenActive: (active) => set({ fullScreenActive: active }),
 		/*
 		 * Dopo qualche secondo la frase si toglie: lasciata lì, chi rilegge la

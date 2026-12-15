@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/components/features/I18nProvider";
-import { returnFrom, targetMark } from "./journey-motion";
+import { returnFromClick, targetMark } from "./journey-motion";
 
 /**
  * L'intestazione di pagina della v2 (§8): il titolo di pagina (28 a 600) a
@@ -79,7 +79,7 @@ export default function PageHeader({
 				<Link
 					href={backHref}
 					// Il nome e la cifra rifanno la strada fino alla loro riga (29d).
-					onClick={journeyId ? () => returnFrom(journeyId) : undefined}
+					onClick={journeyId ? (event) => returnFromClick(event, journeyId) : undefined}
 					aria-label={t.common.back}
 					className={`w-11 h-11 -ml-3 shrink-0 flex items-center justify-center rounded-full text-foreground press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground ${backHidden}`}
 				>

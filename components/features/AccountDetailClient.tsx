@@ -47,6 +47,8 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 	const [reactivating, setReactivating] = useState(false);
 	const [reactivateError, setReactivateError] = useState<string | null>(null);
 	const [accounts, setAccounts] = useState<AccountOption[]>([]);
+	// L'anteprima della riga toccata è servita allo scheletro: arrivata la pagina, scade (29d).
+	useEffect(() => useUIStore.getState().consumeJourneyPreview(account.id), [account.id]);
 	/** Se i conti sono arrivati: prima non si sa se questo è l'ultimo attivo. */
 	const [accountsLoaded, setAccountsLoaded] = useState(false);
 	const transactionSavedAt = useUIStore((s) => s.transactionSavedAt);
