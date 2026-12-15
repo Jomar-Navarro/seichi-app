@@ -5,7 +5,7 @@ import { FRAME_SECONDS, springAt, springFrames, type Spring } from "@/lib/spring
 /*
  * Il movimento del grafico di Analisi (#283, scheda `docs/design/schede/movimento.md`
  * §4.6): le colonne sono ferme all'apertura e passano dall'altezza vecchia alla
- * nuova quando si cambia periodo o conto; la fascia del periodo letto segue il
+ * nuova quando si cambia periodo; la fascia del periodo letto segue il
  * dito. Con il movimento ridotto tutto passa di colpo (scheda §7).
  *
  * ⚠️ Recharts non anima più (`isAnimationActive={false}`): animava al montaggio,
@@ -39,6 +39,8 @@ type Side = "left" | "right";
 interface Slot {
 	height: number;
 	el: Element;
+	/** La scala da cui parte l'animazione (a fine corsa è 1). */
+	start: number;
 	animation: Animation | null;
 }
 
@@ -59,13 +61,18 @@ export function columnsMemory(): ColumnsMemory {
 	return { shown: null, previous: null };
 }
 
-/** La scala verticale di adesso: a metà corsa la colonna non è alla sua altezza. */
-function scaleNow(el: Element): number {
-	if (!el.isConnected) return 1;
-	const transform = getComputedStyle(el).transform;
-	if (!transform || transform === "none") return 1;
-	const scale = new DOMMatrixReadOnly(transform).d;
-	return Number.isFinite(scale) ? scale : 1;
+/**
+ * La scala verticale di adesso: a metà corsa la colonna non è alla sua altezza.
+ * Si legge dall'animazione, non dallo stile calcolato: al cambio di periodo
+ * Recharts ha già smontato le colonne vecchie, e un elemento staccato non ha
+ * stile (lo stile diceva 1, e l'interrotto ripartiva dall'altezza piena). La sua
+ * animazione invece continua sul tempo del documento. `progress` porta già la
+ * curva; `scaleY` verso `none` si interpola in linea retta.
+ */
+function scaleNow(slot: Slot): number {
+	const progress = slot.animation?.effect?.getComputedTiming().progress;
+	if (progress == null) return 1;
+	return slot.start + (1 - slot.start) * progress;
 }
 
 /**
@@ -88,7 +95,7 @@ export function settleColumn(
 		// girando: la scala di adesso, per l'altezza registrata, è quella vista.
 		if (shown) {
 			const heights = new Map<string, number>();
-			for (const [key, slot] of shown.slots) heights.set(key, slot.height * scaleNow(slot.el));
+			for (const [key, slot] of shown.slots) heights.set(key, slot.height * scaleNow(slot));
 			memory.previous = { count: shown.count, heights };
 		}
 		shown = memory.shown = { scope, count, slots: new Map(), at: performance.now() };
@@ -99,21 +106,29 @@ export function settleColumn(
 	if (existing && existing.height === height && existing.el === el) return;
 
 	let from: number | null = null;
+	const inChange = performance.now() - shown.at < SAME_CHANGE_MS;
 	if (existing) {
 		// Lo stesso periodo, un'altra altezza: dentro il cambio continua da dov'è.
-		if (performance.now() - shown.at < SAME_CHANGE_MS) from = existing.height * scaleNow(existing.el);
-	} else if (memory.previous) {
+		if (inChange) from = existing.height * scaleNow(existing);
+	} else if (memory.previous && inChange) {
+		// Una colonna nuova del cambio parte da quella di prima sotto di lei.
+		// Molto dopo (un movimento salvato che aggiunge una colonna) il «prima»
+		// non è più suo: compare di colpo.
 		const at = fromColumn(index, count, memory.previous.count);
 		from = memory.previous.heights.get(`${at}:${side}`) ?? 0;
 	}
-	// Letta la scala, si ferma: un salvataggio molto dopo passa di colpo.
+	// Letta la scala, si ferma: un salvataggio molto dopo passa di colpo. Anche
+	// ciò che il nodo porta dal periodo di prima: Recharts lo riusa, e una scala
+	// vecchia lasciata girare lo deformerebbe proprio quando deve stare fermo.
 	existing?.animation?.cancel();
-	const slot: Slot = { height, el, animation: null };
+	for (const running of el.getAnimations()) running.cancel();
+	const slot: Slot = { height, el, start: 1, animation: null };
 	shown.slots.set(key, slot);
 
 	if (from === null || height <= 0 || prefersReducedMotion()) return;
 	const scale = from / height;
 	if (Math.abs(scale - 1) < 0.01) return;
+	slot.start = scale;
 	slot.animation = el.animate([{ transform: `scaleY(${scale})` }, { transform: "none" }], {
 		duration: MOVE_MS,
 		// In fila da sinistra; una correzione dentro lo stesso cambio non aspetta.

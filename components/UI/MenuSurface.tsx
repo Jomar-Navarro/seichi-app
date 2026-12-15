@@ -72,7 +72,7 @@ export default function MenuSurface({
 		const from = anchor instanceof HTMLElement ? anchor : (anchor?.current ?? null);
 		const veilEl = veilRef.current;
 		const running = enterMenu(panel, from, veilEl);
-		return () => exitMenu(panel, veilEl, running);
+		return () => exitMenu(panel, from, veilEl, running);
 		// Montaggio == apertura: gira una volta per tendina, e il comando non cambia.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);

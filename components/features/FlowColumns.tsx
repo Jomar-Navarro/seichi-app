@@ -21,6 +21,9 @@ const SHORT_NAMES_MAX = 8;
 /** Quanto il dito si sposta di lato prima che il grafico lo segua. */
 const SCRUB_START_PX = 6;
 
+/** Entro quanto dal rilascio arriva il suo clic: oltre è un altro clic. */
+const RELEASE_CLICK_MS = 500;
+
 /** Lo spazio sotto la linea dello zero, per i nomi dei periodi (`h-7`). */
 const NAMES_HEIGHT = 28;
 
@@ -44,7 +47,7 @@ const NAMES_HEIGHT = 28;
  * Il movimento (29e, #283, scheda del movimento §4.6, `column-motion.ts`):
  * - le colonne sono FERME all'apertura: si vogliono leggere, non guardarle
  *   crescere. Passano dall'altezza vecchia alla nuova solo quando cambia
- *   `scope` (il periodo o il conto), ognuna da quella che il grafico aveva
+ *   `scope` (il periodo), ognuna da quella che il grafico aveva
  *   sotto di lei;
  * - la fascia del periodo letto è una sola, e scivola con la molla; tenendo il
  *   dito sul grafico e scorrendo di lato, lo segue. I valori in cima cambiano di
@@ -67,7 +70,7 @@ export default function FlowColumns({
 	/** Il nome del gruppo per uno screen reader: «Entrate e uscite, ultimi sei mesi». */
 	label: string;
 	/**
-	 * Che cosa mostra il grafico (periodo e conto). Se cambia, le colonne si
+	 * Che cosa mostra il grafico (in Analisi, il periodo). Se cambia, le colonne si
 	 * muovono e la lettura torna al periodo in corso; i dati che cambiano dentro
 	 * lo stesso `scope` (un movimento salvato) passano di colpo.
 	 */
@@ -141,7 +144,9 @@ export default function FlowColumns({
 	const scrub = useRef<{ id: number; x: number; on: boolean } | null>(null);
 	// ⚠️ Al rilascio il browser manda il clic al bottone da cui il dito era
 	// partito, che riporterebbe la lettura lì: dopo uno scorrimento si scarta.
-	const scrubbed = useRef(false);
+	// Solo il clic del rilascio, cioè subito dopo: rilasciato fuori dal grafico
+	// non arriva, e il flag scarterebbe il prossimo clic, anche da tastiera.
+	const scrubbed = useRef(0);
 	function columnAt(clientX: number): number {
 		const rect = commandsRef.current?.getBoundingClientRect();
 		if (!rect || rect.width <= 0) return shown;
@@ -149,7 +154,7 @@ export default function FlowColumns({
 		return Math.min(columns.length - 1, Math.max(0, at));
 	}
 	function onPointerDown(e: PointerEvent<HTMLDivElement>) {
-		scrubbed.current = false;
+		scrubbed.current = 0;
 		if (!choosable || e.button !== 0) return;
 		scrub.current = { id: e.pointerId, x: e.clientX, on: false };
 	}
@@ -165,7 +170,7 @@ export default function FlowColumns({
 	function onPointerEnd(e: PointerEvent<HTMLDivElement>) {
 		if (scrub.current?.id !== e.pointerId) return;
 		// Annullato dal sistema non arriva nessun clic: niente da scartare.
-		scrubbed.current = e.type === "pointerup" && scrub.current.on;
+		scrubbed.current = e.type === "pointerup" && scrub.current.on ? e.timeStamp : 0;
 		scrub.current = null;
 	}
 
@@ -212,9 +217,9 @@ export default function FlowColumns({
 				onPointerUp={onPointerEnd}
 				onPointerCancel={onPointerEnd}
 				onClickCapture={(e) => {
-					if (!scrubbed.current) return;
-					scrubbed.current = false;
-					e.stopPropagation();
+					const at = scrubbed.current;
+					scrubbed.current = 0;
+					if (at && e.timeStamp - at < RELEASE_CLICK_MS) e.stopPropagation();
 				}}
 			>
 				{/* I comandi prima del grafico: il fondo del periodo letto sta dietro le colonne. */}

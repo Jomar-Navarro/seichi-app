@@ -65,8 +65,10 @@ function opacityOf(el: HTMLElement): number {
 }
 
 interface MenuExit {
-	/** Dove stava la tendina: chi si apre lì è la stessa tendina riaperta. */
+	/** Dove stava la tendina e quale comando l'aveva aperta: chi si apre lì,
+	 *  dallo stesso comando, è la stessa tendina riaperta. */
 	parent: Element;
+	anchor: HTMLElement | null;
 	panel: HTMLElement;
 	copies: HTMLElement[];
 	animations: Animation[];
@@ -77,10 +79,13 @@ const exits: MenuExit[] = [];
 /**
  * Riaprire mentre la copia esce la riprende da dov'è arrivata (`movimento.md`
  * regola 11): con la sua opacità e la sua scala, non da capo. Solo la copia
- * della stessa tendina, cioè uscita dallo stesso posto.
+ * della stessa tendina: uscita dallo stesso posto E aperta dallo stesso
+ * comando. Il posto da solo non basta: i filtri dei Movimenti hanno ognuno la
+ * sua tendina sotto lo stesso genitore, e il filtro B aperto mentre esce quello
+ * di A ne avrebbe preso opacità e scala.
  */
-function takeOver(parent: Element): { opacity: number; scale: number } | null {
-	const at = exits.findIndex((exit) => exit.parent === parent);
+function takeOver(parent: Element, anchor: HTMLElement | null): { opacity: number; scale: number } | null {
+	const at = exits.findIndex((exit) => exit.parent === parent && exit.anchor === anchor);
 	if (at === -1) return null;
 	const [exit] = exits.splice(at, 1);
 	// Prima si legge, poi si ferma: fermata, la copia tornerebbe opaca.
@@ -98,7 +103,7 @@ function takeOver(parent: Element): { opacity: number; scale: number } | null {
  * legge prima di fermarle.
  */
 export function enterMenu(panel: HTMLElement, anchor: HTMLElement | null, veil: HTMLElement | null): Animation[] {
-	const inherited = panel.parentElement ? takeOver(panel.parentElement) : null;
+	const inherited = panel.parentElement ? takeOver(panel.parentElement, anchor) : null;
 	const reduced = prefersReducedMotion();
 	const options = { duration: reduced ? REDUCED_IN_MS : ENTER_MS, easing: EASE_OUT };
 	const from = inherited?.opacity ?? 0;
@@ -146,7 +151,7 @@ export function enterMenu(panel: HTMLElement, anchor: HTMLElement | null, veil: 
  * erano arrivate. Si chiama nella pulizia di un `useLayoutEffect`, quando il
  * nodo è ancora nella pagina.
  */
-export function exitMenu(panel: HTMLElement, veil: HTMLElement | null, entering: Animation[]) {
+export function exitMenu(panel: HTMLElement, anchor: HTMLElement | null, veil: HTMLElement | null, entering: Animation[]) {
 	// ⚠️ Prima si legge, poi si fermano le entrate: fermate, l'opacità torna
 	// quella d'arrivo, e una tendina chiusa a metà entrata uscirebbe opaca.
 	const levels = fadeLayers(panel).map(opacityOf);
@@ -192,6 +197,7 @@ export function exitMenu(panel: HTMLElement, veil: HTMLElement | null, entering:
 
 		const exit: MenuExit = {
 			parent,
+			anchor,
 			panel: panelCopy.clone,
 			copies: veilCopy ? [veilCopy, panelCopy.clone] : [panelCopy.clone],
 			animations,
