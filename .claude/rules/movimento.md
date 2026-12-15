@@ -13,12 +13,15 @@ paths:
   - "lib/digits.ts"
   - "lib/flip.ts"
   - "lib/ink-drop.ts"
+  - "lib/journey.ts"
+  - "lib/last-navigation.ts"
 ---
 
 # Movimento
 
 Storia: `docs/storia/issue-153-movimento-ridotto`, `fase-29a-risposta-al-tocco`,
-`fase-29b-il-foglio`, `fase-29c-il-movimento-nuovo`.
+`fase-29b-il-foglio`, `fase-29c-il-movimento-nuovo`,
+`fase-29d-dalla-riga-al-dettaglio`.
 Il progetto è `docs/design/schede/movimento.md`, con le misure e i momenti; D27 e
 D28 nella v2.
 
@@ -105,3 +108,24 @@ D28 nella v2.
     `step-motion.ts`): un tocco o un tasto la porta a termine. Perché: un
     elemento che sfuma è un contesto di impilamento, e una tendina `fixed`
     aperta dentro di lui finiva sotto i campi che seguono.
+
+## Dalla riga al dettaglio (#282)
+
+20. **Un elemento che passa da una pagina all'altra viaggia con
+    `journey-motion.ts`, non con `<ViewTransition>`.** Perché: quello non anima
+    Indietro, non si interrompe e aspetta la pagina d'arrivo; il criterio vuole
+    il viaggio al tocco, Indietro compreso.
+21. **Una pagina che si apre da una riga ha uno scheletro che sa già ciò che la
+    riga mostrava** (`loading.tsx` dentro `[id]`, mai nel segmento padre, che
+    coprirebbe anche la lista). L'anteprima vale solo per l'id dell'URL, e la
+    consuma la pagina vera all'arrivo.
+22. **Una meta si cerca solo fra gli elementi visibili** (`shown()`): Next può
+    tenere montata la pagina lasciata in `display: none`, e una meta nascosta
+    misura zero.
+23. **L'inizio di una navigazione si ascolta con `onNavigationStart`**
+    (`lib/last-navigation.ts`), Indietro del sistema con l'evento `navigate` di
+    tipo `traverse`. Perché: Next scrive l'URL di una push solo a pagina pronta,
+    e al `popstate` il dettaglio è già tolto.
+24. **Un originale nascosto mentre la sua copia si anima porta un attributo**
+    (`data-journey-hidden`), non un'opacità inline. Perché: la usano anche le
+    cifre che girano, e finendo la toglievano sotto la copia in volo.

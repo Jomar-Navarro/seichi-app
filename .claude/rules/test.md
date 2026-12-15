@@ -107,6 +107,11 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
      firefox` (la CI aggiunge `--with-deps`, che porta le librerie di sistema
      di Linux): senza, ogni test cade su `Executable doesn't exist` prima di
      aprire una pagina, e il rosso non dice niente dell'app.
+   - una navigazione CLIENT si trattiene fermando il GET con `rsc: 1` e senza
+     `next-router-prefetch` (`hold()` in `riga-al-dettaglio.spec.ts`);
+     `openHeld()` è per i caricamenti completi;
+   - un «nessun salto» si misura intorno al punto di svolta: a velocità di punta
+     un fotogramma fa 22-35 px senza che l'app sbagli (`fase-29d-…`);
    - un gesto «durante lo scheletro» si prova con `openHeld()`
      (`support/hold.ts`), che trattiene lo streaming, non con un tocco fatto
      presto: le letture dei server component non le raggiunge `page.route()`
