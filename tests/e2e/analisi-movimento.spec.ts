@@ -41,6 +41,11 @@ import { insertMovements, seedBasic } from "./support/seed";
  *   a5 · togliere la chiamata a `play()` da `ChipPebble`: cade «il ciottolo
  *        scivola» (il fondo è già al chip nuovo);
  *   a6 · come a1 per il report;
+ *   a8 · in `onClickCapture` scartare sempre se c'è un istante (`if (at)`, senza
+ *        il confronto con `RELEASE_CLICK_MS`): cade «il rilascio fuori dal
+ *        grafico non scarta un clic da tastiera di dopo» (la lettura resta
+ *        sull'ultima colonna del dito: il pointerup arriva al grafico per la
+ *        cattura implicita del tocco, e il flag resta acceso);
  *   a7 · ignorare `prefersReducedMotion()` in `settleColumn`, in `moveBand` e
  *        in `ChipPebble`: cadono i tre scenari «movimento ridotto».
  */
@@ -394,6 +399,45 @@ test("il dito che scorre: la lettura resta dove si è fermato", async ({ page, a
 	await touch("touchEnd");
 	await page.waitForTimeout(500);
 	expect((await bandAndColumns(page)).pressed, "al rilascio la lettura resta dove il dito si è fermato").toBe(last);
+});
+
+/**
+ * Lo scarto del clic vale solo per il rilascio: un dito che scorre e rilascia
+ * FUORI dal grafico (la cattura implicita del tocco manda comunque il
+ * `pointerup` al grafico, ma nessun clic arriva) lascia il segno dello scarto;
+ * un Invio da tastiera su un'altra colonna, oltre mezzo secondo dopo, deve
+ * cambiare la lettura, non essere scartato.
+ *
+ * Controprova: in `onClickCapture` (`FlowColumns.tsx`) togliere il confronto col
+ * tempo (`if (at) e.stopPropagation()`): la lettura non cambia (a8).
+ */
+test("il rilascio fuori dal grafico non scarta un clic da tastiera di dopo", async ({ page, account }) => {
+	await openAnalisi(page, account);
+	await expect.poll(async () => (await heightsOf(page)).every((h) => h > 0)).toBe(true);
+	await still(page);
+	const box = (await page.getByRole("group", { name: /^Entrate e uscite/ }).boundingBox())!;
+	const y = box.y + box.height / 2;
+	const start = await bandAndColumns(page);
+	const n = start.buttons.length;
+	const colX = (i: number) => start.buttons[i].left + start.buttons[i].width / 2;
+	const cdp = await page.context().newCDPSession(page);
+	const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+
+	await touch("touchStart", colX(n - 3));
+	await touch("touchMove", colX(n - 2));
+	await expect.poll(async () => (await bandAndColumns(page)).pressed, "il dito scorre: la lettura lo segue").toBe(n - 2);
+	// Oltre il bordo destro del grafico, in orizzontale: in verticale il browser prenderebbe il gesto per sé.
+	await touch("touchMove", box.x + box.width + 8);
+	await touch("touchEnd");
+	await page.waitForTimeout(700);
+	const released = (await bandAndColumns(page)).pressed;
+
+	const target = n - 6;
+	expect(released, "il rilascio fuori ha lasciato la lettura altrove").not.toBe(target);
+	await page.getByRole("group", { name: /^Entrate e uscite/ }).getByRole("button").nth(target).focus();
+	await page.keyboard.press("Enter");
+	await expect.poll(async () => (await bandAndColumns(page)).pressed, "l'Invio sulla colonna cambia la lettura").toBe(target);
 });
 
 /**

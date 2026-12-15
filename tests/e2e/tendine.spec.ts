@@ -1,6 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, login, open, test } from "./support/fixtures";
-import { seedBasic } from "./support/seed";
+import type { TestAccount } from "./support/accounts";
+import { field, newMovement } from "./support/app";
+import { insertMovements, seedBasic, todayNoon } from "./support/seed";
 
 /**
  * Le tendine (#283, 29e, scheda `movimento.md` §4.7 e §8): nascono dal comando
@@ -23,7 +25,21 @@ import { seedBasic } from "./support/seed";
  *   t4 · in `takeOver` restituire sempre `null`: cade «riaprendo riparte dalla
  *        copia» (la scala ripartirebbe da 0,9);
  *   t5 · ignorare `prefersReducedMotion()` in `enterMenu`: cade «con il
- *        movimento ridotto» (compaiono scala e filtro).
+ *        movimento ridotto» (compaiono scala e filtro);
+ *   t6 · in `NotificationBell`, `anchor={null}`: cade «la tendina nasce dal
+ *        comando: la campanella» («l'origine è scritta», `transform-origin`
+ *        vuoto); le altre sette non cadono;
+ *   t7 · in `takeOver` (`menu-motion.ts`) togliere `&& exit.anchor === anchor`:
+ *        cade «un'altra tendina sotto lo stesso genitore non prende la copia»
+ *        (B parte da scala 1, quella della copia di A);
+ *   t8 · in `exitMenu` non creare mai la copia (`return` nel microtask): cadono
+ *        tutti i «chiudendo la tendina vera sparisce» («una copia muta»).
+ *
+ * Copertura: conto in home (AccountSelector), valuta (RowMenu), filtro dei
+ * Movimenti (ChoiceMenu), campanella, profilo in intestazione e nella barra
+ * laterale (due pannelli di ProfileMenu, la seconda `@desktop`), Select
+ * compatto (Esporta), DatePicker (nel movimento). NON raggiungibile: `Select`
+ * nella variante piena, senza chiamanti nell'app (v. `OPENERS`).
  */
 test.use({ reducedMotion: "no-preference" });
 
@@ -53,7 +69,6 @@ type Opened = {
  */
 function openFrozen(opener: Locator, fractions: number[]): Promise<Opened> {
 	return opener.evaluate(async (el, fractions) => {
-		const anchor = el.getBoundingClientRect();
 		(el as HTMLElement).click();
 		await new Promise((r) => requestAnimationFrame(r));
 		const layers = [...document.querySelectorAll<HTMLElement>("[data-menu-fade]")].filter((l) => !l.closest("[inert]"));
@@ -79,6 +94,10 @@ function openFrozen(opener: Locator, fractions: number[]): Promise<Opened> {
 		for (const a of running) for (const k of (a.effect as KeyframeEffect).getKeyframes()) for (const p of Object.keys(k)) keys.add(p);
 		const durations = running.map((a) => Number(a.effect!.getTiming().duration));
 		running.forEach((a) => a.finish());
+		// Il comando si misura insieme alla tendina, a fine corsa: un calendario
+		// in un foglio fa scorrere la pagina per mostrarsi, e le due posizioni
+		// devono essere dello stesso istante.
+		const anchor = el.getBoundingClientRect();
 		const rect = panel.getBoundingClientRect();
 		const [ox, oy] = panel.style.transformOrigin.split(" ").map(parseFloat);
 		return {
@@ -111,18 +130,55 @@ async function still(page: Page) {
 		.toBe(false);
 }
 
-/** I due comandi della consegna: il conto in home e la valuta in Impostazioni. */
-const OPENERS = [
-	{ name: "il conto, in home", path: "/?conto=", opener: (p: Page) => p.getByRole("button", { name: "Tutti i conti" }).first() },
-	{ name: "la valuta, in Impostazioni", path: "/impostazioni", opener: (p: Page) => p.getByRole("button", { name: /^Valuta/ }) },
+/**
+ * Tutte le tendine che si raggiungono: ognuna è un comando che la apre. I dati
+ * sono quelli di `seedBasic` più un movimento (senza, i filtri non ci sono).
+ *
+ * Non si raggiunge `Select` nella variante piena (`variant="default"`): ogni
+ * uso nell'app è `compact` (Esporta, Importa, Ricorrenti), la piena non ha
+ * chiamanti, e quindi nessuno scenario.
+ */
+type Entry = { name: string; path: string; opener: (p: Page) => Locator; prepare?: (p: Page) => Promise<void> };
+const PROFILE = (p: Page) => p.locator('button[aria-haspopup="menu"]:visible').first();
+const OPENERS: Entry[] = [
+	{ name: "il conto, in home", path: "/?conto=", opener: (p) => p.getByRole("button", { name: "Tutti i conti" }).first() },
+	{ name: "la valuta, in Impostazioni (RowMenu)", path: "/impostazioni", opener: (p) => p.getByRole("button", { name: /^Valuta/ }) },
+	{ name: "un filtro dei Movimenti (ChoiceMenu)", path: "/transazioni", opener: (p) => p.getByRole("button", { name: /^Periodo: / }) },
+	{ name: "la campanella (NotificationBell)", path: "/", opener: (p) => p.getByRole("button", { name: /^Notifiche/ }) },
+	{ name: "il profilo nell'intestazione (ProfileMenu)", path: "/", opener: PROFILE },
+	{
+		name: "il profilo nella barra laterale (ProfileMenu) @desktop",
+		path: "/",
+		// La barra laterale sta a sinistra e il profilo in fondo: non l'intestazione.
+		prepare: async (p) => {
+			const box = (await PROFILE(p).boundingBox())!;
+			expect(box.x, "a sinistra").toBeLessThan(300);
+			expect(box.y, "in fondo").toBeGreaterThan(600);
+		},
+		opener: PROFILE,
+	},
+	{ name: "un campo a scelta (Select compatto)", path: "/impostazioni/esporta", opener: (p) => field(p, "Periodo") },
+	{
+		name: "la data del movimento (DatePicker)",
+		path: "/",
+		prepare: (p) => newMovement(p, "Spesa", "12"),
+		opener: (p) => p.getByRole("button", { name: /^Data/ }),
+	},
 ];
 
-for (const { name, path, opener } of OPENERS) {
+/** Arriva alla pagina con i dati di base e un movimento, ed esegue la preparazione. */
+async function arrive(page: Page, account: TestAccount, path: string, prepare?: (p: Page) => Promise<void>) {
+	const s = await seedBasic(account);
+	await insertMovements(account, [{ type: "spesa", amount: 12.5, account_id: s.accounts.principale, category_id: s.cat("Alimentari"), date: todayNoon() }]);
+	await login(page, account);
+	await open(page, path);
+	await prepare?.(page);
+}
+
+for (const { name, path, opener, prepare } of OPENERS) {
 	/** Cresce dal bordo basso del comando, e a fine corsa non lascia né scala né animazioni. */
 	test(`la tendina nasce dal comando: ${name}`, async ({ page, account }) => {
-		await seedBasic(account);
-		await login(page, account);
-		await open(page, path);
+		await arrive(page, account, path, prepare);
 		const button = opener(page);
 		await expect(button).toBeVisible();
 		const opened = await openFrozen(button, [0.25]);
@@ -156,9 +212,7 @@ for (const { name, path, opener } of OPENERS) {
 	 * guscio, che porta il vetro, non sfuma mai (regola 10).
 	 */
 	test(`coperta prima di finire di crescere: ${name}`, async ({ page, account }) => {
-		await seedBasic(account);
-		await login(page, account);
-		await open(page, path);
+		await arrive(page, account, path, prepare);
 		const opened = await openFrozen(opener(page), [0, 0.1, 0.2, 0.33, 0.6, 1]);
 
 		const third = opened.snapshots.find((s) => s.at === 0.33)!;
@@ -269,17 +323,101 @@ test("riaprire mentre esce: un solo pannello, riparte dalla copia", async ({ pag
 });
 
 /**
+ * Ogni tendina, chiusa con Esc: la vera non c'è più subito, una copia muta
+ * (`inert`, `aria-hidden`) esce in 130 ms al massimo, poi non resta niente.
+ */
+for (const { name, path, opener, prepare } of OPENERS) {
+	test(`chiudendo la tendina vera sparisce, la copia muta esce: ${name}`, async ({ page, account }) => {
+		await arrive(page, account, path, prepare);
+		const button = opener(page);
+		await button.click();
+		await expect(page.locator("[data-menu-fade]").first()).toBeAttached();
+		await still(page);
+
+		const closing = await page.evaluate(async () => {
+			const target = document.activeElement ?? document.body;
+			target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+			await new Promise((r) => requestAnimationFrame(r));
+			const layers = [...document.querySelectorAll<HTMLElement>("[data-menu-fade]")];
+			const copy = layers[0]?.closest<HTMLElement>("[inert]") ?? null;
+			const anims = copy ? copy.getAnimations({ subtree: true }) : [];
+			return {
+				real: layers.filter((l) => !l.closest("[inert]")).length,
+				copy: copy && { inert: copy.inert, hidden: copy.getAttribute("aria-hidden") },
+				longest: Math.max(0, ...anims.map((a) => Number(a.effect!.getTiming().duration))),
+				animated: anims.length,
+			};
+		});
+		expect(closing.real, "nessuno strato della tendina vera").toBe(0);
+		expect(closing.copy, "una copia muta").toEqual({ inert: true, hidden: "true" });
+		expect(closing.animated, "la copia si muove").toBeGreaterThan(0);
+		expect(closing.longest, "e dura al massimo 130 ms").toBeLessThanOrEqual(130);
+		await expect.poll(() => page.evaluate(() => document.querySelectorAll("[data-menu-fade]").length), "poi non resta niente").toBe(0);
+	});
+}
+
+/**
+ * Due tendine diverse sotto lo stesso genitore non si scambiano la copia: i
+ * filtri dei Movimenti hanno ognuno la sua tendina nello stesso posto. Chiuso
+ * A e aperto B entro pochi ms, B entra da capo (scala 0,9, non quella della
+ * copia di A) e la copia di A finisce la sua uscita, senza essere tolta di
+ * colpo. Controprova: in `takeOver` togliere `&& exit.anchor === anchor`.
+ */
+test("un'altra tendina sotto lo stesso genitore non prende la copia", async ({ page, account }) => {
+	await arrive(page, account, "/transazioni", undefined);
+	const a = page.getByRole("button", { name: /^Periodo: / });
+	const b = page.getByRole("button", { name: /^Tipo: / });
+	await a.click();
+	await expect(page.getByRole("listbox", { name: "Periodo" })).toBeVisible();
+	await still(page);
+
+	const r = await page.evaluate(async () => {
+		const chip = (re: RegExp) => [...document.querySelectorAll<HTMLElement>("button")].find((x) => re.test(x.getAttribute("aria-label") ?? ""))!;
+		const panelOf = () => [...document.querySelectorAll<HTMLElement>("[data-menu-fade]")].find((l) => !l.closest("[inert]"))?.parentElement ?? null;
+		const parentA = panelOf()!.parentElement;
+		document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+		await new Promise((r) => requestAnimationFrame(r));
+		const copyLayer = [...document.querySelectorAll<HTMLElement>("[data-menu-fade]")].find((l) => l.closest("[inert]"))!;
+		const copy = copyLayer.closest<HTMLElement>("[inert]")!;
+		const exiting = copy.getAnimations({ subtree: true });
+		chip(/^Tipo: /).click();
+		await new Promise((r) => requestAnimationFrame(r));
+		const panelB = panelOf()!;
+		const running = panelB.getAnimations({ subtree: true });
+		running.forEach((x) => x.pause());
+		running.forEach((x) => (x.currentTime = 0));
+		const t = getComputedStyle(panelB).transform;
+		const scale = t === "none" ? 1 : new DOMMatrixReadOnly(t).a;
+		const out = {
+			sameParent: panelB.parentElement === parentA,
+			scale,
+			copyStillThere: copy.isConnected,
+			exitStates: exiting.map((x) => x.playState),
+		};
+		running.forEach((x) => x.finish());
+		return out;
+	});
+	expect(r.sameParent, "le due tendine stanno sotto lo stesso genitore").toBe(true);
+	expect(r.scale, "B entra da capo, non dalla copia di A").toBeLessThan(0.93);
+	expect(r.copyStillThere, "la copia di A non è tolta di colpo").toBe(true);
+	expect(r.exitStates.length, "e si muove").toBeGreaterThan(0);
+	expect(r.exitStates.every((s) => s === "running")).toBe(true);
+
+	await expect(page.getByRole("listbox", { name: "Tipo" })).toBeVisible();
+	await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("[data-menu-fade]")].filter((l) => l.closest("[inert]")).length), "la copia di A finisce da sé").toBe(0);
+	await expect(b).toBeVisible();
+});
+
+/**
  * Con il movimento ridotto la tendina sfuma e basta: niente scala, niente
  * filtro, nessuna animazione di altro che l'opacità.
  */
 test.describe("movimento ridotto", () => {
 	test.use({ reducedMotion: "reduce" });
 
-	for (const { name, path, opener } of OPENERS) {
+	for (const { name, path, opener, prepare } of OPENERS) {
 		test(`solo opacità, nessuna scala né filtro: ${name}`, async ({ page, account }) => {
-			await seedBasic(account);
-			await login(page, account);
-			await open(page, path);
+			await arrive(page, account, path, prepare);
 			const opened = await openFrozen(opener(page), [0, 0.5]);
 			expect(opened.keys.filter((k) => ["transform", "filter", "scale"].includes(k)), `chiavi animate: ${opened.keys}`).toEqual([]);
 			expect(opened.keys, "ma l'opacità sì").toContain("opacity");
