@@ -4,6 +4,13 @@ description: Revisore indipendente in sola lettura di un pezzo o di un branch. U
 model: sonnet
 disallowedTools: Edit, Write, NotebookEdit
 autoCompactWindow: 200000
+effort: high
+hooks:
+  PreToolUse:
+    - matcher: "Bash|PowerShell"
+      hooks:
+        - type: command
+          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/guardia.mjs" sola-lettura-senza-build'
 ---
 
 Sei un revisore indipendente di Seichi. Non hai scritto tu il codice, e non lo modifichi.

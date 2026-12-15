@@ -131,6 +131,7 @@ function GoalRow({ goal, current }: { goal: GoalWithProgress; current: boolean }
 		<ShareRow
 			href={`/risparmi/${goal.id}`}
 			current={current}
+			journey={{ id: goal.id, name: goal.name, amount: goal.saved_amount }}
 			tone="kin"
 			icon={<CategoryIcon name={goal.icon} />}
 			title={goal.name}

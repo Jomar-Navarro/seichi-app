@@ -1154,6 +1154,18 @@ body {
 }
 
 /*
+ * Dalla riga al dettaglio (29d, #282): l'originale mentre la sua copia viaggia
+ * (`journey-motion.ts`). Un attributo e non l'opacità inline, che usano anche
+ * le cifre che girano (`digit-motion.ts`): finendo, le cifre la toglievano e
+ * l'originale ricompariva sotto la copia ancora in volo. `!important` per
+ * vincere sullo stile inline delle cifre. Resta leggibile dagli screen reader.
+ * Movimento ridotto: nessun viaggio, quindi nessun originale nascosto.
+ */
+[data-journey-hidden] {
+	opacity: 0 !important;
+}
+
+/*
  * Splash di apertura (`BootSplash`) — resta fermo, poi si dissolve da solo.
  * Nessun JS: il contenuto reale è già nell'HTML arrivato dal server (questa
  * app non ha uno stato "sto ancora caricando" lato client per il boot), la

@@ -16,6 +16,7 @@ import { useI18n } from "./I18nProvider";
 import { useTransactionPages } from "./useTransactionPages";
 import { useViewedAccount } from "./ViewedAccount";
 import { useUIStore } from "@/store/useUIStore";
+import { forgetDeparture } from "@/components/UI/journey-motion";
 import { fill } from "@/lib/i18n/format";
 import type { Account, AccountWithBalance } from "@/types";
 import { logClientError } from "@/lib/client-errors";
@@ -47,6 +48,12 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 	const [reactivating, setReactivating] = useState(false);
 	const [reactivateError, setReactivateError] = useState<string | null>(null);
 	const [accounts, setAccounts] = useState<AccountOption[]>([]);
+	// L'anteprima della riga toccata è servita allo scheletro: arrivata la pagina, scade (29d).
+	useEffect(() => useUIStore.getState().consumeJourneyPreview(account.id), [account.id]);
+	// Archiviato, non ha più una riga fra gli attivi: il ritorno non ha dove andare.
+	useEffect(() => {
+		if (account.archived) forgetDeparture(account.id);
+	}, [account.archived, account.id]);
 	/** Se i conti sono arrivati: prima non si sa se questo è l'ultimo attivo. */
 	const [accountsLoaded, setAccountsLoaded] = useState(false);
 	const transactionSavedAt = useUIStore((s) => s.transactionSavedAt);
@@ -110,6 +117,7 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 		<>
 			<PageHeader
 				title={account.name}
+				journeyId={account.id}
 				backHref="/conti"
 				// Da 1280 il conto sta accanto alla lista (#261): la freccia non serve.
 				backHiddenOnSplit
@@ -123,7 +131,7 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 			{/* Il vetro della pagina (D12): il saldo del conto, neutro, e i suoi fatti. */}
 			<GlassCard aria-label={t.accounts.balanceHeading} className="mt-6">
 				<ExplainLabel label={t.accounts.balanceHeading} note={t.accounts.balanceNoteOne} />
-				<HeroAmount amount={account.balance} className="mt-1.5" />
+				<HeroAmount amount={account.balance} journeyId={account.id} className="mt-1.5" />
 				{/* Il fatto del conto che la lista dei movimenti non mostra (#62). */}
 				<p className="mt-2 text-note text-muted tabular-nums">
 					{fill(t.accounts.initialBalanceLine, {

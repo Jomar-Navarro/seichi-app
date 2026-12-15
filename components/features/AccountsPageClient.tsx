@@ -209,6 +209,7 @@ function AccountRow({ account, current }: { account: AccountWithBalance; current
 			amount={formatBalance(account.balance, locale, currency)}
 			href={`/conti/${account.id}`}
 			current={current}
+			journey={{ id: account.id, name: account.name, amount: account.balance }}
 		/>
 	);
 }

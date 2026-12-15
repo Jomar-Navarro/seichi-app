@@ -69,3 +69,7 @@ shots*/
 # effetto su un file già tracciato, ed è il motivo per cui prima c'era senza
 # servire a niente.
 AGENTS.md
+
+# Il perimetro della consegna in corso per l'agente esecutore (.claude/hooks/guardia.mjs):
+# lo riscrive l'orchestratore a ogni consegna, non è storia.
+.claude/perimetro.txt

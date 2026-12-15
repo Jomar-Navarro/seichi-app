@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/components/features/I18nProvider";
+import { returnFromClick, targetMark } from "./journey-motion";
 
 /**
  * L'intestazione di pagina della v2 (§8): il titolo di pagina (28 a 600) a
@@ -48,6 +49,11 @@ interface PageHeaderProps {
 	 * La freccia e il comando restano sulla prima linea.
 	 */
 	wrap?: boolean;
+	/**
+	 * L'id del conto o dell'obiettivo di cui è il titolo (29d, #282): il nome
+	 * della sua riga ci atterra (`useJourneyTarget`). Anche nello scheletro.
+	 */
+	journeyId?: string;
 	className?: string;
 }
 
@@ -59,6 +65,7 @@ export default function PageHeader({
 	as: Heading = "h1",
 	action,
 	wrap = false,
+	journeyId,
 	className = "",
 }: PageHeaderProps) {
 	const { t } = useI18n();
@@ -71,6 +78,8 @@ export default function PageHeader({
 			{backHref && (
 				<Link
 					href={backHref}
+					// Il nome e la cifra rifanno la strada fino alla loro riga (29d).
+					onClick={journeyId ? (event) => returnFromClick(event, journeyId) : undefined}
 					aria-label={t.common.back}
 					className={`w-11 h-11 -ml-3 shrink-0 flex items-center justify-center rounded-full text-foreground press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground ${backHidden}`}
 				>
@@ -78,7 +87,7 @@ export default function PageHeader({
 				</Link>
 			)}
 			{/* 5 sopra e sotto: una linea da 34 sta al centro dei 44 della freccia. */}
-			<Heading className={`text-title flex-1 min-w-0 ${wrap ? "py-1.25 break-words" : "truncate"}`}>{title}</Heading>
+			<Heading {...targetMark("name", journeyId)} className={`text-title flex-1 min-w-0 ${wrap ? "py-1.25 break-words" : "truncate"}`}>{title}</Heading>
 			{action}
 		</div>
 	);
