@@ -31,9 +31,9 @@ import { FRAME_SECONDS, springAt, springFrameCount, type Spring } from "@/lib/sp
  * loro, o il ciottolo le coprirebbe.
  */
 
-/** La voce scelta raggiunta dal bordo davanti, e da quello dietro (secondi). */
-const FRONT = 0.27;
-const BACK = 0.42;
+/** La voce scelta raggiunta dal bordo davanti, e da quello dietro (secondi). Anche `ChipPebble`. */
+export const FRONT = 0.27;
+export const BACK = 0.42;
 /** Un duecentesimo di voce: meno di mezzo pixel. */
 const PRECISION = 0.005;
 

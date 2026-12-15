@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, XAxis, YAxis, type BarShapeProps } from "recharts";
 import type { TrendLabels } from "@/lib/analytics";
+import { bandFrame, bandNow, columnsMemory, moveBand, settleColumn, type BandRun, type ColumnsMemory } from "@/components/UI/column-motion";
 import { chartScale } from "@/lib/chart-scale";
+import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 import { fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { useI18n } from "./I18nProvider";
 
@@ -15,6 +17,9 @@ export interface FlowColumn extends TrendLabels {
 
 /** Sopra questo numero di colonne, su uno schermo stretto, il nome si accorcia («N», «26»). */
 const SHORT_NAMES_MAX = 8;
+
+/** Quanto il dito si sposta di lato prima che il grafico lo segua. */
+const SCRUB_START_PX = 6;
 
 /** Lo spazio sotto la linea dello zero, per i nomi dei periodi (`h-7`). */
 const NAMES_HEIGHT = 28;
@@ -36,13 +41,24 @@ const NAMES_HEIGHT = 28;
  * comandi stanno sotto di lui, uno per periodo e larghi quanto lui: veri
  * `<button>`, con il nome e le due cifre.
  *
+ * Il movimento (29e, #283, scheda del movimento §4.6, `column-motion.ts`):
+ * - le colonne sono FERME all'apertura: si vogliono leggere, non guardarle
+ *   crescere. Passano dall'altezza vecchia alla nuova solo quando cambia
+ *   `scope` (il periodo o il conto), ognuna da quella che il grafico aveva
+ *   sotto di lei;
+ * - la fascia del periodo letto è una sola, e scivola con la molla; tenendo il
+ *   dito sul grafico e scorrendo di lato, lo segue. I valori in cima cambiano di
+ *   colpo: si stanno leggendo.
+ * Con il movimento ridotto tutto passa di colpo.
+ *
  * @param printable il report: senza comandi né riga di lettura, con la legenda,
- *   e senza animazione, o chi stampa subito cattura le colonne a metà (23b).
+ *   e senza alcun movimento, o chi stampa subito cattura le colonne a metà (23b).
  */
 export default function FlowColumns({
 	columns,
 	current = columns.length - 1,
 	label,
+	scope = "",
 	printable = false,
 }: {
 	columns: FlowColumn[];
@@ -50,11 +66,27 @@ export default function FlowColumns({
 	current?: number;
 	/** Il nome del gruppo per uno screen reader: «Entrate e uscite, ultimi sei mesi». */
 	label: string;
+	/**
+	 * Che cosa mostra il grafico (periodo e conto). Se cambia, le colonne si
+	 * muovono e la lettura torna al periodo in corso; i dati che cambiano dentro
+	 * lo stesso `scope` (un movimento salvato) passano di colpo.
+	 */
+	scope?: string;
 	printable?: boolean;
 }) {
 	const { t, locale, currency } = useI18n();
 	const [chosen, setChosen] = useState(current);
 	const [hovered, setHovered] = useState<number | null>(null);
+	// Un altro periodo si legge da quello in corso, come all'apertura. Era la
+	// `key` del grafico; tenerlo montato è ciò che gli permette di muoversi.
+	const [seenScope, setSeenScope] = useState(scope);
+	if (seenScope !== scope) {
+		setSeenScope(scope);
+		setChosen(current);
+		setHovered(null);
+	}
+	// Le altezze di ogni colonna, per partire da lì al prossimo cambio.
+	const [memory] = useState<ColumnsMemory>(columnsMemory);
 
 	// Salvando un movimento la pagina si aggiorna da sola, e le colonne possono
 	// diventare di meno (cancellato l'unico movimento di un anno passato).
@@ -65,7 +97,86 @@ export default function FlowColumns({
 	// Con un periodo solo non c'è una scelta: né comandi né fondo sotto la colonna.
 	const choosable = !printable && columns.length > 1;
 
+	const commandsRef = useRef<HTMLDivElement>(null);
+	const bandRef = useRef<HTMLSpanElement>(null);
+	const band = useRef<{ at: number; scope: string; run: BandRun | null }>({ at: shown, scope, run: null });
+
+	/*
+	 * La fascia va al periodo letto. Allo stesso grafico scivola, ripartendo da
+	 * dove si trova e con la velocità che ha; con un altro periodo le colonne
+	 * sono altre, e la fascia ricompare al suo posto, sfumando.
+	 */
+	useLayoutEffect(() => {
+		const el = bandRef.current;
+		const last = band.current;
+		const now = bandNow(last.run, last.at);
+		last.run?.animation.cancel();
+		band.current = { at: shown, scope, run: null };
+		if (!el || (last.at === shown && last.scope === scope)) return;
+		if (last.scope !== scope) {
+			if (!prefersReducedMotion()) {
+				el.animate({ opacity: [0, Number(getComputedStyle(el).opacity)] }, { duration: 240, delay: 120, easing: EASE_OUT, fill: "backwards" });
+			}
+			return;
+		}
+		band.current.run = moveBand(el, now, shown);
+	}, [shown, scope]);
+
+	// Con un altro periodo i nomi sotto le colonne sono altri: compaiono sfumando.
+	const namesScope = useRef(scope);
+	useLayoutEffect(() => {
+		if (namesScope.current === scope) return;
+		namesScope.current = scope;
+		if (prefersReducedMotion()) return;
+		commandsRef.current
+			?.querySelectorAll("[data-flow-name]")
+			.forEach((name) => name.animate({ opacity: [0, 1] }, { duration: 200, easing: EASE_OUT }));
+	}, [scope]);
+
+	/*
+	 * Il dito che scorre sul grafico. Un tocco sceglie con il clic, come prima; il
+	 * dito che si sposta di lato diventa una lettura che lo segue. In verticale la
+	 * pagina scorre (`touch-action: pan-y`), e il browser annulla il gesto.
+	 */
+	const scrub = useRef<{ id: number; x: number; on: boolean } | null>(null);
+	// ⚠️ Al rilascio il browser manda il clic al bottone da cui il dito era
+	// partito, che riporterebbe la lettura lì: dopo uno scorrimento si scarta.
+	const scrubbed = useRef(false);
+	function columnAt(clientX: number): number {
+		const rect = commandsRef.current?.getBoundingClientRect();
+		if (!rect || rect.width <= 0) return shown;
+		const at = Math.floor(((clientX - rect.left) / rect.width) * columns.length);
+		return Math.min(columns.length - 1, Math.max(0, at));
+	}
+	function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+		scrubbed.current = false;
+		if (!choosable || e.button !== 0) return;
+		scrub.current = { id: e.pointerId, x: e.clientX, on: false };
+	}
+	function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+		const gesture = scrub.current;
+		if (!gesture || gesture.id !== e.pointerId || (e.buttons & 1) === 0) return;
+		// Qualche pixel prima di cominciare: un tocco che trema resta un tocco.
+		if (!gesture.on && Math.abs(e.clientX - gesture.x) < SCRUB_START_PX) return;
+		gesture.on = true;
+		setHovered(null);
+		setChosen(columnAt(e.clientX));
+	}
+	function onPointerEnd(e: PointerEvent<HTMLDivElement>) {
+		if (scrub.current?.id !== e.pointerId) return;
+		// Annullato dal sistema non arriva nessun clic: niente da scartare.
+		scrubbed.current = e.type === "pointerup" && scrub.current.on;
+		scrub.current = null;
+	}
+
 	const { ticks, top } = chartScale(Math.max(...columns.flatMap((c) => [c.entrate, c.uscite])));
+	/*
+	 * Che cosa sa una colonna del suo movimento. `fresh`: disegna il dato di
+	 * QUESTO periodo. Recharts riceve i dati in un effetto, e nel primo commit di
+	 * un periodo nuovo disegna ancora quelli di prima (`column-motion.ts`).
+	 */
+	const track = (props: BarShapeProps): ColumnTrack | null =>
+		printable ? null : { memory, scope, count: columns.length, fresh: props.payload === columns[props.index] };
 	const tickLabel = (v: number) => formatNumber(v, locale, { maximumFractionDigits: 0 });
 	const axisWidth = scaleWidth(tickLabel(ticks[2]));
 
@@ -94,16 +205,36 @@ export default function FlowColumns({
 			<div
 				role={printable ? undefined : "group"}
 				aria-label={printable ? undefined : label}
-				className={`relative mt-5 ${printable ? "h-55" : "h-55 xl:h-[max(320px,calc(45dvh/var(--app-zoom,1)))]"}`}
+				className={`relative mt-5 ${printable ? "h-55" : "h-55 xl:h-[max(320px,calc(45dvh/var(--app-zoom,1)))] touch-pan-y"}`}
 				onPointerLeave={() => setHovered(null)}
+				onPointerDown={onPointerDown}
+				onPointerMove={onPointerMove}
+				onPointerUp={onPointerEnd}
+				onPointerCancel={onPointerEnd}
+				onClickCapture={(e) => {
+					if (!scrubbed.current) return;
+					scrubbed.current = false;
+					e.stopPropagation();
+				}}
 			>
 				{/* I comandi prima del grafico: il fondo del periodo letto sta dietro le colonne. */}
-				<div className="absolute inset-y-0 right-0 flex" style={{ left: axisWidth }}>
+				<div ref={commandsRef} className="absolute inset-y-0 right-0 flex" style={{ left: axisWidth }}>
+					{/* La fascia: una colonna di larghezza, e `translate` in percentuale è la sua misura. */}
+					{choosable && (
+						<span
+							ref={bandRef}
+							aria-hidden
+							data-flow-band
+							className="absolute inset-y-0 left-0 rounded-inner bg-selected opacity-70 pointer-events-none"
+							style={{ width: `${100 / columns.length}%`, transform: bandFrame(shown) }}
+						/>
+					)}
 					{columns.map((column, i) => {
 						const read = choosable && i === shown;
 						const name = (
 							<span
 								aria-hidden
+								data-flow-name
 								className={`h-7 flex items-center text-caption whitespace-nowrap ${
 									read || columns.length === 1 ? "font-medium text-foreground" : "font-normal text-muted"
 								}`}
@@ -144,8 +275,7 @@ export default function FlowColumns({
 								}}
 								className={`${cell} rounded-inner cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground`}
 							>
-								{read && <span aria-hidden className="absolute inset-0 rounded-inner bg-selected opacity-70" />}
-								<span className="relative">{name}</span>
+								{name}
 							</button>
 						);
 					})}
@@ -187,15 +317,16 @@ export default function FlowColumns({
 								dataKey="entrate"
 								fill="var(--color-midori)"
 								minPointSize={2}
-								isAnimationActive={printable ? false : "auto"}
-								shape={(props: BarShapeProps) => <Column {...props} side="left" />}
+								// Mai l'animazione di Recharts: cresce all'apertura (sopra, e 29e).
+								isAnimationActive={false}
+								shape={(props: BarShapeProps) => <Column {...props} side="left" track={track(props)} />}
 							/>
 							<Bar
 								dataKey="uscite"
 								fill="var(--color-aka)"
 								minPointSize={2}
-								isAnimationActive={printable ? false : "auto"}
-								shape={(props: BarShapeProps) => <Column {...props} side="right" />}
+								isAnimationActive={false}
+								shape={(props: BarShapeProps) => <Column {...props} side="right" track={track(props)} />}
 							/>
 						</BarChart>
 					</ResponsiveContainer>
@@ -224,18 +355,47 @@ function Legend({ dot, name, value }: { dot: string; name: string; value?: strin
  * del canvas (11 sul telefono, 18 sul computer) finché c'è posto; con dodici
  * mesi su un telefono si stringe.
  */
-function Column({ x, y, width, height, fill: color, value, side }: BarShapeProps & { side: "left" | "right" }) {
+interface ColumnTrack {
+	memory: ColumnsMemory;
+	scope: string;
+	count: number;
+	fresh: boolean;
+}
+
+/** Cresce dal basso: la base della colonna resta sulla linea dello zero. */
+const FROM_BASE = { transformBox: "fill-box", transformOrigin: "50% 100%" } as const;
+
+function Column({
+	x,
+	y,
+	width,
+	height,
+	fill: color,
+	value,
+	index,
+	side,
+	track,
+}: BarShapeProps & { side: "left" | "right"; track: ColumnTrack | null }) {
+	const ref = useRef<SVGPathElement & SVGRectElement>(null);
 	const size = width >= 32 ? 18 : width >= 17 ? 11 : Math.max(3, Math.floor(width * 0.6));
 	const gap = size === 18 ? 4 : size === 11 ? 3 : 2;
 	const left = side === "left" ? x + width - gap / 2 - size : x + gap / 2;
 	const amount = Array.isArray(value) ? value[1] - value[0] : Number(value);
 
-	if (amount === 0) return <rect x={left} y={y} width={size} height={height} fill="var(--line-strong)" />;
+	// A ogni commit: `settleColumn` non fa niente se l'altezza è la stessa.
+	useLayoutEffect(() => {
+		if (!track?.fresh || !ref.current) return;
+		settleColumn(track.memory, { scope: track.scope, count: track.count, index, side, height, el: ref.current });
+	});
+
+	if (amount === 0) return <rect ref={ref} x={left} y={y} width={size} height={height} fill="var(--line-strong)" style={FROM_BASE} />;
 	const r = Math.min(4, size / 2, height);
 	return (
 		<path
+			ref={ref}
 			fill={color}
 			d={`M${left},${y + height} v${-(height - r)} q0,${-r} ${r},${-r} h${size - 2 * r} q${r},0 ${r},${r} v${height - r} z`}
+			style={FROM_BASE}
 		/>
 	);
 }
