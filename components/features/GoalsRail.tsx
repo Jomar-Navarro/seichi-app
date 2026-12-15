@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { GoalWithProgress } from "@/types";
 import GoalsPageClient from "./GoalsPageClient";
 import { useI18n } from "./I18nProvider";
+import { SPLIT_RAIL_ATTR } from "@/components/UI/journey-motion";
 
 /**
  * La lista degli obiettivi accanto alla pagina, da 1280 (30h, D21), come
@@ -19,7 +20,7 @@ export default function GoalsRail({ goals }: { goals: GoalWithProgress[] }) {
 	const currentId = usePathname().split("/")[2] ?? null;
 
 	return (
-		<nav aria-label={t.goals.title} className="hidden xl:flex flex-col w-100 shrink-0">
+		<nav aria-label={t.goals.title} {...{ [SPLIT_RAIL_ATTR]: "" }} className="hidden xl:flex flex-col w-100 shrink-0">
 			<GoalsPageClient goals={goals} rail heading={currentId ? "h2" : "h1"} currentId={currentId} />
 		</nav>
 	);

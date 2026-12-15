@@ -194,7 +194,7 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 				href={href}
 				{...{ [ROW_KEY_ATTR]: rowKey }}
 				aria-current={current ? "page" : undefined}
-				onClick={journey ? (event) => departFrom(event.currentTarget, journey) : undefined}
+				onClick={journey ? (event) => departFrom(event, journey) : undefined}
 				className={`${classes} ${current ? "bg-selected" : "hover:bg-selected active:bg-selected"}`}
 			>
 				{content}

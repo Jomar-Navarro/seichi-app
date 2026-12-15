@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import AccountsPageClient from "./AccountsPageClient";
 import { useI18n } from "./I18nProvider";
 import type { AccountWithBalance } from "@/types";
+import { SPLIT_RAIL_ATTR } from "@/components/UI/journey-motion";
 
 /**
  * La lista dei conti accanto al conto aperto, da 1280 (#261, scheda
@@ -20,7 +21,7 @@ export default function AccountsRail({ accounts, defaultId }: { accounts: Accoun
 	const currentId = pathname === "/conti" ? defaultId : (pathname.split("/")[2] ?? null);
 
 	return (
-		<nav aria-label={t.accounts.title} className="hidden xl:flex flex-col w-100 shrink-0">
+		<nav aria-label={t.accounts.title} {...{ [SPLIT_RAIL_ATTR]: "" }} className="hidden xl:flex flex-col w-100 shrink-0">
 			<AccountsPageClient accounts={accounts} rail currentId={currentId} />
 		</nav>
 	);

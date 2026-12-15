@@ -87,7 +87,7 @@ export default function ShareRow({ icon, tone, title, amount, share = null, capt
 		<Link
 			href={href}
 			aria-current={current ? "page" : undefined}
-			onClick={journey ? (event) => departFrom(event.currentTarget, journey) : undefined}
+			onClick={journey ? (event) => departFrom(event, journey) : undefined}
 			className={`${classes} ${current ? "bg-selected" : "hover:bg-selected active:bg-selected"}`}
 		>
 			{content}
