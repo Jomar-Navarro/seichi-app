@@ -24,6 +24,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const mode = process.argv[2];
+// ⚠️ Chiusa in caso di guasto: un hook che si rompe esce con 1, e 1 non blocca.
+// Una guardia rotta lascerebbe passare tutto senza dirlo (provato: la 29d).
+process.on("uncaughtException", (error) => block(`la guardia si è rotta (${error?.message ?? error}): fermati e dillo all'orchestratore.`));
+
 const input = JSON.parse(readFileSync(0, "utf8"));
 const project = slash(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
 
