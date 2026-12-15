@@ -842,6 +842,9 @@ body {
 	box-shadow: inset 0 0 0 1px var(--ring);
 	scale: none;
 	opacity: 1;
+	/* Nemmeno il ritorno di `press` dopo il tocco che lo sceglie: mentre la sua
+	   scala torna a 1 è un livello a sé, e coprirebbe il ciottolo che arriva. */
+	transition: none;
 }
 
 /* issue #81 — anello invece di bordo (`--fab-border` è traslucido anche lui). */
@@ -1069,8 +1072,8 @@ body {
  * dichiarano; gli scheletri ci arrivano a ogni ciclo, e restano lì.
  *
  * Due pezzi non stanno qui: gli scorrimenti chiesti da JavaScript
- * (`scrollBehavior()` in `lib/motion.ts`) e i grafici, che Recharts ferma da
- * sé con `isAnimationActive="auto"`.
+ * (`scrollBehavior()` in `lib/motion.ts`) e i grafici, che Recharts non anima
+ * mai: li muove `column-motion.ts`, che chiede `prefersReducedMotion()`.
  */
 
 @keyframes zg-breathe {

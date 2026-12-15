@@ -117,6 +117,9 @@ export default function FlowColumns({
 		band.current = { at: shown, scope, run: null };
 		if (!el || (last.at === shown && last.scope === scope)) return;
 		if (last.scope !== scope) {
+			// La comparsa di un cambio di prima si ferma, PRIMA di leggere l'opacità:
+			// ancora nel suo ritardo varrebbe 0, e la fascia resterebbe spenta.
+			for (const running of el.getAnimations()) running.cancel();
 			if (!prefersReducedMotion()) {
 				el.animate({ opacity: [0, Number(getComputedStyle(el).opacity)] }, { duration: 240, delay: 120, easing: EASE_OUT, fill: "backwards" });
 			}
@@ -210,7 +213,7 @@ export default function FlowColumns({
 			<div
 				role={printable ? undefined : "group"}
 				aria-label={printable ? undefined : label}
-				className={`relative mt-5 ${printable ? "h-55" : "h-55 xl:h-[max(320px,calc(45dvh/var(--app-zoom,1)))] touch-pan-y"}`}
+				className={`relative mt-5 ${printable ? "h-55" : "h-55 xl:h-[max(320px,calc(45dvh/var(--app-zoom,1)))] touch-pan-y select-none"}`}
 				onPointerLeave={() => setHovered(null)}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}

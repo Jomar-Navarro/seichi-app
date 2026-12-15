@@ -53,6 +53,8 @@ export default function ChipPebble({ index }: { index: number }) {
 	const rest = useRef<Edges | null>(null);
 	const moving = useRef<Moving | null>(null);
 	const shown = useRef(index);
+	/** Rimisura da fermo: la chiama anche la fine di un viaggio. */
+	const settleRef = useRef<(() => void) | null>(null);
 
 	// Le misure, al primo disegno e a ogni cambio di larghezza dei chip (la
 	// lingua, i caratteri, lo zoom): solo da fermo, senza movimento.
@@ -69,10 +71,12 @@ export default function ChipPebble({ index }: { index: number }) {
 			row.setAttribute(READY_ATTR, "ready");
 		};
 		settle();
+		settleRef.current = settle;
 		const observer = new ResizeObserver(settle);
 		for (const chip of radios(row)) observer.observe(chip);
 		return () => {
 			observer.disconnect();
+			settleRef.current = null;
 			row.removeAttribute(READY_ATTR);
 		};
 	}, []);
@@ -112,7 +116,11 @@ export default function ChipPebble({ index }: { index: number }) {
 		moving.current = { ...springs, animations };
 		animations[0].finished.then(
 			() => {
-				if (moving.current?.animations === animations) moving.current = null;
+				if (moving.current?.animations !== animations) return;
+				moving.current = null;
+				// Un chip cambiato di larghezza durante il viaggio (i caratteri, la
+				// lingua, lo zoom) non è stato misurato: lo si fa ora.
+				settleRef.current?.();
 			},
 			() => {},
 		);
