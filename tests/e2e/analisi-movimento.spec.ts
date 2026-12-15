@@ -482,7 +482,18 @@ test("il fondo del periodo scivola da un chip all'altro", async ({ page, account
 		const mid = edges();
 		running.forEach((a) => a.finish());
 		const end = edges();
-		return { from: { left: from.left, right: from.right }, to: { left: to.left, right: to.right }, mid, end, animations: running.length };
+		// La meta di fine corsa si misura ADESSO: il chip scelto è `font-medium` e
+		// gli altri no, quindi cambiando scelta le larghezze cambiano e la riga si
+		// sposta. Misurato prima del clic, con i caratteri della CI, era 3 px più in là.
+		const landed = chips.find((r) => r.textContent === "Tutto")!.getBoundingClientRect();
+		return {
+			from: { left: from.left, right: from.right },
+			to: { left: to.left, right: to.right },
+			landed: { left: landed.left, right: landed.right },
+			mid,
+			end,
+			animations: running.length,
+		};
 	});
 	expect(run.animations, "il fondo anima").toBeGreaterThan(0);
 	const between = (v: number, a: number, b: number) => v > Math.min(a, b) + 2 && v < Math.max(a, b) - 2;
@@ -490,8 +501,8 @@ test("il fondo del periodo scivola da un chip all'altro", async ({ page, account
 		between(run.mid.left, run.from.left, run.to.left) || between(run.mid.right, run.from.right, run.to.right),
 		`a metà corsa un bordo sta fra i due chip: ${JSON.stringify(run)}`,
 	).toBe(true);
-	expect(Math.abs(run.end.left - run.to.left), "a fine corsa è sul chip toccato").toBeLessThan(1.5);
-	expect(Math.abs(run.end.right - run.to.right)).toBeLessThan(1.5);
+	expect(Math.abs(run.end.left - run.landed.left), "a fine corsa è sul chip toccato").toBeLessThan(1.5);
+	expect(Math.abs(run.end.right - run.landed.right)).toBeLessThan(1.5);
 });
 
 /**
