@@ -16,6 +16,7 @@ import { useI18n } from "./I18nProvider";
 import { useTransactionPages } from "./useTransactionPages";
 import { useViewedAccount } from "./ViewedAccount";
 import { useUIStore } from "@/store/useUIStore";
+import { forgetDeparture } from "@/components/UI/journey-motion";
 import { fill } from "@/lib/i18n/format";
 import type { Account, AccountWithBalance } from "@/types";
 import { logClientError } from "@/lib/client-errors";
@@ -49,6 +50,10 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 	const [accounts, setAccounts] = useState<AccountOption[]>([]);
 	// L'anteprima della riga toccata è servita allo scheletro: arrivata la pagina, scade (29d).
 	useEffect(() => useUIStore.getState().consumeJourneyPreview(account.id), [account.id]);
+	// Archiviato, non ha più una riga fra gli attivi: il ritorno non ha dove andare.
+	useEffect(() => {
+		if (account.archived) forgetDeparture(account.id);
+	}, [account.archived, account.id]);
 	/** Se i conti sono arrivati: prima non si sa se questo è l'ultimo attivo. */
 	const [accountsLoaded, setAccountsLoaded] = useState(false);
 	const transactionSavedAt = useUIStore((s) => s.transactionSavedAt);

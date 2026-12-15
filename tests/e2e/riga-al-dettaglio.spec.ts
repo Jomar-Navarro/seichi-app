@@ -24,6 +24,7 @@ import { insertMovements, seedBasic } from "./support/seed";
  *   c3 · togliere `prefersReducedMotion()` dall'andata: cade il 6;
  *   c4 · togliere il controllo della lista accanto: cade il 7;
  *   c5 · far partire il volo solo quando compare la testata: cade il 2;
+ *   c6 · togliere `forgetDeparture()` da `AccountDetailClient`: cade l'11;
  *   (9 non ha una mutazione: è rosso finché l'app non chiude il viaggio quando
  *   si lascia la pagina per un'altra voce della barra).
  */
@@ -320,6 +321,36 @@ test("5 · Indietro del sistema dopo l'arrivo: il ritorno c'è e atterra sulla r
 	await waitLayerGone(page);
 	const rec = await stopRecording(page);
 	await expectReturned(page, rec, row.top, s.accounts.principale);
+});
+
+/**
+ * Difetto custodito (revisione della PR): archiviato dal dettaglio, il conto non
+ * ha più una riga fra gli attivi, ma la partenza era ancora in memoria. La
+ * freccia rifaceva la strada verso il posto vecchio, e le copie restavano sospese
+ * sulla lista per un secondo e mezzo, fino alla resa.
+ */
+test("11 · conto archiviato dal dettaglio: la freccia non rifà la strada", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	await login(page, account);
+	// Dall'andata vera: la registrazione ha visto lo strato, il ritorno no.
+	await outward(page, "/conti", /Revolut/, "Revolut", s.accounts.revolut);
+
+	await page.getByRole("button", { name: "Modifica", exact: true }).click();
+	const sheet = page.getByRole("dialog", { name: "Modifica conto" });
+	await sheet.getByRole("button", { name: /Archivia il conto/ }).click();
+	await sheet.getByRole("button", { name: "Archivia il conto", exact: true }).click();
+	await expect(sheet).toHaveCount(0);
+	await expect(page.getByText("Archiviato: fuori dal saldo.")).toBeVisible();
+
+	await startRecording(page, "Revolut");
+	await page.getByRole("link", { name: "Indietro" }).filter({ visible: true }).click();
+	await page.waitForURL("**/conti");
+	await page.getByRole("region", { name: "Archiviati" }).waitFor();
+	await page.waitForLoadState("networkidle");
+	const rec = await stopRecording(page);
+	expect(rec.samples.length, "la registrazione ha girato (non è un verde vuoto)").toBeGreaterThan(5);
+	expect(seenLayer(rec), "nessuno strato: il conto archiviato non ha una riga a cui tornare").toBe(false);
+	await expectClean(page, "dopo il ritorno");
 });
 
 /**

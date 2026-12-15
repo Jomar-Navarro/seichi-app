@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
 import PageHeader from "@/components/UI/PageHeader";
@@ -22,7 +23,9 @@ import { useI18n } from "./I18nProvider";
 export default function AccountDetailSkeleton() {
 	const { t } = useI18n();
 	const { id } = useParams<{ id: string }>();
-	const preview = useUIStore((s) => s.journeyPreview);
+	// Letta al montaggio e tenuta: l'anteprima scade da sé (useUIStore), e una
+	// navigazione lenta non deve perdere il nome a metà caricamento.
+	const [preview] = useState(() => useUIStore.getState().journeyPreview);
 	const known = preview && preview.id === id ? preview : null;
 
 	return (

@@ -483,11 +483,15 @@ function guess(part: JourneyPart): Measure | null {
 export function departFrom(event: MouseEvent<HTMLAnchorElement>, preview: JourneyPreview) {
 	// Un clic che apre una scheda nuova non porta da nessuna parte, qui.
 	if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+	const row = event.currentTarget;
+	const href = new URL(row.href);
+	// La riga della pagina già aperta (la colonna accanto, sul computer): non si va
+	// da nessuna parte, e un'anteprima posata qui nessuna pagina la consumerebbe.
+	if (href.pathname === window.location.pathname) return;
 	useUIStore.getState().setJourneyPreview(preview);
 	settle();
 
-	const row = event.currentTarget;
-	const section = new URL(row.href).pathname.replace(/\/[^/]+$/, "");
+	const section = href.pathname.replace(/\/[^/]+$/, "");
 	if (
 		!shouldTravel({
 			reduced: prefersReducedMotion(),
@@ -536,6 +540,15 @@ export function departFrom(event: MouseEvent<HTMLAnchorElement>, preview: Journe
 }
 
 // ── ritorno ────────────────────────────────────────────────────────────────
+
+/**
+ * Il dettaglio non tornerà più alla sua riga: il conto archiviato sta fra gli
+ * archiviati, che non hanno meta. Senza, il ritorno volerebbe dove la riga
+ * stava e resterebbe lì sospeso fino alla resa.
+ */
+export function forgetDeparture(id: string) {
+	departures.delete(id);
+}
 
 /**
  * Si torna alla lista da cui si era partiti: dalla freccia della testata, o da

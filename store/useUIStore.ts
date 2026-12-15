@@ -20,9 +20,11 @@ interface UIStore {
 	 * La riga di un conto o di un obiettivo appena toccata (29d, #282): nome e
 	 * cifra, che lo scheletro del dettaglio mostra prima che il server risponda.
 	 * Lo scheletro la usa solo se il suo id è quello dell'URL. La consuma la
-	 * pagina vera quando arriva: tenuta, un'apertura più tardi da un altro link
-	 * mostrerebbe nello scheletro un nome o un saldo che nel frattempo sono
-	 * cambiati (react.md, la memoria scade).
+	 * pagina vera quando arriva, e se non arriva (una pagina d'errore) scade da
+	 * sé: tenuta, un'apertura più tardi da un altro link mostrerebbe nello
+	 * scheletro un nome o un saldo che nel frattempo sono cambiati (react.md, la
+	 * memoria scade). Lo scheletro la legge una volta, quando si monta: scadere
+	 * mentre si carica non gli toglie il nome.
 	 */
 	journeyPreview: JourneyPreview | null;
 	/**
@@ -106,8 +108,10 @@ interface UIStore {
 
 /** Quanto resta nella regione un annuncio: abbastanza per essere letto in coda ad altro. */
 const ANNOUNCEMENT_MS = 7000;
+/** Il tempo di una navigazione lenta: oltre, l'anteprima della riga non è più di nessuno. */
+const JOURNEY_PREVIEW_MS = 15_000;
 
-export const useUIStore = create<UIStore>((set) => {
+export const useUIStore = create<UIStore>((set, get) => {
 	// Il turno dell'ultima dichiarazione del conto guardato (vedi `viewAccount`).
 	let viewTurn = 0;
 	// Il numero dell'ultimo annuncio (vedi `announce`).
@@ -156,7 +160,12 @@ export const useUIStore = create<UIStore>((set) => {
 			});
 		},
 		consumeInkDrop: (id) => set((s) => (s.inkDrop?.id === id ? { inkDrop: null } : s)),
-		setJourneyPreview: (preview) => set({ journeyPreview: preview }),
+		setJourneyPreview: (preview) => {
+			set({ journeyPreview: preview });
+			setTimeout(() => {
+				if (get().journeyPreview === preview) set({ journeyPreview: null });
+			}, JOURNEY_PREVIEW_MS);
+		},
 		consumeJourneyPreview: (id) => set((s) => (s.journeyPreview?.id === id ? { journeyPreview: null } : s)),
 		setFullScreenActive: (active) => set({ fullScreenActive: active }),
 		/*
