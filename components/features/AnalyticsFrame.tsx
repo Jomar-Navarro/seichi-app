@@ -3,6 +3,7 @@
 import { useOptimistic, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Chip, { ChipRow } from "@/components/UI/Chip";
+import ChipPebble from "@/components/UI/ChipPebble";
 import PageHeader from "@/components/UI/PageHeader";
 import TextAction from "@/components/UI/TextAction";
 import { ANALYTICS_PERIODS, type AnalyticsPeriod } from "@/lib/analytics";
@@ -80,7 +81,10 @@ export default function AnalyticsFrame({
 			<div className="mt-2 flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-6">
 				<AccountNavigation value={(id) => choose({ accountId: id })}>{accountChip}</AccountNavigation>
 				{/* `max-w-full`: su uno schermo da 320 i quattro chip scorrono invece di allargare la pagina. */}
-				<ChipRow role="radiogroup" aria-label={t.transactions.filterNames.period} className="max-w-full">
+				{/* `relative`: il fondo scelto scivola dentro la riga (`ChipPebble`, 29e), e
+				    scorre con lei. Le scritte stanno sopra di lui. */}
+				<ChipRow role="radiogroup" aria-label={t.transactions.filterNames.period} className="max-w-full relative">
+					<ChipPebble index={ANALYTICS_PERIODS.indexOf(chosen.period)} />
 					{ANALYTICS_PERIODS.map((id) => (
 						<Chip
 							key={id}
@@ -89,7 +93,7 @@ export default function AnalyticsFrame({
 							selected={id === chosen.period}
 							onClick={() => choose({ period: id })}
 						>
-							{t.analytics.tabs[id]}
+							<span className="relative">{t.analytics.tabs[id]}</span>
 						</Chip>
 					))}
 				</ChipRow>

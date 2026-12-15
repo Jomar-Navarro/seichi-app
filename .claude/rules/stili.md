@@ -121,6 +121,8 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
 2. **Il vetro sfocato su un elemento arrotondato si fa in tre livelli**: il
    guscio (`overflow-hidden`, anello, ombra), il vetro (`absolute inset-0`,
    `backdrop-blur`, senza raggio proprio), il contenuto.
+   - Una tendina si fa con `MenuSurface`, che porta anello e ombra su uno
+     strato suo, per poter sfumare (`movimento.md` 25).
 3. **`overflow-x-auto` ritaglia anche in verticale**: ombre e tendine `absolute`.
    - Una riga di chip scorre (`ChipRow`), con tendine `fixed` (`ChoiceMenu`).
    - In un carosello il padding va sulle pagine, non sul contenitore.

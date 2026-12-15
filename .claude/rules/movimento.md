@@ -15,13 +15,15 @@ paths:
   - "lib/ink-drop.ts"
   - "lib/journey.ts"
   - "lib/last-navigation.ts"
+  - "lib/menu-origin.ts"
+  - "lib/columns.ts"
 ---
 
 # Movimento
 
 Storia: `docs/storia/issue-153-movimento-ridotto`, `fase-29a-risposta-al-tocco`,
 `fase-29b-il-foglio`, `fase-29c-il-movimento-nuovo`,
-`fase-29d-dalla-riga-al-dettaglio`.
+`fase-29d-dalla-riga-al-dettaglio`, `fase-29e-le-tendine-e-analisi`.
 Il progetto è `docs/design/schede/movimento.md`, con le misure e i momenti; D27 e
 D28 nella v2.
 
@@ -33,8 +35,10 @@ D28 nella v2.
    - Niente regola globale che azzera le durate.
 2. **Lo splash (`zg-boot-out`) resta anche con il movimento ridotto**: è una
    dissolvenza, e con `animation: none` coprirebbe l'app per sempre.
-3. **In Recharts `isAnimationActive` resta su `"auto"`**, che legge da sé il
-   movimento ridotto; `false` solo per la stampa.
+3. **In Recharts `isAnimationActive` è `false`**, sempre: ciò che si muove in un
+   grafico lo muove `column-motion.ts`. Perché: Recharts anima al montaggio,
+   cioè mentre si vuole leggere, e chi stampa subito cattura il grafico a metà
+   (23b, #283).
 4. **Gli scorrimenti chiesti da JavaScript passano da `scrollBehavior()`**
    (`lib/motion.ts`). Le transizioni che spostano molto hanno
    `motion-reduce:transition-none`.
@@ -129,3 +133,23 @@ D28 nella v2.
 24. **Un originale nascosto mentre la sua copia si anima porta un attributo**
     (`data-journey-hidden`), non un'opacità inline. Perché: la usano anche le
     cifre che girano, e finendo la toglievano sotto la copia in volo.
+
+## Le tendine e Analisi (#283)
+
+25. **Una tendina passa da `MenuSurface`**, che tiene materiale, vetro e
+    contenuto su strati propri (`data-menu-fade`) e la muove con
+    `menu-motion.ts`: nasce dal comando, esce con una copia. Perché: era
+    il guscio a portare fondo e ombra, e una sua opacità staccava il vetro
+    (regola 10); nove tendine scritte a mano divergono.
+26. **Un grafico che cambia dati per un gesto riceve `scope`, non una `key`**:
+    rimontato non sa da dove partire. Una colonna si registra solo quando
+    disegna il dato del periodo mostrato (`fresh`). Perché: Recharts riceve i
+    dati in un effetto, e nel primo commit disegna ancora quelli di prima.
+27. **Un trascinamento che finisce su un bottone scarta il clic del rilascio**.
+    Perché: il browser lo manda al bottone da cui il dito era partito, e la
+    lettura tornava lì.
+28. **Un fondo che scivola fra chip è `ChipPebble`**, con la scritta di ogni
+    chip in `<span className="relative">`: il ciottolo sta sopra i fondi e
+    sotto le scritte, e il chip scelto gli lascia fondo e anello
+    (`globals.css`). Perché: sotto i chip di pietra si vedrebbe solo negli
+    spazi.

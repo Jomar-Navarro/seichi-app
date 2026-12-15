@@ -41,9 +41,10 @@ export function prefersReducedMotion(): boolean {
  * un Safari meno recente non conosce fa sollevare un `TypeError` a
  * `scrollTo`, e qui uno scorrimento è chiamato anche da un effetto di React.
  *
- * ⚠️ I grafici non passano di qui: Recharts 3 la legge da sé quando
- * `isAnimationActive` vale `"auto"`, che è il suo default. Vedi
- * `FlowColumns` e `SpendingPieChart`.
+ * ⚠️ I grafici non passano di qui: Recharts non anima mai
+ * (`isAnimationActive={false}`, #283), e ciò che si muove nel grafico di
+ * Analisi lo muove `components/UI/column-motion.ts`, che chiede
+ * `prefersReducedMotion()` come tutti.
  */
 export function scrollBehavior(): ScrollBehavior {
 	return prefersReducedMotion() ? "auto" : "smooth";

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useId, type ReactNode } from "react";
 import Link from "next/link";
 import { Settings, LogOut, ChevronDown } from "lucide-react";
 import Avatar from "@/components/UI/Avatar";
+import MenuSurface from "@/components/UI/MenuSurface";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import ThemeToggle from "./ThemeToggle";
 import { signOut } from "@/app/(main)/impostazioni/actions";
@@ -154,18 +155,21 @@ export default function ProfileMenu({
 					// un'ombra verso l'ALTO, tarata per un foglio il cui fondo è fuori
 					// schermo (vedi la 28d); un pannello che galleggia libero la vuole
 					// a caduta, che qui si posa sulla card da cui è uscito.
-					// ⚠️ TRE livelli — issue #81. Guscio → vetro → contenuto.
+					// ⚠️ I livelli (issue #81) li tiene `MenuSurface`.
 					// ⚠️ z-index: `z-50` vale DENTRO la rail, che è `fixed z-30` con
 					// `backdrop-filter` — un contesto di impilamento a sé. Verso il
 					// resto dell'app il pannello conta quindi come z-30: il modale
 					// transazione e i fogli (`z-50` alla radice) gli restano sopra.
-					<div
+					<MenuSurface
 						id={panelId}
-						className="absolute left-0 right-0 bottom-full mb-2 z-50 rounded-2xl overflow-hidden box-shadow-ring"
+						anchor={triggerRef}
+						className="absolute left-0 right-0 bottom-full mb-2 z-50"
+						radius="rounded-2xl"
+						surface="box-shadow-ring"
+						glass="bg-modal backdrop-blur-2xl"
 					>
-						<div className="absolute inset-0 bg-modal backdrop-blur-2xl" />
-						<div className="relative">{items}</div>
-					</div>
+						{items}
+					</MenuSurface>
 				)}
 			</div>
 		);
@@ -202,14 +206,17 @@ export default function ProfileMenu({
 			{open && (
 				// Ancorato a sinistra, il lato da cui parte il trigger: altrimenti
 				// sulla Home il pannello uscirebbe dallo schermo.
-				// ⚠️ TRE livelli — issue #81. Guscio → vetro → contenuto.
-				<div
+				// ⚠️ I livelli (issue #81) li tiene `MenuSurface`.
+				<MenuSurface
 					id={panelId}
-					className="absolute left-0 top-13 z-50 w-56 rounded-2xl overflow-hidden modal-shadow-ring"
+					anchor={triggerRef}
+					className="absolute left-0 top-13 z-50 w-56"
+					radius="rounded-2xl"
+					surface="modal-shadow-ring"
+					glass="bg-modal backdrop-blur-2xl"
 				>
-					<div className="absolute inset-0 bg-modal backdrop-blur-2xl" />
-					<div className="relative">{items}</div>
-				</div>
+					{items}
+				</MenuSurface>
 			)}
 		</div>
 	);

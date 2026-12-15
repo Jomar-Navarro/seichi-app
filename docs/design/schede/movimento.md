@@ -147,8 +147,9 @@ La scelta scivola sotto le voci **appena si tocca**, prima che il server
 risponda. `aria-current` resta sulla pagina vera: cambia solo l'aspetto. Se la
 navigazione fallisce o se si tocca un'altra voce, la selezione va dove deve.
 Vale anche per la barra laterale. Il periodo di Analisi nel prototipo è un
-segmentato, nell'app una riga di chip di larghezze diverse: se e come scivola si
-decide con la 29e.
+segmentato, nell'app una riga di chip di larghezze diverse: il fondo del chip
+scelto scivola fino al chip toccato, con le due molle del ciottolo (scelta di
+Jomar con la 29e, `ChipPebble`).
 
 ### 4.5 L'importo — [cambia]
 

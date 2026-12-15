@@ -12,6 +12,7 @@ import { todayLocalISO } from "@/lib/dates";
 import { plural } from "@/lib/i18n/format";
 import { BADGE_MAX, notificationMeta, relativeTime } from "@/lib/notifications";
 import type { RenderedNotification } from "@/types";
+import MenuSurface from "@/components/UI/MenuSurface";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import { useI18n } from "./I18nProvider";
 import { logClientError } from "@/lib/client-errors";
@@ -228,11 +229,6 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 
 			{open && (
 				<>
-					<div
-						className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1.5px]"
-						onClick={() => setOpen(false)}
-					/>
-
 					{/*
 						`left-5 right-5` fissi ai margini della pagina su telefono: il
 						pannello è largo quanto il contenuto. Da `lg:` in su (Fase 28b)
@@ -246,16 +242,18 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 						sta a 0.85, tarato per i bottom sheet che coprono uno sfondo già
 						oscurato. Qui il pannello galleggia sulla dashboard piena di numeri.
 					*/}
-					{/* ⚠️ TRE livelli — issue #81. Guscio → vetro → contenuto. */}
-					<div
-						className="fixed left-5 right-5 lg:left-auto lg:w-96 z-50 rounded-[28px] overflow-hidden modal-shadow-ring"
+					{/* ⚠️ I livelli (issue #81) li tiene `MenuSurface`: materiale, vetro, contenuto. */}
+					<MenuSurface
+						anchor={bellRef}
+						veil={{ className: "fixed inset-0 z-40 bg-black/35 backdrop-blur-[1.5px]", onClose: () => setOpen(false) }}
+						className="fixed left-5 right-5 lg:left-auto lg:w-96 z-50"
 						style={{ top: panelTop ?? 92, right: panelRight ?? undefined }}
+						radius="rounded-[28px]"
+						surface="modal-shadow-ring"
+						glass="backdrop-blur-2xl"
+						glassStyle={{ background: "color-mix(in srgb, var(--color-deep) 94%, transparent)" }}
+						contentClassName={`flex flex-col ${expanded ? "max-h-[calc(70dvh/var(--app-zoom,1))]" : "max-h-[calc(50dvh/var(--app-zoom,1))]"}`}
 					>
-						<div
-							className="absolute inset-0 backdrop-blur-2xl"
-							style={{ background: "color-mix(in srgb, var(--color-deep) 94%, transparent)" }}
-						/>
-						<div className={`relative flex flex-col ${expanded ? "max-h-[calc(70dvh/var(--app-zoom,1))]" : "max-h-[calc(50dvh/var(--app-zoom,1))]"}`}>
 						<div className="flex items-center justify-between px-5 py-4 border-b border-subtle shrink-0">
 							<h2 className="text-[15px] font-semibold">{t.notifications.title}</h2>
 							{unread > 0 && (
@@ -357,8 +355,7 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 								/>
 							</button>
 						)}
-						</div>
-					</div>
+					</MenuSurface>
 				</>
 			)}
 		</div>

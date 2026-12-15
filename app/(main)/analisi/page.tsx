@@ -157,9 +157,12 @@ async function AnalyticsContent({ period, accountId, accounts }: ContentProps) {
 						{t.analytics.trendTitle}{" "}
 						<span className="ms-1 text-note font-normal text-muted">{unit}</span>
 					</SectionTitle>
-					{/* La `key`: cambiando periodo si ricomincia dalla colonna di adesso. */}
+					{/* Senza `key`: resta montato, e cambiando periodo le colonne passano
+					    dall'altezza di prima alla nuova (29e). La lettura torna alla
+					    colonna di adesso, come faceva la `key`. Il conto no: la `key`
+					    del Suspense qui sopra rimonta tutto, e il grafico rinasce fermo. */}
 					<FlowColumns
-						key={period}
+						scope={period}
 						columns={analytics.columns}
 						current={analytics.currentPoint}
 						label={`${t.analytics.trendTitle}, ${unit}`}

@@ -829,6 +829,24 @@ body {
 	}
 }
 
+/*
+ * #283 — Dove il fondo scivola da un chip all'altro (`ChipPebble`), il chip
+ * scelto gli lascia fondo e anello: resta pietra, e sopra di lui c'è il
+ * ciottolo. Non rientra né si schiarisce sotto il dito: un chip che si
+ * trasforma diventa un livello a sé, e il suo fondo coprirebbe il ciottolo.
+ * Toccarlo non fa niente, è già scelto. Fuori da un livello, per vincere su
+ * `surface-selected` e `press`.
+ */
+[data-chip-pebble="ready"] > [role="radio"][aria-checked="true"] {
+	background: var(--stone);
+	box-shadow: inset 0 0 0 1px var(--ring);
+	scale: none;
+	opacity: 1;
+	/* Nemmeno il ritorno di `press` dopo il tocco che lo sceglie: mentre la sua
+	   scala torna a 1 è un livello a sé, e coprirebbe il ciottolo che arriva. */
+	transition: none;
+}
+
 /* issue #81 — anello invece di bordo (`--fab-border` è traslucido anche lui). */
 @utility fab {
 	background: var(--fab-bg);
@@ -1054,8 +1072,8 @@ body {
  * dichiarano; gli scheletri ci arrivano a ogni ciclo, e restano lì.
  *
  * Due pezzi non stanno qui: gli scorrimenti chiesti da JavaScript
- * (`scrollBehavior()` in `lib/motion.ts`) e i grafici, che Recharts ferma da
- * sé con `isAnimationActive="auto"`.
+ * (`scrollBehavior()` in `lib/motion.ts`) e i grafici, che Recharts non anima
+ * mai: li muove `column-motion.ts`, che chiede `prefersReducedMotion()`.
  */
 
 @keyframes zg-breathe {
