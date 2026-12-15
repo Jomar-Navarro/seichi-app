@@ -12,7 +12,7 @@
  * non sa togliere (o che non è suo, perché l'albero è condiviso) va nel
  * resoconto, non in un ciclo che consuma token.
  */
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -45,7 +45,12 @@ if (lint.status !== 0) {
 	const out = (lint.stdout + lint.stderr).trim().split(/\r?\n/).slice(0, 25).join("\n");
 	problems.push(`eslint rosso sui file cambiati:\n${out}`);
 }
-if (problems.length === 0) process.exit(0);
+// Verde: il conto dei rinvii riparte, o tre rossi di agenti diversi con la
+// stessa chiave (senza `agent_id`) lascerebbero passare il quarto senza controlli.
+if (problems.length === 0) {
+	rmSync(counterFile, { force: true });
+	process.exit(0);
+}
 
 writeFileSync(counterFile, String(blocks + 1));
 const last = blocks + 1 === MAX_BLOCKS;

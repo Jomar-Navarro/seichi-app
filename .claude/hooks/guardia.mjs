@@ -48,7 +48,9 @@ function block(reason) {
 }
 
 const TEMP_DIRS = [tmpdir(), process.env.TEMP, process.env.TMP, "/tmp"].filter(Boolean);
-const isTemp = (p) => TEMP_DIRS.some((d) => under(p, d)) || /(^|\/)(tmp|temp)\//i.test(slash(p));
+/** Temporaneo e fuori dal progetto: una cartella `temp/` dentro il progetto è il progetto. */
+const isTemp = (p) => !under(p, project) && (TEMP_DIRS.some((d) => under(p, d)) || /(^|\/)(tmp|temp)\//i.test(slash(p)));
+const TEMP_VAR = /^\$(\{)?(env:)?(TMP|TEMP|TMPDIR)\b/i;
 
 // ── perimetro ──────────────────────────────────────────────────────────────
 
@@ -68,8 +70,10 @@ function globToRegExp(glob) {
 }
 
 function checkPerimeter() {
-	const file = input.tool_input?.file_path;
-	if (!file) return;
+	// NotebookEdit porta il percorso in `notebook_path`. Senza percorso non si sa
+	// dove si scrive, e la guardia resta chiusa.
+	const file = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
+	if (!file) block("non trovo il percorso del file da scrivere: fermati e dillo all'orchestratore.");
 	const abs = slash(path.resolve(project, file));
 	if (!under(abs, project)) {
 		if (isTemp(abs)) return;
@@ -89,9 +93,11 @@ function checkPerimeter() {
 // ── shell ──────────────────────────────────────────────────────────────────
 
 const GIT_WRITES =
-	/\bgit\s+(?:-C\s+\S+\s+)?(checkout|switch|stash|reset|commit|push|pull|merge|rebase|restore|clean|add|rm|mv|apply|am|cherry-pick|revert|tag|worktree|update-index|gc|prune|fetch)\b|\bgit\s+branch\s+-[dDmMcC]/i;
+	/\bgit\s+(?:-C\s+\S+\s+)?(checkout|switch|stash(?!\s+(list|show)\b)|reset|commit|push|pull|merge|rebase|restore|clean|add|rm|mv|apply|am|cherry-pick|revert|tag(?!\s+(-l|--list)\b)|worktree|update-index|gc|prune|fetch)\b|\bgit\s+branch\s+-[dDmMcC]/i;
 const FILE_WRITES =
-	/(^|[\s;&|(])(rm|rmdir|mv|cp|touch|mkdir|ln|chmod|truncate|dd|install|unlink)\s|\bsed\s+(-\w*\s+)*-i|\bperl\s+(-\w*\s+)*-i|\btee\s+(?!\/dev\/null)|\b(Set-Content|Add-Content|Out-File|Remove-Item|New-Item|Move-Item|Copy-Item|Rename-Item|Clear-Content)\b|\[System\.IO\.File\]::Write|\bwriteFileSync\b|\bfs\.(writeFile|appendFile|rm|unlink|rename|mkdir)/i;
+	// In posizione di comando (all'inizio, dopo `;`, `&&`, `|`, `(`, `xargs`, `-c "`):
+	// la parola cercata da `rg install` o `git grep "cp "` non è un comando.
+	/(^\s*|[;&|(]\s*|\bxargs\s+(-\S+\s+)*|\s-c\s+["']\s*)(rm|rmdir|mv|cp|touch|mkdir|ln|chmod|truncate|dd|install|unlink)(\s|$)|\bsed\s+(-\w*\s+)*-i|\bperl\s+(-\w*\s+)*-i|\btee\s+(?!\/dev\/null)|\b(Set-Content|Add-Content|Out-File|Remove-Item|New-Item|Move-Item|Copy-Item|Rename-Item|Clear-Content)\b|\[System\.IO\.File\]::Write|\bwriteFileSync\b|\bfs\.(writeFile|appendFile|rm|unlink|rename|mkdir)/i;
 const PACKAGE_WRITES = /\bnpm\s+(install|i|ci|uninstall|update|dedupe|link)\b|\bnpx\s+supabase\s+(db|migration|link|functions|secrets)\b|\bsupabase\s+db\s+push\b/i;
 const BUILDS = /\bnext\s+build\b|\bnpm\s+run\s+(build|e2e:build|e2e:db|test:e2e)\b|\bplaywright\s+test\b/i;
 
@@ -108,6 +114,19 @@ function redirectTargets(cmd) {
 	return out;
 }
 
+/**
+ * Ogni percorso che il comando nomina è temporaneo, e ce n'è almeno uno. Guarda
+ * i percorsi, non le parole: un `# temp` in coda o una cartella `lib/temp/`
+ * non fanno di una scrittura nel progetto una scrittura temporanea.
+ */
+function onlyTempPaths(cmd) {
+	const paths = cmd
+		.split(/[\s;&|()<>]+/)
+		.map((t) => t.replace(/^["']+|["']+$/g, ""))
+		.filter((t) => t && !t.startsWith("-") && /[/\\.]/.test(t) && !/^\d+$/.test(t));
+	return paths.length > 0 && paths.every((t) => TEMP_VAR.test(t) || isTemp(slash(path.resolve(project, t))));
+}
+
 function checkShell({ readOnly, noBuild }) {
 	const cmd = String(input.tool_input?.command ?? "");
 	if (GIT_WRITES.test(cmd)) block("questo comando git cambia il repository o l'albero di lavoro: lo fa solo l'orchestratore.");
@@ -115,11 +134,11 @@ function checkShell({ readOnly, noBuild }) {
 	if (noBuild && BUILDS.test(cmd)) block("build ed e2e no: un altro agente può star costruendo in .next. Leggi il codice e usa `npm test`.");
 	for (const target of redirectTargets(cmd)) {
 		const abs = slash(path.resolve(project, target));
-		if (isTemp(abs) || /^\$(env:)?(TMP|TEMP|TMPDIR)/i.test(target)) continue;
+		if (isTemp(abs) || TEMP_VAR.test(target)) continue;
 		if (readOnly || under(abs, project)) block(`la redirezione verso ${target} scrive un file: ${readOnly ? "sei in sola lettura" : "dentro il progetto si scrive solo con Edit e Write, nel perimetro"}. Usa una cartella temporanea o filtra l'output.`);
 	}
 	if (readOnly && FILE_WRITES.test(cmd)) block("questo comando scrive o sposta file, e sei in sola lettura.");
-	if (!readOnly && FILE_WRITES.test(cmd) && !/\b(tmp|temp)\b/i.test(cmd)) {
+	if (!readOnly && FILE_WRITES.test(cmd) && !onlyTempPaths(cmd)) {
 		block("dentro il progetto si scrive solo con Edit e Write, nel perimetro della consegna: niente scritture da shell. Per i file temporanei usa la cartella temporanea.");
 	}
 }
