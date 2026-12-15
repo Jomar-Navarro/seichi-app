@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Children, Fragment, isValidElement, type ReactNode, type Ref } from "react";
 import { INK_SOURCE_ATTR, ROW_KEY_ATTR } from "./ink-motion";
+import { departFrom, sourceMark } from "./journey-motion";
+import type { JourneyPreview } from "@/lib/journey";
 
 /**
  * La lista della v2 (D3, D9, D13; §8): **un foglio solo**, cioè un gruppo di
@@ -139,6 +141,12 @@ interface ListRowProps {
 	 * l'id del movimento (29c, #281).
 	 */
 	rowKey?: string;
+	/**
+	 * Il conto di cui è la riga (29d, #282): il tocco ne dà nome e cifra allo
+	 * scheletro del dettaglio, e il nome e la cifra della riga fanno il viaggio
+	 * fino alla testata. Solo con `href`.
+	 */
+	journey?: JourneyPreview;
 }
 
 /*
@@ -146,7 +154,7 @@ interface ListRowProps {
  * Conti §6): `hover:` in Tailwind v4 vive dentro `@media (hover: hover)`, quindi
  * un tocco sul telefono non lo accende.
  */
-export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick, current = false, rowKey }: ListRowProps) {
+export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick, current = false, rowKey, journey }: ListRowProps) {
 	const content = (
 		<>
 			{icon && (
@@ -156,13 +164,16 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 			)}
 			<span className="flex-1 min-w-0 flex flex-col">
 				<span className="flex items-center gap-1.5 min-w-0 text-body font-medium">
-					<span className="truncate">{title}</span>
+					<span {...sourceMark("name", journey?.id)} className="truncate">
+						{title}
+					</span>
 					{titleMark}
 				</span>
 				{subtitle && <span className="text-note text-muted truncate">{subtitle}</span>}
 			</span>
 			<span
 				{...(icon ? {} : { [INK_SOURCE_ATTR]: "" })}
+				{...sourceMark("amount", journey?.id)}
 				className={`shrink-0 text-body font-medium tabular-nums whitespace-nowrap ${AMOUNT_CLASS[tone]}`}
 			>
 				{amount}
@@ -183,6 +194,7 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 				href={href}
 				{...{ [ROW_KEY_ATTR]: rowKey }}
 				aria-current={current ? "page" : undefined}
+				onClick={journey ? (event) => departFrom(event.currentTarget, journey) : undefined}
 				className={`${classes} ${current ? "bg-selected" : "hover:bg-selected active:bg-selected"}`}
 			>
 				{content}

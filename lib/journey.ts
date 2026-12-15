@@ -23,6 +23,18 @@
  */
 import { FRAME_SECONDS, springAt, springFrameCount, type Spring } from "./spring";
 
+/**
+ * Ciò che la riga toccata sa già del suo dettaglio: lo scheletro della pagina lo
+ * mostra mentre il server risponde, e il viaggio ci atterra sopra.
+ */
+export interface JourneyPreview {
+	/** L'id del conto o dell'obiettivo: lo scheletro lo confronta con quello dell'URL. */
+	id: string;
+	name: string;
+	/** La cifra della testata (il saldo, il risparmiato), non il testo della riga. */
+	amount: number;
+}
+
 /** Un rettangolo nelle misure del layout (`layoutRect()`). */
 export interface Box {
 	left: number;

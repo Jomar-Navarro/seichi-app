@@ -47,6 +47,7 @@ export default function GoalDetailClient({ goal, accounts }: GoalDetailClientPro
 		<>
 			<PageHeader
 				title={goal.name}
+				journeyId={goal.id}
 				wrap
 				backHref="/risparmi"
 				// Da 1280 l'obiettivo sta accanto alla lista: la freccia non serve.
@@ -61,7 +62,7 @@ export default function GoalDetailClient({ goal, accounts }: GoalDetailClientPro
 			{/* Il vetro della pagina (D12). La cifra è neutra: dice quanto, non di che tipo. */}
 			<GlassCard aria-label={t.goals.saved} className="mt-6">
 				<ExplainLabel label={t.goals.saved} note={t.goals.savedNote} />
-				<HeroAmount amount={goal.saved_amount} className="mt-1.5" />
+				<HeroAmount amount={goal.saved_amount} journeyId={goal.id} className="mt-1.5" />
 				{progress && (
 					<>
 						<ProgressBar value={progress.ratio} tone="kin" className="mt-4" />

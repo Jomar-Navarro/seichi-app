@@ -110,6 +110,7 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 		<>
 			<PageHeader
 				title={account.name}
+				journeyId={account.id}
 				backHref="/conti"
 				// Da 1280 il conto sta accanto alla lista (#261): la freccia non serve.
 				backHiddenOnSplit
@@ -123,7 +124,7 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 			{/* Il vetro della pagina (D12): il saldo del conto, neutro, e i suoi fatti. */}
 			<GlassCard aria-label={t.accounts.balanceHeading} className="mt-6">
 				<ExplainLabel label={t.accounts.balanceHeading} note={t.accounts.balanceNoteOne} />
-				<HeroAmount amount={account.balance} className="mt-1.5" />
+				<HeroAmount amount={account.balance} journeyId={account.id} className="mt-1.5" />
 				{/* Il fatto del conto che la lista dei movimenti non mostra (#62). */}
 				<p className="mt-2 text-note text-muted tabular-nums">
 					{fill(t.accounts.initialBalanceLine, {

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ProgressBar, { type ProgressTone } from "./ProgressBar";
+import { departFrom, sourceMark } from "./journey-motion";
+import type { JourneyPreview } from "@/lib/journey";
 
 /**
  * La riga con la sua parte della v2 (D23, §8): la riga di una lista con la
@@ -42,9 +44,14 @@ interface ShareRowProps {
 	href?: string;
 	/** La riga della pagina aperta accanto (D21), come in `ListRow`. Solo con `href`. */
 	current?: boolean;
+	/**
+	 * L'obiettivo di cui è la riga (29d, #282), come in `ListRow`: il tocco dà
+	 * nome e cifra allo scheletro, e loro fanno il viaggio. Solo con `href`.
+	 */
+	journey?: JourneyPreview;
 }
 
-export default function ShareRow({ icon, tone, title, amount, share = null, caption, captionEnd, href, current = false }: ShareRowProps) {
+export default function ShareRow({ icon, tone, title, amount, share = null, caption, captionEnd, href, current = false, journey }: ShareRowProps) {
 	const content = (
 		<>
 			{icon && (
@@ -54,8 +61,12 @@ export default function ShareRow({ icon, tone, title, amount, share = null, capt
 			)}
 			<span className="flex-1 min-w-0 flex flex-col gap-1.5">
 				<span className="flex items-baseline justify-between gap-2 text-body font-medium">
-					<span className="truncate">{title}</span>
-					<span className="shrink-0 tabular-nums whitespace-nowrap">{amount}</span>
+					<span {...sourceMark("name", journey?.id)} className="truncate">
+						{title}
+					</span>
+					<span {...sourceMark("amount", journey?.id)} className="shrink-0 tabular-nums whitespace-nowrap">
+						{amount}
+					</span>
 				</span>
 				{share !== null && <ProgressBar value={share} tone={tone} />}
 				{(caption || captionEnd) && (
@@ -76,6 +87,7 @@ export default function ShareRow({ icon, tone, title, amount, share = null, capt
 		<Link
 			href={href}
 			aria-current={current ? "page" : undefined}
+			onClick={journey ? (event) => departFrom(event.currentTarget, journey) : undefined}
 			className={`${classes} ${current ? "bg-selected" : "hover:bg-selected active:bg-selected"}`}
 		>
 			{content}

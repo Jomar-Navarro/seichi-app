@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Transaction } from "@/types";
 import type { InkDrop } from "@/lib/ink-drop";
+import type { JourneyPreview } from "@/lib/journey";
 
 interface UIStore {
 	isTransactionModalOpen: boolean;
@@ -15,6 +16,13 @@ interface UIStore {
 	 * (un'eliminazione, una regola, un import) lo azzera.
 	 */
 	inkDrop: InkDrop | null;
+	/**
+	 * La riga di un conto o di un obiettivo appena toccata (29d, #282): nome e
+	 * cifra, che lo scheletro del dettaglio mostra prima che il server risponda.
+	 * Lo scheletro la usa solo se il suo id è quello dell'URL; la sovrascrive il
+	 * tocco successivo.
+	 */
+	journeyPreview: JourneyPreview | null;
 	/**
 	 * Un SOTTO-flusso a schermo intero è attivo dentro una pagina di `(main)`
 	 * — oggi solo il wizard PIN (Fase 26a), che il design vuole senza barra
@@ -54,6 +62,7 @@ interface UIStore {
 	notifyTransactionSaved: (savedId?: string) => void;
 	/** Toglie la goccia, se è ancora quella di `id`: l'ha già posata una lista. */
 	consumeInkDrop: (id: string) => void;
+	setJourneyPreview: (preview: JourneyPreview) => void;
 	setFullScreenActive: (active: boolean) => void;
 	/**
 	 * Dichiara il conto guardato e restituisce la funzione che ritira la
@@ -107,6 +116,7 @@ export const useUIStore = create<UIStore>((set) => {
 		recurringDefault: false,
 		transactionSavedAt: 0,
 		inkDrop: null,
+		journeyPreview: null,
 		fullScreenActive: false,
 		viewedAccountId: null,
 		announcement: null,
@@ -142,6 +152,7 @@ export const useUIStore = create<UIStore>((set) => {
 			});
 		},
 		consumeInkDrop: (id) => set((s) => (s.inkDrop?.id === id ? { inkDrop: null } : s)),
+		setJourneyPreview: (preview) => set({ journeyPreview: preview }),
 		setFullScreenActive: (active) => set({ fullScreenActive: active }),
 		/*
 		 * Dopo qualche secondo la frase si toglie: lasciata lì, chi rilegge la

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useRollingDigits } from "@/components/UI/useRollingDigits";
 import { currencySymbol, splitAmount } from "@/lib/i18n/format";
+import { targetMark } from "@/components/UI/journey-motion";
 
 /**
  * I due pezzi del numero dentro il vetro (v2 §4, §5, D5), usati dalla home e da
@@ -59,12 +60,18 @@ export function HeroAmount({
 	amount,
 	hidden = false,
 	scope,
+	journeyId,
 	className = "",
 }: {
 	amount: number;
 	hidden?: boolean;
 	/** Di che cosa è il numero (il conto guardato): se cambia, non gira (`useRollingDigits`). */
 	scope?: string;
+	/**
+	 * L'id del conto o dell'obiettivo di cui è la cifra (29d, #282): la cifra
+	 * della sua riga ci atterra (`useJourneyTarget`). Anche nello scheletro.
+	 */
+	journeyId?: string;
 	className?: string;
 }) {
 	const { locale, currency } = useI18n();
@@ -78,6 +85,7 @@ export function HeroAmount({
 	return (
 		<p
 			ref={ref}
+			{...targetMark("amount", journeyId)}
 			className={`flex items-baseline text-hero tabular-nums text-foreground ${className}`}>
 			{hidden ? (
 				`${symbol} ••••`
