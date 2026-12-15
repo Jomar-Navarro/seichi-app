@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
-import MenuSurface from "./MenuSurface";
 import { useDismissLayer } from "./useDialog";
 import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 
@@ -151,20 +150,20 @@ export default function ChoiceMenu({
 	}
 
 	return (
-		<MenuSurface
-			anchor={anchor}
-			panelRef={menuRef}
-			// Il tocco fuori chiude il menu, senza velo: la lista resta leggibile
-			// sotto, ed è lei che il filtro sta per cambiare.
-			veil={{ className: "fixed inset-0 z-45", onClose: () => onClose(false) }}
-			className="fixed z-46"
-			style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom }}
-			radius="rounded-card"
-			surface="surface-float"
-			glass="backdrop-blur-xl"
-		>
+		<>
+			{/* Il tocco fuori chiude il menu, senza velo: la lista resta leggibile
+			    sotto, ed è lei che il filtro sta per cambiare. */}
+			<div aria-hidden className="fixed inset-0 z-45" onClick={() => onClose(false)} />
+			{/* Tre livelli (`stili.md`): il guscio ritaglia e fa fondo e ombra
+			    (`surface-float`), il vetro sfoca senza un raggio suo. */}
+			<div
+				ref={menuRef}
+				className="fixed z-46 rounded-card overflow-hidden surface-float"
+				style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom }}
+			>
+				<div aria-hidden className="absolute inset-0 backdrop-blur-xl" />
 				{note && (
-					<p id={noteId} className="px-5 pt-4 pb-2 text-note text-muted">
+					<p id={noteId} className="relative px-5 pt-4 pb-2 text-note text-muted">
 						{note}
 					</p>
 				)}
@@ -218,6 +217,7 @@ export default function ChoiceMenu({
 						);
 					})}
 				</div>
-		</MenuSurface>
+			</div>
+		</>
 	);
 }

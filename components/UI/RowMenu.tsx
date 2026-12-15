@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import MenuSurface from "./MenuSurface";
 import { useDismissLayer } from "./useDialog";
 import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 
@@ -143,20 +142,19 @@ export default function RowMenu({
 			</button>
 
 			{open && (
-				/* Il velo trasparente chiude il menu al tocco fuori, come il
-				   pannello conti (Fase 20b). issue #81 — anello
-				   (`box-shadow-ring`), mai un `border` vero su un elemento
-				   arrotondato; i livelli li tiene `MenuSurface`. */
-				<MenuSurface
-					anchor={triggerRef}
-					veil={{ className: "fixed inset-0 z-45", onClose: () => close(false) }}
-					className="fixed z-46"
-					style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom }}
-					radius="rounded-2xl"
-					surface="box-shadow-ring"
-					glass="bg-deep backdrop-blur-[30px]"
-				>
-						<div role="listbox" aria-label={label} className="p-1.5">
+				<>
+					{/* Backdrop trasparente a schermo intero: chiude il menu al tocco
+					    fuori, stesso meccanismo del pannello conti (Fase 20b). */}
+					<div className="fixed inset-0 z-45" onClick={() => close(false)} />
+					{/* issue #81 — anello (`box-shadow-ring`), mai un `border` vero su
+					    un elemento arrotondato. Guscio → vetro → contenuto: il guscio
+					    ritaglia e fa l'ombra, il vetro sfoca SENZA un proprio raggio. */}
+					<div
+						className="fixed z-46 rounded-2xl overflow-hidden box-shadow-ring"
+						style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom }}
+					>
+						<div className="absolute inset-0 bg-deep backdrop-blur-[30px]" />
+						<div role="listbox" aria-label={label} className="relative p-1.5">
 							{options.map((option, i) => {
 								const isSelected = option.value === selected;
 								return (
@@ -183,7 +181,8 @@ export default function RowMenu({
 								);
 							})}
 						</div>
-				</MenuSurface>
+					</div>
+				</>
 			)}
 		</>
 	);

@@ -4,7 +4,6 @@ import { ChevronDown, Check } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { fill } from "@/lib/i18n/format";
 import LoadError from "@/components/UI/LoadError";
-import MenuSurface from "./MenuSurface";
 import { useDismissLayer } from "./useDialog";
 import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 
@@ -190,12 +189,8 @@ export default function Select({
 					 * Le prime due si vedono con una lista di otto categorie; la terza
 					 * solo dentro le card dell'import.
 					 */
-					<MenuSurface
-						anchor={triggerRef}
-						className={`absolute ${openUp ? "bottom-full mb-1" : "top-full mt-1"} left-0 right-0 z-10`}
-						radius="rounded-2xl"
-						surface="bg-deep ring-border"
-						contentClassName="max-h-[min(320px,calc(45dvh/var(--app-zoom,1)))] overflow-y-auto overscroll-contain scrollbar-none"
+					<div
+						className={`absolute ${openUp ? "bottom-full mb-1" : "top-full mt-1"} left-0 right-0 z-10 rounded-2xl bg-deep ring-border max-h-[min(320px,calc(45dvh/var(--app-zoom,1)))] overflow-y-auto overscroll-contain scrollbar-none`}
 					>
 						{options.map((option) => (
 							<button
@@ -214,7 +209,7 @@ export default function Select({
 								{option.value === selected && <Check size={14} className="text-midori" />}
 							</button>
 						))}
-					</MenuSurface>
+					</div>
 				)}
 			</div>
 			{/*
@@ -282,17 +277,12 @@ export default function Select({
 				 * scroll insieme ai quadrati, perché è la STESSA proprietà su
 				 * entrambi gli assi. Guscio (arrotonda, ritaglia, NIENTE sfocatura
 				 * propria) → vetro (riempie esatto, sfoca, NIENTE angoli propri) →
-				 * contenuto (scroll, tetto d'altezza). Li tiene `MenuSurface`, con
-				 * il materiale su uno strato suo (#283).
+				 * contenuto (scroll, tetto d'altezza). Stesso schema di
+				 * `BottomSheetShell`.
 				 */
-				<MenuSurface
-					anchor={triggerRef}
-					className="absolute top-full mt-2 left-0 right-0 z-30"
-					radius="rounded-[20px]"
-					surface="box-shadow-ring"
-					glass="bg-deep backdrop-blur-[30px]"
-					contentClassName="p-2 max-h-[min(340px,calc(50dvh/var(--app-zoom,1)))] overflow-y-auto overscroll-contain scrollbar-none"
-				>
+				<div className="absolute top-full mt-2 left-0 right-0 z-30 rounded-[20px] overflow-hidden box-shadow-ring">
+					<div className="absolute inset-0 bg-deep backdrop-blur-[30px]" />
+					<div className="relative p-2 max-h-[min(340px,calc(50dvh/var(--app-zoom,1)))] overflow-y-auto overscroll-contain scrollbar-none">
 						{options.map((option) => (
 							<div
 								onClick={() => {
@@ -316,7 +306,8 @@ export default function Select({
 								)}
 							</div>
 						))}
-				</MenuSurface>
+					</div>
+				</div>
 			)}
 		</div>
 	);

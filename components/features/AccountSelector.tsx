@@ -12,7 +12,6 @@ import { formatBalance } from "@/lib/transaction-utils";
 import { saldoContiAttivi } from "@/lib/totals";
 import { accountColor, accountTypeLabel, rememberAccount } from "@/lib/accounts";
 import Chip from "@/components/UI/Chip";
-import MenuSurface from "@/components/UI/MenuSurface";
 import type { AccountWithBalance } from "@/types";
 
 interface AccountSelectorProps {
@@ -132,21 +131,19 @@ export default function AccountSelector({
 			</Chip>
 
 			{open && (
-				// ⚠️ I livelli (issue #81) li tiene `MenuSurface`: materiale, vetro, contenuto.
-				<MenuSurface
-					anchor={triggerRef}
-					veil={{
-						className: "fixed inset-0 z-40 bg-black/35 backdrop-blur-[1.5px]",
-						onClose: () => setOpen(false),
-						label: t.common.close,
-					}}
-					className="absolute left-0 top-full mt-2 z-50 w-[min(20rem,calc(100vw-2.5rem))]"
-					radius="rounded-3xl"
-					surface="modal-shadow-ring"
-					glass="backdrop-blur-2xl"
-					glassStyle={{ background: "color-mix(in srgb, var(--color-deep) 94%, transparent)" }}
-				>
-						<div>
+				<>
+					<button
+						aria-label={t.common.close}
+						onClick={() => setOpen(false)}
+						className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1.5px]"
+					/>
+					{/* ⚠️ TRE livelli — issue #81. Guscio → vetro → contenuto. */}
+					<div className="absolute left-0 top-full mt-2 z-50 w-[min(20rem,calc(100vw-2.5rem))] rounded-3xl overflow-hidden modal-shadow-ring">
+						<div
+							className="absolute inset-0 backdrop-blur-2xl"
+							style={{ background: "color-mix(in srgb, var(--color-deep) 94%, transparent)" }}
+						/>
+						<div className="relative">
 							<AccountRow
 								label={t.accounts.all}
 								sublabel={plural(t.accounts.activeCount, selectable.length, locale)}
@@ -179,7 +176,8 @@ export default function AccountSelector({
 								<ArrowRight size={14} />
 							</Link>
 						</div>
-				</MenuSurface>
+					</div>
+				</>
 			)}
 		</div>
 	);
