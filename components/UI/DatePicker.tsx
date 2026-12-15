@@ -5,6 +5,7 @@ import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-reac
 import { useI18n } from "@/components/features/I18nProvider";
 import { formatDate, weekdayInitials } from "@/lib/i18n/format";
 import { scrollBehavior } from "@/lib/motion";
+import MenuSurface from "./MenuSurface";
 import { useDismissLayer } from "./useDialog";
 
 /**
@@ -186,11 +187,13 @@ export default function DatePicker({
 			)}
 
 			{open && (
-				<div
-					ref={panelRef}
-					className={`absolute top-full left-0 right-0 z-20 p-3 ${
-						isField ? "mt-2 rounded-card surface-float-solid" : "mt-1 rounded-2xl bg-deep ring-border"
-					}`}
+				<MenuSurface
+					anchor={triggerRef}
+					panelRef={panelRef}
+					className={`absolute top-full left-0 right-0 z-20 ${isField ? "mt-2" : "mt-1"}`}
+					radius={isField ? "rounded-card" : "rounded-2xl"}
+					surface={isField ? "surface-float-solid" : "bg-deep ring-border"}
+					contentClassName="p-3"
 				>
 					<div className="flex items-center justify-between mb-2">
 						{/*
@@ -281,7 +284,7 @@ export default function DatePicker({
 							{placeholder}
 						</button>
 					)}
-				</div>
+				</MenuSurface>
 			)}
 		</div>
 	);
