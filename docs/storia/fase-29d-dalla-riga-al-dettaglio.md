@@ -55,7 +55,10 @@ dipendenza nuova.
    Le righe dei conti archiviati non viaggiano (il link è solo su icona e nome).
 6. **L'anteprima la consuma la pagina vera** all'arrivo, come la goccia: tenuta,
    un'apertura più tardi da un altro link mostrava nello scheletro un saldo
-   superato. Una sola partenza resta in memoria, per il ritorno.
+   superato. Se la pagina vera non arriva (una pagina d'errore) l'anteprima
+   scade da sola dopo 15 s, e lo scheletro la legge al montaggio, così una
+   navigazione lenta non perde il nome. Una sola partenza resta in memoria, per
+   il ritorno.
 
 ### Difetti trovati
 
@@ -93,6 +96,20 @@ Dalla revisione indipendente (sette, tutti corretti tranne uno):
 - Non corretto: una meta misurata durante l'ingresso della pagina (`template.tsx`).
   Il template si rimonta solo cambiando pagina di primo livello, non da `/conti`
   a `/conti/[id]`, e il collaudo misura l'atterraggio esatto.
+
+Dalla code review prima della PR:
+- **Il conto archiviato dal dettaglio** non ha più una riga fra gli attivi, ma
+  la sua partenza era ancora in memoria: la freccia faceva volare le copie verso
+  il posto vecchio, sospese un secondo e mezzo fino alla resa. Archiviato, la
+  partenza si dimentica (`forgetDeparture`, scenario 11, controprova vista rossa).
+- **L'anteprima posata e mai consumata**: il tocco sulla riga della pagina già
+  aperta (la colonna accanto, sul computer) e la pagina d'errore. La riga della
+  pagina aperta non la posa più, e l'anteprima scade.
+- Quattro rilievi sui hook degli agenti: `NotebookEdit` passava senza
+  controllo, l'eccezione dei temporanei guardava le parole (`# temp`) e non i
+  percorsi, la sola lettura bloccava `rg install` e `git tag -l`, il conto dei
+  rinvii non ripartiva. Provati su 26 casi, con la guardia di prima che ne
+  sbaglia 10.
 
 ### Come è stato collaudato
 
