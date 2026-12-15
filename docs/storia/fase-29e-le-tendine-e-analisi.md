@@ -134,6 +134,16 @@ nessuna dipendenza nuova.
   fascia e ciottolo. L'interrotto a metà era rosso sul codice vero (la colonna
   0 ripartiva da 141 px invece dei 166 a schermo), ed è diventato verde con la
   correzione del punto 6.
+- **Il secondo giro, dopo la revisione**: gli stessi scenari girano sulle otto
+  tendine raggiungibili (il conto, la valuta, un filtro dei Movimenti, la
+  campanella, i due profili, `Select` compatto, il calendario); la variante
+  piena di `Select` non la usa nessuna pagina. In più: due filtri sotto lo
+  stesso genitore non si scambiano la copia (rosso togliendo il confronto sul
+  comando), e un dito rilasciato fuori dal grafico non fa scartare il clic da
+  tastiera che viene dopo (rosso scartando sempre; col tocco, perché il mouse
+  rilasciato fuori non manda il `pointerup` al grafico). Controprove anche per
+  una tendina senza `anchor` (cade solo la sua) e per l'uscita senza copia.
+  La suite intera: 175 verdi.
 - **Senza controprova, detto negli spec**: il report completo (non ha mai un
   periodo precedente da cui animare, quindi nessuna mutazione lo fa cadere) e
   lo scarto del clic dopo uno scorrimento (togliendolo i due scenari restano
