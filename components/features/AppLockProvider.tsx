@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import AppLockScreen from "@/components/features/AppLockScreen";
+import { armUnlockExit } from "@/components/UI/unlock-motion";
 import { setAppLockCookie } from "@/app/(main)/app-lock-actions";
 import { enabledCookieFix, isLockedOnClient, isPinEnabledOnClient, markActiveNow } from "@/lib/app-lock";
 import { logClientError } from "@/lib/client-errors";
@@ -74,6 +75,8 @@ export default function AppLockProvider({
 
 	const unlock = useCallback(() => {
 		markActiveNow();
+		// 29f: l'uscita si arma solo se il velo c'è davvero, e prima di abbassarlo.
+		if (store.get()) armUnlockExit();
 		store.set(false);
 	}, [store]);
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Delete, Fingerprint } from "lucide-react";
+import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 
 /**
  * Tastierino numerico per il PIN (Fase 26a), nella forma della 30g: sei punti
@@ -18,7 +19,34 @@ import { Delete, Fingerprint } from "lucide-react";
  * Il colore dello stato è il testo: il PIN sbagliato svuota i punti e li
  * disegna con l'anello aka (l'errore lo dice già la frase sopra); mai verde,
  * che direbbe «entrata» (v2 §6).
+ *
+ * 29f (#284): ogni cifra riempie il suo punto dal centro (il pieno è un
+ * elemento interno, l'anello resta: 180 ms, opacità e scala da .3), e col PIN
+ * giusto (`accepted`) i punti pulsano uno dopo l'altro (300 ms, 32 ms di scarto).
+ * Cancellare svuota di colpo, e il PIN sbagliato resta com'era. Movimento
+ * ridotto: i punti si riempiono di colpo e non pulsano.
  */
+
+const FILL_MS = 180;
+const PULSE_MS = 300;
+const PULSE_STAGGER_MS = 32;
+
+/** Il pieno di un punto: nasce al montaggio e si apre dal centro. */
+function DotFill() {
+	const ref = useRef<HTMLSpanElement>(null);
+	useLayoutEffect(() => {
+		const el = ref.current;
+		// Movimento ridotto: di colpo, senza animazione.
+		if (!el || prefersReducedMotion()) return;
+		// Senza `fill`: a fine corsa resta lo stile a riposo, già pieno.
+		const animation = el.animate(
+			{ opacity: [0, 1], transform: ["scale(.3)", "none"] },
+			{ duration: FILL_MS, easing: EASE_OUT },
+		);
+		return () => animation.cancel();
+	}, []);
+	return <span ref={ref} className="absolute inset-0 rounded-full bg-cta" />;
+}
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
 
@@ -90,6 +118,11 @@ interface PinPadProps {
 	 * (`APP_LOCK_REJECT_DISPLAY_MS`).
 	 */
 	rejected?: boolean;
+	/**
+	 * Il chiamante ha accettato il PIN: i punti pulsano e il pad non prende più
+	 * niente (cifre, cancella, biometrico). Il velo lo toglie lui, dopo.
+	 */
+	accepted?: boolean;
 	disabled?: boolean;
 	/** Testo del tasto cancella per i lettori di schermo — dal dizionario del chiamante. */
 	deleteLabel: string;
@@ -105,12 +138,28 @@ export default function PinPad({
 	length,
 	onComplete,
 	rejected,
+	accepted,
 	disabled,
 	deleteLabel,
 	onBiometric,
 	biometricLabel,
 }: PinPadProps) {
 	const [value, setValue] = useState("");
+	const dotsRef = useRef<HTMLDivElement>(null);
+
+	// Il PIN giusto: i punti pulsano, uno dopo l'altro.
+	useEffect(() => {
+		// Movimento ridotto: non pulsano (chi chiama sblocca subito).
+		if (!accepted || prefersReducedMotion()) return;
+		const dots = dotsRef.current?.querySelectorAll<HTMLElement>("[data-pin-dot]") ?? [];
+		const animations = Array.from(dots).map((dot, i) =>
+			dot.animate(
+				[{ transform: "none" }, { transform: "scale(1.5)", offset: 0.4 }, { transform: "none" }],
+				{ duration: PULSE_MS, delay: i * PULSE_STAGGER_MS, easing: EASE_OUT },
+			),
+		);
+		return () => animations.forEach((animation) => animation.cancel());
+	}, [accepted]);
 
 	// Svuotamento sincrono al CAMBIO del prop, durante il render — non in un
 	// `useEffect` (render a cascata, vietato dal lint qui): è il pattern
@@ -160,7 +209,7 @@ export default function PinPad({
 		// dell'errore, e si poteva togliere l'ultima cifra e ridigitarne una
 		// diversa — un secondo `onComplete` prima che il primo timer del
 		// chiamante fosse scaduto, due tentativi in corsa fra loro.
-		if (disabled || rejected || key === "") return;
+		if (disabled || rejected || accepted || key === "") return;
 		if (isDuplicatePress(lastPressRef, key, DUPLICATE_PRESS_WINDOW_MS)) return;
 
 		if (key === "⌫") {
@@ -219,6 +268,10 @@ export default function PinPad({
 		}
 		action();
 	}
+	// Accettato il PIN, anche il tasto biometrico tace (la cerimonia sbloccherebbe due volte).
+	function runBiometric() {
+		if (!accepted) onBiometric?.();
+	}
 	function onPointerDownKey(key: string) {
 		onPointerDownAction(() => press(key));
 	}
@@ -230,7 +283,7 @@ export default function PinPad({
 		<div>
 			{/* Una scossa sola quando il PIN è sbagliato; con il movimento ridotto
 			    resta ferma (`zg-shake`, globals.css). */}
-			<div className={`flex items-center justify-center gap-4 mb-10 ${rejected ? "zg-shake" : ""}`}>
+			<div ref={dotsRef} className={`flex items-center justify-center gap-4 mb-10 ${rejected ? "zg-shake" : ""}`}>
 				{Array.from({ length }).map((_, i) => {
 					// Sbagliato: i punti si svuotano (il valore resta nello stato finché il
 					// chiamante non spegne `rejected`, che azzera il pad).
@@ -238,14 +291,15 @@ export default function PinPad({
 					return (
 						<span
 							key={i}
-							className={`w-3 h-3 rounded-full transition-colors motion-reduce:transition-none ${
-								filled
-									? "bg-cta"
-									: rejected
-										? "shadow-[inset_0_0_0_1.5px_var(--color-aka)]"
-										: "shadow-[inset_0_0_0_1.5px_var(--line-strong)]"
+							data-pin-dot
+							className={`relative w-3 h-3 rounded-full transition-colors motion-reduce:transition-none ${
+								rejected
+									? "shadow-[inset_0_0_0_1.5px_var(--color-aka)]"
+									: "shadow-[inset_0_0_0_1.5px_var(--line-strong)]"
 							}`}
-						/>
+						>
+							{filled && <DotFill />}
+						</span>
 					);
 				})}
 			</div>
@@ -261,9 +315,9 @@ export default function PinPad({
 								disabled={disabled}
 								onPointerDown={(e) => {
 									e.preventDefault();
-									onPointerDownAction(onBiometric);
+									onPointerDownAction(runBiometric);
 								}}
-								onClick={() => onClickAction(onBiometric)}
+								onClick={() => onClickAction(runBiometric)}
 								aria-label={biometricLabel}
 								// `touch-manipulation` (`touch-action: manipulation`): toglie al
 								// browser l'ambiguità del doppio-tocco-per-zoom, la causa più
