@@ -19,10 +19,11 @@ export default function GoalSeal({ drawToken, settledToken }: { drawToken: numbe
 	const maskId = `seal-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 	const rootRef = useRef<SVGSVGElement>(null);
 	const maskRef = useRef<SVGPathElement>(null);
-	// Il gettone già disegnato fino in fondo. ⚠️ Next tiene montata la pagina
-	// lasciata e la ri-mostra rimontando gli effetti: senza questa memoria il
-	// sigillo si ridisegnerebbe a ogni ritorno sulla pagina, e la scheda (§4.8)
-	// lo vuole disegnato una volta sola.
+	// Il gettone già disegnato fino in fondo: se gli effetti si rimontano sullo
+	// stesso componente (una pagina tenuta montata e ri-mostrata), il sigillo non
+	// si ridisegna, e la scheda (§4.8) lo vuole disegnato una volta sola.
+	// ⚠️ Difesa non provata: con Indietro Next rimonta la pagina intera, e
+	// togliendo questo ref lo scenario resta verde (`momenti-rari.spec.ts`, 3).
 	const drawn = useRef<number | null>(null);
 
 	// Il sigillo nasce nel render del disegno: si disegna se il gettone non è

@@ -289,6 +289,28 @@ test.describe("l'ensō", () => {
 	});
 
 	/**
+	 * Comparendo, il sigillo non toglie spazio alla cifra: il suo posto c'è
+	 * sempre. Prima la colonna della cifra si stringeva di 68 px proprio mentre
+	 * l'ensō si disegnava, e un importo lungo su un telefono stretto andava a
+	 * capo (trovato dal revisore).
+	 * Controprova: in `GoalDetailClient` il posto del sigillo montato solo a
+	 * traguardo raggiunto.
+	 */
+	test("comparendo, il sigillo non toglie spazio alla cifra", async ({ page, account }) => {
+		await openGoal(page, account, 900);
+		const amount = page.getByRole("region", { name: "Risparmiato" }).locator("p.text-hero");
+		const before = await amount.boundingBox();
+		await deposit(page, "150");
+		await expect(sealIn(page)).toHaveCount(1);
+		await still(page);
+		const after = await amount.boundingBox();
+		expect(before, "la cifra c'era").not.toBeNull();
+		expect(after!.x, "la cifra non si sposta").toBeCloseTo(before!.x, 0);
+		expect(after!.y, "la cifra non si sposta").toBeCloseTo(before!.y, 0);
+		expect(after!.width, "la colonna della cifra non si stringe").toBeCloseTo(before!.width, 0);
+	});
+
+	/**
 	 * ⚠️ Next tiene montata la pagina lasciata e ne rimonta gli effetti al
 	 * ritorno: senza la memoria del gettone già disegnato (`drawn` in
 	 * `GoalSeal`) l'ensō si ridisegnerebbe a ogni Indietro.
@@ -621,6 +643,37 @@ test.describe("lo sblocco", () => {
 		expect(log.recedeFrom.some((t) => t.includes("scale(0.93)")), "da scale(.93)").toBe(true);
 		expect(log.gaps, "nessun fotogramma con i dati in chiaro prima che la copia sfumi").toBe(0);
 		// L'app è davvero sotto: il velo non c'è più e il contenuto non è più inert.
+		expect(await page.locator("[inert]").count()).toBe(0);
+	});
+
+	/**
+	 * ⚠️ Il PIN giusto e l'app nascosta durante la pulsazione (trovato dal
+	 * revisore): su iOS il timer dei 290 ms resta congelato e scatterebbe al
+	 * ritorno, anche ore dopo, aprendo l'app senza chiedere il PIN. Nascosta,
+	 * l'app si sblocca subito, e la finestra di grazia parte da lì.
+	 * Controprova: in `AppLockScreen` togliere l'ascolto di `visibilitychange`
+	 * durante la pulsazione → 60 ms dopo il velo è ancora lì, in attesa del timer.
+	 */
+	test("il PIN giusto e l'app nascosta durante la pulsazione: lo sblocco avviene subito", async ({ page, account }) => {
+		await lockedApp(page, account);
+		await typeDigits(page, PIN);
+		const veilStill = await page.evaluate(async () => {
+			Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+			document.dispatchEvent(new Event("visibilitychange"));
+			await new Promise((resolve) => setTimeout(resolve, 60));
+			// Il velo VERO: la copia che sfuma ha gli stessi testi (`[data-lock-exit]`).
+			const still = Array.from(document.querySelectorAll("p")).some(
+				(p) => p.textContent?.includes("Inserisci il PIN per aprire Seichi.") && !p.closest("[data-lock-exit]"),
+			);
+			Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+			document.dispatchEvent(new Event("visibilitychange"));
+			return still;
+		});
+		expect(veilStill, "nascosta durante la pulsazione, l'app si sblocca subito").toBe(false);
+		const activeUntil = (await page.context().cookies()).find((c) => c.name === "seichi-lock-active-until");
+		expect(activeUntil, "la finestra di grazia parte dallo sblocco").toBeDefined();
+		// Tornata visibile, dentro la finestra di grazia: resta sbloccata.
+		await expect(veil(page)).toHaveCount(0);
 		expect(await page.locator("[inert]").count()).toBe(0);
 	});
 

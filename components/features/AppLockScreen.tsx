@@ -94,6 +94,29 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		};
 	}, []);
 
+	/** Lo sblocco vero, una volta sola: dal timer, dal biometrico o dall'uscita dal primo piano. */
+	function finishUnlock() {
+		if (unlockTimer.current) clearTimeout(unlockTimer.current);
+		unlockTimer.current = null;
+		onUnlock();
+	}
+
+	// ⚠️ PIN giusto e app nascosta durante la pulsazione (trovato dal revisore,
+	// 29f): su iOS il timer resta congelato e scatterebbe al ritorno, anche ore
+	// dopo, aprendo l'app senza chiedere il PIN, ben oltre la finestra di grazia.
+	// Si sblocca subito, come col movimento ridotto: la finestra parte da qui
+	// (`markActiveNow()` in `unlock()`), e al ritorno decide lei.
+	useEffect(() => {
+		if (!accepted) return;
+		function onVisibilityChange() {
+			if (document.visibilityState === "hidden" && unlockTimer.current) finishUnlock();
+		}
+		document.addEventListener("visibilitychange", onVisibilityChange);
+		return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+		// `finishUnlock` legge solo il ref e `onUnlock`, stabile (`useCallback` del provider).
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [accepted]);
+
 	// L'uscita la fa una copia (movimento.md, 13): si prende nella pulizia, quando il
 	// nodo è ancora nella pagina. Al montaggio le copie rimaste di uno sblocco
 	// precedente si tolgono subito (l'app si è riblocata mentre una usciva).
@@ -154,10 +177,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 			// digitate male, non i tentativi di sblocco in generale — mescolarli
 			// farebbe comparire la via di fuga dopo un rifiuto biometrico invece
 			// che dopo tre PIN sbagliati veri.
-			if (ok) {
-				if (unlockTimer.current) clearTimeout(unlockTimer.current);
-				onUnlock();
-			}
+			if (ok) finishUnlock();
 		} finally {
 			setBiometricBusy(false);
 		}
@@ -171,7 +191,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 				return;
 			}
 			setAccepted(true);
-			unlockTimer.current = setTimeout(onUnlock, ACCEPT_PULSE_MS);
+			unlockTimer.current = setTimeout(finishUnlock, ACCEPT_PULSE_MS);
 			return;
 		}
 		setRejected(true);
@@ -183,6 +203,9 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 	}
 
 	function forgotPin() {
+		// Il PIN giusto è già accettato e lo sblocco sta arrivando: uscire adesso
+		// correrebbe contro di lui (29f).
+		if (accepted) return;
 		startSignOut(async () => {
 			// `clearPin()` PRIMA, non dopo: `signOut()` fa `redirect()` di suo,
 			// cioè lancia e non ritorna mai — qualunque riga scritta DOPO

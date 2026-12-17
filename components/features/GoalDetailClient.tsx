@@ -94,8 +94,15 @@ export default function GoalDetailClient({ goal, accounts }: GoalDetailClientPro
 						<ExplainLabel label={t.goals.saved} note={t.goals.savedNote} />
 						<HeroAmount amount={goal.saved_amount} journeyId={goal.id} className="mt-1.5" />
 					</div>
-					{shown.hasTarget && shown.raggiunto && (
-						<GoalSeal key={goal.id} drawToken={nextSeal.drawToken} settledToken={nextSeal.settledToken} />
+					{/* Il posto del sigillo c'è sempre, se c'è un traguardo: comparendo, il
+					    sigillo non toglie spazio alla cifra, che andrebbe a capo proprio
+					    mentre si disegna (trovato dal revisore, 29f). */}
+					{shown.hasTarget && (
+						<div className="w-14 h-14 shrink-0">
+							{shown.raggiunto && (
+								<GoalSeal key={goal.id} drawToken={nextSeal.drawToken} settledToken={nextSeal.settledToken} />
+							)}
+						</div>
 					)}
 				</div>
 				{shown.hasTarget && (

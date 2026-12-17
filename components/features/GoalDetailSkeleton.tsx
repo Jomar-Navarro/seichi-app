@@ -54,16 +54,24 @@ export default function GoalDetailSkeleton() {
 			/>
 
 			<GlassCard aria-label={t.goals.saved} className="mt-6">
-				<ExplainLabel label={t.goals.saved} note={t.goals.savedNote} />
-				{known ? (
-					<HeroAmount amount={known.amount} journeyId={id} className="mt-1.5" />
-				) : (
-					<div aria-hidden className="relative mt-1.5">
-						{/* Una cifra vera ma invisibile dà la stessa altezza di riga. */}
-						<HeroAmount amount={0} className="invisible" />
-						<span className="absolute left-0 top-1/2 -translate-y-1/2 w-52 h-10 rounded-inner bg-track" />
+				{/* Come la pagina: accanto alla cifra il posto del sigillo (29f, #284),
+				    vuoto, perché la cifra abbia la stessa colonna. Lo scheletro, come per
+				    la barra qui sotto, suppone un traguardo. */}
+				<div className="flex items-start gap-3">
+					<div className="flex-1 min-w-0">
+						<ExplainLabel label={t.goals.saved} note={t.goals.savedNote} />
+						{known ? (
+							<HeroAmount amount={known.amount} journeyId={id} className="mt-1.5" />
+						) : (
+							<div aria-hidden className="relative mt-1.5">
+								{/* Una cifra vera ma invisibile dà la stessa altezza di riga. */}
+								<HeroAmount amount={0} className="invisible" />
+								<span className="absolute left-0 top-1/2 -translate-y-1/2 w-52 h-10 rounded-inner bg-track" />
+							</div>
+						)}
 					</div>
-				)}
+					<div aria-hidden className="w-14 h-14 shrink-0" />
+				</div>
 				<div aria-hidden className="mt-4 h-1 rounded-full bg-track" />
 				<p aria-hidden className="mt-2 text-note">
 					<span className="inline-block w-44 h-3.5 align-middle rounded-full bg-track" />

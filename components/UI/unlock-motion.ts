@@ -1,4 +1,4 @@
-import { copyOf } from "@/components/UI/sheet-motion";
+import { APP_FORWARD_ID, copyOf } from "@/components/UI/sheet-motion";
 import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 
@@ -53,6 +53,11 @@ export function clearUnlockExits() {
 	document.querySelectorAll(`[${EXIT_ATTR}]`).forEach((el) => el.remove());
 }
 
+/** Le sole animazioni CSS (gli aloni): quelle da JavaScript (la pulsazione dei punti) la copia non le ha. */
+function cssAnimations(el: Element): Animation[] {
+	return el.getAnimations().filter((animation) => animation instanceof CSSAnimation);
+}
+
 /** Quando un'animazione finisce, o viene annullata. */
 function whenDone(animation: Animation, done: () => void) {
 	animation.finished.then(done, done);
@@ -68,14 +73,18 @@ function bringAppForward() {
 		const view = layoutViewport(el);
 		const rect = layoutRect(el);
 		const before = el.style.getPropertyValue("transform-origin");
-		el.style.setProperty("transform-origin", `${view.width / 2 - rect.left}px ${view.height / 2 - rect.top}px`);
+		const origin = `${view.width / 2 - rect.left}px ${view.height / 2 - rect.top}px`;
+		el.style.setProperty("transform-origin", origin);
+		// Solo se l'origine è ancora la nostra: un foglio aperto nel frattempo
+		// (`engagePage`, che ferma questa animazione) ha scritto la sua.
 		const restore = () => {
+			if (el.style.getPropertyValue("transform-origin") !== origin) return;
 			if (before) el.style.setProperty("transform-origin", before);
 			else el.style.removeProperty("transform-origin");
 		};
 		const animation = el.animate(
 			{ transform: [`scale(${APP_FROM})`, "none"] },
-			{ duration: APP_MS, easing: EASE_OUT },
+			{ duration: APP_MS, easing: EASE_OUT, id: APP_FORWARD_ID },
 		);
 		whenDone(animation, restore);
 	}
@@ -95,6 +104,12 @@ export function unlockExit(root: HTMLElement) {
 	const { clone, scrolls } = copyOf(root);
 	clone.setAttribute(EXIT_ATTR, "");
 	const content = clone.querySelector<HTMLElement>(`[${LOCK_CONTENT_ATTR}]`);
+	// Gli aloni respirano con un'animazione CSS infinita: nella copia ripartirebbe
+	// da capo, e il loro chiarore salterebbe nel primo fotogramma dell'uscita. Si
+	// legge a che punto sono, ora che il velo è ancora nella pagina.
+	const phases = [root, ...root.querySelectorAll<HTMLElement>("*")].map((el) =>
+		cssAnimations(el).map((animation) => animation.currentTime),
+	);
 
 	queueMicrotask(() => {
 		// Non è uscito (lo smontaggio di prova dello sviluppo), o la pagina intera se
@@ -103,6 +118,15 @@ export function unlockExit(root: HTMLElement) {
 		if (next?.parentNode === parent) parent.insertBefore(clone, next);
 		else parent.append(clone);
 		for (const [el, top] of scrolls) el.scrollTop = top;
+		// `cloneNode` copia la struttura: l'elemento i-esimo della copia è quello del velo.
+		[clone, ...clone.querySelectorAll<HTMLElement>("*")].forEach((el, i) => {
+			const times = phases[i];
+			if (!times?.length) return;
+			cssAnimations(el).forEach((animation, k) => {
+				const time = times[k];
+				if (time !== null && time !== undefined) animation.currentTime = time;
+			});
+		});
 
 		// Senza `fill`: lo stato a riposo è quello scritto qui, già alla meta.
 		clone.style.opacity = "0";
