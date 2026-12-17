@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { flushSync } from "react-dom";
 import PinPad from "@/components/UI/PinPad";
 import { useI18n } from "@/components/features/I18nProvider";
 import Enso from "@/components/UI/Enso";
+import { clearUnlockExits, LOCK_CONTENT_ATTR, unlockExit } from "@/components/UI/unlock-motion";
+import { prefersReducedMotion } from "@/lib/motion";
 import Button from "@/components/UI/Button";
 import TextAction from "@/components/UI/TextAction";
 import {
@@ -64,13 +66,67 @@ import { logClientError } from "@/lib/client-errors";
  * conferma, dietro una domanda che non lo lasciava intuire. Ora è in due
  * passi, come `DeleteAccountFlow`: il primo tocco rivela il comando VERO
  * (`signOutAndReset`), il secondo lo esegue.
+ *
+ * 29f (#284): lo sblocco si vede. Col PIN giusto i punti pulsano (`accepted`)
+ * e dopo 290 ms `onUnlock()`; poi il velo si scioglie e l'app viene avanti
+ * (`unlock-motion.ts`). ⚠️ Il velo VERO resta per tutto il tempo: è lui che
+ * garantisce che i dati non si vedano un istante prima del PIN giusto.
+ * Movimento ridotto: `onUnlock()` subito e il velo sfuma e basta. Il biometrico
+ * riuscito sblocca subito, come prima.
  */
+
+/** Il tempo dei punti che pulsano (300 ms, `PinPad`) meno uno scarto: poi si sblocca. */
+const ACCEPT_PULSE_MS = 290;
 
 export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 	const { t } = useI18n();
 	const [rejected, setRejected] = useState(false);
 	const [confirmingForgot, setConfirmingForgot] = useState(false);
 	const forgotSlot = useRef<HTMLDivElement>(null);
+	const rootRef = useRef<HTMLDivElement>(null);
+	const [accepted, setAccepted] = useState(false);
+	const unlockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	// Il timer dello sblocco non sopravvive al velo.
+	useEffect(() => {
+		return () => {
+			if (unlockTimer.current) clearTimeout(unlockTimer.current);
+		};
+	}, []);
+
+	/** Lo sblocco vero, una volta sola: dal timer, dal biometrico o dall'uscita dal primo piano. */
+	function finishUnlock() {
+		if (unlockTimer.current) clearTimeout(unlockTimer.current);
+		unlockTimer.current = null;
+		onUnlock();
+	}
+
+	// ⚠️ PIN giusto e app nascosta durante la pulsazione (trovato dal revisore,
+	// 29f): su iOS il timer resta congelato e scatterebbe al ritorno, anche ore
+	// dopo, aprendo l'app senza chiedere il PIN, ben oltre la finestra di grazia.
+	// Si sblocca subito, come col movimento ridotto: la finestra parte da qui
+	// (`markActiveNow()` in `unlock()`), e al ritorno decide lei.
+	useEffect(() => {
+		if (!accepted) return;
+		function onVisibilityChange() {
+			if (document.visibilityState === "hidden" && unlockTimer.current) finishUnlock();
+		}
+		document.addEventListener("visibilitychange", onVisibilityChange);
+		return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+		// `finishUnlock` legge solo il ref e `onUnlock`, stabile (`useCallback` del provider).
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [accepted]);
+
+	// L'uscita la fa una copia (movimento.md, 13): si prende nella pulizia, quando il
+	// nodo è ancora nella pagina. Al montaggio le copie rimaste di uno sblocco
+	// precedente si tolgono subito (l'app si è riblocata mentre una usciva).
+	useLayoutEffect(() => {
+		const root = rootRef.current;
+		clearUnlockExits();
+		return () => {
+			if (root) unlockExit(root);
+		};
+	}, []);
 
 	// Il secondo passo prende il posto del primo: il fuoco va sul comando
 	// nuovo, o cadrebbe su `body` con l'elemento che si smonta.
@@ -121,7 +177,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 			// digitate male, non i tentativi di sblocco in generale — mescolarli
 			// farebbe comparire la via di fuga dopo un rifiuto biometrico invece
 			// che dopo tre PIN sbagliati veri.
-			if (ok) onUnlock();
+			if (ok) finishUnlock();
 		} finally {
 			setBiometricBusy(false);
 		}
@@ -129,7 +185,13 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 
 	function check(pin: string) {
 		if (pin === readStoredPin()) {
-			onUnlock();
+			// Movimento ridotto: si sblocca subito, il velo sfuma e basta.
+			if (prefersReducedMotion()) {
+				onUnlock();
+				return;
+			}
+			setAccepted(true);
+			unlockTimer.current = setTimeout(finishUnlock, ACCEPT_PULSE_MS);
 			return;
 		}
 		setRejected(true);
@@ -141,6 +203,9 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 	}
 
 	function forgotPin() {
+		// Il PIN giusto è già accettato e lo sblocco sta arrivando: uscire adesso
+		// correrebbe contro di lui (29f).
+		if (accepted) return;
 		startSignOut(async () => {
 			// `clearPin()` PRIMA, non dopo: `signOut()` fa `redirect()` di suo,
 			// cioè lancia e non ritorna mai — qualunque riga scritta DOPO
@@ -174,6 +239,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		 * non di vedere. Chi aggiunge un livello sopra 60 deve guardare qui.
 		 */
 		<div
+			ref={rootRef}
 			className="fixed inset-0 z-65 overflow-clip"
 			style={{ background: "var(--background)" }}
 		>
@@ -182,7 +248,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 
 			{/* Lo scorrimento sta su un livello a parte: gli aloni escono dal bordo, e un
 			    contenitore che scorre li renderebbe spostabili di lato (come in AuthShell). */}
-			<div className="absolute inset-0 overflow-y-auto">
+			<div className="absolute inset-0 overflow-y-auto" {...{ [LOCK_CONTENT_ATTR]: "" }}>
 				<div className="relative min-h-full flex flex-col items-center px-5 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))]">
 					<div className="flex-1 min-h-6" />
 					<div className="flex flex-col items-center w-full max-w-xs">
@@ -211,6 +277,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 									length={APP_LOCK_PIN_LENGTH}
 									onComplete={check}
 									rejected={rejected}
+									accepted={accepted}
 									// ⚠️ Trovato dal code-review: senza `biometricBusy`, un PIN corretto
 									// digitato MENTRE la cerimonia biometrica è ancora in sospeso poteva
 									// chiamare `onUnlock()` una prima volta, e la promise biometrica

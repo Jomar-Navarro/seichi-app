@@ -404,7 +404,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | errori e letture fallite | `issue-124-errori`, `issue-160-osservabilita` |
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
-| movimento, animazioni | `fase-29a-risposta-al-tocco`, `fase-29b-il-foglio` (i pannelli), `fase-29c-il-movimento-nuovo` (importo, Salva, goccia, cifre), `fase-29d-dalla-riga-al-dettaglio` (il viaggio, gli scheletri del dettaglio), `fase-29e-le-tendine-e-analisi` (le tendine, le colonne, il fondo dei chip), `issue-153-movimento-ridotto` |
+| movimento, animazioni | `fase-29a-risposta-al-tocco`, `fase-29b-il-foglio` (i pannelli), `fase-29c-il-movimento-nuovo` (importo, Salva, goccia, cifre), `fase-29d-dalla-riga-al-dettaglio` (il viaggio, gli scheletri del dettaglio), `fase-29e-le-tendine-e-analisi` (le tendine, le colonne, il fondo dei chip), `fase-29f-i-momenti-rari` (l'ensō dell'obiettivo, lo sblocco, il tema), `issue-153-movimento-ridotto` |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
 | dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
@@ -413,9 +413,9 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | documentazione, README, memoria del progetto | `issue-159-documentazione` |
 | l'ordine delle fasi com'era | `ordine-delle-fasi` |
 
-## Stato, al 2026-12-15
+## Stato, al 2026-12-17
 
-- **Fatto**: fasi 1-28, eccetto 24c e 29; della 30 i pezzi 30a-30g
+- **Fatto**: fasi 1-29, eccetto 24c (la 29 nei sei pezzi #279-#284); della 30 i pezzi 30a-30g
   (#241-#247), la 30h (Obiettivi), la 30i (Investimenti), la 30j (Analisi) e il
   computer (#261): ogni schermata è sulla v2; le issue fino alla #163, e #165, #171,
   #173, #175, #211, #214, #217, #220, #222, #233, #251, #260,
@@ -424,9 +424,6 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - 29, le animazioni (#71), in sei pezzi (#279-#284): fatte la 29a, la risposta
-    al tocco, la 29b, il foglio, la 29c, il movimento nuovo, la 29d, dalla
-    riga al dettaglio, e la 29e, le tendine e Analisi;
   - #146, Pianifica;
   - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari

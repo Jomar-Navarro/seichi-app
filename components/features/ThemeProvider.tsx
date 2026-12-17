@@ -8,13 +8,15 @@ import {
 	type ResolvedTheme,
 	type ThemeChoice,
 } from "@/lib/theme";
+import { revealTheme } from "@/components/UI/theme-motion";
 
 interface ThemeContextValue {
 	/** Cosa ha scelto l'utente — può essere "system". */
 	choice: ThemeChoice;
 	/** Cosa si sta effettivamente vedendo — mai "system". */
 	resolved: ResolvedTheme;
-	setChoice: (next: ThemeChoice) => void;
+	/** `from`: il comando che ha scelto; con lui il tema nuovo si allarga da lì. */
+	setChoice: (next: ThemeChoice, from?: Element) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -69,15 +71,30 @@ export default function ThemeProvider({
 		// sopra userebbe un dato vecchio, ignorando il ritorno al tema iniziale.
 	}, [choice, resolved]);
 
-	const setChoice = useCallback((next: ThemeChoice) => {
-		const nextResolved = resolveTheme(next);
-		setChoiceState(next);
-		setResolved(nextResolved);
-		// La classe cambia nel fotogramma corrente, il cookie serve al prossimo
-		// caricamento: nessun round-trip al server, nessun refresh da attendere.
-		applyThemeClass(nextResolved);
-		writeThemeCookies(next, nextResolved);
-	}, []);
+	const setChoice = useCallback(
+		(next: ThemeChoice, from?: Element) => {
+			const nextResolved = resolveTheme(next);
+			const setStates = () => {
+				setChoiceState(next);
+				setResolved(nextResolved);
+			};
+			// Il cookie serve al prossimo caricamento: si scrive sempre, animato
+			// o no.
+			writeThemeCookies(next, nextResolved);
+			// Si anima (29f, #284) solo per un gesto (`from`) che cambia davvero
+			// ciò che si vede: scegliere «Sistema» con il sistema già sullo stesso
+			// tema non ha niente da mostrare. Il cambio che arriva dal sistema
+			// (`matchMedia`, sopra) non passa di qui: non è un gesto.
+			if (from && nextResolved !== resolved) {
+				if (revealTheme(from, setStates, () => applyThemeClass(nextResolved))) return;
+			}
+			// Altrimenti di colpo: la classe cambia nel fotogramma corrente,
+			// nessun round-trip al server, nessun refresh da attendere.
+			setStates();
+			applyThemeClass(nextResolved);
+		},
+		[resolved],
+	);
 
 	const value = useMemo(
 		() => ({ choice, resolved, setChoice }),

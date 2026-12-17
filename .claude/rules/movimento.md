@@ -17,13 +17,16 @@ paths:
   - "lib/last-navigation.ts"
   - "lib/menu-origin.ts"
   - "lib/columns.ts"
+  - "lib/seal.ts"
+  - "lib/theme-reveal.ts"
 ---
 
 # Movimento
 
 Storia: `docs/storia/issue-153-movimento-ridotto`, `fase-29a-risposta-al-tocco`,
 `fase-29b-il-foglio`, `fase-29c-il-movimento-nuovo`,
-`fase-29d-dalla-riga-al-dettaglio`, `fase-29e-le-tendine-e-analisi`.
+`fase-29d-dalla-riga-al-dettaglio`, `fase-29e-le-tendine-e-analisi`,
+`fase-29f-i-momenti-rari`.
 Il progetto è `docs/design/schede/movimento.md`, con le misure e i momenti; D27 e
 D28 nella v2.
 
@@ -153,3 +156,18 @@ D28 nella v2.
     sotto le scritte, e il chip scelto gli lascia fondo e anello
     (`globals.css`). Perché: sotto i chip di pietra si vedrebbe solo negli
     spazi.
+
+## I momenti rari (#284)
+
+29. ⚠️ **Ciò che scopre i dati (il velo del PIN) resta vero finché il gesto
+    non è verificato, e la sua copia entra in un microtask**, mai in
+    `requestAnimationFrame` o `setTimeout`. Perché: un fotogramma senza
+    copertura mostra i numeri; lo scenario li conta.
+30. **Un'attesa prima di un'animazione senza `fill` è un fotogramma tenuto**,
+    non un `delay`. Perché: durante il `delay` si vede lo stato finale.
+31. **Ciò che compare accanto a un numero ha il suo posto anche prima**, nella
+    pagina e nello scheletro. Perché: il sigillo stringeva la cifra, che andava
+    a capo mentre si disegnava.
+32. **Il tema si allarga con la View Transition API, in pixel della finestra**
+    (senza lo zoom di `app-zoom`), solo per un gesto che cambia il tema
+    risolto (`theme-motion.ts`).

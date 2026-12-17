@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import GoalSeal from "@/components/UI/GoalSeal";
 import Button from "@/components/UI/Button";
 import EmptyGroup from "@/components/UI/EmptyGroup";
 import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
@@ -14,6 +15,7 @@ import TextAction from "@/components/UI/TextAction";
 import { useInkDrop } from "@/components/UI/useInkDrop";
 import { deadlineMonth, goalMoney, reachedOnLabel } from "@/lib/goals";
 import { fill, formatDate, plural } from "@/lib/i18n/format";
+import { advanceSeal, initialSeal } from "@/lib/seal";
 import { avanzamentoObiettivo } from "@/lib/totals";
 import { DIRECTION_ARROW, amountSign, formatAmount } from "@/lib/transaction-utils";
 import { useUIStore } from "@/store/useUIStore";
@@ -42,7 +44,30 @@ export default function GoalDetailClient({ goal, accounts }: GoalDetailClientPro
 	// L'anteprima della riga toccata è servita allo scheletro: arrivata la pagina, scade (29d).
 	useEffect(() => useUIStore.getState().consumeJourneyPreview(goal.id), [goal.id]);
 
-	const progress = avanzamentoObiettivo(goal);
+	const live = avanzamentoObiettivo(goal);
+	// Il blocco del progresso (barra, percentuale, riga, scadenza, sigillo) è quello
+	// di prima finché il pannello del movimento o la modifica sono aperti: la
+	// risposta dell'action porta già la pagina rivalidata, e il traguardo verrebbe
+	// superato DIETRO il foglio. Alla chiusura la barra corre e il sigillo si
+	// disegna (29f, #284; scheda del movimento §4.8; movimento.md, regola 15).
+	// La cifra grande non si congela qui: lo fa già `useRollingDigits`.
+	const covered = useUIStore((s) => s.isTransactionModalOpen) || editing;
+	const liveShown = {
+		hasTarget: live !== null,
+		ratio: live?.ratio ?? 0,
+		percent: live?.percent ?? 0,
+		raggiunto: live?.raggiunto ?? false,
+		manca: live?.manca ?? 0,
+		target: goal.target_amount ?? 0,
+		reachedAt: goal.reached_at ?? null,
+		targetDate: goal.target_date ?? null,
+	};
+	const [seal, setSeal] = useState(() => initialSeal(goal.id, liveShown.raggiunto, liveShown));
+	// «Adjusting state when a prop changes»: si decide durante il render (`advanceSeal`
+	// restituisce lo stesso oggetto se niente cambia, e il render non cicla).
+	const nextSeal = advanceSeal(seal, { goalId: goal.id, reached: liveShown.raggiunto, covered, shown: liveShown });
+	if (nextSeal !== seal) setSeal(nextSeal);
+	const shown = nextSeal.shown;
 	const money = (amount: number) => goalMoney(amount, locale, currency);
 
 	return (
@@ -63,25 +88,40 @@ export default function GoalDetailClient({ goal, accounts }: GoalDetailClientPro
 
 			{/* Il vetro della pagina (D12). La cifra è neutra: dice quanto, non di che tipo. */}
 			<GlassCard aria-label={t.goals.saved} className="mt-6">
-				<ExplainLabel label={t.goals.saved} note={t.goals.savedNote} />
-				<HeroAmount amount={goal.saved_amount} journeyId={goal.id} className="mt-1.5" />
-				{progress && (
+				{/* Il sigillo sta a destra della cifra: la colonna di sinistra resta dov'era (il viaggio 29d e lo scheletro contano su di lei). */}
+				<div className="flex items-start gap-3">
+					<div className="flex-1 min-w-0">
+						<ExplainLabel label={t.goals.saved} note={t.goals.savedNote} />
+						<HeroAmount amount={goal.saved_amount} journeyId={goal.id} className="mt-1.5" />
+					</div>
+					{/* Il posto del sigillo c'è sempre, se c'è un traguardo: comparendo, il
+					    sigillo non toglie spazio alla cifra, che andrebbe a capo proprio
+					    mentre si disegna (trovato dal revisore, 29f). */}
+					{shown.hasTarget && (
+						<div className="w-14 h-14 shrink-0">
+							{shown.raggiunto && (
+								<GoalSeal key={goal.id} drawToken={nextSeal.drawToken} settledToken={nextSeal.settledToken} />
+							)}
+						</div>
+					)}
+				</div>
+				{shown.hasTarget && (
 					<>
-						<ProgressBar value={progress.ratio} tone="kin" className="mt-4" />
+						<ProgressBar value={shown.ratio} tone="kin" className="mt-4" />
 						<p className="mt-2 flex flex-wrap justify-between gap-x-3 text-note text-muted tabular-nums">
-							<span>{fill(t.goals.ofTarget, { pct: progress.percent, target: money(goal.target_amount ?? 0) })}</span>
+							<span>{fill(t.goals.ofTarget, { pct: shown.percent, target: money(shown.target) })}</span>
 							<span>
-								{progress.raggiunto
-									? goal.reached_at && reachedOnLabel(goal.reached_at, t, locale)
-									: fill(plural(t.goals.remaining, progress.manca, locale), { amount: money(progress.manca) })}
+								{shown.raggiunto
+									? typeof shown.reachedAt === "string" && reachedOnLabel(shown.reachedAt, t, locale)
+									: fill(plural(t.goals.remaining, shown.manca, locale), { amount: money(shown.manca) })}
 							</span>
 						</p>
 					</>
 				)}
 				{/* Di un obiettivo raggiunto la scadenza non dice più niente. */}
-				{goal.target_date && !progress?.raggiunto && (
+				{typeof shown.targetDate === "string" && !shown.raggiunto && (
 					<p className="mt-4 pt-3 shadow-[inset_0_1px_0_var(--line)] text-note text-muted">
-						{fill(t.goals.deadline, { date: deadlineMonth(goal.target_date, locale) })}
+						{fill(t.goals.deadline, { date: deadlineMonth(shown.targetDate, locale) })}
 					</p>
 				)}
 			</GlassCard>

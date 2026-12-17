@@ -177,10 +177,21 @@ export function handPage(from: object, to: object | null) {
  * fermo (con il ritaglio fissato, una pagina che scorre porterebbe via la card).
  * Si scrive una volta, all'apertura: durante il movimento cambia solo `transform`.
  */
+/**
+ * L'animazione con cui l'app viene avanti dopo lo sblocco (`unlock-motion.ts`,
+ * 29f). Un foglio che si apre mentre è in corso la ferma: due `transform` sulla
+ * stessa pagina si contenderebbero il fotogramma, e la sua fine riscriverebbe
+ * l'origine che il foglio ha appena messo.
+ */
+export const APP_FORWARD_ID = "app-forward";
+
 function engagePage() {
 	if (page.restore) return;
 	const targets = recedeTargets();
 	if (targets.length === 0) return;
+	for (const el of targets) {
+		for (const animation of el.getAnimations()) if (animation.id === APP_FORWARD_ID) animation.cancel();
+	}
 
 	const saved: Array<[HTMLElement, string, string]> = [];
 	const set = (el: HTMLElement, prop: string, value: string) => {
