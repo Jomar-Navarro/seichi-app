@@ -1358,3 +1358,18 @@ body {
 	 */
 	background-color: var(--color-tsuki);
 }
+
+/*
+ * Il cambio di tema (29f, #284, `components/UI/theme-motion.ts`): il tema nuovo
+ * si allarga dal comando con un `clip-path` scritto da JavaScript. Qui si
+ * spegne la dissolvenza predefinita del browser (`animation: none`), che
+ * sovrapporrebbe i due temi, e il `mix-blend-mode` che li mescolerebbe.
+ *
+ * Movimento ridotto: la transizione non parte proprio (`setChoice` cambia di
+ * colpo), quindi non c'è un'animazione da fermare con `prefers-reduced-motion`.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}

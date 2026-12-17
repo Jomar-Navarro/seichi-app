@@ -67,7 +67,7 @@ export default function ThemeSection() {
 							role="radio"
 							aria-checked={choice === value}
 							selected={choice === value}
-							onClick={() => setChoice(value)}
+							onClick={(e) => setChoice(value, e.currentTarget)}
 						>
 							{t.theme.choices[value]}
 						</Chip>
