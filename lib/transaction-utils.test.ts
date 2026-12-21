@@ -106,22 +106,28 @@ describe("formatAmount", () => {
 });
 
 describe("formatDate delle liste", () => {
+	// L'orologio di chi esegue dice un ALTRO giorno: non deve contare niente.
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
-		vi.setSystemTime(new Date(2026, 8, 2, 0, 30));
+		vi.setSystemTime(new Date(2026, 8, 1, 22, 30));
 	});
 	afterEach(() => {
 		vi.useRealTimers();
 	});
 
-	it("oggi e ieri li dice Intl, con la maiuscola", () => {
-		expect(formatDate("2026-09-02", "it")).toBe("Oggi");
-		expect(formatDate("2026-09-01", "it")).toBe("Ieri");
-		expect(formatDate("2026-09-01", "en")).toBe("Yesterday");
+	it("oggi e ieri li dice Intl, con la maiuscola, sul giorno del chiamante", () => {
+		expect(formatDate("2026-09-02", "it", "2026-09-02")).toBe("Oggi");
+		expect(formatDate("2026-09-01", "it", "2026-09-02")).toBe("Ieri");
+		expect(formatDate("2026-09-01", "en", "2026-09-02")).toBe("Yesterday");
 	});
 
-	it("oltre, la data", () => {
-		expect(formatDate("2026-08-15", "it")).toBe("15 agosto");
+	it("oltre, la data: prima di ieri e da domani in poi", () => {
+		expect(formatDate("2026-08-31", "it", "2026-09-02")).toBe("31 agosto");
+		expect(formatDate("2026-09-03", "it", "2026-09-02")).toBe("3 settembre");
+	});
+
+	it("senza un oggi (sul server) la data, mai una parola che il browser smentirebbe", () => {
+		expect(formatDate("2026-09-01", "it", null)).toBe("1 settembre");
 	});
 });
 

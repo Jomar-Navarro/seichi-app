@@ -6,6 +6,7 @@ import {
 	relativeDayLabel,
 } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/config";
+import { daysBetweenISO } from "@/lib/dates";
 
 /**
  * Quante righe per pagina nella lista movimenti (#9).
@@ -213,20 +214,18 @@ export const TIPO_INK: Record<string, string> = {
  * da `formatRelativeTime` per le notifiche. Due voci in meno da tradurre a mano,
  * e nessun rischio che "Ieri" e "ieri" divergano fra i due punti dell'app che
  * le mostrano.
+ *
+ * ⚠️ L'oggi arriva dal chiamante (`useClientToday()`), mai da `new Date()`: un
+ * client component si rende anche sul server, che è in UTC. A Roma dopo
+ * mezzanotte il server scriveva «Oggi» dove il browser scriveva «Ieri», e
+ * l'idratazione falliva. Senza (`null`, sul server) c'è la data, vera ovunque.
  */
-export function formatDate(iso: string, locale: Locale): string {
-	const date = parseDate(iso);
-	const today = new Date();
-	const yesterday = new Date(today);
-	yesterday.setDate(today.getDate() - 1);
-
-	if (date.toDateString() === today.toDateString()) {
-		return capitalize(relativeDayLabel(0, locale));
+export function formatDate(iso: string, locale: Locale, today: string | null): string {
+	if (today) {
+		const daysAgo = daysBetweenISO(iso.slice(0, 10), today);
+		if (daysAgo === 0 || daysAgo === 1) return capitalize(relativeDayLabel(-daysAgo, locale));
 	}
-	if (date.toDateString() === yesterday.toDateString()) {
-		return capitalize(relativeDayLabel(-1, locale));
-	}
-	return formatDateIntl(date, locale);
+	return formatDateIntl(parseDate(iso), locale);
 }
 
 /**
