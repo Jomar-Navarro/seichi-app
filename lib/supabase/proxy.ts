@@ -4,6 +4,7 @@ import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { CURRENCY_COOKIE, CURRENCY_COOKIE_OPTIONS, isCurrency } from "@/lib/i18n/config";
 import { logServerError } from "@/lib/errors";
+import { gateAppliesTo, needsOnboarding, ONBOARDING_START } from "@/lib/onboarding";
 
 /**
  * Percorsi raggiungibili senza sessione. Il recupero password ci deve stare:
@@ -119,6 +120,21 @@ export async function updateSession(request: NextRequest) {
 		return supabaseResponse;
 	}
 
+	/*
+	 * Un redirect porta con sé i cookie di sessione e le loro direttive di cache:
+	 * il perché di ognuno dei due è nel ramo di /welcome, qui sotto.
+	 */
+	const redirectTo = (url: URL) => {
+		const redirect = NextResponse.redirect(url);
+		supabaseResponse.cookies.getAll().forEach((cookie) => {
+			redirect.cookies.set(cookie);
+		});
+		Object.entries(authHeaders).forEach(([key, value]) => {
+			redirect.headers.set(key, value);
+		});
+		return redirect;
+	};
+
 	const user = data?.claims;
 
 	const isPublic = PUBLIC_PATHS.some((path) => request.nextUrl.pathname.startsWith(path));
@@ -126,7 +142,6 @@ export async function updateSession(request: NextRequest) {
 	if (!user && !isPublic) {
 		const url = request.nextUrl.clone();
 		url.pathname = "/welcome";
-		const redirect = NextResponse.redirect(url);
 
 		/*
 		 * ⚠️ I cookie di `supabaseResponse` vanno RICOPIATI, non abbandonati —
@@ -158,19 +173,12 @@ export async function updateSession(request: NextRequest) {
 		 * fallimento significa che il token è morto davvero, e allora cancellare
 		 * è corretto. Se un giorno quell'intervallo venisse portato a 0 nelle
 		 * impostazioni Auth del progetto, questo blocco va rivisto.
+		 *
+		 * I cookie senza le loro direttive di cache sono la metà pericolosa del
+		 * travaso: una risposta con `Set-Cookie` di sessione e nessun `no-store`
+		 * è memorizzabile da un CDN, e il token finirebbe a un altro utente.
 		 */
-		supabaseResponse.cookies.getAll().forEach((cookie) => {
-			redirect.cookies.set(cookie);
-		});
-
-		// I cookie senza le loro direttive di cache sono la metà pericolosa del
-		// travaso: una risposta con `Set-Cookie` di sessione e nessun `no-store`
-		// è memorizzabile da un CDN, e il token finirebbe a un altro utente.
-		Object.entries(authHeaders).forEach(([key, value]) => {
-			redirect.headers.set(key, value);
-		});
-
-		return redirect;
+		return redirectTo(url);
 	}
 
 	/*
@@ -184,8 +192,15 @@ export async function updateSession(request: NextRequest) {
 	 * dopo il cookie c'è, e questo ramo non parte più. Si scrive anche sulla
 	 * richiesta, perché il render di QUESTA pagina la veda già.
 	 *
-	 * Un profilo senza valuta (onboarding da fare) o una lettura fallita non
-	 * scrivono niente: la richiesta passa com'è, e si riprova alla prossima.
+	 * Un profilo senza valuta è un onboarding mai cominciato, e la stessa lettura
+	 * lo dice già (#294): chi apre una pagina dell'app va a `/start`. Prima ci
+	 * mandava solo il login, e chi usciva da lì a metà girava per l'app senza una
+	 * valuta, senza un conto e senza una strada per tornare. Quali richieste, lo
+	 * decide `gateAppliesTo()`.
+	 *
+	 * ⚠️ Una lettura FALLITA invece lascia passare: un rimando direbbe «non hai
+	 * finito» a chi ha finito, la strada della #116.
+	 *
 	 * Il costo dichiarato: durante l'onboarding OGNI richiesta autenticata paga
 	 * questa lettura — pagine, prefetch RSC e server action — finché
 	 * `savePreferences()` non scrive il cookie. Una volta nella vita
@@ -200,6 +215,12 @@ export async function updateSession(request: NextRequest) {
 			.eq("id", user.sub)
 			.maybeSingle();
 		if (profileError) logServerError("[proxy] valuta dal profilo:", profileError.message);
+		else if (needsOnboarding(profile) && !isPublic && gateAppliesTo(request.method, request.nextUrl.pathname)) {
+			const url = request.nextUrl.clone();
+			url.pathname = ONBOARDING_START;
+			url.search = "";
+			return redirectTo(url);
+		}
 		const currency = profile?.currency;
 		if (isCurrency(currency)) {
 			request.cookies.set(CURRENCY_COOKIE, currency);
