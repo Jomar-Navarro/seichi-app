@@ -15,12 +15,19 @@ import { insertMovements } from "./support/seed";
  * conto» per sempre. L'invariante va stabilita dove il cancello scatta.
  *
  * Controprova: togliere `ensureFirstAccount()` da `savePreferences()`.
+ *
+ * Il dispositivo ha già il cookie della valuta di qualcun altro, la cui sessione
+ * è scaduta senza «Esci»: col cookie il proxy non legge il profilo, e chi si
+ * registra lì non tornerebbe mai a /start (#294).
+ * Controprova (c7): togliere `clearCurrencyCookie()` da `signup()`: cade su «la
+ * valuta di un altro non fa saltare l'onboarding».
  */
 test("registrazione, abbandono dopo le preferenze, poi fine dell'onboarding", async ({ page }) => {
 	const email = testEmail();
 	const password = testPassword();
 	try {
 		await open(page, "/sign?tab=signup");
+		await page.context().addCookies([{ name: "seichi-currency", value: "USD", url: page.url() }]);
 		await page.fill('input[name="name"]', "Prova");
 		await page.fill('input[name="surname"]', "Onboarding");
 		await page.fill('input[name="email"]', email);
@@ -29,6 +36,8 @@ test("registrazione, abbandono dopo le preferenze, poi fine dell'onboarding", as
 		await page.check("#privacy");
 		await page.locator("form").getByRole("button", { name: "Crea account" }).click();
 		await page.waitForURL(/\/start$/);
+		await open(page, "/");
+		await expect(page, "la valuta di un altro non fa saltare l'onboarding").toHaveURL(/\/start$/);
 
 		await page.getByRole("link", { name: "Inizia" }).filter({ visible: true }).first().click();
 		await page.waitForURL(/\/preference$/);
@@ -170,6 +179,22 @@ test("senza valuta ogni pagina riporta a /start, finché l'onboarding non è fat
 	await expect(page, "finito l'onboarding non si torna più indietro").toHaveURL(/\/impostazioni\/categorie$/);
 });
 
+/**
+ * Da /start si esce (#294). Il rimando toglie il menu del profilo a chi non ha
+ * finito: senza un'uscita lì, chi è entrato con l'account sbagliato dovrebbe
+ * configurarlo per poterlo lasciare.
+ *
+ * Controprova (c8): togliere il modulo da `/start`.
+ */
+test("da /start si può uscire", async ({ page, account }) => {
+	await login(page, account);
+	await expect(page).toHaveURL(/\/start$/);
+	await page.getByRole("button", { name: "Esci", exact: true }).click();
+	await page.waitForURL(/\/welcome$/);
+	await open(page, "/");
+	await expect(page, "la sessione è finita davvero").toHaveURL(/\/welcome$/);
+});
+
 /** La lettura del profilo di questo account fallisce, e solo la sua. */
 function breakProfile(account: TestAccount) {
 	const name = `e2e_profilo_${account.id.replace(/-/g, "_")}`;
@@ -215,8 +240,10 @@ test("se il profilo non si legge, nessuno viene rimandato all'onboarding", async
  * Chi si è fermato prima delle categorie trova l'invito in tutti e due i posti:
  * la card in home e il form del movimento (#294, deciso con Jomar).
  *
- * ⚠️ «Zero categorie» vuol dire di NESSUN tipo: con una categoria di un altro
- * tipo `/category` rimanda in home, e l'invito porterebbe in tondo.
+ * ⚠️ «Zero categorie» vuol dire né di spesa né di entrata, non «nessuna del tipo a
+ * schermo»: con una sola, `/category` rimanda in home, e l'invito porterebbe in
+ * tondo. E un obiettivo, che è una categoria, non conta: è una voce dei primi
+ * passi, e crearlo spegneva l'invito a chi non aveva ancora scelto niente.
  *
  * Controprove:
  *   c4 · in `loadFirstSteps()` passare sempre `false`: cade su «l'invito in home»;
@@ -224,7 +251,9 @@ test("se il profilo non si legge, nessuno viene rimandato all'onboarding", async
  *        nel form»;
  *   c6 · in `useNoCategoriesAtAll()` restituire `ask`, cioè guardare solo il
  *        tipo a schermo: cade su «con una categoria di un altro tipo niente
- *        invito».
+ *        invito»;
+ *   c9 · aggiungere `"risparmio"` a `ONBOARDING_CATEGORY_TYPES`: cade su «un
+ *        obiettivo non è una categoria scelta».
  */
 test("a zero categorie l'invito è in home e nel form, e sparisce con la prima", async ({ page, account }) => {
 	await account.rest("PATCH", `profiles?id=eq.${account.id}`, { currency: "EUR", language: "it" });
@@ -243,6 +272,18 @@ test("a zero categorie l'invito è in home e nel form, e sparisce con la prima",
 	await expect(formInvite).toBeInViewport();
 	await expect(formInvite).toHaveAccessibleDescription(/^Mancano le categorie/);
 
+	// Un obiettivo non finisce l'onboarding: gli inviti restano, e la porta è aperta.
+	await account.rest("POST", "categories", [
+		{ user_id: account.id, name: "Vacanza", icon: "PiggyBank", color: "kin", type: "risparmio", target_amount: 500 },
+	]);
+	await open(page, "/?conto=");
+	await expect(invite, "un obiettivo non è una categoria scelta").toBeVisible();
+	await newMovement(page, "Spesa", "12");
+	await expect(formInvite, "nemmeno per il form").toBeVisible();
+	await formInvite.click();
+	await page.waitForURL(/\/category$/);
+	await expect(page.getByRole("button", { name: "Scegli almeno una categoria" }).filter({ visible: true }).first()).toBeVisible();
+
 	// Una sola categoria, e di un altro tipo: l'onboarding è finito.
 	await account.rest("POST", "categories", [
 		{ user_id: account.id, name: "Stipendio", icon: "Banknote", color: "midori", type: "entrata" },
@@ -252,7 +293,7 @@ test("a zero categorie l'invito è in home e nel form, e sparisce con la prima",
 	await expect(invite, "in home l'invito non c'è più").toHaveCount(0);
 
 	// Si aspetta che la lettura del form sia arrivata: un'assenza è vera anche prima.
-	const asked = page.waitForResponse((r) => /\/rest\/v1\/categories\?select=id&limit=1/.test(r.url()));
+	const asked = page.waitForResponse((r) => /\/rest\/v1\/categories\?select=id&/.test(r.url()));
 	await newMovement(page, "Spesa", "12");
 	await asked;
 	await expect(wizard(page).getByText("Seleziona categoria")).toBeVisible();
