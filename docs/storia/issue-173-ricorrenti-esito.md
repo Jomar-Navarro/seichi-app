@@ -87,3 +87,25 @@ e2e, che andrà spostato su un'altra iniezione quando la #220 si chiude.
   singoli. La ricostruzione del database si fermava alla `20260804` con
   «Stopping containers» e nessun messaggio d'errore. In SQL l'apostrofo si
   raddoppia (`l''ultima`).
+
+### La CI rossa dopo mezzanotte (2026-12-21)
+
+Il merge della #298 è partito alle 00:34 italiane, le 23:34 UTC del giorno prima:
+4 scenari su 192 rossi, tutti sulle ricorrenti, su un codice che di giorno era
+verde. Un'ora sola, due cause:
+
+- **Un difetto dell'app.** La lista delle ricorrenti scriveva «Oggi» e «Ieri»
+  con `new Date()` anche nel render del server. Dopo mezzanotte il server diceva
+  un giorno e il browser un altro, e React scartava la pagina (#418). Ora
+  `formatDate()` di `lib/transaction-utils.ts` riceve l'oggi dal chiamante,
+  `useClientToday()`, come già la lista dei movimenti: era la regola applicata a
+  una lista e non alla sua gemella.
+- **Un limite noto, che i test scambiavano per un guasto.** Una regola creata a
+  Roma dopo mezzanotte con partenza «oggi» per il server parte domani: non genera
+  subito il movimento, lo fa il job della stessa notte, alla data giusta. Resta
+  così: è il debito della #169, e toglierlo vuole una migration.
+
+Lo scenario nuovo mette il browser in un fuso dove adesso è un altro giorno
+rispetto a UTC, quindi prova la mezzanotte a qualunque ora. Controprova: col
+giorno di chi rende cade solo lui, sullo stesso #418 visto in CI. Il server dei
+test ora è in UTC anche in locale: in ora italiana il difetto non si vedeva.
