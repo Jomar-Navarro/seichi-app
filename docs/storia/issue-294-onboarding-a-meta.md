@@ -77,10 +77,16 @@ Categoria del form del movimento, con le stesse parole.
 restano due domande diverse, ma i loro pezzi stanno in `lib/onboarding.ts`:
 `needsOnboarding()`, `hasNoCategories()`, `gateAppliesTo()`.
 
+### Eliminare l'account da `/start` (#313)
+
+Con la #294 si usciva da `/start`, ma per eliminare l'account bisognava conoscere
+l'indirizzo: prima ci si arrivava girando per l'app. Deciso con Jomar: un link
+accanto a «Esci», con le parole di Impostazioni, verso la pagina che c'è già, con
+le stesse conferme. Non è in rosso: porta a una pagina, non elimina niente.
+«Annulla» va a `/impostazioni`, e il rimando riporta a `/start`.
+
 ### Che cosa resta scoperto
 
-- Da `/start` si esce, ma per eliminare l'account bisogna conoscere
-  l'indirizzo, `/impostazioni/elimina`: prima ci si arrivava girando per l'app.
 - L'invito del form chiude il pannello, e ciò che c'era scritto si perde, come
   toccando la X.
 
