@@ -1,0 +1,218 @@
+# Viaggi — i soldi, lo schema, il codice da toccare
+
+> Il contratto del nucleo. Lo leggono la migration, `lib/trips.ts`, le action e
+> le prove. Le schermate stanno in `docs/design/schede/viaggi.md`.
+> I riferimenti al codice sono del 2026-12-21: verificali prima di usarli.
+
+## 1. L'idea
+
+Ogni viaggio ha un **conto collegato**, creato e gestito da Seichi. Il suo saldo
+è la **mia posizione** verso il gruppo: sopra zero mi devono, sotto zero devo io.
+
+Così bastano due tipi di movimento che esistono già: la mia parte è una `spesa`,
+e tutto il resto è un `trasferimento`, che non entra in Spese, Entrate, Flusso,
+budget e Disponibile. Segnare 60 € di spesa e poi 40 € di entrata darebbe lo
+stesso saldo, ma ognuno di quei numeri sarebbe falso.
+
+## 2. Che movimenti nascono
+
+`T` è l'importo della spesa, `s` la mia parte, entrambi nella valuta del profilo.
+
+| caso | movimenti | conto pagante | Spese | conto del viaggio |
+|---|---|---|---|---|
+| pago io, partecipo con altri | `trasferimento` T pagante → viaggio, `spesa` s dal viaggio | −T | +s | T − s |
+| pago io, solo per me (s = T) | `spesa` T dal conto pagante | −T | +T | 0 |
+| pago io, non partecipo (s = 0) | `trasferimento` T pagante → viaggio | −T | 0 | +T |
+| paga un altro, partecipo | `spesa` s dal viaggio | 0 | +s | −s |
+| paga un altro, non partecipo | nessuno | 0 | 0 | 0 |
+| rimborso verso di me | `trasferimento` viaggio → conto che riceve | +T | 0 | −T |
+| rimborso da me | `trasferimento` conto pagante → viaggio | −T | 0 | +T |
+| rimborso fra altri due | nessuno | 0 | 0 | 0 |
+| cambio di contanti | `trasferimento` T conto d'origine → conto dei contanti; nessuno se sono lo stesso | −T | 0 | 0 |
+
+Una spesa produce al massimo un `trasferimento` e una `spesa`: un vincolo unico
+su `(trip_expense_id, type)` lo impone.
+
+### Il caso di prova
+
+Tutto pagato con la carta, a 1 € = 170 ¥. Le stesse cifre stanno nella scheda, e vanno usate nei test:
+sono già verificate a mano.
+
+| giorno | spesa | paga | per chi | yen | euro | mia parte |
+|---|---|---|---|---|---|---|
+| 14 ottobre | Alloggio | Anna | tutti | — | 540,00 | 180,00 |
+| 3 novembre | Cena | io | tutti | 10.200 | 60,00 | 20,00 |
+| 4 novembre | Treno | Marco | tutti | 15.300 | 90,00 | 30,00 |
+| 4 novembre | Museo | io | io e Anna | 6.800 | 40,00 | 20,00 |
+| 5 novembre | Pranzo | io | io | 1.700 | 10,00 | 10,00 |
+
+- Totale del gruppo 740,00. Parti: io 260,00, Anna 250,00, Marco 230,00.
+- Pagato: io 110,00, Anna 540,00, Marco 90,00.
+- Posizioni: io **−150,00**, Anna +290,00, Marco −140,00. La somma è zero.
+- Per pareggiare: io 150,00 ad Anna, Marco 140,00 ad Anna.
+- Il mio conto pagante scende di 110,00, le Spese salgono di 260,00, il conto del
+  viaggio vale −150,00, e il Saldo complessivo scende di 260,00.
+
+## 3. Quanto vale una spesa in euro
+
+Non esiste «il cambio del viaggio». Chi cambia 200 € in un'agenzia riceve meno di
+quanto dice il tasso ufficiale, perché dentro ci sono margine e commissioni; allo
+sportello e con la carta il costo è un altro ancora. **Il cambio vero è quanto è
+uscito diviso quanto è arrivato**, e Seichi lo ricava da lì invece di chiederlo.
+
+**I contanti cambiati.** Un `cambio` registra due importi: quanto è costato in
+tutto, commissioni comprese, e quanto si è ricevuto. Vale per l'agenzia e per il
+prelievo. Da quel momento una spesa in quella valuta pagata da quel conto costa la
+sua parte di ciò che resta:
+
+`euro della spesa = euro rimasti × importo ÷ valuta rimasta`
+
+| cosa succede | restano | la spesa vale |
+|---|---|---|
+| cambio 200,00 € → 32.000 ¥ | 32.000 ¥, 200,00 € | |
+| spendo 8.000 ¥ | 24.000 ¥, 150,00 € | 50,00 € |
+| cambio 100,00 € → 17.000 ¥ | 41.000 ¥, 250,00 € | |
+| spendo 4.100 ¥ | 36.900 ¥, 225,00 € | 25,00 € |
+| spendo gli ultimi 36.900 ¥ | 0 ¥, 0,00 € | 225,00 € |
+
+Le tre spese sommano ai 300 € cambiati: le commissioni si dividono da sole fra chi
+partecipa, e non serve una spesa a parte. Il resto si calcola dalle voci del
+viaggio, per conto e valuta, e non si memorizza.
+
+**Il cambio proposto**, nell'ordine, al primo che c'è:
+
+1. i contanti rimasti, se si paga da un conto che ne ha in quella valuta;
+2. il cambio dell'ultima spesa nella stessa valuta, dallo stesso conto;
+3. il cambio di riferimento del giorno (sotto-issue dedicata);
+4. niente: si chiede, e si può rispondere col cambio o con gli euro.
+
+È sempre una proposta: gli euro si correggono a mano, per esempio con l'addebito
+della carta. Se la spesa supera i contanti rimasti si usa l'ultimo cambio e lo si
+dice, senza bloccare: di solito manca un prelievo da registrare, e alla cassa non è
+il momento.
+
+**Più valute.** Uno scalo o un secondo paese portano un'altra valuta nello stesso
+viaggio, quindi la valuta sta sulla singola voce; quella di `trips` è solo la prima
+proposta. ⚠️ Yen e renminbi hanno lo stesso simbolo stretto, «¥», e decimali
+diversi (0 e 2, provato con `Intl`): nel viaggio una valuta estera si scrive col
+codice, «CNY 120,00», mai col solo simbolo.
+
+## 4. Le invarianti
+
+Ognuna ha una prova che cade se la togli.
+
+1. **Saldo del conto del viaggio = pagato da me − mie parti − rimborsi ricevuti +
+   rimborsi fatti**, dopo ogni inserimento, modifica ed eliminazione. È la prova
+   più importante: confronta due calcoli indipendenti (`account_balances` e le
+   quote).
+2. **Le quote sommano all'importo, al centesimo.** Si divide in centesimi interi;
+   il resto, un centesimo a testa, parte da chi ha pagato se partecipa, poi segue
+   l'ordine dei partecipanti. 10,00 in tre fa 3,34 + 3,33 + 3,33. In una valuta
+   senza decimali l'unità è l'intero (`currencyDecimals()`).
+3. **Le posizioni di tutti sommano a zero.**
+4. **Un rimborso non cambia Entrate, Spese né Flusso.**
+5. **Un movimento di viaggio cambia solo insieme alla sua spesa.**
+6. **Un cambio nuovo o corretto non tocca le spese già registrate**: valgono gli
+   euro scritti allora.
+7. **Spesi tutti i contanti, gli euro delle spese sommano a quelli cambiati**, se
+   nessuno li ha corretti a mano.
+8. **Un viaggio si chiude solo con tutte le posizioni a zero**, anche quelle fra
+   gli altri.
+
+## 5. Lo schema
+
+Bozza da confermare contro il catalogo (`.claude/rules/database.md`, regola 1).
+
+```sql
+trips          id, user_id, name varchar(50), start_date date, end_date date null,
+               currency varchar(3),          -- la prima proposta per una spesa
+               created_at;  unique (id, user_id)
+
+accounts       + trip_id uuid null, unique, (trip_id, user_id) → trips
+
+trip_people    id, user_id, trip_id, name varchar(50), is_me boolean, position int
+               -- una sola riga is_me per viaggio (indice unico parziale)
+
+trip_expenses  id, user_id, trip_id, kind varchar(10),   -- spesa | rimborso | cambio
+               date, notes varchar(255), category_id null,
+               payer_id → trip_people, payee_id null → trip_people,  -- payee solo sul rimborso
+               account_id null,              -- da dove escono i soldi, se pago io
+               to_account_id null,           -- dove arrivano: rimborso verso di me, cambio
+               original_amount numeric(14,2) > 0, currency varchar(3),
+               amount numeric(10,2) > 0,     -- nella valuta del profilo: è quello che conta.
+                                             -- in un cambio, tutto ciò che è uscito
+               created_at
+
+trip_shares    expense_id, person_id, user_id, amount numeric(10,2) > 0
+               primary key (expense_id, person_id)
+
+transactions   + trip_expense_id uuid null, (trip_expense_id, user_id) → trip_expenses
+                 on delete cascade, unique (trip_expense_id, type)
+```
+
+Le scelte che non si leggono dalle colonne:
+
+- **Il legame sta su `accounts.trip_id`**, non su `trips`. Ogni lettore di conti
+  ha già la riga davanti e distingue un conto di viaggio senza join. Non si usa
+  `accounts.type`, che decide solo icona ed etichetta (`lib/accounts.ts`).
+  `account_balances` espone la colonna in coda.
+- **Nessun cambio si salva**: è sempre `original_amount / amount` di una voce.
+  Una copia divergerebbe appena si correggono gli euro con l'addebito vero.
+- **Il cambio di contanti è una voce del viaggio**, non una tabella sua: ha gli
+  stessi due importi e passa dalla stessa porta. Non ha quote e non entra nelle
+  posizioni.
+- **`trip_shares` non è un totale memorizzato**: è un fatto («chi ha partecipato
+  e per quanto»), e regge le quote diverse quando arriveranno.
+- **`original_amount` è più largo**: in rupie o dong un volo supera i milioni.
+- **`CURRENCIES` resta l'elenco del profilo** (cinque). I viaggi ne hanno uno loro,
+  più lungo (renminbi compreso), con un tipo suo: unirli offrirebbe nel profilo
+  valute che l'app non ha provato.
+- **«Seichi non converte» (#171) resta vero ovunque tranne qui.** Il viaggio
+  converte una volta sola, alla scrittura, e tiene l'importo d'origine. La regola
+  in `CLAUDE.md` va aggiornata con questa eccezione.
+
+### Una sola porta per scrivere
+
+`save_trip_expense()` (`security invoker`, `search_path = ''`) scrive in una
+transazione la spesa, le quote e i movimenti. Fa anche la modifica: ricalcola e
+sostituisce i movimenti. L'eliminazione passa dalla cascata su
+`trip_expense_id`. Perché: tre scritture separate dal client lasciano, al primo
+errore di rete, un conto che non torna, e in viaggio la rete cade.
+
+La divisione serve anche a schermo, mentre si scrive. La fonte è la funzione SQL;
+`lib/trips.ts` ne ha la copia per l'anteprima, e un caso di prova comune tiene
+insieme le due.
+
+Da provare in pgTAP prima di fidarsi: eliminare un viaggio con movimenti. La
+chiave `transactions.account_id` è `no action`, e l'ordine fra le cascate va
+visto, non supposto.
+
+## 6. Il codice di oggi che va toccato
+
+| dove | cosa succede senza intervento |
+|---|---|
+| `updateTransaction()`, `deleteTransaction()` in `app/(main)/action.ts` | si modifica metà di una spesa e la posizione non torna. Rifiutano se `trip_expense_id` c'è; nelle liste il tocco apre la spesa del viaggio |
+| `saveTransaction()`, `createRecurringRule()`, `updateRecurringRule()` | una POST diretta scrive sul conto del viaggio. Il rifiuto sta nelle action, non solo nel form |
+| `TransactionForm`, `RecurringSheet` (`useAccountRows`), `ImportFlow`, `importa/actions.ts` | il conto del viaggio si propone come un conto normale |
+| il conto guardato (`useUIStore.viewedAccountId`, `getSelectedAccount()`) | guardando il conto del viaggio, il «+» lo preseleziona |
+| `countActiveAccounts()` in `lib/account.ts` | con un viaggio aperto si archivia o si elimina l'ultimo conto vero |
+| `updateAccount()`, `setAccountArchived()`, `deleteAccount()` | il conto del viaggio si rinomina o si archivia da Conti, senza chiudere il viaggio |
+| `defaultAccount()` in `conti/accounts-data.ts` | sul computer `/conti` può aprire il conto del viaggio |
+| `saldoContiAttivi()` e «Saldo · N conti attivi» | la somma comprende il viaggio e va bene; `N` conta i soli conti veri, e la spiegazione nomina i viaggi |
+| `importa` | un estratto conto importato dopo registra due volte le spese pagate con la carta: `import_key` è NULL sui movimenti scritti dall'app. L'anteprima avvisa sulle righe con stesso conto, importo e giorno di un movimento di viaggio |
+| `updatePreferences()` | cambiando valuta del profilo gli importi convertiti diventano falsi. Con un viaggio aperto si rifiuta, spiegando perché |
+| `delete_current_user()` | le tabelle nuove non si cancellano. Ordine: movimenti, quote, spese, persone, conti, viaggi, categorie. La migration precedente che la definisce riceve la sua guardia |
+| `esporta/archivio/route.ts` | l'archivio completo non è completo |
+
+Va bene com'è: `deleteCategory()` si ferma già se la categoria ha movimenti; per
+una spesa a cui non partecipo, che non ne ha, la chiave è `set null (category_id)`.
+
+Restano visibili i filtri: guardando il conto della carta in home, la mia parte
+non è fra le Spese, perché esce dal conto del viaggio. È la regola di sempre («il
+filtro guarda l'origine»), e la pagina del viaggio lo dice.
+
+## 7. Chi deve a chi
+
+Dalle posizioni nette, non dai singoli debiti: chi è più sotto paga chi è più
+sopra, finché tutti sono a zero. Con N persone bastano al più N−1 pagamenti. A
+parità decide l'ordine dei partecipanti, così l'elenco non cambia a ogni apertura.
