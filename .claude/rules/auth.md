@@ -56,7 +56,8 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    funzioni del login. Mai una POST, mai su una lettura fallita, mai
    `/impostazioni/elimina`. Perché: il rimando stava solo nel login, e chi
    usciva a metà non tornava più (#294).
-   - `/start` tiene il suo «Esci»: è l'unica pagina che resta.
+   - `/start` tiene il suo «Esci» e il link all'eliminazione (#313): è l'unica
+     pagina che resta.
    - Chi apre la sessione di un account senza leggerne il profilo toglie il
      cookie della valuta (`clearCurrencyCookie()`): col cookie di un altro il
      proxy non si accorge di niente.

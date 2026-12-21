@@ -23,7 +23,9 @@ import { getI18n } from "@/lib/i18n/server";
  *
  * ⚠️ «Esci» sta qui perché dalla #294 ogni altra pagina riporta a questa: chi è
  * entrato con l'account sbagliato non arriva più al menu del profilo, e nella
- * PWA installata non c'è una barra degli indirizzi.
+ * PWA installata non c'è una barra degli indirizzi. Per lo stesso motivo c'è il
+ * link all'eliminazione (#313), esente dal rimando (`gateAppliesTo()`): porta a
+ * una pagina e non elimina niente, quindi non è in rosso.
  */
 export default async function StartPage() {
 	const { t } = await getI18n();
@@ -62,9 +64,12 @@ export default async function StartPage() {
 
 			<Spacer />
 			<Button href="/preference">{s.cta}</Button>
-			<form action={signOut} className="mt-2 flex justify-center">
-				<TextAction submit>{t.settings.signOut}</TextAction>
-			</form>
+			<div className="mt-2 flex flex-wrap justify-center gap-x-6">
+				<form action={signOut}>
+					<TextAction submit>{t.settings.signOut}</TextAction>
+				</form>
+				<TextAction href="/impostazioni/elimina">{t.settings.deleteAccount}</TextAction>
+			</div>
 		</AuthShell>
 	);
 }
