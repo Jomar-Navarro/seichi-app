@@ -1,4 +1,5 @@
 import { BASE_URL, expect, login, open, test } from "./support/fixtures";
+import { seedBasic } from "./support/seed";
 
 /**
  * I limiti di frequenza (#161) arrivano all'utente come una frase, nella sua
@@ -34,12 +35,16 @@ async function consume(account: { rest: (m: string, p: string, b?: unknown) => P
 }
 
 test("superato il tetto, export e avatar lo dicono nella lingua dell'utente", async ({ page, account }) => {
+	// Con l'onboarding fatto: senza valuta ogni pagina riporta a /start (#294).
+	await seedBasic(account);
 	await login(page, account);
 	const download = `${BASE_URL}/impostazioni/esporta/download`;
 
 	// Il gemello che passa: un export vero, che consuma il suo posto.
 	const first = await page.request.get(download);
 	expect(first.status()).toBe(200);
+	// Un 200 da solo non basta: lo darebbe anche una pagina a cui si è rimandati.
+	expect(first.headers()["content-type"], "è un CSV, non una pagina").toContain("text/csv");
 
 	// Altri nove: con quello sopra fanno dieci, il tetto dell'ora.
 	await consume(account, "export", 9);
