@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { OptionsLoad } from "@/components/UI/Select";
 import type { Account, Category } from "@/types";
 import { logClientError } from "@/lib/client-errors";
-import { hasNoCategories } from "@/lib/onboarding";
+import { hasNoCategories, ONBOARDING_CATEGORY_TYPES } from "@/lib/onboarding";
 
 /**
  * Le letture di conti e categorie che fanno i moduli (#150): il form del
@@ -48,9 +48,13 @@ async function fetchCategories(type: string): Promise<Category[]> {
 	return data ?? [];
 }
 
-/** Una categoria qualsiasi, di qualunque tipo: basta sapere se ce n'è una. */
+/** Una categoria di spesa o di entrata: basta sapere se ce n'è una. */
 async function fetchAnyCategory(): Promise<{ id: string }[]> {
-	const { data, error } = await createClient().from("categories").select("id").limit(1);
+	const { data, error } = await createClient()
+		.from("categories")
+		.select("id")
+		.in("type", ONBOARDING_CATEGORY_TYPES)
+		.limit(1);
 	if (error) throw error;
 	return data ?? [];
 }
@@ -131,8 +135,8 @@ export function useCategoryRows(type: string | null) {
 }
 
 /**
- * L'utente non ha nessuna categoria, di nessun tipo: ha lasciato l'onboarding a
- * metà (#294, `hasNoCategories()`).
+ * L'utente non ha nessuna categoria di spesa né di entrata: ha lasciato
+ * l'onboarding a metà (#294, `hasNoCategories()`).
  *
  * Si chiede solo con `ask`, cioè quando l'elenco del tipo a schermo è arrivato
  * vuoto: chi ha categorie non paga una lettura in più. `false` finché non lo si

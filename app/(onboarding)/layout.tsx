@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { logServerError } from "@/lib/errors";
-import { hasNoCategories, needsOnboarding } from "@/lib/onboarding";
+import { hasNoCategories, needsOnboarding, ONBOARDING_CATEGORY_TYPES } from "@/lib/onboarding";
 
 /**
  * Chi ha già finito l'onboarding non ci rientra (#116).
@@ -51,7 +51,8 @@ export default async function OnboardingLayout({
 		supabase
 			.from("categories")
 			.select("id", { count: "exact", head: true })
-			.eq("user_id", user.id),
+			.eq("user_id", user.id)
+			.in("type", ONBOARDING_CATEGORY_TYPES),
 	]);
 
 	if (profile.error || categories.error) {

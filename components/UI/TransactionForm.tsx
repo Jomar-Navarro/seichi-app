@@ -342,8 +342,8 @@ export default function TransactionForm({
 	 */
 	const categoryRows = useCategoryRows(isTransfer ? null : categoryKey);
 	const categoryList = rowsOf(categoryRows.load);
-	// Nessuna categoria di NESSUN tipo: l'onboarding è rimasto a metà, e il campo
-	// vuoto da solo non lo direbbe (#294).
+	// Non solo di questo tipo: l'onboarding è rimasto a metà, e il campo vuoto da
+	// solo non lo direbbe (#294).
 	const noCategories = useNoCategoriesAtAll(categoryRows.load.status === "ready" && categoryList.length === 0);
 
 	/*

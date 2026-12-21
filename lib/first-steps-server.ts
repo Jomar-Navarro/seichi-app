@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getFirstStepsVisibility } from "@/lib/account";
 import { firstStepsFromRow, type FirstStepsState } from "@/lib/first-steps";
 import { logServerError } from "@/lib/errors";
-import { hasNoCategories } from "@/lib/onboarding";
+import { hasNoCategories, ONBOARDING_CATEGORY_TYPES } from "@/lib/onboarding";
 
 /**
  * Lo stato della card «Primi passi» per la home (#163), o `null` se la card
@@ -35,7 +35,10 @@ export async function loadFirstSteps(): Promise<FirstStepsState | null> {
 		const [{ data, error }, categories] = await Promise.all([
 			supabase.rpc("first_steps").single(),
 			// Senza filtro sull'utente: lo mette la RLS, come per la RPC.
-			supabase.from("categories").select("id", { count: "exact", head: true }),
+			supabase
+				.from("categories")
+				.select("id", { count: "exact", head: true })
+				.in("type", ONBOARDING_CATEGORY_TYPES),
 		]);
 		if (error) {
 			logServerError("[home] first_steps:", error.message);

@@ -28,10 +28,21 @@ export function needsOnboarding(profile: { currency: string | null } | null): bo
 }
 
 /**
- * Nessuna categoria, di nessun tipo: l'ultimo passo non è mai stato finito.
+ * I tipi che dicono se l'ultimo passo è stato finito: senza una categoria di
+ * spesa o di entrata un movimento non si classifica.
  *
- * ⚠️ Di NESSUN tipo, non di quello a schermo: con una sola categoria il layout
- * dell'onboarding rimanda in home, e un invito mostrato lì porterebbe in tondo.
+ * ⚠️ Non «una categoria qualsiasi»: un obiettivo È una categoria (`risparmio`), e
+ * crearne uno, che è una delle voci dei primi passi, spegnerebbe l'invito e
+ * chiuderebbe `/category` a chi non ha mai scelto niente.
+ */
+export const ONBOARDING_CATEGORY_TYPES = ["spesa", "entrata"];
+
+/**
+ * Nessuna categoria fra quelle di `ONBOARDING_CATEGORY_TYPES`: l'ultimo passo
+ * non è mai stato finito. Chi conta filtra su quella lista, sempre.
+ *
+ * ⚠️ Non «nessuna del tipo a schermo»: con una sola il layout dell'onboarding
+ * rimanda in home, e un invito mostrato lì porterebbe in tondo.
  */
 export function hasNoCategories(count: number): boolean {
 	return count === 0;
