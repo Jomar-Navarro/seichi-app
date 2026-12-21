@@ -5,7 +5,8 @@ import {
 	optionsLoad,
 	rowsOf,
 	useAccountRows,
-	useCategoryRows, useNoCategoriesAtAll,
+	useCategoryRows,
+	useNoCategoriesAtAll,
 } from "@/components/UI/useClientRows";
 import { useRouter } from "next/navigation";
 import { Repeat } from "lucide-react";
