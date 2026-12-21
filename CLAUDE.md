@@ -361,6 +361,7 @@ perché Supabase è in UTC.
 `/welcome` → `/sign` (login o registrazione) → onboarding `/start` →
 `/preference` → `/category` → `/`. Il cancello dell'onboarding è
 `profiles.currency` (NULL = da fare), e il primo conto nasce prima di scriverla.
+Chi lo lascia a metà ci torna dal proxy o da un invito (#294).
 Flusso, recupero password, cambio email e trappole: `.claude/rules/auth.md`.
 
 ## Collaudo
@@ -400,7 +401,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | coach | `fase-24a-disponibile`, `fase-24b-coach`, `fase-24c-chat-progetto` |
 | tema, stili, accessibilità | `zen-glass-origine` (la filosofia e il prompt originale), `fase-30a-fondamenta` (token e pezzi della v2), `fase-30b-home` (la home, le barre di navigazione), `fase-18-tema`, `issue-081-firefox-bordi`, `issue-126-contrasto`, `issue-153-movimento-ridotto`, `issue-165-dialog`, `issue-214-indietro`, `fase-30f-impostazioni` (Impostazioni) |
 | lingua e valuta | `fase-19-lingua`, `issue-171-valuta`, `fase-30f-impostazioni` |
-| accesso, onboarding, sessione | `auth-flusso`, `costo-richieste-supabase`, `fase-30g-presentazione` (le pagine di accesso e l'onboarding sul modello) |
+| accesso, onboarding, sessione | `auth-flusso`, `issue-294-onboarding-a-meta`, `costo-richieste-supabase`, `fase-30g-presentazione` (le pagine di accesso e l'onboarding sul modello) |
 | errori e letture fallite | `issue-124-errori`, `issue-160-osservabilita` |
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
@@ -409,7 +410,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | prestazioni, regione | `costo-richieste-supabase` |
 | dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
 | limiti di frequenza | `issue-161-limiti` |
-| primi passi, la card in home | `issue-163-primi-passi` |
+| primi passi, la card in home | `issue-163-primi-passi`, `issue-294-onboarding-a-meta` (l'invito) |
 | documentazione, README, memoria del progetto | `issue-159-documentazione` |
 | l'ordine delle fasi com'era | `ordine-delle-fasi` |
 

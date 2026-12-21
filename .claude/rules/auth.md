@@ -30,7 +30,8 @@ paths:
 
 Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 `costo-richieste-supabase` (claims e header di cache),
-`issue-043-ricostruzione-schema` (`currency`), `issue-124-errori`.
+`issue-043-ricostruzione-schema` (`currency`), `issue-124-errori`,
+`issue-294-onboarding-a-meta`.
 
 ## Il flusso
 
@@ -50,6 +51,15 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 5. **`signup()` regge entrambe le configurazioni di *Confirm email***: senza
    sessione mostra «controlla l'email», con la sessione va a `/start`.
    `emailRedirectTo` punta a `/callback`.
+6. **Chi non ha una valuta torna a `/start` da ogni pagina**: lo fa il proxy,
+   con `needsOnboarding()` e `gateAppliesTo()` (`lib/onboarding.ts`), le stesse
+   funzioni del login. Mai una POST, mai su una lettura fallita, mai
+   `/impostazioni/elimina`. Perché: il rimando stava solo nel login, e chi
+   usciva a metà non tornava più (#294).
+7. **Chi non ha categorie riceve un invito, non un cancello**, e «nessuna» vuol
+   dire di nessun tipo (`hasNoCategories()`). Perché: chi le cancella tutte
+   resterebbe chiuso nell'onboarding, e con una sola `/category` rimanda in
+   home.
 
 ## Sessione e identità
 
