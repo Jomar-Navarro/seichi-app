@@ -31,11 +31,14 @@ import { seedBasic } from "./support/seed";
  * l'esito, e `return { success: true }`. Il primo test cade su «l'avviso si
  * legge»: il pannello si chiude su «Ricorrenza creata.».
  *
- * ⚠️ In locale, fra mezzanotte e l'una o le due, entrambi gli scenari possono
- * cadere: il server è in ora italiana e il database in UTC, e la regola che il
- * server fa partire «oggi» per il database è domani — niente da generare.
- * In CI e in produzione sono entrambi UTC.
+ * ⚠️ Il browser di questo file è in UTC, come il server e il database. Con quello
+ * di Roma, fra mezzanotte e l'una o le due la regola che parte «oggi» per il
+ * server è domani: la genera il job della notte, e qui non c'era niente da
+ * vedere. Entrambi gli scenari cadevano in CI solo a quell'ora (il merge della
+ * #298, alle 00:34). Quel ritardo è il debito della #169, non ciò che questi
+ * scenari custodiscono.
  */
+test.use({ timezoneId: "UTC" });
 
 /** La nota che il trigger di prova rifiuta: solo questo scenario la scrive. */
 const GUASTO = "Guasto di prova #173";

@@ -134,9 +134,10 @@ export function rollForwardPastToday(nextRun: string, frequency: Frequency): str
  *
  * `dueNow` si calcola con lo stesso orologio di `firstRunForNewRule`, quello
  * del server, che in produzione è quello di `current_date` nel database:
- * entrambi UTC (Vercel e Supabase). In locale il server è in ora italiana, e fra
- * mezzanotte e l'una o le due i due «oggi» differiscono: il debito dichiarato
- * di `transactions.date`.
+ * entrambi UTC (Vercel e Supabase). Il giorno scelto nel form invece è quello
+ * del BROWSER: a Roma, fra mezzanotte e l'una o le due, «oggi» per il server è
+ * ancora da venire, e il movimento lo genera il job di quella notte, alla data
+ * giusta. Non è mancato, quindi il form non lo dice: è il debito della #169.
  */
 export function generationMissed({
 	ruleId,

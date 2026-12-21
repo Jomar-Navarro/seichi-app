@@ -104,6 +104,9 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
    - `transactions.date` è un timestamp senza fuso;
    - l'oggi e i confini dei periodi vengono dal client (`ClientClock` porta la
      data e lo scostamento del fuso);
+   - un «Oggi» o «Ieri» in un client component viene da `useClientToday()`, mai
+     da `new Date()`: il componente si rende anche sul server, in UTC, e dopo
+     mezzanotte i due testi rompono l'idratazione (`issue-173-ricorrenti-esito`);
    - i confronti passano da `dbInstant()`, mai come stringhe: `2026-10-01T00:00:00`
      è «minore» di `…00.000Z`.
 5. **Ricorrenti**:

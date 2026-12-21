@@ -96,6 +96,59 @@ test("dal movimento generato si apre la sua regola, la si modifica, e il movimen
 	await expect(page.getByRole("dialog", { name: "Modifica ricorrenza" })).toHaveCount(0);
 });
 
+/**
+ * La lista delle ricorrenti dice «Oggi» e «Ieri» secondo il giorno del BROWSER.
+ *
+ * ⚠️ Il difetto che custodisce: li calcolava con `new Date()` anche nel render
+ * del server, che è in UTC. A Roma dopo mezzanotte i due testi non coincidevano
+ * e React buttava via la pagina resa dal server (errore #418): i due scenari di
+ * questo file che aprono la lista cadevano in CI solo a quell'ora.
+ *
+ * Per non dipendere dall'ora in cui gira, il browser sta in un fuso dove adesso
+ * è un altro giorno rispetto a UTC: quattordici ore avanti dalle 10 UTC, dodici
+ * indietro prima.
+ *
+ * Controprova: in `RecurringManager` dare a `formatDate` il giorno di chi rende
+ * (`todayLocalISO()`) invece di `useClientToday()`: cade su «eccezioni non
+ * gestite nella pagina», con l'errore #418.
+ */
+const AHEAD = new Date().getUTCHours() >= 10;
+
+test.describe("con il browser in un altro giorno rispetto al server", () => {
+	test.use({ timezoneId: AHEAD ? "Pacific/Kiritimati" : "Etc/GMT+12" });
+
+	test("la prossima data di una ricorrenza segue il giorno del browser", async ({ page, account }) => {
+		const s = await seedBasic(account);
+		// Il giorno del server: per il browser è già ieri, oppure è domani.
+		const serverToday = new Date().toISOString().slice(0, 10);
+		// E quello del browser, che è l'unico «Oggi» da leggere.
+		const browserToday = new Date(Date.now() + (AHEAD ? 14 : -12) * 3_600_000).toISOString().slice(0, 10);
+		expect(browserToday, "i due giorni sono davvero diversi").not.toBe(serverToday);
+		const rule = (category: "Spotify" | "Alimentari", type: string, next_run: string) => ({
+			user_id: account.id,
+			account_id: s.accounts.principale,
+			category_id: s.cat(category),
+			type,
+			amount: 11.99,
+			frequency: "mensile",
+			start_date: next_run,
+			next_run,
+		});
+		await account.rest("POST", "recurring_rules", [
+			rule("Spotify", "abbonamento", serverToday),
+			rule("Alimentari", "spesa", browserToday),
+		]);
+
+		await login(page, account);
+		await open(page, "/impostazioni/ricorrenti");
+		const card = (name: string) => page.locator(".card-shadow-ring").filter({ hasText: name });
+		await expect(card("Alimentari")).toContainText("Oggi");
+		await expect(card("Spotify")).toBeVisible();
+		await expect(card("Spotify")).not.toContainText("Oggi");
+		if (AHEAD) await expect(card("Spotify")).toContainText("Ieri");
+	});
+});
+
 // I gemelli: un movimento senza regola non offre il collegamento, e un
 // parametro che non indica una regola dell'utente non apre niente.
 test("un movimento senza regola non la offre, e un ?regola= sbagliato non apre niente", async ({ page, account }) => {

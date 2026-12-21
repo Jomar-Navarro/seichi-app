@@ -128,6 +128,9 @@ function serve() {
 			NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: s.publishableKey,
 			NEXT_PUBLIC_SITE_URL: E2E_BASE_URL,
 			NEXT_TELEMETRY_DISABLED: "1",
+			// Il server in UTC come su Vercel e in CI: in ora italiana, i difetti
+			// di chi confonde il suo giorno con quello del browser non si vedono.
+			TZ: "UTC",
 			// #160: lette a runtime dalla route del cron, non inlinizzate.
 			CRON_SECRET: E2E_CRON_SECRET,
 			HEALTHCHECKS_PING_URL: E2E_PING_URL,

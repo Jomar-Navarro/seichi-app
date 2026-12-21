@@ -13,6 +13,7 @@ import { announce } from "@/components/UI/Announcer";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import RecurringSheet from "./RecurringSheet";
 import { useI18n } from "./I18nProvider";
+import { useClientToday } from "./useClientNow";
 import { formatMoney, lookup, plural } from "@/lib/i18n/format";
 import { deleteRecurringRule, setRecurringActive } from "@/app/(main)/action";
 import { useUIStore } from "@/store/useUIStore";
@@ -35,6 +36,7 @@ export default function RecurringManager({
 }) {
 	const router = useRouter();
 	const { locale, t, currency } = useI18n();
+	const today = useClientToday();
 	const { openTransactionModal, transactionSavedAt } = useUIStore();
 	const [pending, setPending] = useState<RecurringRule | null>(null);
 	/*
@@ -183,7 +185,7 @@ export default function RecurringManager({
 										</span>
 										<span className="w-0.75 h-0.75 rounded-full bg-muted/50" />
 										<span className="text-[11px] text-muted">
-											{r.active ? formatDate(r.next_run, locale) : t.recurring.paused}
+											{r.active ? formatDate(r.next_run, locale, today) : t.recurring.paused}
 										</span>
 									</div>
 								</div>

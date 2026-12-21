@@ -90,6 +90,11 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    il difetto, deve diventare rosso per la ragione prevista.
 6. **Impostazioni fisse della suite**:
    - `?conto=` esplicito dove conta il conto;
+   - il server (`TZ` in `e2e.mjs serve`) e il processo dei test
+     (`playwright.config.ts`) sono in UTC, e il browser a Roma, come in
+     produzione. Uno scenario che dipende dal giorno sceglie un fuso
+     (`timezoneId`) che dia lo stesso esito a ogni ora: la CI è caduta solo
+     fra mezzanotte e l'una;
    - `retries: 0`: un test che passa al secondo giro nasconde un difetto di
      tempi;
    - un'eccezione non gestita nella pagina fa fallire il test (`pageErrors`).

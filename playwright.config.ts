@@ -17,6 +17,11 @@ import { BASE_URL, localSupabase } from "./tests/e2e/support/env";
  */
 localSupabase();
 
+// Il processo dei test in UTC, come il server (`e2e.mjs serve`) e la CI: gli
+// scenari scrivono dati e attesi con `new Date()`, e con due orologi diversi in
+// locale cadrebbero fra mezzanotte e l'una o le due. Il browser resta a Roma.
+process.env.TZ = "UTC";
+
 export default defineConfig({
 	testDir: "tests/e2e",
 	testMatch: "**/*.spec.ts",
