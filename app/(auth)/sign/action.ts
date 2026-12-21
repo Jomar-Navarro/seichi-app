@@ -9,6 +9,7 @@ import { fill } from "@/lib/i18n/format";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
 import { SITE_URL } from "@/lib/site-url";
 import { authErrorMessage, logServerError } from "@/lib/errors";
+import { needsOnboarding, ONBOARDING_START } from "@/lib/onboarding";
 
 export async function login(_prevState: { error: string }, formData: FormData) {
 	const supabase = await createClient();
@@ -62,8 +63,8 @@ export async function login(_prevState: { error: string }, formData: FormData) {
 		// questa sessione, ed è ciò che la rende valida su un dispositivo nuovo.
 		// Lo stesso per la valuta (#171).
 		await syncPreferencesFromProfile(profile);
-		if (!profile?.currency) {
-			redirect("/start");
+		if (needsOnboarding(profile)) {
+			redirect(ONBOARDING_START);
 		}
 	}
 
