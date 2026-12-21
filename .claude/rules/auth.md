@@ -56,10 +56,14 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    funzioni del login. Mai una POST, mai su una lettura fallita, mai
    `/impostazioni/elimina`. Perché: il rimando stava solo nel login, e chi
    usciva a metà non tornava più (#294).
+   - `/start` tiene il suo «Esci»: è l'unica pagina che resta.
+   - Chi apre la sessione di un account senza leggerne il profilo toglie il
+     cookie della valuta (`clearCurrencyCookie()`): col cookie di un altro il
+     proxy non si accorge di niente.
 7. **Chi non ha categorie riceve un invito, non un cancello**, e «nessuna» vuol
-   dire di nessun tipo (`hasNoCategories()`). Perché: chi le cancella tutte
-   resterebbe chiuso nell'onboarding, e con una sola `/category` rimanda in
-   home.
+   dire né di spesa né di entrata (`ONBOARDING_CATEGORY_TYPES`), nell'invito e
+   nel layout. Perché: chi le cancella resterebbe chiuso nell'onboarding; e un
+   obiettivo, che è una categoria, spegneva l'invito a chi non aveva scelto.
 
 ## Sessione e identità
 
