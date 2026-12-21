@@ -16,6 +16,7 @@ import {
 } from "@/lib/first-steps";
 import { dismissFirstSteps } from "@/app/(main)/first-steps-actions";
 import { logClientError } from "@/lib/client-errors";
+import { ONBOARDING_CATEGORIES } from "@/lib/onboarding";
 
 /**
  * Dove si fa ogni voce. La transazione non ha un indirizzo: apre il modale del
@@ -43,6 +44,10 @@ const HREF: Record<Exclude<FirstStepKey, "transaction">, string> = {
  * fotografia. Dopo un salvataggio la home si rilegge da sé
  * (`DashboardRefresher`), e con lei la card.
  *
+ * Chi ha lasciato l'onboarding prima delle categorie trova per primo l'invito a
+ * finirlo (#294), al posto della voce: senza categorie i passi si fanno a metà.
+ * Le voci restano toccabili, e l'invito sparisce con la prima categoria.
+ *
  * Un DOM solo per i due breakpoint: sul telefono i segni in riga senza testo
  * (il nome sta nell'`aria-label`), da `lg:` in colonna con i nomi a fianco e la
  * voce aperta a destra.
@@ -52,7 +57,10 @@ export default function FirstStepsCard({ state }: { state: FirstStepsState }) {
 	const openTransactionModal = useUIStore((s) => s.openTransactionModal);
 	const next = nextFirstStep(state);
 	// `null` = il pannello «completati»: è la vista iniziale solo a voci tutte fatte.
-	const [selected, setSelected] = useState<FirstStepKey | null>(next);
+	// `categories` = l'invito a finire l'onboarding, che viene prima di ogni voce.
+	const [selected, setSelected] = useState<FirstStepKey | "categories" | null>(
+		state.needsCategories ? "categories" : next,
+	);
 	// La card sparisce subito al tocco; se la chiusura fallisce torna, e lo dice.
 	const [hidden, setHidden] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -60,6 +68,7 @@ export default function FirstStepsCard({ state }: { state: FirstStepsState }) {
 	if (hidden) return null;
 
 	const copy = t.firstSteps;
+	const resume = t.onboarding.category;
 	const finished = next === null;
 
 	async function dismiss() {
@@ -151,7 +160,20 @@ export default function FirstStepsCard({ state }: { state: FirstStepsState }) {
 
 			{/* `aria-live`: toccando un segno cambia il testo qui, e lo screen reader lo legge. */}
 			<div aria-live="polite" className="flex flex-col gap-4 lg:pl-10 lg:shadow-[inset_1px_0_0_var(--line)]">
-				{selected === null ? (
+				{selected === "categories" ? (
+					<>
+						<div className="flex flex-col gap-1">
+							<h3 className="text-section">{resume.resumeTitle}</h3>
+							<p className="text-note text-muted">{resume.resumeText}</p>
+						</div>
+						<div className="flex flex-wrap items-center gap-x-4">
+							<Button variant="secondary" size="compact" href={ONBOARDING_CATEGORIES}>
+								{resume.resumeAction}
+							</Button>
+							<TextAction onClick={dismiss}>{copy.dismiss}</TextAction>
+						</div>
+					</>
+				) : selected === null ? (
 					<>
 						<div className="flex flex-col gap-1">
 							<h3 className="text-section">{copy.finishedTitle}</h3>

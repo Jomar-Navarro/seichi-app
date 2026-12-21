@@ -19,6 +19,8 @@ export type FirstStepsState = {
 	done: Record<FirstStepKey, boolean>;
 	/** Un lotto importato esiste: il link «Importa un estratto conto» non serve più. */
 	hasImport: boolean;
+	/** L'onboarding si è fermato prima delle categorie: la card comincia da lì (#294). */
+	needsCategories: boolean;
 };
 
 /** La riga di `first_steps()`, con i nomi delle colonne del database. */
@@ -30,7 +32,7 @@ export type FirstStepsRow = {
 	has_import: boolean;
 };
 
-export function firstStepsFromRow(row: FirstStepsRow): FirstStepsState {
+export function firstStepsFromRow(row: FirstStepsRow, needsCategories: boolean): FirstStepsState {
 	return {
 		done: {
 			balance: row.has_balance,
@@ -39,6 +41,7 @@ export function firstStepsFromRow(row: FirstStepsRow): FirstStepsState {
 			goal: row.has_goal,
 		},
 		hasImport: row.has_import,
+		needsCategories,
 	};
 }
 

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getFirstStepsVisibility } from "@/lib/account";
 import { firstStepsFromRow, type FirstStepsState } from "@/lib/first-steps";
 import { logServerError } from "@/lib/errors";
+import { hasNoCategories } from "@/lib/onboarding";
 
 /**
  * Lo stato della card «Primi passi» per la home (#163), o `null` se la card
@@ -11,6 +12,11 @@ import { logServerError } from "@/lib/errors";
  * richieste (storia: costo-richieste-supabase), e a card chiusa resta a sette.
  * Lo stato di chiusura arriva dalla lettura del profilo che la home fa
  * comunque (`cache()`), quindi saperlo non costa niente.
+ *
+ * Dalla #294 conta anche le categorie, per invitare chi si è fermato prima di
+ * sceglierle: una richiesta in più accanto alla RPC, anche lei solo a card
+ * aperta. Se il conteggio fallisce la card resta e l'invito non c'è: dire
+ * «mancano le categorie» a chi le ha sarebbe falso.
  *
  * ⚠️ `null` anche su un guasto, mai le voci a «non fatto». Una lettura fallita
  * trasformata in «crea un obiettivo» inviterebbe a rifare ciò che esiste già:
@@ -26,12 +32,17 @@ export async function loadFirstSteps(): Promise<FirstStepsState | null> {
 		if ((await getFirstStepsVisibility()) !== "open") return null;
 
 		const supabase = await createClient();
-		const { data, error } = await supabase.rpc("first_steps").single();
+		const [{ data, error }, categories] = await Promise.all([
+			supabase.rpc("first_steps").single(),
+			// Senza filtro sull'utente: lo mette la RLS, come per la RPC.
+			supabase.from("categories").select("id", { count: "exact", head: true }),
+		]);
 		if (error) {
 			logServerError("[home] first_steps:", error.message);
 			return null;
 		}
-		return firstStepsFromRow(data);
+		if (categories.error) logServerError("[home] conteggio categorie:", categories.error.message);
+		return firstStepsFromRow(data, categories.count !== null && hasNoCategories(categories.count));
 	} catch (error) {
 		logServerError("[home] primi passi:", error);
 		return null;

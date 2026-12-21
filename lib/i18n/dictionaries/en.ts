@@ -391,6 +391,9 @@ export const en: Dictionary = {
 			cta: "Enter Seichi",
 			count: { one: "{n} category", other: "{n} categories" },
 			ctaNone: "Choose at least one category",
+			resumeTitle: "Finish setting up",
+			resumeText: "Your categories are missing: they show what you spend on and where your income comes from.",
+			resumeAction: "Choose categories",
 			needOne: "Choose at least one category.",
 			groups: {
 				entrata: "Income",
