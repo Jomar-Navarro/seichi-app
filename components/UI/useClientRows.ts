@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { OptionsLoad } from "@/components/UI/Select";
 import type { Account, Category } from "@/types";
 import { logClientError } from "@/lib/client-errors";
+import { hasNoCategories } from "@/lib/onboarding";
 
 /**
  * Le letture di conti e categorie che fanno i moduli (#150): il form del
@@ -43,6 +44,13 @@ async function fetchAccounts(): Promise<Account[]> {
 
 async function fetchCategories(type: string): Promise<Category[]> {
 	const { data, error } = await createClient().from("categories").select("*").eq("type", type);
+	if (error) throw error;
+	return data ?? [];
+}
+
+/** Una categoria qualsiasi, di qualunque tipo: basta sapere se ce n'è una. */
+async function fetchAnyCategory(): Promise<{ id: string }[]> {
+	const { data, error } = await createClient().from("categories").select("id").limit(1);
 	if (error) throw error;
 	return data ?? [];
 }
@@ -120,6 +128,19 @@ export function useAccountRows(onArrive?: (rows: Account[]) => void) {
 /** Le categorie di un tipo. `null` = nessuna lettura (un trasferimento non ha categoria). */
 export function useCategoryRows(type: string | null) {
 	return useRows<Category>(type, fetchCategories, "categorie");
+}
+
+/**
+ * L'utente non ha nessuna categoria, di nessun tipo: ha lasciato l'onboarding a
+ * metà (#294, `hasNoCategories()`).
+ *
+ * Si chiede solo con `ask`, cioè quando l'elenco del tipo a schermo è arrivato
+ * vuoto: chi ha categorie non paga una lettura in più. `false` finché non lo si
+ * sa, e anche se la lettura fallisce: un invito facoltativo si nasconde.
+ */
+export function useNoCategoriesAtAll(ask: boolean): boolean {
+	const { load } = useRows<{ id: string }>(ask ? ALL : null, fetchAnyCategory, "categorie");
+	return load.status === "ready" && hasNoCategories(load.rows.length);
 }
 
 /** Le righe se sono arrivate, altrimenti nessuna. */
