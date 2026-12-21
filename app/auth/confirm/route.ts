@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-redirect";
 import { markRecoverySession } from "@/lib/recovery";
+import { clearCurrencyCookie } from "@/lib/i18n/server";
 
 /**
  * Gestisce i link email in forma `token_hash` + `type`.
@@ -32,6 +33,9 @@ export async function GET(request: NextRequest) {
 
 		const { error } = await supabase.auth.verifyOtp({ type, token_hash });
 		if (!error) {
+			// Il link può aprire la sessione di un altro account: la valuta nel cookie
+			// potrebbe non essere la sua. La ricava il proxy dal profilo (#294).
+			await clearCurrencyCookie();
 			if (type === "recovery") {
 				await markRecoverySession();
 			}

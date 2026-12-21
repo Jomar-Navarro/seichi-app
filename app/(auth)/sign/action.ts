@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
-import { getDictionary, syncPreferencesFromProfile } from "@/lib/i18n/server";
+import { clearCurrencyCookie, getDictionary, syncPreferencesFromProfile } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
 import { SITE_URL } from "@/lib/site-url";
 import { authErrorMessage, logServerError } from "@/lib/errors";
+import { needsOnboarding, ONBOARDING_START } from "@/lib/onboarding";
 
 export async function login(_prevState: { error: string }, formData: FormData) {
 	const supabase = await createClient();
@@ -62,8 +63,8 @@ export async function login(_prevState: { error: string }, formData: FormData) {
 		// questa sessione, ed è ciò che la rende valida su un dispositivo nuovo.
 		// Lo stesso per la valuta (#171).
 		await syncPreferencesFromProfile(profile);
-		if (!profile?.currency) {
-			redirect("/start");
+		if (needsOnboarding(profile)) {
+			redirect(ONBOARDING_START);
 		}
 	}
 
@@ -139,7 +140,12 @@ export async function signup(
 	// lascerebbe fermo davanti a un messaggio per una mail che non arriverà mai.
 	// Con la conferma attiva `session` è null e si passa al ramo successivo.
 	if (data.session) {
-		redirect("/start");
+		// Un account nuovo non ha una valuta: quella nel cookie è di chi usava il
+		// dispositivo prima, se la sua sessione è scaduta senza «Esci». Il proxy
+		// legge il profilo solo quando il cookie manca: col cookie di un altro non
+		// si accorgerebbe che l'onboarding è da fare (#294).
+		await clearCurrencyCookie();
+		redirect(ONBOARDING_START);
 	}
 
 	return { error: "", emailSent: true, email };

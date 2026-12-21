@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { logServerError } from "@/lib/errors";
+import { hasNoCategories, needsOnboarding, ONBOARDING_CATEGORY_TYPES } from "@/lib/onboarding";
 
 /**
  * Chi ha già finito l'onboarding non ci rientra (#116).
@@ -17,10 +18,12 @@ import { logServerError } from "@/lib/errors";
  * `saveCategories` le rifiuta e il bottone è spento a zero) può rientrare. Non
  * ha niente da perdere, e `saveCategories` può solo aggiungere.
  *
- * ⚠️ **Non è la stessa regola di login e `/callback`, e non deve esserlo.** Loro
- * rispondono a "l'onboarding va FATTO?" — valuta NULL → `/start`; questo layout
- * a "si può ANCORA fare?". Chi ha la valuta e zero categorie non viene spedito
- * nell'onboarding ma può entrarci: le due risposte non si contraddicono.
+ * ⚠️ **Non è la stessa regola di login, `/callback` e proxy, e non deve
+ * esserlo.** Loro rispondono a "l'onboarding va FATTO?" — valuta NULL → `/start`
+ * (`needsOnboarding()`, una funzione sola per tutti e tre); questo layout a "si
+ * può ANCORA fare?". Chi ha la valuta e zero categorie non viene spedito
+ * nell'onboarding ma può entrarci, e l'app lo invita (#294): le due risposte non
+ * si contraddicono.
  * Allinearle a una sola definizione vorrebbe dire o rimandare in home a metà
  * strada (sopra), o costringere nell'onboarding chi l'ha finito senza categorie.
  *
@@ -48,7 +51,8 @@ export default async function OnboardingLayout({
 		supabase
 			.from("categories")
 			.select("id", { count: "exact", head: true })
-			.eq("user_id", user.id),
+			.eq("user_id", user.id)
+			.in("type", ONBOARDING_CATEGORY_TYPES),
 	]);
 
 	if (profile.error || categories.error) {
@@ -59,7 +63,7 @@ export default async function OnboardingLayout({
 		throw new Error("onboarding: lettura del profilo non riuscita");
 	}
 
-	if (profile.data?.currency && (categories.count ?? 0) > 0) redirect("/");
+	if (!needsOnboarding(profile.data) && !hasNoCategories(categories.count ?? 0)) redirect("/");
 
 	return children;
 }

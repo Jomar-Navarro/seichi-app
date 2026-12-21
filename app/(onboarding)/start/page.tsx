@@ -1,10 +1,12 @@
 import { Globe, Landmark, LayoutGrid } from "lucide-react";
+import { signOut } from "@/app/(main)/impostazioni/actions";
 import AuthShell, { AuthHeading, Spacer } from "@/components/UI/AuthShell";
 import Button from "@/components/UI/Button";
 import CommandRow from "@/components/UI/CommandRow";
 import OnboardingProgress from "@/components/UI/OnboardingProgress";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { StoneGroup } from "@/components/UI/Surface";
+import TextAction from "@/components/UI/TextAction";
 import { fill } from "@/lib/i18n/format";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -18,6 +20,10 @@ import { getI18n } from "@/lib/i18n/server";
  *
  * Le tre righe si leggono e non si toccano: niente segno in fondo (D17).
  * Server component: il bottone è un link, e funziona prima dell'idratazione.
+ *
+ * ⚠️ «Esci» sta qui perché dalla #294 ogni altra pagina riporta a questa: chi è
+ * entrato con l'account sbagliato non arriva più al menu del profilo, e nella
+ * PWA installata non c'è una barra degli indirizzi.
  */
 export default async function StartPage() {
 	const { t } = await getI18n();
@@ -56,6 +62,9 @@ export default async function StartPage() {
 
 			<Spacer />
 			<Button href="/preference">{s.cta}</Button>
+			<form action={signOut} className="mt-2 flex justify-center">
+				<TextAction submit>{t.settings.signOut}</TextAction>
+			</form>
 		</AuthShell>
 	);
 }

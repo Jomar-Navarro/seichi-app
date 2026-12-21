@@ -6,6 +6,7 @@ import {
 	rowsOf,
 	useAccountRows,
 	useCategoryRows,
+	useNoCategoriesAtAll,
 } from "@/components/UI/useClientRows";
 import { useRouter } from "next/navigation";
 import { Repeat } from "lucide-react";
@@ -39,6 +40,7 @@ import { limitNotesInput } from "@/lib/notes";
 import { useScrollFocusedIntoView } from "@/components/UI/useScrollFocusedIntoView";
 import { decimalSeparator, parseAmountInput } from "@/lib/amount";
 import { canRepeat, recurringRuleHref } from "@/lib/recurring";
+import { ONBOARDING_CATEGORIES } from "@/lib/onboarding";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { scrollBehavior } from "@/lib/motion";
 import { logClientError } from "@/lib/client-errors";
@@ -300,6 +302,7 @@ export default function TransactionForm({
 		useUIStore();
 	const router = useRouter();
 	const ruleHintId = useId();
+	const resumeHintId = useId();
 	const [isRecurring, setIsRecurring] = useState(recurringDefault);
 	const [frequency, setFrequency] = useState<Frequency>("mensile");
 
@@ -339,6 +342,9 @@ export default function TransactionForm({
 	 */
 	const categoryRows = useCategoryRows(isTransfer ? null : categoryKey);
 	const categoryList = rowsOf(categoryRows.load);
+	// Non solo di questo tipo: l'onboarding è rimasto a metà, e il campo vuoto da
+	// solo non lo direbbe (#294).
+	const noCategories = useNoCategoriesAtAll(categoryRows.load.status === "ready" && categoryList.length === 0);
 
 	/*
 	 * ⚠️ Le regole ricorrenti NON possono essere trasferimenti, e non basta
@@ -571,6 +577,13 @@ export default function TransactionForm({
 		router.push(recurringRuleHref(ruleId));
 	}
 
+	// Come `openRule`: prima si chiude il pannello, poi si naviga.
+	async function resumeOnboarding() {
+		closeTransactionModal();
+		await whenModalEntryGone();
+		router.push(ONBOARDING_CATEGORIES);
+	}
+
 	async function handleDelete() {
 		if (!transaction || isSaving) return;
 		setIsSaving(true);
@@ -731,6 +744,21 @@ export default function TransactionForm({
 							onChange={(val) => setCategoryId(val)}
 							load={optionsLoad(categoryRows, t.categories.loadError)}
 						/>
+					)}
+					{!isTransfer && noCategories && (
+						<div className="flex flex-col">
+							<p id={resumeHintId} className="text-note text-muted">
+								{t.onboarding.category.resumeText}
+							</p>
+							<TextAction
+								onClick={resumeOnboarding}
+								disabled={isSaving}
+								describedBy={resumeHintId}
+								className="self-start"
+							>
+								{t.onboarding.category.resumeAction}
+							</TextAction>
+						</div>
 					)}
 
 					{/*

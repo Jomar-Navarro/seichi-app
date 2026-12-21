@@ -30,7 +30,8 @@ paths:
 
 Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 `costo-richieste-supabase` (claims e header di cache),
-`issue-043-ricostruzione-schema` (`currency`), `issue-124-errori`.
+`issue-043-ricostruzione-schema` (`currency`), `issue-124-errori`,
+`issue-294-onboarding-a-meta`.
 
 ## Il flusso
 
@@ -50,6 +51,19 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 5. **`signup()` regge entrambe le configurazioni di *Confirm email***: senza
    sessione mostra «controlla l'email», con la sessione va a `/start`.
    `emailRedirectTo` punta a `/callback`.
+6. **Chi non ha una valuta torna a `/start` da ogni pagina**: lo fa il proxy,
+   con `needsOnboarding()` e `gateAppliesTo()` (`lib/onboarding.ts`), le stesse
+   funzioni del login. Mai una POST, mai su una lettura fallita, mai
+   `/impostazioni/elimina`. Perché: il rimando stava solo nel login, e chi
+   usciva a metà non tornava più (#294).
+   - `/start` tiene il suo «Esci»: è l'unica pagina che resta.
+   - Chi apre la sessione di un account senza leggerne il profilo toglie il
+     cookie della valuta (`clearCurrencyCookie()`): col cookie di un altro il
+     proxy non si accorge di niente.
+7. **Chi non ha categorie riceve un invito, non un cancello**, e «nessuna» vuol
+   dire né di spesa né di entrata (`ONBOARDING_CATEGORY_TYPES`), nell'invito e
+   nel layout. Perché: chi le cancella resterebbe chiuso nell'onboarding; e un
+   obiettivo, che è una categoria, spegneva l'invito a chi non aveva scelto.
 
 ## Sessione e identità
 

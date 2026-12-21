@@ -648,6 +648,14 @@ export const it = {
 			ctaNone: "Scegli almeno una categoria",
 			needOne: "Scegli almeno una categoria.",
 			/**
+			 * L'invito a chi si è fermato prima delle categorie (#294). Lo stesso
+			 * testo nella card dei primi passi e nel form del movimento: due
+			 * versioni della stessa cosa sembrerebbero due cose.
+			 */
+			resumeTitle: "Completa la configurazione",
+			resumeText: "Mancano le categorie: dicono in cosa spendi e da dove arrivano le entrate.",
+			resumeAction: "Scegli le categorie",
+			/**
 			 * ⚠️ "Spese" e non `t.types.spesa` ("Uscite"): sono due parole diverse,
 			 * e riusare il token avrebbe cambiato il testo italiano dell'onboarding
 			 * mentre lo traducevo. Tradurre non è riscrivere.

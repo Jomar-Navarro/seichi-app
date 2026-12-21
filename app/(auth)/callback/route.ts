@@ -15,6 +15,7 @@ import {
 } from "@/lib/i18n/config";
 import { markRecoverySession } from "@/lib/recovery";
 import { logServerError } from "@/lib/errors";
+import { needsOnboarding, ONBOARDING_START } from "@/lib/onboarding";
 
 const RESET_PATH = "/reimposta-password";
 
@@ -76,8 +77,8 @@ export async function GET(request: Request) {
 					} else {
 						locale = normalizeLocale(profile?.language);
 						currency = isCurrency(profile?.currency) ? profile.currency : null;
-						if (!profile?.currency) {
-							next = "/start";
+						if (needsOnboarding(profile)) {
+							next = ONBOARDING_START;
 						}
 					}
 				}

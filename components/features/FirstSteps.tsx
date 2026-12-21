@@ -20,7 +20,7 @@ export default async function FirstSteps({ promise }: { promise: Promise<FirstSt
 	 * «transazione», ora «Fatto», invece di passare al budget. Montare è
 	 * l'azzeramento (CLAUDE.md, Interfaccia).
 	 */
-	const signature = FIRST_STEP_KEYS.map((k) => (state.done[k] ? "1" : "0")).join("") + (state.hasImport ? "i" : "");
+	const signature = FIRST_STEP_KEYS.map((k) => (state.done[k] ? "1" : "0")).join("") + (state.hasImport ? "i" : "") + (state.needsCategories ? "c" : "");
 	return <FirstStepsCard key={signature} state={state} />;
 }
 
