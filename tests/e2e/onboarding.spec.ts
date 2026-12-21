@@ -195,6 +195,34 @@ test("da /start si può uscire", async ({ page, account }) => {
 	await expect(page, "la sessione è finita davvero").toHaveURL(/\/welcome$/);
 });
 
+/**
+ * Da /start si elimina l'account, senza configurarlo e senza digitare un
+ * indirizzo (#313). L'account non ha né valuta né conto: è lo stato in cui
+ * l'eliminazione non aveva uno scenario.
+ *
+ * Controprova: togliere il link da `/start`.
+ */
+test("da /start si può eliminare l'account", async ({ page, account }) => {
+	await login(page, account);
+	await expect(page).toHaveURL(/\/start$/);
+	const link = page.getByRole("link", { name: "Elimina il tuo account" });
+	await link.click();
+	await page.waitForURL(/\/impostazioni\/elimina$/);
+
+	// Chi ci ripensa torna dov'era, non in un'app che non può usare.
+	await page.getByRole("button", { name: "Annulla" }).click();
+	await expect(page, "Annulla riporta a /start").toHaveURL(/\/start$/);
+
+	await link.click();
+	await page.waitForURL(/\/impostazioni\/elimina$/);
+	await page.getByRole("button", { name: "Continua", exact: true }).click();
+	await page.getByPlaceholder("il tuo indirizzo email").fill(account.email);
+	await page.locator('input[name="current-password"]').fill(account.password);
+	await page.getByRole("button", { name: "Elimina definitivamente" }).click();
+	await page.waitForURL(/\/welcome/);
+	expect(await userIdOf(account.email, account.password), "l'account non esiste più").toBeNull();
+});
+
 /** La lettura del profilo di questo account fallisce, e solo la sua. */
 function breakProfile(account: TestAccount) {
 	const name = `e2e_profilo_${account.id.replace(/-/g, "_")}`;
