@@ -338,8 +338,23 @@ test("riaprendo mentre esce, il foglio riparte da dove era la copia", async ({ p
 	// la copia è in viaggio per mezzo secondo e la macchina può essere carica.
 	const resumed = await page.evaluate(async () => {
 		document.querySelector<HTMLElement>('[role="dialog"] [aria-label="Chiudi"]')!.click();
-		await new Promise((r) => setTimeout(r, 80));
 		const layer = document.querySelector("[data-sheet-exits]")!;
+		// A 80 ms della SUA animazione, non dell'orologio: con la macchina lenta
+		// 80 ms passano prima del suo primo fotogramma, e la copia è ancora a 0
+		// (rosso in CI su master, 2026-12-21).
+		const leaving = () =>
+			layer.getAnimations({ subtree: true }).find((a) => {
+				const effect = a.effect as KeyframeEffect;
+				return !!effect.target?.querySelector("h2") && "transform" in (effect.getKeyframes()[0] ?? {});
+			});
+		const deadline = performance.now() + 5000;
+		// E a voce del pannello già tolta dalla cronologia: riaprendo prima, quel
+		// passo indietro arriva dopo e chiude il foglio nuovo.
+		const closed = () => typeof history.state?.seichiDepth !== "number";
+		while (!(leaving() && closed()) && performance.now() < deadline) await new Promise((r) => setTimeout(r));
+		const copy = leaving();
+		if (!copy || !closed()) throw new Error("la copia non è in viaggio, o la chiusura non è finita");
+		copy.currentTime = 80;
 		const cancel = Animation.prototype.cancel;
 		let seen: number | null = null;
 		Animation.prototype.cancel = function (this: Animation) {
