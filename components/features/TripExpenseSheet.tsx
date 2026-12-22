@@ -142,9 +142,12 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 		setCharged(null);
 	};
 
-	/** Le valute fra cui si passa con un tocco: quella del viaggio e la mia. */
-	const currencies = [...new Set([currency, trip.currency, home])];
-	const other = currencies[1];
+	/*
+	 * Le valute fra cui si passa con un tocco: quella del viaggio e la mia, e correggendo anche
+	 * quella con cui la spesa è nata. Non partono da `currency`: un tocco la farebbe sparire.
+	 */
+	const currencies = [...new Set([expense?.currency ?? trip.currency, trip.currency, home])];
+	const other = currencies.length > 1 ? currencies[(currencies.indexOf(currency) + 1) % currencies.length] : null;
 	function switchCurrency(next: string) {
 		// La cifra resta se si può scrivere anche nell'altra: lo yen non ha i centesimi.
 		if (parseAmountInput(amount, locale, next).status !== "ok") setAmount("");
