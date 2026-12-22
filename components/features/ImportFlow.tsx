@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, FileText, Info, Plus, Undo2, Upload } from "lucide-react";
+import Checkbox from "@/components/UI/Checkbox";
 import Select from "@/components/UI/Select";
 import LoadError from "@/components/UI/LoadError";
 import { useI18n } from "@/components/features/I18nProvider";
@@ -93,6 +94,8 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 	const [tripMovements, setTripMovements] = useState<TripMovement[]>([]);
 	const [mapping, setMapping] = useState<GenericMapping | null>(null);
 	const [decisions, setDecisions] = useState<Map<string, GroupDecision>>(new Map());
+	/** I gruppi le cui righe già in un viaggio si importano lo stesso (#305): in partenza si saltano. */
+	const [keepTwins, setKeepTwins] = useState<ReadonlySet<string>>(new Set());
 	const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -137,6 +140,7 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 		setAnalysis(null);
 		setMapping(null);
 		setDecisions(new Map());
+		setKeepTwins(new Set());
 		setError(null);
 		if (next) await analyse(next, null);
 	}
@@ -245,10 +249,12 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 		const found = likelyTripTwins(result.rows, tripMovements, accountId);
 		return new Set(result.rows.filter((_, i) => found.has(i)));
 	}, [result, tripMovements, accountId]);
-	const twinsToImport = [...tripTwins].filter((r) => {
+	const decidedTwins = [...tripTwins].filter((r) => {
 		const target = decisions.get(r.groupId)?.target;
 		return target && target !== "ignora";
-	}).length;
+	});
+	const skippedTwins = decidedTwins.filter((r) => !keepTwins.has(r.groupId));
+	const twinsToImport = decidedTwins.length - skippedTwins.length;
 
 	/** Un gruppo è risolto se ha una decisione, e se un trasferimento ha l'altro capo. */
 	function resolved(g: ParsedGroup): boolean {
@@ -269,13 +275,14 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 	 * "42 da importare · 3 duplicati ignorati" nella stessa schermata di conferma,
 	 * cioè prometteva prima dell'import un numero conoscibile solo dopo.
 	 */
-	const toImport =
+	const decided =
 		result?.rows.filter((r) => {
 			const d = decisions.get(r.groupId);
 			return d && d.target !== "ignora";
 		}).length ?? 0;
+	const toImport = decided - skippedTwins.length;
 
-	const ignored = (result?.rows.length ?? 0) - toImport;
+	const ignored = (result?.rows.length ?? 0) - decided;
 
 	async function confirm() {
 		if (!file || !result) return;
@@ -287,6 +294,7 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 		form.set("accountId", accountId);
 		form.set("decisions", JSON.stringify([...decisions.values()]));
 		if (mapping) form.set("mapping", JSON.stringify(mapping));
+		form.set("skip", JSON.stringify(skippedTwins.map((r) => r.key)));
 
 		try {
 			const res = await runImport(form);
@@ -386,7 +394,16 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 								group={g}
 								decision={decisions.get(g.id) ?? null}
 								rows={result.rows.filter((r) => r.groupId === g.id)}
-								tripTwins={result.rows.filter((r) => r.groupId === g.id && tripTwins.has(r)).length}
+								tripTwins={tripTwins}
+								skipTwins={!keepTwins.has(g.id)}
+								onSkipTwins={(skip) =>
+									setKeepTwins((prev) => {
+										const next = new Set(prev);
+										if (skip) next.delete(g.id);
+										else next.add(g.id);
+										return next;
+									})
+								}
 								accounts={known}
 								onCreated={(a) => setCreated((prev) => [...prev, a])}
 								categories={categories}
@@ -455,6 +472,9 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 								tone={TIPO_COLOR.entrata}
 								text={plural(t.import.summary.toImport, toImport, locale)}
 							/>
+							{skippedTwins.length > 0 && (
+								<SummaryLine muted text={plural(t.import.summary.tripTwinsSkipped, skippedTwins.length, locale)} />
+							)}
 							{twinsToImport > 0 && (
 								<SummaryLine muted text={plural(t.import.summary.tripTwins, twinsToImport, locale)} />
 							)}
@@ -1074,8 +1094,10 @@ interface GroupCardProps {
 	group: ParsedGroup;
 	decision: GroupDecision | null;
 	rows: ParsedRow[];
-	/** Quante righe del gruppo sembrano già registrate da un viaggio (#305). */
-	tripTwins: number;
+	/** Le righe del file che sembrano già registrate da un viaggio (#305). */
+	tripTwins: ReadonlySet<ParsedRow>;
+	skipTwins: boolean;
+	onSkipTwins: (skip: boolean) => void;
 	accounts: ImportAccount[];
 	categories: ImportCategory[];
 	fileAccountId: string;
@@ -1089,6 +1111,8 @@ function GroupCard({
 	decision,
 	rows,
 	tripTwins,
+	skipTwins,
+	onSkipTwins,
 	accounts,
 	categories,
 	fileAccountId,
@@ -1098,6 +1122,9 @@ function GroupCard({
 }: GroupCardProps) {
 	const { t, locale, currency } = useI18n();
 	const [open, setOpen] = useState(false);
+	const twins = rows.filter((r) => tripTwins.has(r));
+	// In cima: la lista ne mostra 40, e quelle di cui l'avviso parla si devono trovare.
+	const listed = twins.length > 0 ? [...twins, ...rows.filter((r) => !tripTwins.has(r))] : rows;
 
 	/*
 	 * ⚠️ Quante tendine sono aperte dentro questa card — un contatore e non un
@@ -1191,11 +1218,16 @@ function GroupCard({
 					</div>
 				</div>
 
-				{tripTwins > 0 && (
-					<p className="text-[12px] leading-relaxed mt-3 flex gap-2">
-						<Info size={13} className="shrink-0 mt-0.5" />
-						<span>{plural(t.import.preview.tripTwins, tripTwins, locale)}</span>
-					</p>
+				{twins.length > 0 && (
+					<div className="mt-3">
+						<p className="text-[12px] leading-relaxed flex gap-2">
+							<Info size={13} className="shrink-0 mt-0.5" />
+							<span>{plural(t.import.preview.tripTwins, twins.length, locale)}</span>
+						</p>
+						<Checkbox checked={skipTwins} onChange={onSkipTwins}>
+							{plural(t.import.preview.skipTwins, twins.length, locale)}
+						</Checkbox>
+					</div>
 				)}
 
 				{group.noteKey && (
@@ -1295,7 +1327,7 @@ function GroupCard({
 
 			{open && (
 				<div className="border-t border-subtle rounded-b-[22px] overflow-hidden">
-					{rows.slice(0, 40).map((r) => (
+					{listed.slice(0, 40).map((r) => (
 						<div
 							key={r.key}
 							className="flex items-center gap-3 px-4.5 py-2.5 border-b border-subtle last:border-b-0"
@@ -1303,7 +1335,12 @@ function GroupCard({
 							<span className="text-[11px] text-muted w-14 shrink-0">
 								{formatDate(r.date, locale)}
 							</span>
-							<span className="text-[12.5px] flex-1 min-w-0 truncate">{r.description}</span>
+							<span className="flex-1 min-w-0">
+								<span className="block text-[12.5px] truncate">{r.description}</span>
+								{tripTwins.has(r) && (
+									<span className="block text-[11.5px] text-muted">{t.import.preview.tripTwin}</span>
+								)}
+							</span>
 							<span className="text-[12.5px] font-medium shrink-0" style={{ color: ink }}>
 								{formatAmount(r.amount, sign, locale, currency)}
 							</span>

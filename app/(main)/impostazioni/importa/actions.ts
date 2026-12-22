@@ -164,6 +164,17 @@ export async function runImport(form: FormData): Promise<ImportResult> {
 		return { error: t.import.errors.badDecisions };
 	}
 
+	/*
+	 * Le righe già registrate da un viaggio (#305), da saltare. Il client manda solo le
+	 * chiavi: può togliere una riga del file, mai aggiungerne o cambiarne una.
+	 */
+	let skip: Set<string>;
+	try {
+		skip = new Set(JSON.parse(String(form.get("skip") ?? "[]")) as string[]);
+	} catch {
+		return { error: t.import.errors.badDecisions };
+	}
+
 	const byGroup = new Map(decisions.map((d) => [d.groupId, d]));
 
 	// Ogni gruppo dev'essere deciso. Il pulsante lato client lo impedisce già,
@@ -210,7 +221,7 @@ export async function runImport(form: FormData): Promise<ImportResult> {
 
 	for (const row of rows) {
 		const d = byGroup.get(row.groupId);
-		if (!d || d.target === "ignora") {
+		if (!d || d.target === "ignora" || skip.has(row.key)) {
 			ignored++;
 			continue;
 		}

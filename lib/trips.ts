@@ -160,9 +160,15 @@ export function likelyTripTwins(
 	movements: readonly TripMovement[],
 	accountId: string,
 ): Set<number> {
-	const free = [...movements];
+	/*
+	 * Dal più vecchio, da entrambe le parti: ogni riga prende il movimento che scade prima, e
+	 * così se ne abbinano quanti è possibile. Nell'ordine del file una riga si prenderebbe il
+	 * movimento che serviva alla successiva.
+	 */
+	const free = [...movements].sort((a, b) => a.date.localeCompare(b.date));
 	const twins = new Set<number>();
-	rows.forEach((row, index) => {
+	const byDate = rows.map((row, index) => ({ row, index })).sort((a, b) => a.row.date.localeCompare(b.row.date));
+	byDate.forEach(({ row, index }) => {
 		const at = free.findIndex((m) => {
 			const late = dayNumber(row.date) - dayNumber(m.date);
 			return (

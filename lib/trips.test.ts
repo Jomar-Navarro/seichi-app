@@ -156,4 +156,11 @@ describe("likelyTripTwins — l'estratto conto che riporta una spesa di viaggio"
 		expect(twins([out("2026-11-03"), out("2026-11-03")])).toEqual([0]);
 		expect(twins([out("2026-11-03"), out("2026-11-04")], [dinner, dinner])).toEqual([0, 1]);
 	});
+
+	// Le banche mettono in cima la riga più recente: se prendesse la cena del 3, quella del 3 resterebbe sola.
+	it("abbina tutte le righe che può, in qualunque ordine arrivino", () => {
+		const later = { ...dinner, date: "2026-11-06T11:00:00" };
+		expect(twins([out("2026-11-06"), out("2026-11-03")], [dinner, later]).sort()).toEqual([0, 1]);
+		expect(twins([out("2026-11-06"), out("2026-11-03")], [later, dinner]).sort()).toEqual([0, 1]);
+	});
 });
