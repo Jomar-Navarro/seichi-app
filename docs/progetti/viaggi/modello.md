@@ -109,6 +109,9 @@ Ognuna ha una prova che cade se la togli.
    il resto, un centesimo a testa, parte da chi ha pagato se partecipa, poi segue
    l'ordine dei partecipanti. 10,00 in tre fa 3,34 + 3,33 + 3,33. In una valuta
    senza decimali l'unità è l'intero (`currencyDecimals()`).
+   Con gli **importi diversi** la somma deve fare l'importo nella valuta d'origine,
+   o non si salva; gli euro di ognuno sono in proporzione, troncati al centesimo,
+   e il resto si dà con lo stesso ordine.
 3. **Le posizioni di tutti sommano a zero.**
 4. **Un rimborso non cambia Entrate, Spese né Flusso.**
 5. **Un movimento di viaggio cambia solo insieme alla sua spesa.**
@@ -138,12 +141,14 @@ trip_expenses  id, user_id, trip_id, kind varchar(10),   -- spesa | rimborso | c
                payer_id → trip_people, payee_id null → trip_people,  -- payee solo sul rimborso
                account_id null,              -- da dove escono i soldi, se pago io
                to_account_id null,           -- dove arrivano: rimborso verso di me, cambio
+               split varchar(10),            -- uguali | diverse; null su rimborso e cambio
                original_amount numeric(14,2) > 0, currency varchar(3),
                amount numeric(10,2) > 0,     -- nella valuta del profilo: è quello che conta.
                                              -- in un cambio, tutto ciò che è uscito
                created_at
 
-trip_shares    expense_id, person_id, user_id, amount numeric(10,2) > 0
+trip_shares    expense_id, person_id, user_id, amount numeric(10,2) > 0,
+               original_amount numeric(14,2) null,  -- solo con split = diverse
                primary key (expense_id, person_id)
 
 transactions   + trip_expense_id uuid null, (trip_expense_id, user_id) → trip_expenses
@@ -162,7 +167,9 @@ Le scelte che non si leggono dalle colonne:
   stessi due importi e passa dalla stessa porta. Non ha quote e non entra nelle
   posizioni.
 - **`trip_shares` non è un totale memorizzato**: è un fatto («chi ha partecipato
-  e per quanto»), e regge le quote diverse quando arriveranno.
+  e per quanto»). Con gli importi diversi tiene anche ciò che si è scritto, nella
+  valuta d'origine: correggendo gli euro con l'addebito vero, le parti si
+  ricalcolano da lì e non da cifre già arrotondate.
 - **`original_amount` è più largo**: in rupie o dong un volo supera i milioni.
 - **`CURRENCIES` resta l'elenco del profilo** (cinque). I viaggi ne hanno uno loro,
   più lungo (renminbi compreso), con un tipo suo: unirli offrirebbe nel profilo
@@ -216,3 +223,23 @@ filtro guarda l'origine»), e la pagina del viaggio lo dice.
 Dalle posizioni nette, non dai singoli debiti: chi è più sotto paga chi è più
 sopra, finché tutti sono a zero. Con N persone bastano al più N−1 pagamenti. A
 parità decide l'ordine dei partecipanti, così l'elenco non cambia a ogni apertura.
+
+## 8. Tappe e cose da fare
+
+Bozza per la #319: non toccano conti, posizioni né budget.
+
+```sql
+trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
+               lodging varchar(120) null, arrival varchar(120) null,
+               notes varchar(1000) null, created_at
+               -- il punto sulla mappa (latitudine, longitudine) arriva con la #320
+
+trip_tasks     id, user_id, trip_id, title varchar(120), due_date null,
+               done boolean, created_at
+```
+
+- L'ordine delle tappe è quello delle date: nessuna `position` da tenere allineata.
+- Una data fuori dal viaggio si segnala e non si vieta: un volo parte il giorno
+  prima.
+- «Registra la spesa» compila il pannello e basta. Tappa e spesa non si legano: due
+  righe collegate chiederebbero cosa succede all'una quando si elimina l'altra.
