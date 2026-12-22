@@ -124,16 +124,18 @@ Ognuna ha una prova che cade se la togli.
 
 ## 5. Lo schema
 
-Bozza da confermare contro il catalogo (`.claude/rules/database.md`, regola 1).
+È nella migration `20261125_trips.sql`, che ha la precedenza su questo riassunto.
 
 ```sql
 trips          id, user_id, name varchar(50), start_date date, end_date date null,
                currency varchar(3),          -- la prima proposta per una spesa
+               pay_account_id null,          -- il conto scelto creandolo, per la prima spesa
                created_at;  unique (id, user_id)
 
 accounts       + trip_id uuid null, unique, (trip_id, user_id) → trips
 
-trip_people    id, user_id, trip_id, name varchar(50), is_me boolean, position int
+trip_people    id, user_id, trip_id, name varchar(50) null, is_me boolean, position int
+               -- il nome manca solo sulla riga is_me: «Tu» lo scrive l'app
                -- una sola riga is_me per viaggio (indice unico parziale)
 
 trip_expenses  id, user_id, trip_id, kind varchar(10),   -- spesa | rimborso | cambio
@@ -147,7 +149,8 @@ trip_expenses  id, user_id, trip_id, kind varchar(10),   -- spesa | rimborso | c
                                              -- in un cambio, tutto ciò che è uscito
                created_at
 
-trip_shares    expense_id, person_id, user_id, amount numeric(10,2) > 0,
+trip_shares    expense_id, person_id, trip_id, user_id,
+               amount numeric(10,2) >= 0,           -- un centesimo in tre lascia due zeri
                original_amount numeric(14,2) null,  -- solo con split = diverse
                primary key (expense_id, person_id)
 
@@ -190,9 +193,15 @@ La divisione serve anche a schermo, mentre si scrive. La fonte è la funzione SQ
 `lib/trips.ts` ne ha la copia per l'anteprima, e un caso di prova comune tiene
 insieme le due.
 
-Da provare in pgTAP prima di fidarsi: eliminare un viaggio con movimenti. La
-chiave `transactions.account_id` è `no action`, e l'ordine fra le cascate va
-visto, non supposto.
+**Eliminare un viaggio** passa da `delete_trip()`, che toglie prima le spese. Affidato
+alle sole cascate falliva: persone, conto e spese si tengono a vicenda, e l'esito
+dipende da quale trigger scatta prima.
+
+**Chiuso** non è una colonna: è il conto collegato archiviato, e lo cambia solo
+`close_trip()`, che controlla le posizioni.
+
+**Gli id li manda il client**: un salvataggio ripetuto riscrive la stessa riga. È la
+difesa dal doppio tocco e dalla rete che cade dopo aver salvato.
 
 ## 6. Il codice di oggi che va toccato
 

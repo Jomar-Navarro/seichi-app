@@ -1,0 +1,134 @@
+import { currencyDecimals } from "@/lib/i18n/format";
+
+/**
+ * I conti di un viaggio di gruppo (#305): come si divide una spesa, chi deve quanto a
+ * chi, quanti euro proporre. Funzioni pure, senza testo: le usano le schermate.
+ *
+ * ⚠️ La divisione è una COPIA, per l'anteprima mentre si scrive: la fonte è
+ * `save_trip_expense()` nella migration `20261125_trips`, ed è quella che si salva. Le due
+ * restano insieme perché `lib/trips.test.ts` e `supabase/tests/viaggi.test.sql` provano
+ * gli stessi casi con le stesse cifre: chi ne cambia una cambia anche l'altra.
+ *
+ * Il modello è in `docs/progetti/viaggi/modello.md`.
+ */
+
+/** Dove finisce il centesimo: interi, mai float. Con `BigInt` perché il prodotto di due importi supera 2^53. */
+const toUnits = (value: number, decimals: number) => BigInt(Math.round(value * 10 ** decimals));
+
+/** L'importo d'origine ha al massimo due decimali, come `trip_expenses.original_amount`. */
+const ORIGINAL_DECIMALS = 2;
+
+export interface Participant {
+	id: string;
+	/** Solo con gli importi diversi: quanto tocca a questa persona, nella valuta della spesa. */
+	original?: number;
+}
+
+/**
+ * Divide `amount` (nella valuta del profilo) fra i partecipanti, dati nell'ordine del viaggio.
+ *
+ * Il quoziente intero va a tutti; ciò che avanza, un'unità minore a testa, va prima a chi ha
+ * pagato se partecipa e poi in ordine. Se tutti hanno un `original`, le parti sono in
+ * proporzione a quello; la somma degli `original` deve già fare l'importo (`unassigned()`).
+ */
+export function divideExpense(
+	amount: number,
+	participants: Participant[],
+	payerId: string | null,
+	homeCurrency: string,
+): Map<string, number> {
+	const shares = new Map<string, number>();
+	if (participants.length === 0) return shares;
+
+	const decimals = currencyDecimals(homeCurrency);
+	const total = toUnits(amount, decimals);
+	const weights = participants.every((p) => p.original !== undefined)
+		? participants.map((p) => toUnits(p.original ?? 0, ORIGINAL_DECIMALS))
+		: participants.map(() => BigInt(1));
+	const weight = weights.reduce((a, b) => a + b, BigInt(0));
+	if (weight <= BigInt(0)) return shares;
+
+	const base = weights.map((w) => (total * w) / weight);
+	let left = Number(total - base.reduce((a, b) => a + b, BigInt(0)));
+
+	const first = participants.findIndex((p) => p.id === payerId);
+	const order = participants.map((_, i) => i).sort((a, b) => Number(b === first) - Number(a === first) || a - b);
+	const extra = new Set<number>();
+	for (const i of order) if (left-- > 0) extra.add(i);
+
+	participants.forEach((p, i) => shares.set(p.id, (Number(base[i]) + (extra.has(i) ? 1 : 0)) / 10 ** decimals));
+	return shares;
+}
+
+/**
+ * Quanto manca da assegnare con gli importi diversi, nella valuta della spesa: sopra zero
+ * manca, sotto zero avanza, zero si può salvare.
+ */
+export function unassigned(original: number, parts: number[]): number {
+	const units = parts.reduce((sum, part) => sum - toUnits(part, ORIGINAL_DECIMALS), toUnits(original, ORIGINAL_DECIMALS));
+	return Number(units) / 10 ** ORIGINAL_DECIMALS;
+}
+
+export interface Position {
+	id: string;
+	/** Sopra zero gli devono, sotto zero deve: `trip_positions.balance`. */
+	balance: number;
+}
+
+export interface Payment {
+	from: string;
+	to: string;
+	amount: number;
+}
+
+/**
+ * I pagamenti che riportano tutti a zero: chi è più sotto paga chi è più sopra, finché
+ * restano debiti. Al più N−1. A parità decide l'ordine dei partecipanti, così l'elenco non
+ * cambia da un'apertura all'altra.
+ */
+export function settleUp(positions: Position[]): Payment[] {
+	const open = positions.map((p) => ({ id: p.id, units: Math.round(p.balance * 100) }));
+	const payments: Payment[] = [];
+	for (;;) {
+		// `reduce` con il confronto stretto tiene il primo a parità.
+		const debtor = open.reduce((a, b) => (b.units < a.units ? b : a), { id: "", units: 0 });
+		const creditor = open.reduce((a, b) => (b.units > a.units ? b : a), { id: "", units: 0 });
+		const units = Math.min(-debtor.units, creditor.units);
+		if (units <= 0) return payments;
+		debtor.units += units;
+		creditor.units -= units;
+		payments.push({ from: debtor.id, to: creditor.id, amount: units / 100 });
+	}
+}
+
+/** Una voce già registrata, per ricavarne il cambio. */
+export interface RatedExpense {
+	currency: string;
+	original: number;
+	amount: number;
+	accountId: string | null;
+}
+
+/**
+ * Gli euro da proporre per una spesa, dal cambio dell'ultima nella stessa valuta e dallo
+ * stesso conto: la carta e i contanti hanno costi diversi. `expenses` dalla più recente.
+ *
+ * `null` quando non c'è niente da cui ricavarli: il campo resta vuoto e si chiede, perché un
+ * cambio inventato finirebbe nel budget come un fatto. Se la valuta è già quella del profilo
+ * l'importo è lo stesso.
+ */
+export function proposeAmount(
+	original: number,
+	currency: string,
+	accountId: string | null,
+	expenses: RatedExpense[],
+	homeCurrency: string,
+): number | null {
+	if (currency === homeCurrency) return original;
+	const last = expenses.find((e) => e.currency === currency && e.accountId === accountId);
+	if (!last) return null;
+	const scale = 10 ** currencyDecimals(homeCurrency);
+	const proposed = Math.round((original * last.amount * scale) / last.original) / scale;
+	// Una spesa minuscola può valere meno di un centesimo, e zero non si può salvare.
+	return proposed > 0 ? proposed : null;
+}

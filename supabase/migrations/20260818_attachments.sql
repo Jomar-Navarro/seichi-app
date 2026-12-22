@@ -62,6 +62,23 @@
 
 
 -- ----------------------------------------------------------------------------
+-- 0. Guardia: superata dalla 20261125 (viaggi, #305)
+-- ----------------------------------------------------------------------------
+-- La sezione 5 ridefinisce `delete_current_user()` senza le tabelle dei viaggi:
+-- rieseguita dopo, chi ha un viaggio non riuscirebbe più a eliminare l'account.
+do $$
+begin
+	if exists (
+		select 1 from information_schema.tables
+		where table_schema = 'public' and table_name = 'trips'
+	) then
+		raise exception
+			'STOP: la 20261125 è già stata eseguita. Questo file ridefinisce delete_current_user() SENZA i viaggi. Su un database allineato non ha nulla da fare.';
+	end if;
+end $$;
+
+
+-- ----------------------------------------------------------------------------
 -- 1. UNIQUE (id, user_id) su transactions
 -- ----------------------------------------------------------------------------
 -- Ridondante in senso stretto — `id` è già unico, quindi la coppia lo è per
