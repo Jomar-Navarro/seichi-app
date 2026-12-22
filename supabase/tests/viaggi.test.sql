@@ -4,7 +4,7 @@
 -- Le cifre del caso di prova sono verificate a mano, e le stesse di `lib/trips.test.ts`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(71);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -183,6 +183,11 @@ select throws_ok($$ insert into public.transactions (user_id, account_id, to_acc
 	'SR412', 'il conto di un viaggio si muove solo dalle sue spese', 'un trasferimento verso il conto del viaggio');
 select lives_ok($$ insert into public.transactions (user_id, account_id, to_account_id, amount, type, date)
 	values (pg_temp.id('a000', 1), pg_temp.id('b000', 1), pg_temp.id('b000', 2), 5, 'trasferimento', now()) $$, 'fra due conti veri passa');
+select throws_ok($$ insert into public.recurring_rules (user_id, account_id, amount, type, frequency, start_date, next_run)
+	select pg_temp.id('a000', 1), id, 5, 'spesa', 'mensile', '2026-11-03', '2026-12-03' from public.accounts where trip_id = pg_temp.id('d000', 1) $$,
+	'SR412', 'il conto di un viaggio si muove solo dalle sue spese', 'una ricorrente sul conto del viaggio');
+select lives_ok($$ insert into public.recurring_rules (user_id, account_id, amount, type, frequency, start_date, next_run)
+	values (pg_temp.id('a000', 1), pg_temp.id('b000', 1), 5, 'spesa', 'mensile', '2026-11-03', '2026-12-03') $$, 'su un conto vero passa');
 
 -- ---------------------------------------------------------------------------
 -- Rimborsi, cambio, chiusura (inv. 4 e 8)

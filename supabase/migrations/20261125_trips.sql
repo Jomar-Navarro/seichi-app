@@ -221,9 +221,11 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-	if new.trip_expense_id is null and exists (
+	-- `to_jsonb` perché la stessa funzione serve due tabelle, e `recurring_rules` non ha
+	-- queste due colonne: `new.trip_expense_id` là sarebbe un errore.
+	if to_jsonb(new) ->> 'trip_expense_id' is null and exists (
 		select 1 from public.accounts a
-		where a.id in (new.account_id, new.to_account_id) and a.trip_id is not null
+		where a.id in (new.account_id, (to_jsonb(new) ->> 'to_account_id')::uuid) and a.trip_id is not null
 	) then
 		raise exception 'il conto di un viaggio si muove solo dalle sue spese' using errcode = 'SR412';
 	end if;
@@ -234,6 +236,13 @@ revoke all on function public.guard_trip_account() from public, anon, authentica
 drop trigger if exists transactions_guard_trip_account on public.transactions;
 create trigger transactions_guard_trip_account
 	before insert or update of account_id, to_account_id, trip_expense_id on public.transactions
+	for each row execute function public.guard_trip_account();
+
+-- Una regola su quel conto verrebbe saltata ogni notte dal trigger qui sopra: meglio
+-- non farla nascere.
+drop trigger if exists recurring_rules_guard_trip_account on public.recurring_rules;
+create trigger recurring_rules_guard_trip_account
+	before insert or update of account_id on public.recurring_rules
 	for each row execute function public.guard_trip_account();
 
 
