@@ -13,6 +13,7 @@ import { Repeat } from "lucide-react";
 import type { Option } from "@/components/UI/Select";
 import SelectField from "@/components/UI/SelectField";
 import Field from "@/components/UI/Field";
+import { AmountSummary } from "@/components/UI/AmountPad";
 import Button from "@/components/UI/Button";
 import SaveButton, { SAVE_CHECK_MS, type SaveStage } from "@/components/UI/SaveButton";
 import TextAction from "@/components/UI/TextAction";
@@ -20,7 +21,7 @@ import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/ac
 import FrequencySelector from "@/components/UI/FrequencySelector";
 import { SwitchVisual } from "@/components/UI/Switch";
 import { categoryTypeFor, TIPO_INK } from "@/lib/transaction-utils";
-import { currencySymbol, formatMoney, splitAmount } from "@/lib/i18n/format";
+import { currencySymbol, formatMoney } from "@/lib/i18n/format";
 import AttachmentPicker, {
 	type AttachmentPickerHandle,
 } from "@/components/features/AttachmentPicker";
@@ -38,7 +39,7 @@ import { useI18n } from "@/components/features/I18nProvider";
 import NotesCounter from "@/components/UI/NotesCounter";
 import { limitNotesInput } from "@/lib/notes";
 import { useScrollFocusedIntoView } from "@/components/UI/useScrollFocusedIntoView";
-import { decimalSeparator, parseAmountInput } from "@/lib/amount";
+import { parseAmountInput } from "@/lib/amount";
 import { canRepeat, recurringRuleHref } from "@/lib/recurring";
 import { ONBOARDING_CATEGORIES } from "@/lib/onboarding";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
@@ -726,7 +727,7 @@ export default function TransactionForm({
 						<span className="text-caption" style={{ color: ink }}>
 							{typeLabel}
 						</span>
-						<AmountSummary amount={amount} />
+						<AmountSummary amount={amount} currency={currency} symbol={currencySymbol(currency, locale)} />
 					</button>
 
 					{/*
@@ -1005,36 +1006,5 @@ export default function TransactionForm({
 				)}
 			</WizardFooter>
 		</>
-	);
-}
-
-/**
- * La cifra del riepilogo (scheda §5): 56 a 700, il simbolo a 28 in testo
- * secondario, i centesimi a 32. Dal valore letto, non dalla stringa scritta:
- * qui l'importo è finito, e «42,8» si legge «42,80».
- */
-function AmountSummary({ amount }: { amount: string }) {
-	const { locale, currency } = useI18n();
-	const parsed = parseAmountInput(amount, locale, currency);
-	/*
-	 * Un importo che non si può salvare (i centesimi di un movimento riaperto
-	 * in yen, #171) si mostra com'è scritto, non come zero: lo zero sarebbe un
-	 * terzo numero, falso. Il pannello in quel caso si apre sull'importo, che
-	 * dice perché; qui ci si arriva solo tornando indietro.
-	 */
-	const sep = decimalSeparator(locale);
-	const { integer, decimal } =
-		parsed.status === "ok"
-			? splitAmount(parsed.value, { locale, currency })
-			: (([i, d]) => ({ integer: i || "0", decimal: d !== undefined ? `${sep}${d}` : "" }))(amount.split(sep));
-	return (
-		<span
-			data-amount="summary"
-			className="flex items-baseline whitespace-nowrap tabular-nums text-amount-summary text-foreground"
-		>
-			<span className="mr-2 text-amount-summary-symbol text-muted">{currencySymbol(currency, locale)}</span>
-			{integer}
-			{decimal && <span className="text-amount-summary-cents">{decimal}</span>}
-		</span>
 	);
 }

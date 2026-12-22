@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, X, Delete } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
 import { useUIStore } from "@/store/useUIStore";
 import { TRANSACTION_TYPES } from "@/types";
@@ -8,17 +8,16 @@ import { TIPO_INK, TYPE_GROUPS } from "@/lib/transaction-utils";
 import TransactionForm, { WizardFooter } from "./TransactionForm";
 import Button from "./Button";
 import { StoneGroup } from "./Surface";
+import { AmountKeypad, AmountTyped } from "./AmountPad";
 import { useI18n } from "@/components/features/I18nProvider";
 import { useDialog } from "./useDialog";
 import { useSheetMotion } from "./useSheetMotion";
 import { InSheetLayer } from "./SheetLayer";
 import { enterStep, leaveStep, type StepChange } from "./step-motion";
-import { playAmountMotion, type AmountLayout } from "./amount-motion";
-import { currencyDecimals, currencySymbol, formatMoney } from "@/lib/i18n/format";
+import { currencySymbol, formatMoney } from "@/lib/i18n/format";
 import {
 	amountErrorMessage,
 	applyAmountKey,
-	decimalSeparator,
 	formatAmountInput,
 	parseAmountInput,
 } from "@/lib/amount";
@@ -32,14 +31,6 @@ import {
  * scelta della #86, vedi `fase-30d-pannello`.)
  */
 const QUICK_AMOUNTS = [5, 10, 20, 50, 100];
-
-/**
- * Oltre queste cifre intere la cifra del tastierino passa alla misura del
- * riepilogo: con il tetto di `DECIMAL(10,2)` «99999999,99» è un importo valido,
- * e a 76 px uscirebbe dai due bordi di un telefono da 414 (era il difetto del
- * `text-8xl` della #119). Due misure della scala, non una quinta inventata.
- */
-const BIG_AMOUNT_MAX_DIGITS = 5;
 
 /**
  * ⚠️ Diviso in due, e il guscio esiste solo per decidere il MONTAGGIO.
@@ -124,11 +115,6 @@ function TransactionModalContent() {
 		editingTransaction ? formatAmountInput(editingTransaction.amount, locale) : "",
 	);
 	/*
-	 * ⚠️ `"sep"` e non `","`: il tasto mostra il separatore decimale della lingua
-	 * dell'app, la virgola in italiano e il punto in inglese.
-	 */
-	const AMOUNT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "sep", "0", "⌫"];
-	/*
 	 * Riferimento stabile: lo richiama anche la tastiera fisica, da un effetto.
 	 * ⚠️ Le regole stanno in `applyAmountKey` (#119): il tastierino è un campo
 	 * VINCOLATO, e la terza cifra decimale o la nona intera non entrano.
@@ -145,36 +131,6 @@ function TransactionModalContent() {
 	 * resta spento, e la frase dice perché e cosa fare.
 	 */
 	const amountProblem = amountErrorMessage(parsedAmount, t, locale, currency);
-
-	/*
-	 * La tastiera FISICA scrive l'importo quanto il tastierino (28d), ma solo al
-	 * passo dell'importo: nei dettagli ci sono campi di testo veri, e un
-	 * ascoltatore sempre acceso ruberebbe le cifre scritte lì. Su `window`: il
-	 * passo non ha un `<input>` con cui entrare in conflitto.
-	 */
-	useEffect(() => {
-		if (step !== "amount") return;
-		function handlePhysicalKey(e: KeyboardEvent) {
-			// Le scorciatoie del browser (Ctrl/Cmd/Alt+cifra) passano.
-			if (e.ctrlKey || e.metaKey || e.altKey) return;
-			if (e.key >= "0" && e.key <= "9") {
-				e.preventDefault();
-				handleAmountKey(e.key);
-			} else if (e.key === "," || e.key === ".") {
-				// Entrambi, in entrambe le lingue: il tasto decimale del tastierino
-				// numerico scrive l'uno o l'altro secondo il layout. Le migliaia qui
-				// non esistono.
-				e.preventDefault();
-				handleAmountKey("sep");
-			} else if (e.key === "Backspace") {
-				// Senza, Backspace senza un campo a fuoco naviga indietro (Firefox).
-				e.preventDefault();
-				handleAmountKey("⌫");
-			}
-		}
-		window.addEventListener("keydown", handlePhysicalKey);
-		return () => window.removeEventListener("keydown", handlePhysicalKey);
-	}, [step, handleAmountKey]);
 
 	// La pagina dietro non scorre. Montaggio e smontaggio sono apertura e
 	// chiusura, quindi il ripristino è un normale cleanup.
@@ -374,7 +330,7 @@ function TransactionModalContent() {
 								<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
 									<div className="flex-1 min-h-35 flex flex-col items-center justify-center gap-1">
 										<span className="text-note text-muted">{t.transactions.form.amount}</span>
-										<AmountTyped amount={amount} />
+										<AmountTyped amount={amount} symbol={currencySymbol(currency, locale)} />
 										{amountProblem && (
 											<p role="alert" className="px-4 text-center text-note text-aka-ink">
 												{amountProblem}
@@ -398,42 +354,7 @@ function TransactionModalContent() {
 										))}
 									</div>
 
-									{/*
-										Il tastierino: dodici tasti SENZA fondo (scheda §4, [cambia]).
-										Prima ogni tasto era una card col suo anello, dodici superfici;
-										la griglia si legge da sola, e il tocco lo dice un fondo di
-										pietra che compare e sparisce.
-
-										`onClick` e non `onPointerDown`: un tasto funziona anche da
-										tastiera (`react.md`), e `touch-manipulation` toglie l'attesa
-										del doppio tocco, che era il motivo per scrivere al primo
-										contatto.
-									*/}
-									<div className="grid grid-cols-3 gap-1 pb-2 shrink-0">
-										{AMOUNT_KEYS.map((key, i) =>
-											// Una valuta senza decimali (lo yen) non ha un separatore
-											// (#171): una casella vuota, così lo zero resta sotto l'8.
-											key === "sep" && currencyDecimals(currency) === 0 ? (
-												<span key={i} aria-hidden="true" />
-											) : (
-												<button
-													key={i}
-													type="button"
-													onClick={() => handleAmountKey(key)}
-													aria-label={key === "⌫" ? t.transactions.form.deleteDigit : undefined}
-													className="h-16 flex items-center justify-center rounded-inner text-title font-normal text-foreground tabular-nums touch-manipulation cursor-pointer select-none active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
-												>
-													{key === "⌫" ? (
-														<Delete size={26} strokeWidth={1.5} aria-hidden />
-													) : key === "sep" ? (
-														decimalSeparator(locale)
-													) : (
-														key
-													)}
-												</button>
-											),
-										)}
-									</div>
+									<AmountKeypad currency={currency} onKey={handleAmountKey} />
 								</div>
 
 								<WizardFooter>
@@ -466,79 +387,5 @@ function TransactionModalContent() {
 				</div>
 			</div>
 		</InSheetLayer>
-	);
-}
-
-/**
- * La cifra che si sta scrivendo, così com'è scritta: «42,» resta «42,» finché
- * non arriva il centesimo. Il simbolo e i centesimi più piccoli (scheda §4);
- * oltre `BIG_AMOUNT_MAX_DIGITS` cifre intere, la misura del riepilogo.
- */
-function AmountTyped({ amount }: { amount: string }) {
-	const { locale, currency } = useI18n();
-	const sep = decimalSeparator(locale);
-	const [integer, decimals] = amount.split(sep);
-	const big = (integer ?? "").length <= BIG_AMOUNT_MAX_DIGITS;
-
-	// Ogni carattere ha la sua chiave (29c, #281, scheda §4.5): il simbolo `cu`, lo
-	// «0» segnaposto `z`, le cifre intere `i0, i1…` contate da SINISTRA, il
-	// separatore `sep`, i decimali `f0, f1…` (la chiave è anche `data-key`, da cui
-	// l'effetto li ritrova). Scrivendo «1», «12», «125» la «1»
-	// resta la stessa e le altre entrano. Il testo del <p> non cambia.
-	const root = useRef<HTMLParagraphElement>(null);
-	const layout = useRef<AmountLayout | null>(null);
-	const wasBig = useRef(big);
-
-	// Nessuna animazione ritarda lo stato: l'effetto gira dopo il commit, e
-	// `playAmountMotion` ne spiega l'interruzione e il movimento ridotto. Al primo
-	// render `layout` è null: all'apertura del passo non entra niente.
-	useLayoutEffect(() => {
-		if (!root.current) return;
-		layout.current = playAmountMotion(root.current, layout.current, wasBig.current === big);
-		wasBig.current = big;
-	}, [amount, big]);
-
-	const char = "inline-block";
-	const digits = integer ? Array.from(integer) : [];
-
-	return (
-		<p
-			ref={root}
-			data-amount="typed"
-			className={`flex items-baseline whitespace-nowrap tabular-nums text-foreground ${
-				big ? "text-amount" : "text-amount-summary"
-			}`}
-		>
-			<span
-				key="cu"
-				data-key="cu"
-				className={`mr-2.5 text-muted ${big ? "text-amount-symbol" : "text-amount-summary-symbol"}`}
-			>
-				{currencySymbol(currency, locale)}
-			</span>
-			{digits.length === 0 ? (
-				<span key="z" data-key="z" className={char}>
-					0
-				</span>
-			) : (
-				digits.map((c, i) => (
-					<span key={`i${i}`} data-key={`i${i}`} className={char}>
-						{c}
-					</span>
-				))
-			)}
-			{decimals !== undefined && (
-				<span className={big ? "text-amount-cents" : "text-amount-summary-cents"}>
-					<span key="sep" data-key="sep" className={char}>
-						{sep}
-					</span>
-					{Array.from(decimals).map((c, i) => (
-						<span key={`f${i}`} data-key={`f${i}`} className={char}>
-							{c}
-						</span>
-					))}
-				</span>
-			)}
-		</p>
 	);
 }
