@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { currencyPlural, formatOriginal, isTripCurrency, tripCurrencyOptions, tripDates } from "./trip-money";
+import { currencyPlural, formatOriginal, formatRate, isTripCurrency, tripCurrencyOptions, tripDates } from "./trip-money";
 
 describe("formatOriginal", () => {
 	it("col codice davanti e i decimali della valuta", () => {
 		expect(formatOriginal(10200, "JPY", "it")).toBe("JPY 10.200");
 		expect(formatOriginal(120, "CNY", "it")).toBe("CNY 120,00");
 		expect(formatOriginal(120, "CNY", "en")).toBe("CNY 120.00");
+	});
+});
+
+describe("formatRate", () => {
+	it("dai due importi, nel verso che si legge", () => {
+		expect(formatRate(200, 32000, "JPY", "EUR", "it")).toBe("1 € = 160 JPY");
+		expect(formatRate(200, 12610, "PHP", "EUR", "it")).toBe("1 € = 63,05 PHP");
+		expect(formatRate(118, 100, "GBP", "EUR", "it")).toBe("1 GBP = 1,18 €");
 	});
 });
 
@@ -19,6 +27,11 @@ describe("tripDates", () => {
 
 	it("due mesi, uno per data", () => {
 		expect(tripDates("2026-10-28", "2026-11-04", "it", today)).toBe("28 ottobre – 4 novembre");
+	});
+
+	it("l'anno una volta sola, se non cambia lungo il viaggio", () => {
+		expect(tripDates("2027-10-28", "2027-11-04", "it", today)).toBe("28 ottobre – 4 novembre 2027");
+		expect(tripDates("2026-12-28", "2027-01-04", "it", today)).toBe("28 dicembre 2026 – 4 gennaio 2027");
 	});
 
 	it("senza ritorno, o in giornata, una data sola", () => {

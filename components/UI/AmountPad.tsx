@@ -1,9 +1,10 @@
 "use client";
 
 import { Delete } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { decimalSeparator, parseAmountInput } from "@/lib/amount";
+import { isDuplicatePress, type LastPress } from "@/lib/duplicate-press";
 import { currencyDecimals, splitAmount } from "@/lib/i18n/format";
 import { playAmountMotion, type AmountLayout } from "./amount-motion";
 
@@ -65,6 +66,18 @@ export function AmountKeypad({
 		return () => window.removeEventListener("keydown", handlePhysicalKey);
 	}, [onKey]);
 
+	/*
+	 * ⚠️ Su un telefono vero un tocco solo può arrivare come due click, e la cifra si
+	 * scriveva doppia: la stessa difesa del PIN. Con l'ora dell'EVENTO e non quella del
+	 * gestore, o una pagina occupata accorcerebbe due tocchi veri. `detail` è 0 per Invio e
+	 * Spazio: lì non c'è un dito.
+	 */
+	const lastPress = useRef<LastPress | null>(null);
+	function handleClick(e: MouseEvent, key: string) {
+		if (e.detail > 0 && isDuplicatePress(lastPress, key, e.timeStamp)) return;
+		onKey(key);
+	}
+
 	return (
 		/*
 			Il tastierino: dodici tasti SENZA fondo (scheda §4, [cambia]).
@@ -87,7 +100,7 @@ export function AmountKeypad({
 					<button
 						key={i}
 						type="button"
-						onClick={() => onKey(key)}
+						onClick={(e) => handleClick(e, key)}
 						aria-label={key === "⌫" ? t.transactions.form.deleteDigit : undefined}
 						className="h-16 flex items-center justify-center rounded-inner text-title font-normal text-foreground tabular-nums touch-manipulation cursor-pointer select-none active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
 					>

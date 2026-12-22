@@ -141,6 +141,9 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
    terzo decimale né la nona cifra intera, e in yen nemmeno il separatore. Un
    importo che può comunque arrivarci (un movimento coi centesimi riaperto dopo
    il passaggio allo yen) si spiega sotto la cifra, non si arrotonda.
+   Un tasto passa da `isDuplicatePress()`, qui e nel PIN. Perché: sul telefono un
+   tocco solo può consegnare due click (`fase-viaggi-contanti`). In uno scenario lo
+   stesso tasto due volte vuole `click({ delay: 100 })`, o il robot ne perde uno.
 
 ## Letture lunghe
 

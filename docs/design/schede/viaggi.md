@@ -81,7 +81,8 @@ il prelievo. Due importi, perché sono quelli scritti sulla ricevuta:
 - **«Quanto hai dato»**, in euro, commissioni comprese, e da quale conto;
 - **«Quanto hai ricevuto»**, con la sua valuta, e in quale conto stanno i contanti.
 
-Sotto, il cambio vero che ne risulta: «1 € = 160 JPY». Nella pagina del viaggio
+Sotto, il cambio vero che ne risulta: «1 € = 160 JPY». Un cambio già scritto è una riga
+fra le voci del viaggio, «Soldi cambiati», e da lì si corregge. Nella pagina del viaggio
 una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valuta.
 
 ### Il budget del viaggio (#312)

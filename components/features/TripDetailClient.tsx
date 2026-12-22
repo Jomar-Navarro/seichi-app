@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, LockOpen, Plus, Trash2 } from "lucide-react";
+import { Coins, Lock, LockOpen, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { setTripClosed } from "@/app/(main)/viaggi/actions";
@@ -19,11 +19,12 @@ import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { useInkDrop } from "@/components/UI/useInkDrop";
 import { logClientError } from "@/lib/client-errors";
 import { capitalize, fill, formatDate, formatMoney, plural, relativeDayLabel } from "@/lib/i18n/format";
-import { ArrowLeftRightIcon } from "@/lib/seichi-icons";
+import { ArrowLeftRightIcon, BanknoteIcon } from "@/lib/seichi-icons";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
-import { formatOriginal } from "@/lib/trip-money";
-import { EXPENSE_PARAM, NEW_EXPENSE, settleUp, type Payment, type Trip, type TripExpense } from "@/lib/trips";
+import { formatOriginal, formatRate } from "@/lib/trip-money";
+import { cashByCurrency, cashLeft, EXPENSE_PARAM, NEW_EXPENSE, settleUp, type Payment, type Trip, type TripExpense } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
+import TripCashSheet from "./TripCashSheet";
 import TripDelete from "./TripDelete";
 import TripExpenseSheet from "./TripExpenseSheet";
 import { usePersonName, useTripDates } from "./TripPieces";
@@ -31,10 +32,17 @@ import TripRefundSheet from "./TripRefundSheet";
 import TripSheet from "./TripSheet";
 import { useClientToday } from "./useClientNow";
 
-type Panel = { kind: "trip" } | { kind: "expense"; expense: TripExpense | null } | { kind: "refund"; refund: TripExpense | Payment };
+type Panel =
+	| { kind: "trip" }
+	| { kind: "expense"; expense: TripExpense | null }
+	| { kind: "refund"; refund: TripExpense | Payment }
+	| { kind: "cash"; exchange: TripExpense | null };
 
-const panelFor = (entry: TripExpense): Panel =>
-	entry.kind === "rimborso" ? { kind: "refund", refund: entry } : { kind: "expense", expense: entry };
+function panelFor(entry: TripExpense): Panel {
+	if (entry.kind === "rimborso") return { kind: "refund", refund: entry };
+	if (entry.kind === "cambio") return { kind: "cash", exchange: entry };
+	return { kind: "expense", expense: entry };
+}
 
 /** Il pannello con cui la pagina nasce aperta, da `?spesa=`. Chiuso, un viaggio si legge soltanto. */
 function initialPanel(trip: Trip, param: string | undefined): Panel | null {
@@ -67,6 +75,7 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 	const toSettle = payments.reduce((cents, p) => cents + Math.round(p.amount * 100), 0) / 100;
 	const groupSpent = trip.people.reduce((cents, p) => cents + Math.round(p.paid * 100), 0) / 100;
 	const myShare = trip.people.find((p) => p.is_me)?.owed ?? 0;
+	const cash = cashByCurrency(cashLeft(trip.expenses));
 	const position =
 		trip.balance < 0 ? t.trips.owe : trip.balance > 0 ? t.trips.owed : payments.length === 0 ? t.trips.even : t.trips.meEven;
 
@@ -181,6 +190,37 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 					</div>
 
 					<div className="flex flex-col gap-8 xl:@min-[40rem]:col-start-2 xl:@min-[40rem]:row-start-1 xl:@min-[40rem]:row-span-2">
+						{cash.length > 0 && (
+							<section aria-labelledby="trip-cash-title">
+								<SectionTitle id="trip-cash-title">{t.trips.cash.leftTitle}</SectionTitle>
+								<StoneGroup>
+									{cash.map((c) => {
+										const known = c.original > 0 && c.amount > 0;
+										return (
+											<ListRow
+												key={c.currency}
+												tone="neutral"
+												icon={
+													<span className="flex text-midori">
+														<BanknoteIcon size={22} strokeWidth={1.5} />
+													</span>
+												}
+												title={formatOriginal(c.original, c.currency, locale)}
+												subtitle={
+													known
+														? formatRate(c.amount, c.original, c.currency, currency, locale)
+														: c.original < 0
+															? t.trips.cash.overspent
+															: t.trips.cash.costSpent
+												}
+												amount={known ? money(c.amount) : ""}
+											/>
+										);
+									})}
+								</StoneGroup>
+							</section>
+						)}
+
 						{payments.length > 0 && (
 							<section aria-labelledby="trip-settle-title">
 								<SectionTitle id="trip-settle-title">{t.trips.settleTitle}</SectionTitle>
@@ -219,7 +259,13 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 																title: `${name(e.payer_id)} ${DIRECTION_ARROW} ${name(e.payee_id)}`,
 																subtitle: e.notes ? `${t.trips.refund} · ${e.notes}` : t.trips.refund,
 															}
-														: {
+														: e.kind === "cambio"
+															? {
+																	icon: <Coins size={22} strokeWidth={1.5} />,
+																	title: t.trips.cash.entry,
+																	subtitle: formatRate(e.amount, e.original_amount, e.currency, currency, locale),
+																}
+															: {
 																icon: (
 																	<span className="flex text-aka">
 																		<CategoryIcon name={e.categories?.icon} />
@@ -246,6 +292,15 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 							<TripDelete trip={trip} onCancel={() => setDeleting(false)} />
 						) : (
 							<StoneGroup>
+								{!trip.closed && (
+									<CommandRow
+										icon={<Coins size={22} strokeWidth={1.5} />}
+										label={t.trips.cash.command}
+										subtitle={t.trips.cash.commandHint}
+										trailing="none"
+										onClick={() => setPanel({ kind: "cash", exchange: null })}
+									/>
+								)}
 								{trip.closed ? (
 									<CommandRow
 										icon={<LockOpen size={22} strokeWidth={1.5} />}
@@ -289,6 +344,7 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 
 			{hydrated && panel?.kind === "trip" && <TripSheet trip={trip} onClose={closePanel} />}
 			{hydrated && panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={panel.expense} onClose={closePanel} />}
+			{hydrated && panel?.kind === "cash" && <TripCashSheet trip={trip} exchange={panel.exchange} onClose={closePanel} />}
 			{hydrated && panel?.kind === "refund" && <TripRefundSheet trip={trip} refund={panel.refund} onClose={closePanel} />}
 		</>
 	);
