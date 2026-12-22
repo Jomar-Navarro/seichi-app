@@ -426,7 +426,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - #146, Pianifica;
+  - #303, Viaggi: si comincia da `docs/progetti/viaggi/README.md`;
+  - #146, Pianifica: il suo primo pezzo è il budget del viaggio (#312);
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
     della #160;
   - #40, i debiti prima di aprire le registrazioni: SMTP, *Confirm email* e la

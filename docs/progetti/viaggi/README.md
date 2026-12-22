@@ -11,10 +11,10 @@ uno ora l'altro. Vuole registrarle in Seichi in pochi tocchi, sapere in ogni
 momento **chi deve quanto a chi**, e ritrovare nel suo budget **solo la sua
 parte**: di una cena da 60 € per tre, 20.
 
-Le app che dividono le spese non conoscono i suoi conti, e quelle che
-pianificano i viaggi non gli interessano. Il valore di Seichi è il legame con
-conti, spese e budget veri: quando una scelta è in dubbio, vince quella che
-tiene giusti quei numeri.
+Accanto ai soldi vuole il budget del viaggio, le tappe con le cose da fare e una
+mappa (chiesto il 2026-12-22). Il valore di Seichi resta il legame con conti, spese
+e budget veri: quando una scelta è in dubbio, vince quella che tiene giusti quei
+numeri, e tappe e mappa vengono dopo i soldi.
 
 ## Dove sta ogni cosa
 
