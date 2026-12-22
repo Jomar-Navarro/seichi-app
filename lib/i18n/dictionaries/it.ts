@@ -1081,7 +1081,7 @@ export const it = {
 			perDay: "Al giorno",
 			how: "Come conta",
 			total: "In tutto fanno {amount}.",
-			hint: "Seichi avvisa quando ci sei vicino, e non blocca niente.",
+			hint: "Quando ci sei vicino la barra cambia colore. Non blocca niente.",
 			left: "Limite {total} · restano {left}",
 			over: "Limite {total} · {amount} di troppo",
 			reached: "Limite {total} · raggiunto",

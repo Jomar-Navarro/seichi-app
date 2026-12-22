@@ -717,7 +717,7 @@ export const en: Dictionary = {
 			perDay: "A day",
 			how: "How it counts",
 			total: "That is {amount} in all.",
-			hint: "Seichi tells you when you get close, and never blocks anything.",
+			hint: "The bar changes colour when you get close. Nothing is blocked.",
 			left: "Limit {total} · {left} left",
 			over: "Limit {total} · {amount} over",
 			reached: "Limit {total} · reached",
