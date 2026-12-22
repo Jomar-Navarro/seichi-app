@@ -15,10 +15,12 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        riga sola»;
  *   c2 · `activeAccounts()` senza `isOwnAccount`: cade su «2 conti attivi»;
  *   c3 · togliere `.is("trip_expense_id", null)` da `updateTransaction()` e da
- *        `deleteTransaction()`: il secondo test cade sul messaggio, e la metà di una spesa
- *        è già cambiata;
+ *        `deleteTransaction()`: il secondo test cade sul messaggio (i dati li difende il
+ *        database, `viaggi.test.sql`);
  *   c4 · togliere il filtro da `fetchAccounts()`: il terzo cade su «il conto non si propone»;
- *   c5 · togliere il controllo da `updatePreferences()`: il quarto cade sulla valuta.
+ *   c5 · togliere il controllo da `updatePreferences()`: cade sul messaggio della valuta;
+ *   c8 · togliere `isOwnAccount` dal controllo del conto nella home: «non è un conto da
+ *        guardare» cade.
  */
 const rows = (page: Page) => page.getByRole("button", { name: /Cena di gruppo/ }).filter({ visible: true });
 
@@ -63,6 +65,28 @@ test("un movimento di viaggio non si cambia e non si elimina da Movimenti", asyn
 	await movement.getByRole("button", { name: "Elimina movimento" }).click();
 	await expect(movement.getByText("Questo movimento fa parte di un viaggio: si cambia dalla spesa del viaggio.")).toBeVisible();
 	expect(await saved()).toEqual(before);
+
+	// E nemmeno si modifica: è un'altra action, con la sua condizione.
+	await page.reload();
+	await rows(page).click();
+	await movement.getByLabel("Descrizione").fill("Cena cambiata");
+	await movement.getByRole("button", { name: "Salva modifiche" }).click();
+	await expect(movement.getByText("Questo movimento fa parte di un viaggio: si cambia dalla spesa del viaggio.")).toBeVisible();
+	expect(await saved()).toEqual(before);
+});
+
+test("il conto del viaggio non è un conto da guardare", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { account: tripAccount } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	await login(page, account);
+	const hero = page.getByRole("region", { name: "Saldo e flusso" });
+
+	// Dall'indirizzo e dal cookie: la home torna su tutti i conti.
+	await open(page, `/?conto=${tripAccount}`);
+	await expect(hero.getByText("Saldo · 2 conti attivi", { exact: true })).toBeVisible();
+	await page.context().addCookies([{ name: "seichi-account", value: tripAccount, url: new URL(page.url()).origin }]);
+	await open(page, "/");
+	await expect(hero.getByText("Saldo · 2 conti attivi", { exact: true })).toBeVisible();
 });
 
 test("il conto del viaggio non si propone in un movimento nuovo", async ({ page, account }) => {
@@ -83,7 +107,7 @@ test("il conto del viaggio non si propone in un movimento nuovo", async ({ page,
 
 test("con un viaggio aperto la valuta non cambia", async ({ page, account }) => {
 	const s = await seedBasic(account);
-	const { account: tripAccount } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	const { trip, expense } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
 	const currency = async () =>
 		(await account.rest<{ currency: string }[]>("GET", `profiles?id=eq.${account.id}&select=currency`))[0].currency;
 	const pick = async (name: RegExp) => {
@@ -97,7 +121,8 @@ test("con un viaggio aperto la valuta non cambia", async ({ page, account }) => 
 	expect(await currency()).toBe("EUR");
 
 	// Il gemello: chiuso il viaggio, si può.
-	await account.rest("PATCH", `accounts?id=eq.${tripAccount}`, { archived: true });
+	await account.rest("POST", "rpc/delete_trip_expense", { p_expense_id: expense });
+	await account.rest("POST", "rpc/close_trip", { p_trip_id: trip, p_closed: true });
 	await open(page, "/impostazioni");
 	await pick(/Dollaro|USD/);
 	await expect.poll(currency).toBe("USD");
@@ -105,10 +130,11 @@ test("con un viaggio aperto la valuta non cambia", async ({ page, account }) => 
 
 /*
  * La carta riporta la cena il giorno dopo: l'import la scriverebbe una seconda volta, perché
- * i movimenti di un viaggio non hanno una `import_key`. Controprova, c6: `tripMovements`
- * sempre vuoto in `analyzeImport()`, e il test cade sull'avviso.
+ * i movimenti di un viaggio non hanno una `import_key`. In partenza si salta. Controprove:
+ * c6, `tripMovements` sempre vuoto in `analyzeImport()`: cade sull'avviso; c7, `runImport()`
+ * che non legge `skip`: cade sulle righe scritte.
  */
-test("l'import avvisa sulle righe già registrate in un viaggio", async ({ page, account }) => {
+test("l'import salta le righe già registrate in un viaggio", async ({ page, account }) => {
 	const s = await seedBasic(account);
 	await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
 	const day = (ago: number) => todayNoon(ago).slice(0, 10);
@@ -126,7 +152,7 @@ test("l'import avvisa sulle righe già registrate in un viaggio", async ({ page,
 	await choose(page, "Conto dell'estratto", "Revolut");
 	await page.getByRole("button", { name: "Continua" }).click();
 	await expect(page.getByText("2 movimenti trovati")).toBeVisible();
-	const warning = page.getByText("1 riga sembra già registrata in un viaggio: importandola conterebbe due volte.");
+	const warning = page.getByText("1 riga sembra già registrata in un viaggio.");
 	await expect(warning).toHaveCount(0);
 
 	await open(page, "/impostazioni/importa");
@@ -135,4 +161,13 @@ test("l'import avvisa sulle righe già registrate in un viaggio", async ({ page,
 	await choose(page, "Conto dell'estratto", "Conto principale");
 	await page.getByRole("button", { name: "Continua" }).click();
 	await expect(warning).toBeVisible();
+	const skip = page.getByRole("checkbox", { name: "Saltala: conterebbe due volte" });
+	await expect(skip).toBeChecked();
+
+	await page.getByRole("button", { name: "Continua" }).click();
+	await expect(page.getByText("1 movimento da importare")).toBeVisible();
+	await expect(page.getByText("1 riga già in un viaggio, saltata")).toBeVisible();
+	await page.getByRole("button", { name: "Importa", exact: true }).click();
+	await expect(page.getByText("Import completato")).toBeVisible();
+	expect(await account.rest("GET", "transactions?import_key=not.is.null&select=amount")).toEqual([{ amount: 12 }]);
 });
