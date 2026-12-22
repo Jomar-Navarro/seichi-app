@@ -9,10 +9,10 @@ import { parseLocalDate, toLocalISODate } from "@/lib/dates";
 import { capitalize, formatDate, relativeDayLabel } from "@/lib/i18n/format";
 import { DIRECTION_ARROW, amountSign, formatAmount, movementDetail } from "@/lib/transaction-utils";
 import { ArrowLeftRightIcon } from "@/lib/seichi-icons";
-import { useUIStore } from "@/store/useUIStore";
 import type { Transaction } from "@/types";
 import HideableAmount from "./HideableAmount";
 import { useI18n } from "./I18nProvider";
+import { useOpenMovement } from "./useOpenMovement";
 import { useClientToday } from "./useClientNow";
 
 /**
@@ -74,7 +74,7 @@ export default function TransactionSheet({
 	viewedAccountId = null,
 	hideable = false,
 }: TransactionSheetProps) {
-	const { openEditModal } = useUIStore();
+	const openMovement = useOpenMovement();
 	const { locale, t, currency } = useI18n();
 	const today = useClientToday();
 
@@ -128,7 +128,7 @@ export default function TransactionSheet({
 							<ListRow
 								key={tx.id}
 								rowKey={tx.id}
-								onClick={() => openEditModal(tx)}
+								onClick={() => openMovement(tx)}
 								tone={TONE[tx.type] ?? "neutral"}
 								/*
 									Un trasferimento non ha categoria (è un CHECK del database),

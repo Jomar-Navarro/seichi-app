@@ -22,6 +22,7 @@ import { useUIStore } from "@/store/useUIStore";
 import type { Account, GoalWithProgress, Transaction } from "@/types";
 import GoalSheet from "./GoalSheet";
 import { useI18n } from "./I18nProvider";
+import { useOpenMovement } from "./useOpenMovement";
 import { useClientToday } from "./useClientNow";
 import { useTransactionPages } from "./useTransactionPages";
 
@@ -145,7 +146,8 @@ export default function GoalDetailClient({ goal, accounts }: GoalDetailClientPro
  */
 function GoalDeposits({ goalId, accounts }: { goalId: string } & Pick<GoalDetailClientProps, "accounts">) {
 	const { locale, t, currency } = useI18n();
-	const { openEditModal, openTransactionModal } = useUIStore();
+	const { openTransactionModal } = useUIStore();
+	const openMovement = useOpenMovement();
 	const today = useClientToday();
 	// Il tipo, oltre alla categoria: «Risparmiato» somma solo i `risparmio`, e una
 	// categoria che ha cambiato tipo porta con sé anche altri movimenti.
@@ -193,7 +195,7 @@ function GoalDeposits({ goalId, accounts }: { goalId: string } & Pick<GoalDetail
 						<ListRow
 							key={tx.id}
 							rowKey={tx.id}
-							onClick={() => openEditModal(tx)}
+							onClick={() => openMovement(tx)}
 							tone="kin"
 							title={dayTitle(tx)}
 							subtitle={path(tx)}

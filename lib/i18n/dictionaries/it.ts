@@ -880,6 +880,8 @@ export const it = {
 		owe: "Devi al gruppo",
 		owed: "Ti devono",
 		even: "Siete pari",
+		/** La mia posizione a zero: gli altri possono avere ancora dei conti fra loro. */
+		meEven: "Sei in pari",
 		oweShort: "devi al gruppo",
 		owedShort: "ti devono",
 		oweAmount: "Devi {amount}",
@@ -975,6 +977,7 @@ export const it = {
 			amount: "Importo",
 			fromAccount: "Da quale conto",
 			toAccount: "In quale conto",
+			notePlaceholder: "Per esempio bonifico",
 			hint: "Un rimborso non è una spesa: la tua parte è già nelle Spese.",
 			save: "Salva rimborso",
 			delete: "Elimina rimborso",

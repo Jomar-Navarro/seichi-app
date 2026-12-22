@@ -8,9 +8,9 @@ import { useInkDrop } from "@/components/UI/useInkDrop";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { formatDate } from "@/lib/i18n/format";
 import { DIRECTION_ARROW, amountSign, formatAmount, movementDetail } from "@/lib/transaction-utils";
-import { useUIStore } from "@/store/useUIStore";
 import type { Account, Transaction } from "@/types";
 import { useI18n } from "./I18nProvider";
+import { useOpenMovement } from "./useOpenMovement";
 import { TONE } from "./TransactionSheet";
 
 interface RecentMovementsProps {
@@ -50,7 +50,7 @@ export default function RecentMovements({
 	className = "",
 }: RecentMovementsProps) {
 	const { locale, t, currency } = useI18n();
-	const { openEditModal } = useUIStore();
+	const openMovement = useOpenMovement();
 	const accountName = new Map(accounts.map((a) => [a.id, a.name]));
 	// La riga appena salvata si posa con la goccia, e la lista fa posto (29c, #281).
 	const sheetRef = useRef<HTMLDivElement>(null);
@@ -87,7 +87,7 @@ export default function RecentMovements({
 							<ListRow
 								key={tx.id}
 								rowKey={tx.id}
-								onClick={() => openEditModal(tx)}
+								onClick={() => openMovement(tx)}
 								tone={TONE[tx.type] ?? "neutral"}
 								icon={<CategoryIcon name={tx.categories?.icon} />}
 								title={tx.categories?.name ?? t.common.uncategorized}
