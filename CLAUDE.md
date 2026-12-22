@@ -188,7 +188,9 @@ dizionari e nei commenti.
 | **Conto guardato** | il conto che la pagina mostra: l'URL è un'istruzione, il cookie una memoria | `getSelectedAccount()` |
 | **Conto collegato** | il conto di un viaggio, gestito da Seichi (`accounts.trip_id`): il suo saldo è la mia posizione. Non è un conto da scegliere né da contare | `save_trip()`, `isOwnAccount()` |
 | **Posizione** | nel viaggio: sopra zero mi devono, sotto zero devo io. A schermo solo parole, «Ti devono», «Devi al gruppo»; mai «saldo» | `account_balances`, `trip_positions` |
-| **La tua parte** | la mia quota delle spese del gruppo: l'unica che entra in Spese. L'importo intero è «Spese del gruppo» | `save_trip_expense()` |
+| **La tua parte** | la mia quota delle spese del gruppo: l'unica che entra in Spese. L'importo intero è «Speso in tutto» | `save_trip_expense()` |
+| **Puoi ancora spendere** | nel viaggio: il mio budget − la mia parte, anche di ciò che hanno pagato altri. Mai «Disponibile», che è del mese | `allowance()` in `lib/plan.ts` |
+| **Limite** | nel viaggio, il tetto facoltativo di una categoria, in tutto o al giorno. Non è un `budget` dell'app | `save_trip_plan_row()` |
 | **Lapide** | riga di `budgets` con `amount` NULL: da quel periodo, nessun budget | `set_budget()` |
 | **Lotto** | una riga di `imports`; eliminarla annulla l'import | `undoImport()` |
 
@@ -264,7 +266,7 @@ app/
 │   ├── transazioni/   lista movimenti (MovimentiClient + getMovimentiData)
 │   ├── conti/         conti e /conti/[id]
 │   ├── risparmi/      obiettivi e /risparmi/[id] · investimenti/ · analisi/ (+ report stampabile)
-│   ├── viaggi/        elenco e /viaggi/[id]: spese di gruppo, chi deve a chi
+│   ├── viaggi/        elenco, /viaggi/[id] (budget, contanti, spese, gruppo) e i suoi promemoria
 │   └── impostazioni/  account, profilo, email, password, elimina, categorie,
 │                      ricorrenti, blocco (PIN), importa, esporta
 ├── auth/confirm/      verifyOtp per i link email
@@ -325,6 +327,10 @@ trip_expenses    id, user_id, trip_id, kind (spesa|rimborso|cambio), date, notes
                  payer_id, payee_id, account_id, to_account_id, split (uguali|diverse),
                  original_amount + currency, amount (nella valuta del profilo)
 trip_shares      (expense_id, person_id), trip_id, user_id, amount, original_amount
+budget_plans     id, user_id, month O trip_id: il piano di un viaggio, e domani di un mese (#146)
+budget_plan_rows id, plan_id, trip_id, user_id, side (soldi = il budget | voci = un limite), type,
+                 category_id, label, amount, per_day, position
+trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, due_date, done
 rate_events      id, user_id, action (receipt|import|export|avatar|archive) — RLS, zero policy:
                  la scrive solo consume_rate_limit()
 ```
@@ -346,7 +352,7 @@ Ogni tabella ha anche `created_at`.
 - `consume_rate_limit(action)`: 0 e registra, o i secondi da aspettare;
 - `delete_current_user(dry_run)`;
 - `save_trip()`, `save_trip_expense()`, `delete_trip_expense()`, `close_trip()`,
-  `delete_trip()`: l'unica via per scrivere un viaggio. `trip_positions` (vista,
+  `delete_trip()`: l'unica via per scrivere un viaggio; `save_trip_plan_row()` il suo budget. `trip_positions` (vista,
   `security_invoker`): chi ha pagato, chi deve.
 
 **Invarianti che il database impone**, e su cui l'app conta:
@@ -425,7 +431,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
 | movimento, animazioni | `fase-29a-risposta-al-tocco`, `fase-29b-il-foglio` (i pannelli), `fase-29c-il-movimento-nuovo` (importo, Salva, goccia, cifre), `fase-29d-dalla-riga-al-dettaglio` (il viaggio, gli scheletri del dettaglio), `fase-29e-le-tendine-e-analisi` (le tendine, le colonne, il fondo dei chip), `fase-29f-i-momenti-rari` (l'ensō dell'obiettivo, lo sblocco, il tema), `issue-153-movimento-ridotto` |
-| viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo`, `fase-viaggi-contanti` |
+| viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget` (la pagina rifatta, promemoria) |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
 | dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
@@ -445,9 +451,9 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - #303, Viaggi: fatti il mockup (#304), il nucleo (#305) e i contanti (#306); si continua da
-    `docs/progetti/viaggi/README.md`;
-  - #146, Pianifica: il suo primo pezzo è il budget del viaggio (#312);
+  - #303, Viaggi: fatti il nucleo (#305), i contanti (#306) e la pagina col budget (#312); poi le
+    tappe (#319) e la mappa (#320), prima il mockup. Da `docs/progetti/viaggi/README.md`;
+  - #146, Pianifica: le tabelle ci sono già (`budget_plans`), manca la pagina del mese;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
     della #160;
   - #40, i debiti prima di aprire le registrazioni: SMTP, *Confirm email* e la

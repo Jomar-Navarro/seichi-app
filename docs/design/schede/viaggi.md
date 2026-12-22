@@ -11,6 +11,9 @@
 > tutto schermo (22-24) sono nate con l'approvazione, dalla sua richiesta di avere
 > più modalità, e si guardano prima della #320. Come si muovono i soldi:
 > `docs/progetti/viaggi/modello.md`.
+> **La pagina del viaggio è stata rifatta con la #312**, su otto tavole nuove approvate da
+> Jomar il 2026-12-22: i §§ 1, 2 e 4 e il budget descrivono quelle. Le tavole 1, 2, 7, 11 e
+> 13-17 del § 8 sono superate.
 
 ---
 
@@ -18,33 +21,31 @@
 
 Si apre per tre ragioni, in quest'ordine di frequenza:
 
-1. **Registrare una spesa appena fatta**, in piedi, con una mano, spesso con la
-   rete lenta. È il gesto principale e decide tutto il resto.
-2. **Sapere a che punto si è col gruppo**: devo io o mi devono, e quanto.
-3. **Pareggiare**, di solito una volta, alla fine.
+1. **Sapere quanto si può ancora spendere**, in tutto e oggi.
+2. **Registrare una spesa appena fatta**, in piedi, con una mano, spesso con la rete lenta.
+3. **Fare i conti col gruppo**, di solito una volta, alla fine.
+
+Prima di partire la ragione è un'altra: le cose da ricordare e i regali da portare.
 
 ## 2. Un viaggio (telefono, 414 px)
 
-Sotto l'intestazione un selettore a tre voci: **Spese**, **Budget**, **Tappe**. Si
-apre sempre su Spese, il gesto più frequente. Una voce compare quando il suo pezzo
-esiste: con la sola #305 il selettore non c'è.
+Una pagina sola, dall'alto in basso:
 
-Spese, dall'alto in basso:
-
-- **Intestazione**: il nome del viaggio, sotto le date e i partecipanti in testo
-  secondario. Un comando solo: «Modifica».
-- **Il vetro** (D12) porta la **mia posizione**, l'unica cosa che si cerca al
-  volo: etichetta «Devi al gruppo» oppure «Ti devono», e la cifra. L'importo è
-  neutro, senza segno: la direzione la dicono le parole. A zero: «Siete pari».
-- **Due numeri accanto**, senza superficie: «Speso dal gruppo» e «La tua parte».
-- **Per pareggiare**: una riga per pagamento («Tu → Anna», «Marco → Anna»), con
-  l'importo. Toccare una riga in cui ci sono io apre il rimborso già compilato.
-- **Spese del gruppo**, un foglio solo per giorno (D3). Il titolo dice «del
-  gruppo» perché «Spese» da sola, nell'app, è la mia parte. Titolo la nota o la categoria;
-  sotto «Pagato da Anna · in 3»; a destra l'importo in euro e, sotto, quello
-  d'origine. La cifra è l'intera spesa, non la mia parte.
-- **Chiudi il viaggio**: una `CommandRow` in fondo, attiva solo da pari; altrimenti
-  dice quanto manca.
+- **Intestazione**: il nome, sotto le date e chi viene; prima di partire «Mancano 12
+  giorni». Un comando solo: «Modifica».
+- **Il vetro** (D12): «Puoi ancora spendere», la cifra, la barra con speso e budget, e quanto
+  al giorno. Senza budget «Hai speso» e «Decidi quanto spendere».
+- **Contanti** e **Con il gruppo**, una riga l'uno. La prima dice quanti ne restano e segna un
+  cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare»). Da soli non c'è.
+- **Aggiungi spesa**, l'unico bottone pieno.
+- **Le tue spese**: una colonna per giorno, con la linea di quanto si può spendere al giorno;
+  sotto, le categorie su una scala sola, e il limite come tacca. Toccare una categoria apre il
+  suo limite.
+- **Promemoria**: due righe con quante cose sono fatte, che portano alla loro pagina. Prima
+  di partire le due liste stanno intere subito sotto il vetro.
+- **Ultime spese**: le prime tre, poi «Vedi tutte e 10», per giorno (D3). A destra la **mia
+  parte**, sotto l'importo di cui è una parte.
+- **Altro**: «Chiudi il viaggio», attivo solo da pari; altrimenti dice quanto manca.
 
 ## 3. Nuova spesa
 
@@ -55,7 +56,8 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
   pagato in euro.
 - **Secondo passo**, già compilato perché di solito basti «Salva»:
   - **Chi ha pagato**: io, di partenza.
-  - **Da quale conto**: solo se pago io; l'ultimo usato nel viaggio.
+  - **Con cosa hai pagato**: «Carta» o «Contanti», solo se pago io. Il conto è l'ultimo usato
+    nel viaggio, scritto sotto con «Cambia»; quello dei contanti nasce da solo.
   - **Per chi**: gli stessi dell'ultima spesa; la prima volta tutti. Accanto, la
     parte di ognuno («€ 20,00 a testa»).
   - Categoria, data, nota.
@@ -75,8 +77,8 @@ spento e una frase dice quanto manca o avanza («Mancano JPY 1.000 da assegnare�
 
 ### Ho cambiato dei soldi
 
-Un comando della pagina del viaggio, «Ho cambiato dei soldi», per l'agenzia e per
-il prelievo. Due importi, perché sono quelli scritti sulla ricevuta:
+«Ho cambiato dei soldi» serve per l'agenzia e per
+il prelievo, dalla riga «Contanti». Due importi, perché sono quelli scritti sulla ricevuta:
 
 - **«Quanto hai dato»**, in euro, commissioni comprese, e da quale conto;
 - **«Quanto hai ricevuto»**, con la sua valuta, e in quale conto stanno i contanti.
@@ -87,16 +89,17 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 
 ### Il budget del viaggio (#312)
 
-- **Prima di partire** il vetro porta «Il tuo budget» e, sotto, «Non assegnato».
-  Poi le voci, ognuna «in tutto» o «al giorno» («€ 25,00 al giorno · 14 giorni»), e
-  «Trasferisci nel conto viaggio», che apre il trasferimento già compilato.
-- **In viaggio** il vetro porta «Puoi spendere al giorno», arrotondato per difetto al
-  centesimo, o la somma dei giorni supererebbe il budget. Sotto, «Ti restano» con
-  la barra; poi una riga con la barra per voce (D23), con lo speso a destra.
-- **Una voce libera** non ha uno speso: al posto della cifra un trattino.
-- **«Fuori dal piano»** compare solo quando ha qualcosa dentro.
+- **Il budget** è un campo del viaggio, facoltativo: «Quanto vuoi spendere». È solo mio, e
+  conta anche ciò che si paga prima di partire.
+- **Un limite** è di una categoria, «In tutto» o «Al giorno». Vicino al limite la barra prende
+  l'ambra, oltre il rosso; non blocca niente.
 
-### Tappe, mappa e cose da fare (#319, #320)
+### I promemoria (#312)
+
+«Da ricordare» e «Regali da portare». Si scrive e si preme Invio, uno dopo l'altro; toccando
+una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato.
+
+### Tappe e mappa (#319, #320)
 
 - **La mappa** in cima, con le tappe numerate; l'attribuzione resta visibile. Senza
   mappa la pagina comincia dall'elenco e non manca niente.
@@ -108,19 +111,18 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
     strade né orari.
 - **Le tappe**: numero, posto, date, dove si dorme, come ci si arriva. Quella di
   oggi ha il numero pieno.
-- **Da fare**: la casella (D19), il titolo, la scadenza; ciò che è fatto scende.
 - **Una tappa** è un pannello: «Apri in Google Maps» e «Registra la spesa dell'alloggio»,
   che apre la spesa con nome e data già scritti.
 
 ## 4. L'elenco, e gli ingressi
 
-- **Viaggi**: in corso sopra, chiusi sotto. Ogni riga: nome, date, la mia
-  posizione. Vuoto: una frase e «Nuovo viaggio».
-- **Nuovo viaggio**: nome, date, valuta, partecipanti (solo un nome, nessun
-  account). Io ci sono già. Poi **da quale conto paghi**: uno che c'è, oppure «Un
-  conto nuovo, solo per il viaggio», con il suo nome.
-- **Sul computer**: voce nella barra laterale; da 1280 il viaggio sta accanto
-  all'elenco (D21).
+- **Viaggi**: in corso sopra, chiusi sotto. Ogni riga: nome, date, quanto resta da spendere
+  (o quanto si è speso, senza budget). Vuoto: una frase e «Nuovo viaggio».
+- **Nuovo viaggio**: dove, date, budget, chi viene (solo un nome, nessun account; io ci sono
+  già), valuta. Nessun conto da scegliere.
+- **Sul computer**: voce nella barra laterale; il viaggio prende tutta la larghezza, in due
+  colonne: a sinistra i soldi e i promemoria, a destra le spese. Non sta accanto all'elenco
+  (D21): la pagina ha molto contenuto, e di viaggi in corso ce n'è quasi sempre uno.
 - **Sul telefono** la barra in basso è piena. A viaggio in corso la home ha una
   riga con la mia posizione e «Aggiungi spesa». Da `/conti` una sezione «Viaggi»,
   sempre.
@@ -140,7 +142,8 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 | ti devono / devi al gruppo | saldo, credito, debito | «Saldo» nell'app è un'altra cosa |
 | rimborso | entrata | non è un guadagno |
 | il cambio vero | tasso effettivo | lo capisce chi esce da un'agenzia |
-| spese del gruppo | spese | «Spese» nell'app è la mia parte |
+| puoi ancora spendere | disponibile, residuo | «Disponibile» nell'app è del mese |
+| speso in tutto | spese | «Spese» nell'app è la mia parte |
 | importi diversi | quote personalizzate | dice che cosa si scrive |
 | siete pari | saldato | si legge senza sapere di contabilità |
 | Spese (la mia parte) | spese totali | regola del glossario |
@@ -159,9 +162,8 @@ gruppo € 740,00, la tua parte € 260,00, **devi al gruppo € 150,00**. Viagg
 chiuso: «Lisbona», 2–5 maggio, pari.
 
 Importi diversi, per la stessa cena: Tu 2.550, Anna 5.100, Marco 2.550 JPY, cioè
-€ 15,00, € 30,00 e € 15,00. Il budget è quello della #312: 900,00, di cui 810,00
-assegnati; al 5 novembre spesi 260,00, ne restano 640,00, e per il cibo € 26,66 al
-giorno (320,00 in 12 giorni). Le tappe: Tokyo 3–8, Kyoto 8–13, Osaka 13–16.
+€ 15,00, € 30,00 e € 15,00. Il budget è 900,00: al 5 novembre spesi 260,00, ne
+restano 640,00, cioè € 53,33 al giorno per 12 giorni. Le tappe: Tokyo 3–8, Kyoto 8–13, Osaka 13–16.
 
 I contanti: 200,00 € dati per 32.000 JPY; dopo una spesa da 8.000 JPY restano
 24.000 JPY, cioè € 150,00. Per la seconda valuta, uno scalo in Cina: un pranzo da
@@ -203,8 +205,7 @@ I contanti: 200,00 € dati per 32.000 JPY; dopo una spesa da 8.000 JPY restano
   proposta è quella giusta (l'ultima usata nel viaggio); se no sono due in più.
 - **Si capisce se devo o se mi devono, senza un colore?** Sì: lo dicono le parole
   sopra la cifra, che resta neutra.
-- **L'importo intero e la mia parte si confondono?** Non nel viaggio: «Spese del
-  gruppo» e «La tua parte». In Movimenti sì, un po': vedi sotto.
+- **L'importo intero e la mia parte si confondono?** Non nel viaggio: a destra la mia parte e sotto «di JPY 10.200». In Movimenti sì, un po': vedi sotto.
 - **Si capisce che il cambio dei contanti lo decide la ricevuta?** Sì: si scrivono
   due importi, e il cambio compare sotto come risultato, senza un campo.
 - **Un nome lungo e sei cifre in valuta stanno sulla riga?** Nella lista sì, il

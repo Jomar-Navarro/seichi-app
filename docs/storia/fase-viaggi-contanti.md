@@ -43,7 +43,7 @@ difesa stava solo lì, e il tastierino degli importi non l'aveva mai avuta. Ora 
 sola (`isDuplicatePress()`), con l'ora dell'evento: lo stesso tasto entro 80 ms è un doppione.
 
 ⚠️ Su un computer il doppione non si riproduce: lo scenario lo simula con due click nello
-stesso istante. Che basti si vede solo sul telefono.
+stesso istante. Che basti si vede solo sul telefono: Jomar l'ha confermato il 2026-12-22.
 
 ### Trovato dalla revisione
 
