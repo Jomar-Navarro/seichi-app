@@ -6,8 +6,7 @@ import { readAll } from "@/lib/read-all";
 import type { Trip, TripExpense, TripSummary } from "@/lib/trips";
 
 /**
- * Le letture dei viaggi (#305), una volta per render: le vogliono il layout (l'elenco
- * accanto), le due pagine, la home e Conti.
+ * Le letture dei viaggi (#305), una volta per render: le vogliono le pagine di Viaggi e Conti.
  *
  * ⚠️ Nessun numero calcolato qui: la mia posizione è il saldo del conto collegato
  * (`account_balances`), quella degli altri viene da `trip_positions`.
@@ -16,7 +15,7 @@ export const loadTrips = cache(async (): Promise<{ data: TripSummary[] } | { err
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
-	const [trips, accounts] = await Promise.all([
+	const [trips, accounts, mine, budgets] = await Promise.all([
 		supabase
 			.from("trips")
 			.select("id, name, start_date, end_date")
@@ -28,21 +27,36 @@ export const loadTrips = cache(async (): Promise<{ data: TripSummary[] } | { err
 			.select("trip_id, balance, archived")
 			.eq("user_id", user.id)
 			.not("trip_id", "is", null),
+		supabase.from("trip_positions").select("trip_id, owed").eq("user_id", user.id).eq("is_me", true),
+		supabase
+			.from("budget_plan_rows")
+			.select("trip_id, amount")
+			.eq("user_id", user.id)
+			.eq("side", "soldi")
+			.not("trip_id", "is", null),
 	]);
-	const failed = trips.error ?? accounts.error;
+	const failed = trips.error ?? accounts.error ?? mine.error ?? budgets.error;
 	if (failed) return { error: genericError("viaggi: elenco", failed, t) };
 
 	const byTrip = new Map(accounts.data?.map((a) => [a.trip_id, a]));
+	const spent = new Map(mine.data?.map((p) => [p.trip_id, p.owed]));
+	const budget = new Map(budgets.data?.map((b) => [b.trip_id, b.amount]));
 	return {
 		data: (trips.data ?? []).map((trip) => {
 			const account = byTrip.get(trip.id);
-			return { ...trip, balance: account?.balance ?? 0, closed: account?.archived ?? false };
+			return {
+				...trip,
+				balance: account?.balance ?? 0,
+				spent: spent.get(trip.id) ?? 0,
+				budget: budget.get(trip.id) ?? null,
+				closed: account?.archived ?? false,
+			};
 		}),
 	};
 });
 
 const EXPENSE_COLUMNS =
-	"id, kind, date, notes, category_id, payer_id, payee_id, account_id, to_account_id, split, original_amount, currency, amount, categories(name, icon, color), trip_shares(person_id, amount, original_amount)";
+	"id, kind, date, notes, category_id, payer_id, payee_id, account_id, to_account_id, split, original_amount, currency, amount, categories(name, icon, color), paid_from:accounts!trip_expenses_account_owner_fkey(type), trip_shares(person_id, amount, original_amount)";
 
 /** Un viaggio con tutto ciò che la sua pagina mostra. `data: null` = non c'è, o non è tuo. */
 export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } | { error: string }> => {
@@ -51,7 +65,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 	// Un id scritto male nell'indirizzo è un viaggio che non c'è, non un guasto del database.
 	if (!isUuid(id)) return { data: null };
 
-	const [trip, account, people, expenses] = await Promise.all([
+	const [trip, account, people, expenses, plan, tasks] = await Promise.all([
 		supabase
 			.from("trips")
 			.select("id, name, start_date, end_date, currency, pay_account_id")
@@ -83,8 +97,22 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 					.range(from, to),
 			"viaggio: spese",
 		),
+		supabase
+			.from("budget_plan_rows")
+			.select("id, side, category_id, amount, per_day, categories(name, icon)")
+			.eq("user_id", user.id)
+			.eq("trip_id", id)
+			.order("position"),
+		supabase
+			.from("trip_tasks")
+			.select("id, kind, title, person, due_date, done")
+			.eq("user_id", user.id)
+			.eq("trip_id", id)
+			.order("created_at")
+			.order("id"),
 	]);
-	const failed = trip.error ?? account.error ?? people.error ?? (expenses.error ? { message: expenses.error } : null);
+	const failed =
+		trip.error ?? account.error ?? people.error ?? (expenses.error ? { message: expenses.error } : null) ?? plan.error ?? tasks.error;
 	if (failed) return { error: genericError("viaggio", failed, t) };
 	if (!trip.data || !account.data) return { data: null };
 
@@ -92,9 +120,16 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 		data: {
 			...trip.data,
 			balance: account.data.balance,
+			spent: people.data?.find((p) => p.is_me)?.owed ?? 0,
+			budget: plan.data?.find((r) => r.side === "soldi")?.amount ?? null,
 			closed: account.data.archived ?? false,
 			people: people.data ?? [],
 			expenses: expenses.rows,
+			// Un limite rimasto senza la sua categoria (eliminata) non ha più spese da contare.
+			limits: (plan.data ?? []).flatMap(({ side, category_id, ...row }) =>
+				side === "voci" && category_id !== null ? [{ ...row, category_id }] : [],
+			),
+			tasks: tasks.data ?? [],
 		},
 	};
 });
