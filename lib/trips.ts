@@ -196,6 +196,11 @@ export interface TripSummary {
 	closed: boolean;
 }
 
+/** Il viaggio da aprire accanto all'elenco: il primo in corso, se no il primo. */
+export function shownTrip(trips: readonly TripSummary[]): TripSummary | null {
+	return trips.find((trip) => !trip.closed) ?? trips[0] ?? null;
+}
+
 /** Una persona del viaggio, da `trip_positions`. `name` è `null` solo sulla mia riga. */
 export interface TripPerson {
 	person_id: string;

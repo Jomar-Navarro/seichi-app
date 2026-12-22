@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { isUuid } from "@/lib/accounts";
 import { requireUser } from "@/lib/auth";
 import { genericError } from "@/lib/errors";
 import { readAll } from "@/lib/read-all";
@@ -48,7 +49,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 	// Un id scritto male nell'indirizzo è un viaggio che non c'è, non un guasto del database.
-	if (!/^[0-9a-f-]{36}$/i.test(id)) return { data: null };
+	if (!isUuid(id)) return { data: null };
 
 	const [trip, account, people, expenses] = await Promise.all([
 		supabase
@@ -97,3 +98,17 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 		},
 	};
 });
+
+/** Di quale viaggio è una voce, o `null` se non c'è (o non è tua, o la lettura è fallita). */
+export async function tripOfExpense(expenseId: string): Promise<string | null> {
+	const { supabase, user, t } = await requireUser();
+	if (!user || !isUuid(expenseId)) return null;
+	const { data, error } = await supabase
+		.from("trip_expenses")
+		.select("trip_id")
+		.eq("user_id", user.id)
+		.eq("id", expenseId)
+		.maybeSingle();
+	if (error) genericError("viaggi: spesa da aprire", error, t);
+	return data?.trip_id ?? null;
+}
