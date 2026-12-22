@@ -602,6 +602,7 @@ export const en: Dictionary = {
 			likeLast: "same rate as the last expense",
 			likeThis: "at this expense's rate",
 			likeCash: "from your cash",
+			likeExchange: "same rate as the last exchange",
 			cashShort: "more than the cash you recorded",
 			cashLeft: "{amount} left.",
 			cashShortHint: "{amount} left: an exchange may be missing.",
@@ -626,6 +627,7 @@ export const en: Dictionary = {
 			date: "Date",
 			homeAmount: "Amount in {currency}",
 			homeHintLast: "From the last expense's rate. Correct it if it was different.",
+			homeHintExchange: "From the last cash exchange. Correct it if it was different.",
 			homeHintCash: "From the cash left. Correct it if it was different.",
 			homeHintThis: "From this expense's rate. Correct it if it was different.",
 			homeCharged: "What you were charged.",
@@ -667,6 +669,7 @@ export const en: Dictionary = {
 			delete: "Delete exchange",
 			leftTitle: "Cash left",
 			overspent: "An exchange may be missing",
+			costSpent: "Their cost is already all in the expenses",
 			entry: "Money exchanged",
 		},
 

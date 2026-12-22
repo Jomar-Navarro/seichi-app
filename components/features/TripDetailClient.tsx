@@ -211,7 +211,7 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 														? formatRate(c.amount, c.original, c.currency, currency, locale)
 														: c.original < 0
 															? t.trips.cash.overspent
-															: undefined
+															: t.trips.cash.costSpent
 												}
 												amount={known ? money(c.amount) : ""}
 											/>

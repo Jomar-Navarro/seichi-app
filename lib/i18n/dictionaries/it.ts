@@ -952,6 +952,7 @@ export const it = {
 			likeLast: "come l'ultima spesa",
 			likeThis: "al cambio di questa spesa",
 			likeCash: "dai tuoi contanti",
+			likeExchange: "come l'ultimo cambio",
 			cashShort: "più dei contanti segnati",
 			cashLeft: "Restano {amount}.",
 			cashShortHint: "Restano {amount}: forse manca un cambio da segnare.",
@@ -976,6 +977,7 @@ export const it = {
 			date: "Data",
 			homeAmount: "Importo in {currency}",
 			homeHintLast: "Dal cambio dell'ultima spesa. Se è diverso, correggilo.",
+			homeHintExchange: "Dall'ultimo cambio di contanti. Se è diverso, correggilo.",
 			homeHintCash: "Dai contanti rimasti. Se è diverso, correggilo.",
 			homeHintThis: "Dal cambio di questa spesa. Se è diverso, correggilo.",
 			/** Ho pagato io; ha pagato un altro. `homeNext` segue l'una o l'altra. */
@@ -1009,7 +1011,7 @@ export const it = {
 			given: "Quanto hai dato",
 			givenHint: "Commissioni comprese.",
 			received: "Quanto hai ricevuto",
-			currency: "In che valuta",
+			currency: "Valuta ricevuta",
 			where: "Dove stanno i contanti",
 			whereHint: "Paga da questo conto le spese in contanti.",
 			noAccount: "Non hai un conto di tipo contanti: conviene crearlo prima, da Conti.",
@@ -1020,6 +1022,8 @@ export const it = {
 			leftTitle: "Contanti rimasti",
 			/** Al posto del cambio, quando si è speso più di quanto si è segnato. */
 			overspent: "Forse manca un cambio da segnare",
+			/** Resta valuta, ma le spese scritte ne hanno già preso tutto il costo. */
+			costSpent: "Il loro costo è già tutto nelle spese",
 			/** Una riga fra le voci del viaggio. */
 			entry: "Soldi cambiati",
 		},
