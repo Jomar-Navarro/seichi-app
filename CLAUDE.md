@@ -396,6 +396,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | movimenti: lista, form, importi | `issue-009-lista-movimenti`, `issue-148-movimenti`, `issue-150-form-tre-stati`, `issue-122-form-movimento`, `issue-119-importi`, `issue-220-note-lunghe`, `issue-222-ricorrenza-dal-movimento`, `fase-30c-movimenti`, `fase-30d-pannello` |
 | home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home`, `fase-30j-analisi` |
 | import ed export | `fase-21-import`, `issue-118-import`, `fase-23-export-report`, `issue-162-archivio` |
+| icone di categorie e obiettivi | `issue-147-icone-libreria` |
 | investimenti | `fase-30i-investimenti`, `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie` |
 | ricevute, avatar, Storage | `fase-22-ricevute`, `issue-120-ricevute-orfane`, `fase-16-storage` |
 | coach | `fase-24a-disponibile`, `fase-24b-coach`, `fase-24c-chat-progetto` |
@@ -414,19 +415,18 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | documentazione, README, memoria del progetto | `issue-159-documentazione` |
 | l'ordine delle fasi com'era | `ordine-delle-fasi` |
 
-## Stato, al 2026-12-17
+## Stato, al 2026-12-22
 
 - **Fatto**: fasi 1-29, eccetto 24c (la 29 nei sei pezzi #279-#284); della 30 i pezzi 30a-30g
   (#241-#247), la 30h (Obiettivi), la 30i (Investimenti), la 30j (Analisi) e il
   computer (#261): ogni schermata è sulla v2; le issue fino alla #163, e #165, #171,
-  #173, #175, #211, #214, #217, #220, #222, #233, #251, #260,
+  #147, #173, #175, #211, #214, #217, #220, #222, #233, #251, #260,
   #263.
 - **In produzione e sorvegliata** (#160): il job notturno da healthchecks.io,
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
   - #146, Pianifica;
-  - #147, le icone;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
     della #160;
   - #40, i debiti prima di aprire le registrazioni: SMTP, *Confirm email* e la

@@ -91,7 +91,7 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    secondario), `TextAction`, `SectionTitle`, `PageHeader`, `GlassCard` e
    `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay`, `ListRows` e `ListRow`
    (`List.tsx`), `ShareRow` (una parte di un totale, D23), `CategoryIcon`, `EmptyGroup`,
-   `CommandRow`, `Chip` e `ChipRow`, `Field`, `SelectField`, `Checkbox` e
+   `CommandRow`, `Chip` e `ChipRow`, `SegmentedControl`, `Field`, `SelectField`, `Checkbox` e
    `CheckMark`, `ProgressBar`, `ChoiceMenu`, `ExplainLabel` e `HeroAmount`
    (`HeroFigure.tsx`). Una schermata li compone e non ne
    inventa; una seconda forma si giustifica nella v2.
