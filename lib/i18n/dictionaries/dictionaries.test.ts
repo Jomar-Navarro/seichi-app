@@ -59,24 +59,15 @@ const SAME_IN_BOTH = new Set<string>([
 	"presetCategories.bonus.title",
 	"presetCategories.streaming.title",
 	"presetCategories.streaming.subtitle",
-	"iconLabels.entrata.Award",
-	"iconLabels.entrata.Coins",
-	"iconLabels.entrata.Handshake",
-	"iconLabels.spesa.Wifi",
-	"iconLabels.abbonamento.Tv",
-	"iconLabels.abbonamento.Cloud",
-	"iconLabels.abbonamento.Gamepad2",
 	// Sigle e asset.
 	"presetCategories.etf.title",
 	"presetCategories.crypto.title",
 	"investments.types.etf",
 	"investments.types.crypto",
-	"iconLabels.investimento.Bitcoin",
 	// Nomi delle valute.
 	"settings.currencies.EUR",
 	"settings.currencies.JPY",
 	// Formati senza parole.
-	"categories.iconSet",
 	"import.file.recognised",
 	"common.notesCounter",
 ]);

@@ -78,6 +78,22 @@ function onPopState() {
 	}
 }
 
+/**
+ * Rimette la profondità sulla voce del pannello sotto, prima di aprirne uno
+ * sopra (#147).
+ *
+ * ⚠️ Next riscrive la voce corrente con uno stato suo a ogni transizione del
+ * router (l'arrivo della pagina, un `refresh`), e il nostro segno sparisce.
+ * Chiudendo il pannello sopra si tornava su una voce che valeva zero, e si
+ * chiudeva anche quello sotto, con ciò che c'era scritto. Una voce si riscrive
+ * solo mentre è quella corrente: rimesso il segno qui, da sotto non sparisce più.
+ */
+function remarkBelow() {
+	const below = wantedDepth();
+	if (historyDepth() >= below) return;
+	window.history.replaceState({ ...window.history.state, seichiModal: true, seichiDepth: below }, "");
+}
+
 /** Toglie, in un colpo solo, le voci dei pannelli chiusi dal codice. */
 function scheduleSync() {
 	if (syncQueued) return;
@@ -104,6 +120,7 @@ export function useCloseOnBack(onClose: () => void) {
 			close: () => onCloseRef.current(),
 			popped: false,
 		};
+		remarkBelow();
 		open.push(entry);
 		if (open.length === 1) window.addEventListener("popstate", onPopState);
 

@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect, useId } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import { announce } from "@/components/UI/Announcer";
-import { ICON_MAP } from "@/lib/icon-map";
-import { GOAL_ICON_MAP } from "@/lib/goal-icons";
-import { CATEGORY_LIBRARY } from "@/lib/category-icons";
-import { TIPO_COLOR, TIPO_INK } from "@/lib/transaction-utils";
+import BottomSheetShell from "@/components/UI/BottomSheetShell";
+import Button from "@/components/UI/Button";
+import Chip, { ChipRow } from "@/components/UI/Chip";
+import Field from "@/components/UI/Field";
+import SegmentedControl from "@/components/UI/SegmentedControl";
+import { isIconId, SUGGESTED_ICONS } from "@/lib/icon-library";
 import { TRANSACTION_TYPES } from "@/types";
 import {
 	createCategory,
@@ -18,33 +19,23 @@ import { getBudgetForCategory, setBudget } from "@/app/(main)/budget-actions";
 import { BUDGET_PERIODS } from "@/lib/budget";
 import { clientClock } from "@/lib/dates";
 import { amountErrorMessage, formatAmountInput, parseAmountInput, amountInputMode } from "@/lib/amount";
+import IconPicker from "./IconPicker";
 import { useI18n } from "./I18nProvider";
-import { currencySymbol, fill } from "@/lib/i18n/format";
+import { currencySymbol } from "@/lib/i18n/format";
 import type { BudgetPeriod, Category } from "@/types";
 import { logClientError } from "@/lib/client-errors";
 
-/** Solo l'ordine: le etichette abbreviate stanno in `t.typesShort`. */
-const TYPE_ORDER = [
-	"entrata",
-	"spesa",
-	"investimento",
-	"risparmio",
-	"abbonamento",
-] as const;
+/** I cinque tipi di una categoria, nell'ordine dei chip: i nomi stanno in `t.typesSingular`. */
+const TYPE_ORDER = ["entrata", "spesa", "investimento", "risparmio", "abbonamento"] as const;
+
+type CategoryType = (typeof TYPE_ORDER)[number];
+
+function asCategoryType(value: string | null | undefined): CategoryType {
+	return TYPE_ORDER.find((type) => type === value) ?? "spesa";
+}
 
 function typeIcon(type: string) {
 	return TRANSACTION_TYPES.find((t) => t.id === type)?.icon;
-}
-
-function resolveIcon(id: string) {
-	return ICON_MAP[id] ?? GOAL_ICON_MAP[id] ?? null;
-}
-
-/** Set icone per il tipo, includendo l'icona corrente se non è già in libreria (edit legacy) */
-function iconListFor(type: string, current: string): string[] {
-	const lib = CATEGORY_LIBRARY[type] ?? [];
-	if (current && !lib.includes(current)) return [current, ...lib];
-	return lib;
 }
 
 /**
@@ -70,19 +61,38 @@ export default function CategorySheet({
 	const router = useRouter();
 	const { locale, t, currency } = useI18n();
 	const titleId = useId();
-
-	// Valori di partenza derivati dalle prop. Vengono ricalcolati a ogni render ma
-	// consumati solo al montaggio — sono due letture e un accesso a un oggetto.
-	// `initialType` e non `t`: quel nome ora è del dizionario.
-	const initialType = category?.type ?? presetType ?? "spesa";
-	const initialIcon = category?.icon ?? (CATEGORY_LIBRARY[initialType] ?? [])[0] ?? "";
+	const typeLabelId = useId();
 
 	const [name, setName] = useState(category?.name ?? "");
-	const [icon, setIcon] = useState(initialIcon);
-	const [type, setType] = useState(initialType);
+	const [type, setType] = useState<CategoryType>(() => asCategoryType(category?.type ?? presetType));
+	/*
+	 * L'icona SCELTA, o `null` finché nessuno ne ha scelta una (#147). Una scelta
+	 * resta anche cambiando tipo: le icone non sono più legate a lui. Finché non
+	 * c'è, vale la prima proposta del tipo, e segue lui: una categoria nuova di
+	 * risparmio non deve nascere col carrello della spesa.
+	 *
+	 * Un id che la libreria non conosce si mostrava come un punto, e il server
+	 * ora lo rifiuta: vale come nessuna scelta.
+	 */
+	const [chosenIcon, setChosenIcon] = useState<string | null>(() =>
+		category && isIconId(category.icon) ? category.icon : null,
+	);
+	const icon = chosenIcon ?? SUGGESTED_ICONS[type][0];
 	const [submitted, setSubmitted] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [serverError, setServerError] = useState<string | null>(null);
+	/**
+	 * La categoria nata da questo pannello, se poi il suo limite non si è salvato:
+	 * riprovare la aggiorna. Senza, «Crea categoria» ne creava una seconda.
+	 */
+	const [createdId, setCreatedId] = useState<string | null>(null);
+	/**
+	 * Il periodo di un limite spedito senza sapere se è arrivato: la risposta si è
+	 * persa, o era un errore. Finché c'è, «non è cambiato niente» non vale più, e
+	 * il salvataggio successivo riscrive il limite comunque. Senza, svuotarlo e
+	 * riprovare diceva «salvato» e lasciava in vigore quello di prima.
+	 */
+	const unsureBudget = useRef<BudgetPeriod | null>(null);
 	const [budgetPeriod, setBudgetPeriod] = useState<BudgetPeriod>("mensile");
 	const [budgetAmount, setBudgetAmount] = useState("");
 	/** budget già presente all'apertura: serve a capire se l'utente l'ha cambiato */
@@ -143,12 +153,6 @@ export default function CategorySheet({
 	const budgetReady = budgetLoad === "ready";
 
 	const nameError = submitted && !name.trim();
-	const color = TIPO_COLOR[type] ?? "var(--color-kiri)";
-	// issue #126 — stesso ruolo di `color`, ma per il TESTO: `color` resta per
-	// riempimenti e bordi (dove l'accento pieno serve a risaltare), questo per
-	// le etichette, dove sotto soglia WCAG AA in tema chiaro.
-	const ink = TIPO_INK[type] ?? "var(--ink-kiri)";
-	const iconList = iconListFor(type, icon);
 	/**
 	 * Solo le categorie di spesa hanno un budget. Gli abbonamenti no: sono
 	 * transazioni ricorrenti di cui l'importo è già noto in anticipo da
@@ -174,12 +178,6 @@ export default function CategorySheet({
 	const budgetErrorText =
 		amountErrorMessage(parsedBudget, t, locale, currency) ?? t.categories.budgetMustBePositive;
 
-	function selectType(nextType: string) {
-		setType(nextType);
-		const lib = CATEGORY_LIBRARY[nextType] ?? [];
-		if (!lib.includes(icon)) setIcon(lib[0] ?? "");
-	}
-
 	async function handleSubmit() {
 		setSubmitted(true);
 		if (!name.trim() || budgetInvalid) return;
@@ -199,9 +197,8 @@ export default function CategorySheet({
 		setServerError(null);
 		const payload = { name: name.trim(), icon, type };
 		try {
-			const result = category
-				? await updateCategory(category.id, payload)
-				: await createCategory(payload);
+			const existingId = category?.id ?? createdId;
+			const result = existingId ? await updateCategory(existingId, payload) : await createCategory(payload);
 			if (result.error) {
 				setServerError(result.error);
 				return;
@@ -213,9 +210,9 @@ export default function CategorySheet({
 			// Su creazione l'id arriva dalla server action; su modifica ce l'abbiamo
 			// già. Il controllo sul tipo restringe l'unione di ritorno, che include
 			// anche il ramo d'errore.
-			const createdId =
-				"id" in result && typeof result.id === "string" ? result.id : null;
-			const categoryId = category?.id ?? createdId;
+			const newId = "id" in result && typeof result.id === "string" ? result.id : null;
+			if (newId) setCreatedId(newId);
+			const categoryId = existingId ?? newId;
 			if (categoryId) {
 				const budgetError = await saveBudget(categoryId);
 				if (budgetError) {
@@ -227,6 +224,10 @@ export default function CategorySheet({
 			announce(t.announce.categorySaved);
 			router.refresh();
 			onClose();
+		} catch (e) {
+			// Senza, una rete caduta a metà salvataggio non diceva niente (react.md).
+			logClientError("[categorie] salva:", e);
+			setServerError(t.common.genericError);
 		} finally {
 			setLoading(false);
 		}
@@ -244,14 +245,8 @@ export default function CategorySheet({
 		// il campo budget ora è nascosto, l'utente non ha più alcun modo di
 		// toglierla. Un vicolo cieco creato da un cambio di tipo.
 		if (!showBudget) {
-			if (!initialBudget) return null;
-			const res = await setBudget({
-				categoryId,
-				period: initialBudget.period,
-				amount: null,
-				clock: clientClock(),
-			});
-			return "error" in res ? res.error : null;
+			const period = unsureBudget.current ?? initialBudget?.period;
+			return period ? writeBudget(categoryId, period, null) : null;
 		}
 
 		// `handleSubmit` ha già fermato un testo illeggibile: qui resta solo
@@ -264,273 +259,128 @@ export default function CategorySheet({
 				initialBudget !== null &&
 				parsed === initialBudget.amount &&
 				budgetPeriod === initialBudget.period);
-		if (unchanged) return null;
+		if (unchanged && !unsureBudget.current) return null;
 
-		const res = await setBudget({
-			categoryId,
-			period: budgetPeriod,
-			amount: parsed,
-			clock: clientClock(),
-		});
-		return "error" in res ? res.error : null;
+		return writeBudget(categoryId, budgetPeriod, parsed);
+	}
+
+	async function writeBudget(categoryId: string, period: BudgetPeriod, amount: number | null) {
+		unsureBudget.current = period;
+		const res = await setBudget({ categoryId, period, amount, clock: clientClock() });
+		if ("error" in res) return res.error;
+		unsureBudget.current = null;
+		return null;
 	}
 
 	return (
-		<BottomSheetShell onClose={onClose} titleId={titleId}>
-				<div className="flex items-center justify-between mt-4 mb-6 shrink-0">
-					<h2 id={titleId} className="text-xl font-semibold">
-						{category ? t.categories.editTitle : t.categories.newTitle}
-					</h2>
-					<button
-						onClick={onClose}
-							// issue #69 — w-11 h-11 (44px): area toccabile minima, isolata
-						// nell'angolo dell'header, l'icona resta 15px.
-						className="w-11 h-11 flex items-center justify-center rounded-xl bg-control ring-border"
-						aria-label={t.common.close}
-					>
-						<X size={15} />
-					</button>
+		<BottomSheetShell onClose={onClose} titleId={titleId} material="v2">
+			<div className="flex items-center gap-1 shrink-0">
+				<h2 id={titleId} className="flex-1 min-w-0 text-section">
+					{category ? t.categories.editTitle : t.categories.newTitle}
+				</h2>
+				<button
+					type="button"
+					onClick={onClose}
+					aria-label={t.common.close}
+					className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+				>
+					<X size={20} strokeWidth={1.75} />
+				</button>
+			</div>
+
+			<div className="mt-3 flex flex-col gap-6">
+				<Field
+					label={t.categories.nameLabel}
+					placeholder={t.categories.namePlaceholder}
+					value={name}
+					// La colonna è `varchar(50)`, come per un obiettivo.
+					maxLength={50}
+					onChange={(e) => setName(e.target.value)}
+					error={nameError ? t.categories.nameRequired : undefined}
+				/>
+
+				{/* Il tipo: una scelta esclusiva fra cinque, il pattern dei radio di
+				    `ChipRow`, come il tipo di un conto (30e). Prima erano cinque
+				    caselle con le etichette da 10 e i nomi abbreviati. */}
+				<div className="flex flex-col gap-2">
+					<p id={typeLabelId} className="text-note font-medium text-foreground">
+						{t.categories.typeLabel}
+					</p>
+					<ChipRow role="radiogroup" aria-labelledby={typeLabelId}>
+						{TYPE_ORDER.map((id) => {
+							const TypeIcon = typeIcon(id);
+							return (
+								<Chip
+									key={id}
+									role="radio"
+									aria-checked={type === id}
+									selected={type === id}
+									onClick={() => setType(id)}
+								>
+									{TypeIcon && <TypeIcon size={16} strokeWidth={1.5} />}
+									{t.typesSingular[id]}
+								</Chip>
+							);
+						})}
+					</ChipRow>
 				</div>
 
-				<div className="flex flex-col gap-5">
-					{/* Nome */}
-					<div>
-						<label className="text-xs text-muted mb-2 block tracking-wide">
-							{t.categories.nameLabel}
-						</label>
-						<input
-							type="text"
-							placeholder={t.categories.namePlaceholder}
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							className={`w-full rounded-[18px] px-4 py-3.5 text-base bg-input outline-none placeholder:text-muted/60 ${nameError ? "" : "ring-border"}`}
-							style={{
-								boxShadow: nameError ? "var(--color-aka) 0px 0px 0px 1px inset" : undefined,
-							}}
-						/>
-						{nameError && (
-							<p
-								className="text-xs mt-1.5 ml-1"
-								style={{ color: "var(--ink-aka)" }}
-							>
-								{t.categories.nameRequired}
-							</p>
-						)}
-					</div>
+				<IconPicker label={t.categories.iconLabel} context={type} value={icon} onChange={setChosenIcon} />
 
-					{/* Tipo */}
-					<div>
-						<label className="text-xs text-muted mb-2 block tracking-wide">
-							{t.categories.typeLabel}
-						</label>
-						<div className="grid grid-cols-5 gap-2">
-							{TYPE_ORDER.map((typeId) => {
-								const selected = type === typeId;
-								const tColor = TIPO_COLOR[typeId];
-								// issue #126 — l'accento pieno resta su riempimento/icona
-								// (3:1 basta), l'etichetta vuole l'inchiostro.
-								const tInk = TIPO_INK[typeId] ?? "var(--ink-kiri)";
-								const TIcon = typeIcon(typeId);
-								return (
-									<button
-										key={typeId}
-										type="button"
-										onClick={() => selectType(typeId)}
-										className="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl transition-all border"
-										style={{
-											background: selected
-												? `color-mix(in srgb, ${tColor} 16%, transparent)`
-												: "var(--color-input)",
-											borderColor: selected ? tColor : "transparent",
-										}}
-									>
-										{TIcon && (
-											<TIcon
-												size={18}
-												strokeWidth={1.5}
-												style={{
-													color: selected ? tColor : "var(--text-muted)",
-												}}
-											/>
-										)}
-										<span
-											className="text-[10px] font-medium leading-none"
-											style={{ color: selected ? tInk : "var(--text-muted)" }}
-										>
-											{t.typesShort[typeId]}
-										</span>
-									</button>
-								);
-							})}
-						</div>
-					</div>
-
-					{/* Limite di budget — solo per le categorie di spesa */}
-					{showBudget && (
-						<div>
-							<label className="text-xs text-muted mb-2 block tracking-wide">
-								{t.categories.budgetLabel}{" "}
-								<span className="text-muted/70 font-normal">{t.categories.optional}</span>
-							</label>
-
-							<div className="grid grid-cols-3 gap-2 mb-2.5">
-								{BUDGET_PERIODS.map((period) => {
-									const selected = budgetPeriod === period;
-									return (
-										<button
-											key={period}
-											type="button"
-											disabled={!budgetReady}
-											onClick={() => setBudgetPeriod(period)}
-											// issue #69 — py-3.5 invece di py-2: griglia 3 colonne
-											// fisse, sempre 3 voci, una riga sola.
-											className="text-center py-3.5 rounded-xl text-xs font-medium transition-all border disabled:opacity-50"
-											style={{
-												background: selected
-													? `color-mix(in srgb, ${color} 14%, transparent)`
-													: "var(--color-input)",
-												borderColor: selected ? color : "transparent",
-												// issue #126 — `color` resta sul riempimento/bordo, il
-												// testo vuole l'inchiostro.
-												color: selected ? ink : "var(--text-muted)",
-												fontWeight: selected ? 600 : 500,
-											}}
-										>
-											{t.budgetPeriods[period].label}
-										</button>
-									);
-								})}
-							</div>
-
-							<div
-								className={`flex items-center rounded-2xl px-4 py-3.5 bg-input ${budgetError ? "" : "ring-border"}`}
-								style={budgetError ? { boxShadow: "var(--color-aka) 0px 0px 0px 1px inset" } : undefined}
-							>
-								<span className="text-[14.5px] text-muted mr-1.5">{currencySymbol(currency, locale)}</span>
-								<input
-									type="text"
-									inputMode={amountInputMode(currency)}
-									placeholder={
-										budgetLoad === "loading" ? t.common.loading : t.categories.budgetPlaceholder
-									}
-									value={budgetAmount}
-									disabled={!budgetReady}
-									onChange={(e) => setBudgetAmount(e.target.value)}
-									aria-invalid={budgetError || undefined}
-									className="flex-1 min-w-0 bg-transparent text-base outline-none placeholder:text-muted/60 disabled:opacity-50"
-								/>
-								<span className="text-[11px] text-muted ml-2 shrink-0">
-									{t.budgetPeriods[budgetPeriod].suffix}
-								</span>
-							</div>
-							{budgetError && (
-								<p className="text-xs mt-1.5 ml-1" style={{ color: "var(--ink-aka)" }}>
-									{budgetErrorText}
-								</p>
-							)}
-							{budgetLoad === "failed" && (
-								<p className="text-xs mt-1.5 ml-1" style={{ color: "var(--ink-aka)" }}>
-									{t.categories.budgetReadFailed}
-								</p>
-							)}
-
-							{/* Con la lettura fallita il suggerimento mentirebbe: "lascia vuoto
-							    per non impostare nessun limite" sopra un limite che forse c'è. */}
-							{budgetLoad !== "failed" && (
-								<p className="text-[11px] text-muted/80 mt-2 ml-1 leading-relaxed">
-									{initialBudget
+				{/* Il limite, solo per le categorie di spesa. */}
+				{showBudget && (
+					<div className="flex flex-col gap-3">
+						<Field
+							label={t.categories.budgetLabel}
+							inputMode={amountInputMode(currency)}
+							placeholder={budgetLoad === "loading" ? t.common.loading : t.categories.budgetPlaceholder}
+							value={budgetAmount}
+							disabled={!budgetReady}
+							onChange={(e) => setBudgetAmount(e.target.value)}
+							error={
+								budgetLoad === "failed"
+									? t.categories.budgetReadFailed
+									: budgetError
+										? budgetErrorText
+										: undefined
+							}
+							// Con la lettura fallita il suggerimento mentirebbe: «lascia vuoto
+							// per non impostare nessun limite» sopra un limite che forse c'è.
+							hint={
+								budgetLoad === "failed"
+									? undefined
+									: initialBudget
 										? t.categories.budgetHintExisting
-										: t.categories.budgetHintNew}
-								</p>
-							)}
-						</div>
-					)}
-
-					{/* Icona */}
-					<div>
-						<div className="flex items-center justify-between mb-3">
-							<label className="text-xs text-muted tracking-wide">{t.categories.iconLabel}</label>
-							<span className="text-[11px] text-muted">
-								{fill(t.categories.iconSet, {
-									type: t.typesSingular[type as keyof typeof t.typesSingular] ?? type,
-								})}
-							</span>
-						</div>
-						<div className="grid grid-cols-5 gap-x-2 gap-y-3.5">
-							{iconList.map((iconId) => {
-								const Icon = resolveIcon(iconId);
-								if (!Icon) return null;
-								const selected = icon === iconId;
-								// L'etichetta dipende dal TIPO oltre che dall'icona: la stessa
-								// `Landmark` è "Bonifico" fra le entrate e "Azioni" fra gli
-								// investimenti. Il ripiego copre l'icona di una categoria
-								// vecchia, non più nella libreria del suo tipo.
-								const labels = t.iconLabels[type as keyof typeof t.iconLabels];
-								const label =
-									(labels as Record<string, string> | undefined)?.[iconId] ??
-									t.categories.currentIcon;
-								return (
-									<button
-										key={iconId}
-										type="button"
-										onClick={() => setIcon(iconId)}
-										className="flex flex-col items-center gap-1.5"
-									>
-										<span
-											className="w-full aspect-square rounded-[14px] flex items-center justify-center transition-all border"
-											style={{
-												background: selected
-													? `color-mix(in srgb, ${color} 16%, transparent)`
-													: "var(--color-input)",
-												borderColor: selected ? color : "transparent",
-											}}
-										>
-											<Icon
-												size={18}
-												strokeWidth={1.5}
-												style={{
-													color: selected ? color : "var(--text-muted)",
-												}}
-											/>
-										</span>
-										<span
-											className="text-[9.5px] leading-tight text-center w-full truncate"
-											// issue #126 — era `color` (l'accento pieno): sotto
-											// soglia come testo in tema chiaro.
-											style={{ color: selected ? ink : "var(--text-muted)" }}
-										>
-											{label}
-										</span>
-									</button>
-								);
-							})}
-						</div>
+										: t.categories.budgetHintNew
+							}
+							leading={currencySymbol(currency, locale)}
+							trailing={
+								<span className="shrink-0 text-note text-muted">{t.budgetPeriods[budgetPeriod].suffix}</span>
+							}
+						/>
+						<SegmentedControl
+							label={t.categories.budgetPeriod}
+							options={BUDGET_PERIODS.map((period) => ({ value: period, label: t.budgetPeriods[period].label }))}
+							value={budgetPeriod}
+							onChange={setBudgetPeriod}
+							disabled={!budgetReady}
+						/>
 					</div>
-				</div>
+				)}
+			</div>
 
+			<div className="mt-6 flex flex-col gap-3">
 				{serverError && (
-					<p
-						role="alert"
-						className="mt-5 text-xs text-center"
-						style={{ color: "var(--ink-aka)" }}
-					>
+					<p role="alert" className="text-note text-aka-ink">
 						{serverError}
 					</p>
 				)}
-
-				<button
-					onClick={handleSubmit}
-					// Finché il budget non è letto non si sa cosa riscrivere: un
-					// istante, di norma, e meglio di una scelta fatta alla cieca.
-					disabled={loading || budgetLoad === "loading"}
-					className="mt-6 w-full py-4 rounded-2xl text-[14.5px] font-semibold btn-primary disabled:opacity-50"
-				>
-					{loading
-						? t.common.saving
-						: category
-							? t.categories.saveChanges
-							: t.categories.create}
-				</button>
+				{/* Finché il budget non è letto non si sa cosa riscrivere: un istante, di
+				    norma, e meglio di una scelta fatta alla cieca. */}
+				<Button onClick={handleSubmit} disabled={loading || budgetLoad === "loading"} className="w-full">
+					{loading ? t.common.saving : category ? t.categories.saveChanges : t.categories.create}
+				</Button>
+			</div>
 		</BottomSheetShell>
 	);
 }

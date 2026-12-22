@@ -489,7 +489,17 @@ async function glassFades(page: Page, animations: () => Promise<Recorded[]>, wha
  * `BottomSheetShell` e da `ConfirmDialog` (sfuma il guscio intero).
  */
 test("@desktop sul computer i pannelli sfumano, e il vetro con loro", async ({ page, account }) => {
-	await seedBasic(account);
+	const s = await seedBasic(account);
+	await account.rest("POST", "recurring_rules", {
+		user_id: account.id,
+		account_id: s.accounts.principale,
+		category_id: s.cat("Spotify"),
+		type: "abbonamento",
+		amount: 11.99,
+		frequency: "mensile",
+		start_date: "2099-01-01",
+		next_run: "2099-01-01",
+	});
 	await login(page, account);
 	const animations = await recordAnimations(page);
 	await open(page, "/transazioni?conto=");
@@ -504,11 +514,14 @@ test("@desktop sul computer i pannelli sfumano, e il vetro con loro", async ({ p
 	await page.keyboard.press("Escape");
 	await still(page);
 
-	await open(page, "/impostazioni/categorie");
+	// Il pannello delle ricorrenti è ancora sul vetro di prima.
+	await open(page, "/impostazioni/ricorrenti");
 	await animations();
-	await page.getByRole("button", { name: "Modifica" }).filter({ visible: true }).first().click();
+	await page.getByRole("button", { name: "modifica", exact: true }).filter({ visible: true }).first().click();
 	await glassFades(page, animations, "il foglio di vetro");
 
+	await open(page, "/impostazioni/categorie");
+	await animations();
 	await page.getByRole("button", { name: "Elimina" }).filter({ visible: true }).first().click();
 	await glassFades(page, animations, "la conferma");
 });

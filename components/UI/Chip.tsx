@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
+import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
 /**
  * Il chip della v2 (§8): una pastiglia da 36 di altezza, testo da 14, per
@@ -89,6 +89,10 @@ function moveInRadioGroup(e: KeyboardEvent<HTMLDivElement>) {
  * chip hanno lo spazio sopra e sotto dentro di sé (`my-1`), e la riga ha 4 di
  * margine ai lati, ripresi con un margine negativo, perché il contorno del
  * fuoco del primo e dell'ultimo chip non venga tagliato.
+ *
+ * Una scelta esclusiva (`radiogroup`) si apre sul chip scelto: aprendo un
+ * abbonamento il suo tipo, l'ultimo della riga, stava fuori dal bordo, e
+ * sembrava che nessuno fosse scelto (#147).
  */
 export function ChipRow({
 	children,
@@ -110,9 +114,21 @@ export function ChipRow({
 	"aria-label"?: string;
 	"aria-labelledby"?: string;
 }) {
+	const rowRef = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const row = rowRef.current;
+		const chosen = row?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+		const first = row?.firstElementChild;
+		if (!row || !chosen || !(first instanceof HTMLElement)) return;
+		// `scrollLeft` e non `scrollIntoView`, che farebbe scorrere anche il
+		// pannello. Di colpo: la riga nasce già lì, niente si muove.
+		row.scrollLeft = chosen.offsetLeft - first.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
+	}, []);
+
 	return (
 		<div
 			{...aria}
+			ref={rowRef}
 			onKeyDown={aria.role === "radiogroup" ? moveInRadioGroup : undefined}
 			className={`flex gap-2 overflow-x-auto scrollbar-none ${bleed ? "-mx-5 px-5 lg:-mx-10 lg:px-10" : "-mx-1 px-1"} ${className}`}
 		>

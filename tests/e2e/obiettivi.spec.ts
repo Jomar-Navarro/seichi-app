@@ -137,7 +137,7 @@ test("un obiettivo nuovo, con la scadenza che si toglie dalla casella", async ({
 	await sheet.getByRole("button", { name: "28", exact: true }).click();
 	await sheet.getByRole("button", { name: "Togli la scadenza" }).click();
 	await expect(sheet.getByRole("button", { name: /Scadenza/ })).toContainText("Nessuna scadenza");
-	await sheet.getByRole("button", { name: "Formazione" }).click();
+	await sheet.getByRole("button", { name: "Tocco di laurea" }).click();
 	await sheet.getByRole("button", { name: "Crea obiettivo" }).click();
 
 	await expect(sheet).toHaveCount(0);
@@ -146,7 +146,7 @@ test("un obiettivo nuovo, con la scadenza che si toglie dalla casella", async ({
 		"GET",
 		`categories?name=eq.${encodeURIComponent("Corso di ceramica")}&select=target_amount,target_date,icon`,
 	);
-	expect(row).toEqual({ target_amount: 450.5, target_date: null, icon: "graduation-cap" });
+	expect(row).toEqual({ target_amount: 450.5, target_date: null, icon: "GraduationCap" });
 });
 
 test("@desktop l'obiettivo aperto sta accanto alla lista, e la sua riga lo dice", async ({ page, account }) => {

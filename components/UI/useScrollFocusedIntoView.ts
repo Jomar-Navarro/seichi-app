@@ -32,6 +32,17 @@ function isTextEntry(el: HTMLElement): boolean {
 }
 
 /**
+ * Un campo in una testata `sticky` è già in vista, e al centro non ci può
+ * andare: scorrere sposterebbe solo ciò che gli sta sotto (#147).
+ */
+function isStuck(el: HTMLElement, container: HTMLElement): boolean {
+	for (let node = el.parentElement; node && node !== container; node = node.parentElement) {
+		if (getComputedStyle(node).position === "sticky") return true;
+	}
+	return false;
+}
+
+/**
  * issue #69 (Fase 27, punto 4 — tastiera). `interactive-widget=resizes-content`
  * (`app/layout.tsx`) fa sì che il layout viewport si restringa quando compare
  * la tastiera, ed è il prerequisito perché `dvh` e un bottone `fixed` restino
@@ -96,6 +107,8 @@ export function useScrollFocusedIntoView(containerRef: RefObject<HTMLElement | n
 			) {
 				return;
 			}
+
+			if (isStuck(target, container)) return;
 
 			timer = setTimeout(() => {
 				target.scrollIntoView({ block: "center", behavior: scrollBehavior() });

@@ -91,7 +91,7 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    secondario), `TextAction`, `SectionTitle`, `PageHeader`, `GlassCard` e
    `StoneGroup` (`Surface.tsx`), `ListSheet`, `ListDay`, `ListRows` e `ListRow`
    (`List.tsx`), `ShareRow` (una parte di un totale, D23), `CategoryIcon`, `EmptyGroup`,
-   `CommandRow`, `Chip` e `ChipRow`, `Field`, `SelectField`, `Checkbox` e
+   `CommandRow`, `Chip` e `ChipRow`, `SegmentedControl`, `Field`, `SelectField`, `Checkbox` e
    `CheckMark`, `ProgressBar`, `ChoiceMenu`, `ExplainLabel` e `HeroAmount`
    (`HeroFigure.tsx`). Una schermata li compone e non ne
    inventa; una seconda forma si giustifica nella v2.
@@ -126,6 +126,9 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
 3. **`overflow-x-auto` ritaglia anche in verticale**: ombre e tendine `absolute`.
    - Una riga di chip scorre (`ChipRow`), con tendine `fixed` (`ChoiceMenu`).
    - In un carosello il padding va sulle pagine, non sul contenitore.
+   - Una testata `sticky` dentro `BottomSheetShell` si incolla con `-top-2
+     lg:-top-6`, non `top-0`, che conta dal bordo interno del padding. Perché:
+     ciò che scorre ricompariva sopra di lei (`issue-147-icone-libreria`).
 4. **`backdrop-filter` crea un contesto di impilamento**: nessuno z-index scritto
    dentro una card di vetro ne esce, e il livello lo alza il chiamante.
 5. **La scala degli z-index**: `BottomNav` 40, una card con la tendina aperta 60,

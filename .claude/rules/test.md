@@ -134,6 +134,9 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
      due eventi passano più di 60 ms, e un colpo secco diventa un ripensamento.
      Ciò che dura un istante (chiudere e leggere la copia) sta in un solo
      `evaluate`;
+   - un'action che fallisce si prova con `route.fulfill({ status: 500 })`, non
+     con `route.abort()`: quando la rete cade Next la ripete da sé, e l'errore
+     non arriva mai (`issue-147-icone-libreria`);
    - Firefox e WebKit senza schermo non disegnano `backdrop-filter`: una
      sfocatura si prova in Chromium.
 8. **I servizi esterni sono finti, e locali** (#160): Sentry sulla 3298,

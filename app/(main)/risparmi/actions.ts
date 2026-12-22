@@ -9,6 +9,7 @@ import { removeStorageFiles } from "@/lib/storage-files";
 import { readAll } from "@/lib/read-all";
 import { receiptPathsOf } from "@/lib/attachment-paths";
 import { genericError, logServerError } from "@/lib/errors";
+import { isIconId } from "@/lib/icon-library";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
 export async function getGoals(): Promise<{ data: GoalWithProgress[] } | { error: string }> {
@@ -108,6 +109,7 @@ export async function createGoal(payload: {
 	if (payload.target_amount !== null && !isStorableAmount(payload.target_amount, currency)) {
 		return { error: t.errors.amountInvalid };
 	}
+	if (!isIconId(payload.icon)) return { error: t.errors.invalidIcon };
 
 	const { error } = await supabase.from("categories").insert({
 		user_id: user.id,
@@ -138,6 +140,7 @@ export async function updateGoal(
 	if (payload.target_amount !== null && !isStorableAmount(payload.target_amount, currency)) {
 		return { error: t.errors.amountInvalid };
 	}
+	if (!isIconId(payload.icon)) return { error: t.errors.invalidIcon };
 
 	const { error } = await supabase
 		.from("categories")

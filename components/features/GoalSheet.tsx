@@ -14,10 +14,11 @@ import { StoneGroup } from "@/components/UI/Surface";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { amountErrorMessage, amountInputMode, formatAmountInput, parseAmountInput } from "@/lib/amount";
 import { logClientError } from "@/lib/client-errors";
-import { GOAL_ICONS } from "@/lib/goal-icons";
+import { isIconId } from "@/lib/icon-library";
 import { currencySymbol, fill, formatMoney, plural } from "@/lib/i18n/format";
 import { useUIStore } from "@/store/useUIStore";
 import type { GoalWithProgress } from "@/types";
+import IconPicker from "./IconPicker";
 import { useI18n } from "./I18nProvider";
 
 /**
@@ -33,14 +34,13 @@ interface GoalSheetProps {
 	onClose: () => void;
 }
 
-/** L'icona di un obiettivo nuovo, o di uno la cui icona non è fra le otto. */
-const DEFAULT_ICON = "plane";
+/** L'icona di un obiettivo nuovo, o di uno il cui id la libreria non conosce. */
+const DEFAULT_ICON = "Plane";
 
 export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 	const { locale, t, currency } = useI18n();
 	const titleId = useId();
 	const dateLabelId = useId();
-	const iconLabelId = useId();
 	const router = useRouter();
 	const notifyTransactionSaved = useUIStore((s) => s.notifyTransactionSaved);
 
@@ -49,9 +49,9 @@ export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 		goal?.target_amount != null ? formatAmountInput(goal.target_amount, locale) : "",
 	);
 	const [targetDate, setTargetDate] = useState(() => goal?.target_date ?? "");
-	const [icon, setIcon] = useState(() =>
-		goal && GOAL_ICONS.some((i) => i.id === goal.icon) ? goal.icon : DEFAULT_ICON,
-	);
+	// ⚠️ Ogni icona della libreria resta com'è (#147): fino ad allora una fuori
+	// dalle otto del pannello diventava l'aereo, e salvando lo si scriveva.
+	const [icon, setIcon] = useState<string>(() => (goal && isIconId(goal.icon) ? goal.icon : DEFAULT_ICON));
 	const [submitted, setSubmitted] = useState(false);
 	const [loading, setLoading] = useState(false);
 	/** Il rifiuto del server, accanto al comando che l'ha avuto. */
@@ -220,33 +220,7 @@ export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 					/>
 				</div>
 
-				{/* L'icona: la scelta la dicono il fondo e l'anello (`surface-selected`),
-				    come un chip, non il colore del tipo. */}
-				<div className="flex flex-col gap-2">
-					<p id={iconLabelId} className="text-note font-medium text-foreground">
-						{t.goals.iconLabel}
-					</p>
-					<div role="group" aria-labelledby={iconLabelId} className="grid grid-cols-4 gap-2">
-						{GOAL_ICONS.map(({ id, icon: Icon }) => {
-							const chosen = icon === id;
-							return (
-								<button
-									key={id}
-									type="button"
-									onClick={() => setIcon(id)}
-									// #126 — nessun testo proprio: il nome lo dice il dizionario.
-									aria-label={t.goals.goalIcons[id as keyof typeof t.goals.goalIcons] ?? id}
-									aria-pressed={chosen}
-									className={`h-13 rounded-inner flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground ${
-										chosen ? "surface-selected text-foreground" : "field-ring bg-field text-muted"
-									}`}
-								>
-									<Icon size={22} strokeWidth={1.5} />
-								</button>
-							);
-						})}
-					</div>
-				</div>
+				<IconPicker label={t.goals.iconLabel} context="obiettivo" value={icon} onChange={setIcon} />
 			</div>
 
 			{/* Il fondo: «Salva modifiche», o la conferma che ne prende il posto. Il
