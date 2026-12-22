@@ -70,8 +70,9 @@ rivisto: l'elenco è in `modello.md`, § 6.
   addebito mio quando pagava un altro.
 - **Una spesa in una terza valuta** perdeva la sua al primo tocco su «Scrivi in…».
 
-Una spesa nuova propone la valuta del viaggio e quella del profilo. Per uno scalo si cambia
-la valuta del viaggio, e poi la si rimette: le spese già scritte tengono la loro.
+Una spesa nuova si scrive nella valuta del viaggio o in quella del profilo: sceglierne una
+terza arriva con la #307. Fino ad allora, per uno scalo si cambia la valuta del viaggio e
+poi la si rimette: le spese già scritte tengono la loro.
 
 ### Cosa è diverso dalle tavole
 
