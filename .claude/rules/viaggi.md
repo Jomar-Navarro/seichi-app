@@ -15,7 +15,7 @@ paths:
 
 # Viaggi
 
-Storia: `docs/storia/fase-viaggi-nucleo`. Il contratto sui soldi è
+Storia: `docs/storia/fase-viaggi-nucleo` e `fase-viaggi-contanti`. Il contratto sui soldi è
 `docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`.
 
 ## I soldi
@@ -37,6 +37,12 @@ Storia: `docs/storia/fase-viaggi-nucleo`. Il contratto sui soldi è
    Perché: «¥» è lo yen e lo yuan. `TRIP_CURRENCIES` non è `CURRENCIES`.
 7. **Chiuso è il conto collegato archiviato**, non una colonna. Si chiude solo con tutte
    le posizioni a zero, e chiuso si legge soltanto.
+
+8. **I contanti rimasti si sommano, non si salvano** (`cashLeft()`): i cambi arrivati in un
+   conto meno le spese pagate da lì. Il cambio non si chiede mai: è `original_amount /
+   amount`. Perché: quello ufficiale non è ciò che si è pagato, e una copia divergerebbe.
+9. **Una voce letta per il suo cambio guarda `kind`**: il conto di una spesa è `account_id`,
+   quello che un `cambio` ha riempito è `to_account_id`.
 
 ## Il resto dell'app
 

@@ -425,7 +425,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
 | movimento, animazioni | `fase-29a-risposta-al-tocco`, `fase-29b-il-foglio` (i pannelli), `fase-29c-il-movimento-nuovo` (importo, Salva, goccia, cifre), `fase-29d-dalla-riga-al-dettaglio` (il viaggio, gli scheletri del dettaglio), `fase-29e-le-tendine-e-analisi` (le tendine, le colonne, il fondo dei chip), `fase-29f-i-momenti-rari` (l'ensō dell'obiettivo, lo sblocco, il tema), `issue-153-movimento-ridotto` |
-| viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo` |
+| viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo`, `fase-viaggi-contanti` |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
 | dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
@@ -445,7 +445,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - #303, Viaggi: fatti il mockup (#304) e il nucleo (#305); si continua da
+  - #303, Viaggi: fatti il mockup (#304), il nucleo (#305) e i contanti (#306); si continua da
     `docs/progetti/viaggi/README.md`;
   - #146, Pianifica: il suo primo pezzo è il budget del viaggio (#312);
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
