@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getAccountOptions, setAccountArchived } from "@/app/(main)/conti/actions";
+import { activeAccounts } from "@/lib/accounts";
 import { formatBalance } from "@/lib/transaction-utils";
 import AccountSheet from "./AccountSheet";
 import TransactionList from "./TransactionList";
@@ -22,7 +23,7 @@ import type { Account, AccountWithBalance } from "@/types";
 import { logClientError } from "@/lib/client-errors";
 
 /** Quel poco che serve al nome dei conti nei trasferimenti: vedi `getAccountOptions`. */
-type AccountOption = Pick<Account, "id" | "name" | "archived">;
+type AccountOption = Pick<Account, "id" | "name" | "archived" | "trip_id">;
 
 interface AccountDetailClientProps {
 	account: AccountWithBalance;
@@ -87,7 +88,7 @@ export default function AccountDetailClient({ account }: AccountDetailClientProp
 
 	// Finché i conti non sono arrivati non si sa: `undefined`, e il pannello
 	// offre il comando (il server rifiuta l'ultimo conto con la sua frase).
-	const canArchive = accountsLoaded ? accounts.filter((a) => !a.archived).length > 1 : undefined;
+	const canArchive = accountsLoaded ? activeAccounts(accounts).length > 1 : undefined;
 
 	/**
 	 * Riattivare dal conto stesso (30e, [cambia cosa fa]): è il posto dove si

@@ -37,6 +37,8 @@ async function fetchAccounts(): Promise<Account[]> {
 	const { data, error } = await createClient()
 		.from("accounts")
 		.select("*")
+		// Il conto di un viaggio si muove solo dalle sue spese (#305): fuori da ogni modulo.
+		.is("trip_id", null)
 		.order("created_at", { ascending: true });
 	if (error) throw error;
 	return data ?? [];

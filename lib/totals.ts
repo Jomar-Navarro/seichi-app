@@ -109,6 +109,10 @@ export function disponibileDaTotali(entrate: number, usciteFisse: number): numbe
  * suo `reduce`. Gli archiviati restano fuori, ed è per questo che il numero si
  * chiama «Saldo» e non «Saldo totale».
  *
+ * I conti dei viaggi aperti ci sono (#305): ciò che mi devono è ancora mio, e ciò che
+ * devo non lo è più. Non sono però fra gli «N conti attivi», e la spiegazione li nomina
+ * (`balanceNote()`).
+ *
  * Arrotondato al centesimo, con `|| 0`: i saldi arrivano come numeri in virgola
  * mobile, e 100,10 + 200,20 − 300,30 non fa zero (`numeri.md`).
  */

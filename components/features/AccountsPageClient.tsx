@@ -16,7 +16,7 @@ import { announce } from "@/components/UI/Announcer";
 import { useI18n } from "./I18nProvider";
 import { plural } from "@/lib/i18n/format";
 import { formatBalance } from "@/lib/transaction-utils";
-import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
+import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor, activeAccounts, balanceNote, isOwnAccount } from "@/lib/accounts";
 import { saldoContiAttivi } from "@/lib/totals";
 import { logClientError } from "@/lib/client-errors";
 import { setAccountArchived } from "@/app/(main)/conti/actions";
@@ -61,8 +61,8 @@ export default function AccountsPageClient({ accounts, rail = false, currentId =
 	const [pendingId, setPendingId] = useState<string | null>(null);
 
 	const archivedTitleId = rail ? "elenco-archived-accounts-title" : "archived-accounts-title";
-	const active = accounts.filter((a) => !a.archived);
-	const archived = accounts.filter((a) => a.archived);
+	const active = activeAccounts(accounts);
+	const archived = accounts.filter((a) => a.archived && isOwnAccount(a));
 
 	/*
 	 * ⚠️ L'esito si guarda: un fallimento (conto rimosso in un'altra scheda,
@@ -128,7 +128,7 @@ export default function AccountsPageClient({ accounts, rail = false, currentId =
 					<GlassCard aria-label={t.accounts.balanceHeading} className="mt-6">
 						<ExplainLabel
 							label={`${t.accounts.balanceHeading} · ${plural(t.accounts.activeCount, active.length, locale)}`}
-							note={t.home.balanceNoteAll}
+							note={balanceNote(accounts, t)}
 						/>
 						<HeroAmount amount={saldoContiAttivi(accounts)} className="mt-1.5" />
 					</GlassCard>

@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { activeAccounts } from "@/lib/accounts";
 import { getSelectedAccount } from "@/lib/accounts-server";
 import type { AccountWithBalance } from "@/types";
 import { getAccounts } from "./actions";
@@ -17,5 +18,5 @@ export const loadAccounts = cache(getAccounts);
  */
 export async function defaultAccount(accounts: AccountWithBalance[]): Promise<AccountWithBalance | null> {
 	const { id } = await getSelectedAccount();
-	return accounts.find((a) => a.id === id) ?? accounts.find((a) => !a.archived) ?? null;
+	return accounts.find((a) => a.id === id) ?? activeAccounts(accounts)[0] ?? null;
 }

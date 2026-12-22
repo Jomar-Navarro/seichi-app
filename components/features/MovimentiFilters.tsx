@@ -6,6 +6,7 @@ import Chip, { ChipRow } from "@/components/UI/Chip";
 import ChoiceMenu, { type ChoiceMenuOption } from "@/components/UI/ChoiceMenu";
 import SectionTitle from "@/components/UI/SectionTitle";
 import TextAction from "@/components/UI/TextAction";
+import { isOwnAccount } from "@/lib/accounts";
 import { TRANSACTION_PERIODS, categoryTypeFor } from "@/lib/transaction-utils";
 import { fill } from "@/lib/i18n/format";
 import { TRANSACTION_TYPES, type Account, type Category } from "@/types";
@@ -96,7 +97,7 @@ interface TransactionFiltersProps {
 	tipo: string;
 	/** "" = tutte le categorie (#9). */
 	categoria: string;
-	accounts: Pick<Account, "id" | "name" | "archived">[];
+	accounts: Pick<Account, "id" | "name" | "archived" | "trip_id">[];
 	categories: Pick<Category, "id" | "name" | "type">[];
 	onPeriodoChange: (v: string) => void;
 	onContoChange: (v: string) => void;
@@ -157,7 +158,7 @@ export function TransactionFilters({
 	 * faceva dire al chip "Tutti i conti" sopra una lista filtrata e, con un
 	 * solo conto attivo rimasto, toglieva il filtro, impossibile da azzerare.
 	 */
-	const selectableAccounts = accounts.filter((a) => !a.archived || a.id === conto);
+	const selectableAccounts = accounts.filter((a) => (!a.archived && isOwnAccount(a)) || a.id === conto);
 	const contoOptions = [
 		{ value: "", label: t.accounts.all },
 		...selectableAccounts.map((a) => ({ value: a.id, label: a.name })),

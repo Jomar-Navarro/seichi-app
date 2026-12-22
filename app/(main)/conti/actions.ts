@@ -3,7 +3,7 @@
 import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { plural } from "@/lib/i18n/format";
-import { isAccountId } from "@/lib/accounts";
+import { isAccountId, isOwnAccount } from "@/lib/accounts";
 import { countActiveAccounts } from "@/lib/account";
 import { isStorableAmount } from "@/lib/amount";
 import { genericError, logServerError } from "@/lib/errors";
@@ -132,14 +132,14 @@ export async function getAccounts(): Promise<
  * esattamente il costo che la `20260808` aveva tolto dalla home.
  */
 export async function getAccountOptions(): Promise<
-	{ data: Pick<Account, "id" | "name" | "archived">[] } | { error: string }
+	{ data: Pick<Account, "id" | "name" | "archived" | "trip_id">[] } | { error: string }
 > {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
 	const { data, error } = await supabase
 		.from("accounts")
-		.select("id, name, archived")
+		.select("id, name, archived, trip_id")
 		.eq("user_id", user.id)
 		.order("created_at", { ascending: true });
 
@@ -220,6 +220,7 @@ export async function updateAccount(id: string, input: AccountInput) {
 		.update(patch)
 		.eq("id", id)
 		.eq("user_id", user.id)
+		.is("trip_id", null)
 		.select("id")
 		.maybeSingle();
 
@@ -230,7 +231,7 @@ export async function updateAccount(id: string, input: AccountInput) {
 	// ⚠️ Un UPDATE su zero righe NON è un errore: senza questo controllo l'app
 	// direbbe "salvato" a vuoto. È lo stesso motivo per cui `profiles` usa
 	// sempre `upsert` e mai `update`.
-	if (!data) return { error: t.accounts.errors.notFound };
+	if (!data) return { error: await untouchedAccountReason(supabase, user.id, id, t) };
 
 	revalidatePath("/", "layout");
 	return { success: true as const };
@@ -255,14 +256,11 @@ export async function setAccountArchived(id: string, archived: boolean) {
 	if (!user) return { error: t.errors.notAuthenticated };
 
 	if (archived) {
-		const { count, error: countError } = await supabase
-			.from("accounts")
-			.select("id", { count: "exact", head: true })
-			.eq("user_id", user.id)
-			.eq("archived", false);
-
-		if (countError) return { error: genericError("conti: archiviazione, conteggio", countError, t) };
-		if ((count ?? 0) <= 1) return { error: t.accounts.errors.lastAccount };
+		const activeCount = await countActiveAccounts(supabase, user.id);
+		if ("error" in activeCount) {
+			return { error: genericError("conti: archiviazione, conteggio", activeCount.error, t) };
+		}
+		if (activeCount.data <= 1) return { error: t.accounts.errors.lastAccount };
 
 		/*
 		 * ⚠️ Le regole ricorrenti ATTIVE su questo conto impediscono
@@ -309,11 +307,12 @@ export async function setAccountArchived(id: string, archived: boolean) {
 		.update({ archived })
 		.eq("id", id)
 		.eq("user_id", user.id)
+		.is("trip_id", null)
 		.select("id")
 		.maybeSingle();
 
 	if (error) return { error: genericError("conti: archiviazione", error, t) };
-	if (!data) return { error: t.accounts.errors.notFound };
+	if (!data) return { error: await untouchedAccountReason(supabase, user.id, id, t) };
 
 	revalidatePath("/", "layout");
 	return { success: true as const };
@@ -365,6 +364,21 @@ export async function getAccount(
 }
 
 /**
+ * Perché un conto non si è lasciato modificare: è quello di un viaggio, che cambia nome e
+ * si chiude insieme al viaggio (#305), oppure non c'è più. Due cause, due frasi.
+ */
+async function untouchedAccountReason(supabase: SupabaseServerClient, userId: string, id: string, t: Dictionary) {
+	const { data, error } = await supabase
+		.from("accounts")
+		.select("trip_id")
+		.eq("id", id)
+		.eq("user_id", userId)
+		.maybeSingle();
+	if (error) return genericError("conti: non toccato", error, t);
+	return data && !isOwnAccount(data) ? t.trips.errors.accountManaged : t.accounts.errors.notFound;
+}
+
+/**
  * Se un conto ha almeno un movimento agganciato — in uno qualunque dei
  * QUATTRO modi in cui questo schema può riferirlo.
  *
@@ -394,7 +408,7 @@ async function hasAnyMovement(
 	accountId: string,
 	t: Dictionary,
 ): Promise<{ data: boolean } | { error: string }> {
-	const [asOrigin, asDestination, asRule, asImport] = await Promise.all([
+	const [asOrigin, asDestination, asRule, asImport, asTripEntry] = await Promise.all([
 		supabase
 			.from("transactions")
 			.select("id", { count: "exact", head: true })
@@ -415,9 +429,16 @@ async function hasAnyMovement(
 			.select("id", { count: "exact", head: true })
 			.eq("user_id", userId)
 			.eq("account_id", accountId),
+		// Una voce di viaggio può nominare un conto senza muoverlo: contanti cambiati e
+		// rimessi nello stesso conto (#305). `accountId` è già passato da `isAccountId()`.
+		supabase
+			.from("trip_expenses")
+			.select("id", { count: "exact", head: true })
+			.eq("user_id", userId)
+			.or(`account_id.eq.${accountId},to_account_id.eq.${accountId}`),
 	]);
 
-	const failed = asOrigin.error ?? asDestination.error ?? asRule.error ?? asImport.error;
+	const failed = asOrigin.error ?? asDestination.error ?? asRule.error ?? asImport.error ?? asTripEntry.error;
 	if (failed) return { error: genericError("conti: movimenti del conto", failed, t) };
 
 	return {
@@ -425,7 +446,8 @@ async function hasAnyMovement(
 			(asOrigin.count ?? 0) > 0 ||
 			(asDestination.count ?? 0) > 0 ||
 			(asRule.count ?? 0) > 0 ||
-			(asImport.count ?? 0) > 0,
+			(asImport.count ?? 0) > 0 ||
+			(asTripEntry.count ?? 0) > 0,
 	};
 }
 
@@ -459,13 +481,14 @@ export async function canDeleteAccount(
 
 	const { data: account, error: accountError } = await supabase
 		.from("accounts")
-		.select("archived")
+		.select("archived, trip_id")
 		.eq("id", id)
 		.eq("user_id", user.id)
 		.maybeSingle();
 
 	if (accountError) return { error: genericError("conti: eliminabile, lettura", accountError, t) };
 	if (!account) return { error: t.accounts.errors.notFound };
+	if (!isOwnAccount(account)) return { data: false };
 
 	if (!account.archived) {
 		const activeCount = await countActiveAccounts(supabase, user.id);
@@ -506,13 +529,14 @@ export async function deleteAccount(id: string): Promise<{ success: true } | { e
 
 	const { data: account, error: accountError } = await supabase
 		.from("accounts")
-		.select("archived")
+		.select("archived, trip_id")
 		.eq("id", id)
 		.eq("user_id", user.id)
 		.maybeSingle();
 
 	if (accountError) return { error: genericError("conti: eliminazione, lettura", accountError, t) };
 	if (!account) return { error: t.accounts.errors.notFound };
+	if (!isOwnAccount(account)) return { error: t.trips.errors.accountManaged };
 
 	if (!account.archived) {
 		const activeCount = await countActiveAccounts(supabase, user.id);
