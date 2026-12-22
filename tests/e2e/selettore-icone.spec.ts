@@ -1,0 +1,179 @@
+import type { Page } from "@playwright/test";
+import { expect, login, open, test } from "./support/fixtures";
+import { insertMovements, seedBasic } from "./support/seed";
+
+/**
+ * La scelta dell'icona di categorie e obiettivi (#147): una libreria sola,
+ * non più legata al tipo, con la ricerca.
+ *
+ * Controprove:
+ *   c1 · in `GoalSheet`, tornare alle otto icone di prima (`["Plane", …]
+ *        .includes(goal.icon)` al posto di `isIconId`): cade il terzo, il
+ *        salvadanaio diventa un aereo;
+ *   c2 · togliere `isIconId` da `updateCategory`: cade il quarto, l'icona
+ *        inventata finisce nel database;
+ *   c3 · in `CategorySheet`, inizializzare `chosenIcon` con la prima proposta
+ *        invece che con `null`: cade il secondo, il risparmio nuovo nasce col
+ *        carrello;
+ *   c4 · togliere l'effetto di `ChipRow`: cade il secondo, il tipo scelto sta
+ *        fuori dal bordo;
+ *   c5 · togliere `min-h-…` dalla griglia di `IconLibrary`: cade il primo, il
+ *        pannello si accorcia mentre si cerca;
+ *   c6 · togliere `setCreatedId` da `CategorySheet`: cade l'ultimo, le
+ *        categorie sono due.
+ */
+
+const row = (page: Page, name: string) =>
+	page.getByText(name, { exact: true }).filter({ visible: true }).first().locator("..");
+
+test("un'icona di un altro tema si cerca, si sceglie e arriva in ogni lista", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	await insertMovements(account, [
+		{ type: "spesa", amount: 42, account_id: s.accounts.principale, category_id: s.cat("Ristoranti") },
+	]);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	await row(page, "Ristoranti").getByRole("button", { name: "Modifica" }).click();
+
+	const sheet = page.getByRole("dialog", { name: "Modifica categoria" });
+	await expect(sheet.getByRole("button", { name: "Posate" })).toHaveAttribute("aria-pressed", "true");
+	await sheet.getByLabel("Nome").fill("Trattorie");
+
+	// Indietro chiude la libreria e solo lei: ciò che c'è scritto nel modulo resta.
+	const library = page.getByRole("dialog", { name: "Scegli un'icona" });
+	await sheet.getByRole("button", { name: "Tutte le icone" }).click();
+	await expect(library.getByRole("heading", { name: "Animali" })).toBeVisible();
+	await page.goBack();
+	await expect(library).toHaveCount(0);
+	await expect(sheet.getByLabel("Nome")).toHaveValue("Trattorie");
+
+	await sheet.getByRole("button", { name: "Tutte le icone" }).click();
+	const search = library.getByRole("textbox", { name: "Cerca" });
+	const height = async () => (await library.boundingBox())!.height;
+	const full = await height();
+	await search.fill("xyzzy");
+	await expect(library.getByText("Nessuna icona per «xyzzy»")).toBeVisible();
+	expect(await height(), "il pannello non si accorcia mentre si cerca").toBe(full);
+	await library.getByRole("button", { name: "Svuota la ricerca" }).click();
+	await expect(library.getByRole("heading", { name: "Animali" })).toBeVisible();
+	await search.fill("CAFFE");
+	await expect(library.getByRole("button", { name: "Caffè", exact: true })).toBeVisible();
+	await search.fill("gatti");
+	await library.getByRole("button", { name: "Gatto", exact: true }).click();
+
+	await expect(library, "una scelta chiude la libreria").toHaveCount(0);
+	await expect(sheet.getByRole("button", { name: "Gatto" }), "e si vede nel modulo").toHaveAttribute("aria-pressed", "true");
+	await expect(sheet.getByRole("button", { name: "Posate" })).toHaveAttribute("aria-pressed", "false");
+	await sheet.getByRole("button", { name: "Salva modifiche" }).click();
+	await expect(sheet).toHaveCount(0);
+
+	const [saved] = await account.rest<{ name: string; icon: string }[]>(
+		"GET",
+		`categories?id=eq.${s.cat("Ristoranti")}&select=name,icon`,
+	);
+	expect(saved).toEqual({ name: "Trattorie", icon: "Cat" });
+
+	for (const path of ["/impostazioni/categorie", "/transazioni?conto=", "/?conto="]) {
+		await open(page, path);
+		await expect(page.locator("svg.lucide-cat").filter({ visible: true }).first(), path).toBeVisible();
+	}
+});
+
+test("senza una scelta l'icona segue il tipo, dopo una scelta resta", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	const sheet = page.getByRole("dialog", { name: "Nuova categoria" });
+
+	// Il tipo scelto si vede anche quando è l'ultimo della riga che scorre.
+	await page.getByRole("button", { name: "Nuovo abbonamento" }).click();
+	await expect(sheet.getByRole("radio", { name: "Abbonamento" })).toBeInViewport({ ratio: 1 });
+	await sheet.getByRole("button", { name: "Chiudi" }).click();
+	await expect(sheet).toHaveCount(0);
+
+	await page.getByRole("button", { name: "Nuova spesa" }).click();
+	const pressed = (name: string) => expect(sheet.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+	await pressed("Carrello");
+	await sheet.getByRole("radio", { name: "Risparmio" }).click();
+	await pressed("Salvadanaio");
+
+	// L'ombrello è fra le proposte dei risparmi e non fra quelle delle spese.
+	await sheet.getByRole("button", { name: "Ombrello" }).click();
+	await sheet.getByRole("radio", { name: "Spesa" }).click();
+	await pressed("Ombrello");
+
+	await sheet.getByLabel("Nome").fill("Polizza");
+	await sheet.getByRole("button", { name: "Crea categoria" }).click();
+	await expect(sheet).toHaveCount(0);
+	const created = await account.rest<{ type: string; icon: string }[]>("GET", "categories?name=eq.Polizza&select=type,icon");
+	expect(created).toEqual([{ type: "spesa", icon: "Umbrella" }]);
+});
+
+test("salvare un obiettivo non ne cambia l'icona, nemmeno se non è fra le proposte", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	// Il salvadanaio non era fra le otto; `Building2` oggi è ritirata, e resta.
+	for (const icon of ["PiggyBank", "Building2"]) {
+		await account.rest("PATCH", `categories?id=eq.${s.cat("Vacanza")}`, { icon });
+		await login(page, account);
+		await open(page, `/risparmi/${s.cat("Vacanza")}`);
+		await page.getByRole("button", { name: "Modifica" }).filter({ visible: true }).click();
+		const sheet = page.getByRole("dialog", { name: "Modifica obiettivo" });
+		await expect(sheet.getByRole("button", { name: "Aereo" })).toHaveAttribute("aria-pressed", "false");
+		await sheet.getByRole("button", { name: "Salva modifiche" }).click();
+		await expect(sheet).toHaveCount(0);
+		const [goal] = await account.rest<{ icon: string }[]>("GET", `categories?id=eq.${s.cat("Vacanza")}&select=icon`);
+		expect(goal.icon).toBe(icon);
+		await page.context().clearCookies();
+	}
+});
+
+test("il server rifiuta un'icona che la libreria non ha", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	await row(page, "Ristoranti").getByRole("button", { name: "Modifica" }).click();
+	const sheet = page.getByRole("dialog", { name: "Modifica categoria" });
+	await expect(sheet.getByRole("button", { name: "Salva modifiche" })).toBeEnabled();
+
+	// La POST di chi scavalca il modulo: la stessa richiesta, con un altro id.
+	let forged = 0;
+	await page.route("**/impostazioni/categorie", async (route) => {
+		const body = route.request().postData();
+		if (!body?.includes('"icon":"Utensils"')) return route.continue();
+		forged++;
+		return route.continue({ postData: body.replace('"icon":"Utensils"', '"icon":"Inventata"') });
+	});
+	await sheet.getByRole("button", { name: "Salva modifiche" }).click();
+	await expect(sheet.getByRole("alert")).toHaveText("Icona non valida");
+	expect(forged, "la richiesta è stata davvero cambiata").toBe(1);
+	const [cat] = await account.rest<{ icon: string }[]>("GET", `categories?id=eq.${s.cat("Ristoranti")}&select=icon`);
+	expect(cat.icon).toBe("Utensils");
+});
+
+test("se il limite non si salva, riprovare non crea una seconda categoria", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	await page.getByRole("button", { name: "Nuova spesa" }).click();
+	const sheet = page.getByRole("dialog", { name: "Nuova categoria" });
+	await sheet.getByLabel("Nome").fill("Libri");
+	await sheet.getByLabel("Limite di budget (facoltativo)").fill("30");
+
+	// La rete cade fra la categoria, già scritta, e il suo limite.
+	let dropped = 0;
+	await page.route("**/impostazioni/categorie", async (route) => {
+		if (dropped > 0 || !route.request().postData()?.includes('"categoryId"')) return route.continue();
+		dropped++;
+		return route.abort();
+	});
+	await sheet.getByRole("button", { name: "Crea categoria" }).click();
+	await expect(sheet.getByRole("alert")).toHaveText("Si è verificato un errore. Riprova.");
+	expect(dropped).toBe(1);
+	await sheet.getByRole("button", { name: "Crea categoria" }).click();
+	await expect(sheet).toHaveCount(0);
+
+	const books = await account.rest<{ id: string }[]>("GET", "categories?name=eq.Libri&select=id");
+	expect(books, "una sola").toHaveLength(1);
+	const budgets = await account.rest<{ amount: number }[]>("GET", `budgets?category_id=eq.${books[0].id}&select=amount`);
+	expect(budgets).toEqual([{ amount: 30 }]);
+});
