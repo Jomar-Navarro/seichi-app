@@ -533,6 +533,7 @@ export const en: Dictionary = {
 		tripLoadError: "The trip could not be loaded.",
 		notFound: "This trip is no longer here.",
 		seeAll: "See all",
+		none: "No ongoing trips",
 		owe: "You owe the group",
 		owed: "You are owed",
 		even: "All even",

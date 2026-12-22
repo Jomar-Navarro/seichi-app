@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import AccountsPageClient from "./AccountsPageClient";
 import { useI18n } from "./I18nProvider";
+import type { TripSummary } from "@/lib/trips";
 import type { AccountWithBalance } from "@/types";
 import { SPLIT_RAIL_ATTR } from "@/components/UI/journey-motion";
 
@@ -15,14 +16,22 @@ import { SPLIT_RAIL_ATTR } from "@/components/UI/journey-motion";
  * nuovo passando da un conto all'altro; in `/conti` è quello che la pagina
  * apre da sé (`defaultId`), senza cambiare l'indirizzo.
  */
-export default function AccountsRail({ accounts, defaultId }: { accounts: AccountWithBalance[]; defaultId: string | null }) {
+export default function AccountsRail({
+	accounts,
+	trips,
+	defaultId,
+}: {
+	accounts: AccountWithBalance[];
+	trips: TripSummary[] | null;
+	defaultId: string | null;
+}) {
 	const { t } = useI18n();
 	const pathname = usePathname();
 	const currentId = pathname === "/conti" ? defaultId : (pathname.split("/")[2] ?? null);
 
 	return (
 		<nav aria-label={t.accounts.title} {...{ [SPLIT_RAIL_ATTR]: "" }} className="hidden xl:flex flex-col w-100 shrink-0">
-			<AccountsPageClient accounts={accounts} rail currentId={currentId} />
+			<AccountsPageClient accounts={accounts} trips={trips} rail currentId={currentId} />
 		</nav>
 	);
 }

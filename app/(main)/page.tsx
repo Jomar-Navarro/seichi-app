@@ -4,6 +4,7 @@ import LoadError from "@/components/UI/LoadError";
 import HomeHero from "@/components/features/HomeHero";
 import HomeSaved from "@/components/features/HomeSaved";
 import HomeTrend from "@/components/features/HomeTrend";
+import HomeTrips from "@/components/features/HomeTrips";
 import HomeGreeting from "@/components/features/HomeGreeting";
 import CoachBubble from "@/components/features/CoachBubble";
 import AccountSelector from "@/components/features/AccountSelector";
@@ -208,6 +209,11 @@ async function DashboardContent({
 	 * `HomeHero`.
 	 */
 	const active = activeAccounts(accounts);
+	// I viaggi aperti sono i loro conti collegati (stesso nome, saldo = la mia posizione):
+	// nessuna lettura in più.
+	const openTrips = accounts.flatMap((a) =>
+		a.trip_id && !a.archived ? [{ id: a.trip_id, name: a.name, balance: a.balance }] : [],
+	);
 	const selected = accounts.find((a) => a.id === accountId) ?? null;
 	const balance =
 		accounts.length === 0
@@ -330,6 +336,12 @@ async function DashboardContent({
 					accountId={accountId}
 				/>
 			</div>
+
+			{openTrips.length > 0 && (
+				<div className="mt-3">
+					<HomeTrips trips={openTrips} />
+				</div>
+			)}
 
 			{/*
 				Sotto il vetro, sul telefono in quest'ordine: Messi da parte, Analisi,

@@ -873,6 +873,8 @@ export const it = {
 		notFound: "Questo viaggio non c'è più.",
 		/** Dal conto collegato, in Conti e in home. */
 		seeAll: "Vedi tutti",
+		/** In Conti, quando non ce n'è uno aperto: la riga porta all'elenco. */
+		none: "Nessun viaggio in corso",
 		/**
 		 * La direzione la dicono le parole, mai il segno né il colore. Tre forme: sopra la
 		 * cifra, sotto la cifra in un elenco, e in una frase con la cifra dentro.
