@@ -71,17 +71,42 @@ Aperta il 2026-11-03 usando l'app, fatta il 2026-12-22. Nessuna migration.
   `lg:`, 8 sotto. Le fotografie non la mostravano, perché nessuna era a metà
   scorrimento. Ora tutta la testata, «Chiudi» compreso, sta a filo del pannello.
 
+### Un pannello dentro un altro, e la cronologia
+
+Uno scenario è caduto una volta sola, a macchina carica: chiudendo la libreria
+si chiudeva anche il pannello della categoria, con ciò che c'era scritto.
+Registrando la cronologia: il pannello spinge la sua voce con la profondità 1, e
+un istante dopo Next la riscrive con uno stato suo, senza la nostra profondità.
+Chiusa la libreria si torna lì, la profondità letta è zero, e si chiude tutto.
+Succedeva anche con le pause di una persona, aprendo il pannello appena caricata
+la pagina, e valeva per ogni pannello annidato, il visore delle ricevute
+compreso (#214). Ora chi si apre sopra rimette prima il segno sulla voce di
+sotto (`remarkBelow()`).
+
+### La revisione
+
+Cinque rilievi, tutti veri, tutti corretti con il loro scenario:
+
+- «Ristoranti» nasce dall'onboarding con `UtensilsCrossed`, ritirata: il
+  pannello segnava scelta la gemella, e toccarla riscriveva l'icona;
+- cercando da metà elenco, i nomi trovati restavano sopra il bordo;
+- toccando la lente o «Cerca» sul telefono il campo non si apriva: tutta la
+  testata era diventata la maniglia del foglio (`data-sheet-title`);
+- al fuoco l'elenco saltava, per portare al centro un campo che sta fermo;
+- con la risposta del limite persa, svuotarlo e riprovare diceva «salvato» e
+  lasciava il limite in vigore.
+
 ### Il peso, misurato
 
 JavaScript compresso (gzip) per pagina, `next build` prima e dopo:
 
 | pagina | prima | dopo |
 |---|---|---|
-| home | 148,6 KB | 169,0 KB |
-| `/transazioni` | 142,1 KB | 162,8 KB |
-| `/risparmi` | 143,6 KB | 174,8 KB |
-| `/impostazioni/categorie` | 138,8 KB | 170,2 KB |
-| tutti i file insieme | 676,9 KB | 707,7 KB |
+| home | 148,6 KB | 169,1 KB |
+| `/transazioni` | 142,1 KB | 162,9 KB |
+| `/risparmi` | 143,6 KB | 175,1 KB |
+| `/impostazioni/categorie` | 138,8 KB | 170,6 KB |
+| tutti i file insieme | 676,9 KB | 708,1 KB |
 
 I 20 KB in più delle liste sono i 134 disegni di Lucide, in un file solo che si
 scarica una volta e resta in cache. L'alternativa, le liste che caricano solo le
@@ -91,7 +116,8 @@ icone usate, le farebbe comparire dopo le righe: scartata.
 
 - Unitari in `lib/icon-library.test.ts`: l'elenco degli id di prima, copiato a
   mano, dev'essere ancora valido per intero.
-- `tests/e2e/selettore-icone.spec.ts`, sei scenari. Le sette controprove (c1-c7,
+- `tests/e2e/selettore-icone.spec.ts`, nove scenari, più uno in
+  `indietro.spec.ts`. Le controprove (c1-c10,
   in cima al file) sono state eseguite, e ognuna fa cadere il suo.
 - Per provare un'action che fallisce si risponde 500, non si interrompe la
   richiesta: quando la rete cade Next la ripete da sé, e lo scenario passava

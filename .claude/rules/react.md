@@ -121,6 +121,10 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
      pannello, con la sua profondità, così Indietro chiude il pannello in cima
      e solo lui, anche annidato. Mai una chiamata a parte, che spingerebbe una
      seconda voce per lo stesso pannello.
+   - ⚠️ Ciò che si scrive in `history.state` non è al sicuro: Next riscrive la
+     voce corrente a ogni transizione del router. Il segno si rimette prima di
+     spingerne un'altra (`remarkBelow()`), o chiudendo un pannello si chiude
+     anche quello sotto, con ciò che c'era scritto (#147).
 
    Perché: #165 (`issue-165-dialog`), #214 (`issue-214-indietro`).
 5. **Una scelta fra poche voci in una riga delle impostazioni è `RowMenu`**
