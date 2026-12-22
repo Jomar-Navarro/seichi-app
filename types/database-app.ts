@@ -85,6 +85,12 @@ type BudgetPlanRowsTable = Override<
 	}
 >;
 
+/** `trip_tasks_kind_check`. */
+type TripTasksTable = Override<
+	Tables["trip_tasks"],
+	{ Row: Override<Tables["trip_tasks"]["Row"], { kind: "ricordare" | "regalo" }> }
+>;
+
 type SaveTripArgs = Functions["save_trip"]["Args"];
 type SaveTripExpenseArgs = Functions["save_trip_expense"]["Args"];
 
@@ -157,7 +163,10 @@ export type AppDatabase = Override<
 		public: Override<
 			Public,
 			{
-				Tables: Override<Tables, { accounts: AccountsTable; trip_expenses: TripExpensesTable; budget_plan_rows: BudgetPlanRowsTable }>;
+				Tables: Override<
+					Tables,
+					{ accounts: AccountsTable; trip_expenses: TripExpensesTable; budget_plan_rows: BudgetPlanRowsTable; trip_tasks: TripTasksTable }
+				>;
 				Views: Override<Views, { account_balances: AccountBalancesView; trip_positions: TripPositionsView }>;
 				Functions: AppFunctions;
 			}

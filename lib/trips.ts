@@ -1,4 +1,5 @@
 import { currencyDecimals } from "@/lib/i18n/format";
+import type { TripLimit } from "@/lib/plan";
 
 /**
  * I conti di un viaggio di gruppo (#305): come si divide una spesa, chi deve quanto a
@@ -259,13 +260,12 @@ export interface TripSummary {
 	start_date: string;
 	end_date: string | null;
 	balance: number;
+	/** La mia parte delle spese: `trip_positions.owed`. */
+	spent: number;
+	/** Quanto ho deciso di spendere (#312); `null` = non l'ho detto. */
+	budget: number | null;
 	/** Il conto collegato è archiviato: non c'è un'altra colonna che lo dica. */
 	closed: boolean;
-}
-
-/** Il viaggio da aprire accanto all'elenco: il primo in corso, se no il primo. */
-export function shownTrip(trips: readonly TripSummary[]): TripSummary | null {
-	return trips.find((trip) => !trip.closed) ?? trips[0] ?? null;
 }
 
 /** Una persona del viaggio, da `trip_positions`. `name` è `null` solo sulla mia riga. */
@@ -295,8 +295,26 @@ export interface TripExpense {
 	/** Nella valuta del profilo: è l'importo che conta. */
 	amount: number;
 	categories: { name: string; icon: string | null; color: string | null } | null;
+	/** Il tipo del conto da cui ho pagato: «Contanti» si dice nella riga. */
+	paid_from: { type: string | null } | null;
 	trip_shares: { person_id: string; amount: number; original_amount: number | null }[];
 }
+
+/** Una cosa da ricordare, o un regalo da portare (#312). */
+export interface TripTask {
+	id: string;
+	kind: "ricordare" | "regalo";
+	title: string;
+	/** Per chi è un regalo. */
+	person: string | null;
+	/** Entro quando, `YYYY-MM-DD`. */
+	due_date: string | null;
+	done: boolean;
+}
+
+/** Quanto può essere lungo un promemoria, e il nome di chi riceve un regalo: le colonne di `trip_tasks`. */
+export const TASK_TITLE_MAX = 120;
+export const TASK_PERSON_MAX = 50;
 
 export interface Trip extends TripSummary {
 	currency: string;
@@ -304,6 +322,9 @@ export interface Trip extends TripSummary {
 	people: TripPerson[];
 	/** Dalla più recente. */
 	expenses: TripExpense[];
+	limits: TripLimit[];
+	/** Nell'ordine in cui sono state scritte. */
+	tasks: TripTask[];
 }
 
 /** Quale spesa aprire arrivando: l'id di una voce, o `NEW_EXPENSE`. */
