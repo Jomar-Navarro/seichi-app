@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { TestAccount } from "./accounts";
 
 /**
@@ -81,4 +82,45 @@ export async function insertMovements(a: TestAccount, rows: Movement[]) {
 			...r,
 		})),
 	);
+}
+
+/**
+ * Un viaggio inventato con una cena: 10.200 yen, € 60,00, pagata da me per tre. La mia
+ * parte è € 20,00, quindi il gruppo mi deve € 40,00 (#305).
+ *
+ * Passa dalle stesse funzioni del database che usa l'app, col token dell'utente.
+ */
+export async function seedTrip(a: TestAccount, payAccount: string, category: string) {
+	const trip = randomUUID();
+	await a.rest("POST", "rpc/save_trip", {
+		p_trip_id: trip,
+		p_name: "Giappone",
+		p_start_date: todayNoon(3).slice(0, 10),
+		p_end_date: null,
+		p_currency: "JPY",
+		p_people: [
+			{ id: randomUUID(), name: "Anna" },
+			{ id: randomUUID(), name: "Marco" },
+		],
+		p_pay_account_id: payAccount,
+	});
+	const people = await a.rest<{ id: string }[]>("GET", `trip_people?trip_id=eq.${trip}&select=id&order=position`);
+	const expense = randomUUID();
+	await a.rest("POST", "rpc/save_trip_expense", {
+		p_expense_id: expense,
+		p_trip_id: trip,
+		p_kind: "spesa",
+		p_date: todayNoon(),
+		p_payer_id: people[0].id,
+		p_original_amount: 10200,
+		p_currency: "JPY",
+		p_amount: 60,
+		p_split: "uguali",
+		p_shares: people.map((p) => ({ person_id: p.id })),
+		p_account_id: payAccount,
+		p_category_id: category,
+		p_notes: "Cena di gruppo",
+	});
+	const [account] = await a.rest<{ id: string }[]>("GET", `accounts?trip_id=eq.${trip}&select=id`);
+	return { trip, expense, people: people.map((p) => p.id), account: account.id };
 }
