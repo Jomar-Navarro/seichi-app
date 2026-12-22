@@ -2,7 +2,7 @@
 
 import { Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { saveTrip } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import BottomSheetShell from "@/components/UI/BottomSheetShell";
@@ -69,6 +69,14 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [confirming, setConfirming] = useState(false);
+	/** Chiuso mentre salva, non deve più chiudere né portare altrove: sotto può esserci un altro pannello. */
+	const mounted = useRef(true);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 
 	const datesError = end !== "" && end < start ? t.trips.errors.datesOrder : null;
 	const usingNew = payFrom === NEW_ACCOUNT;
@@ -119,6 +127,7 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 				return;
 			}
 			announce(t.trips.announce.tripSaved);
+			if (!mounted.current) return;
 			onClose();
 			if (!trip) {
 				// Dopo che la voce del pannello è uscita dalla cronologia, o il ritorno la annulla (#122).
