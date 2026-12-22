@@ -234,8 +234,10 @@ test("la modifica si apre sui dettagli, e l'importo è a un tocco", async ({ pag
 	// e non dipende da quando l'ascoltatore su `window` si attacca. «23» è
 	// intero, quindi il campo parte da «23» (due tasti da cancellare).
 	const keypad = (name: string) => movement.getByRole("button", { name, exact: true });
-	await keypad("Cancella").click();
-	await keypad("Cancella").click();
+	// Premuti per un dito vero: due tocchi in meno di 80 ms sono un doppione, e se ne perde
+	// uno (`isDuplicatePress()`).
+	await keypad("Cancella").click({ delay: 100 });
+	await keypad("Cancella").click({ delay: 100 });
 	await keypad("3").click();
 	await keypad("1").click();
 	await movement.getByRole("button", { name: "Continua" }).click();
