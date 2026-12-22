@@ -19,7 +19,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   s7 · `TripSheet` senza `if (!mounted.current) return`: cade «chiuso mentre salva»;
  *   s8 · le valute di `TripExpenseSheet` che partono da `currency`: cade «una terza valuta»;
  *   s9 · `proposeAmount()` che non guarda i contanti: cade «i contanti cambiati»;
- *   s10 · `isDuplicatePress()` tolta da `AmountKeypad`: cade «un tocco doppio».
+ *   s10 · `isDuplicatePress()` tolta da `AmountKeypad`: cade «un tocco doppio»;
+ *   s11 · `written.saved && fromCash` tolto da `TripExpenseSheet`: cade «una spesa spostata sui contanti».
  */
 const glass = (page: Page, name: string) => page.getByRole("region", { name, exact: true }).filter({ visible: true });
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
@@ -465,6 +466,53 @@ test("i contanti cambiati danno il prezzo alle spese, e un prelievo non è una s
 	await edit.getByRole("button", { name: "Elimina cambio" }).click();
 	await expect(edit).toHaveCount(0);
 	await expect(left).toContainText("Forse manca un cambio da segnare");
+});
+
+test("una spesa spostata sui contanti prende il loro prezzo, e ciò che si scrive a mano resta", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	const [cash] = await account.rest<{ id: string }[]>("POST", "accounts", [
+		{ user_id: account.id, name: "Busta", type: "contanti", initial_balance: 0 },
+	]);
+	await login(page, account);
+	await open(page, `/viaggi/${trip}`);
+	await page.getByRole("button", { name: /Ho cambiato dei soldi/ }).click();
+	const exchange = sheet(page, "Ho cambiato dei soldi");
+	await exchange.getByLabel("Quanto hai dato").fill("200");
+	await exchange.getByLabel("Quanto hai ricevuto").fill("32000");
+	await exchange.getByRole("button", { name: "Salva cambio" }).click();
+	await expect(exchange).toHaveCount(0);
+
+	// Più dei contanti, e nessuna spesa fatta da lì: il prezzo viene dal cambio, e lo dice.
+	await addExpense(page).click();
+	const fresh = sheet(page, "Nuova spesa");
+	await page.keyboard.type("50000");
+	await fresh.getByRole("button", { name: "Continua" }).click();
+	await choose(fresh, "Da quale conto", "Busta");
+	await expect(fresh.getByLabel("Importo in euro")).toHaveValue("312,50");
+	await expect(fresh.getByText("Dall'ultimo cambio di contanti. Se è diverso, correggilo.")).toBeVisible();
+	await fresh.getByRole("button", { name: "Chiudi", exact: true }).click();
+	await expect(fresh).toHaveCount(0);
+
+	// 10.200 JPY segnati sulla carta a 60 €: coi contanti ne valgono 63,75.
+	await page.getByRole("button", { name: /Cena/ }).click();
+	const edit = sheet(page, "Modifica spesa");
+	const euros = edit.getByLabel("Importo in euro");
+	await expect(euros).toHaveValue("60");
+	await choose(edit, "Da quale conto", "Busta");
+	await expect(euros).toHaveValue("63,75");
+	await euros.fill("60");
+	await expect(euros, "ciò che si scrive a mano resta").toHaveValue("60");
+	await edit.getByRole("button", { name: "Chiudi", exact: true }).click();
+	await expect(edit).toHaveCount(0);
+
+	await page.getByRole("button", { name: /Cena/ }).click();
+	await choose(edit, "Da quale conto", "Busta");
+	await edit.getByRole("button", { name: "Salva modifiche" }).click();
+	await expect(edit).toHaveCount(0);
+	await expect(glass(page, "Contanti rimasti")).toContainText("JPY 21.800");
+	const [{ balance }] = await account.rest<{ balance: number }[]>("GET", `account_balances?id=eq.${cash.id}&select=balance`);
+	expect(Number(balance)).toBe(136.25);
 });
 
 test("un tocco doppio sul tastierino scrive una cifra sola, due tocchi veri due", async ({ page, account }) => {

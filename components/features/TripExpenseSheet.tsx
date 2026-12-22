@@ -74,8 +74,10 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const [categoryId, setCategoryId] = useState((expense ?? last)?.category_id ?? "");
 	const [notes, setNotes] = useState(expense?.notes ?? "");
 	const [date, setDate] = useState(() => (expense ? new Date(dbInstant(expense.date)) : new Date()));
-	/** L'importo nella mia valuta scritto a mano; `null` finché vale quello proposto. */
-	const [charged, setCharged] = useState<string | null>(() => (expense ? formatAmountInput(expense.amount, locale) : null));
+	/** L'importo nella mia valuta, scritto a mano o già salvato; `null` finché vale quello proposto. */
+	const [written, setWritten] = useState<{ text: string; saved: boolean } | null>(() =>
+		expense ? { text: formatAmountInput(expense.amount, locale), saved: true } : null,
+	);
 
 	const categories = useCategoryRows("spesa");
 	const money = (value: number) => formatMoney(value, { locale, currency: home, decimals: 2 });
@@ -97,31 +99,32 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const cash = cashLeft(trip.expenses.filter((e) => e.id !== expense?.id));
 	const pool = cash.find((c) => c.accountId === payingAccount && c.currency === currency);
 	const short = pool !== undefined && original !== null && original > pool.original;
-	const proposed =
-		original === null
-			? null
-			: proposeAmount(
-					original,
-					currency,
-					payingAccount,
-					[...(expense ? [expense] : []), ...trip.expenses.filter((e) => e.kind !== "rimborso")].map((e) => ({
-						currency: e.currency,
-						original: e.original_amount,
-						amount: e.amount,
-						// Un cambio dà il prezzo ai contanti che ha riempito.
-						accountId: e.kind === "cambio" ? e.to_account_id : e.account_id,
-					})),
-					home,
-					ownRate ? [] : cash,
-				);
+	const rated = [...(expense ? [expense] : []), ...trip.expenses.filter((e) => e.kind !== "rimborso")].map((e) => ({
+		kind: e.kind,
+		currency: e.currency,
+		original: e.original_amount,
+		amount: e.amount,
+		// Un cambio dà il prezzo ai contanti che ha riempito.
+		accountId: e.kind === "cambio" ? e.to_account_id : e.account_id,
+	}));
+	const proposed = original === null ? null : proposeAmount(original, currency, payingAccount, rated, home, ownRate ? [] : cash);
 	const fromCash = !ownRate && original !== null && cashFor(cash, original, currency, payingAccount) !== null;
+	/*
+	 * ⚠️ Spostata sui contanti, una spesa già salvata prende il loro prezzo: gli euro di prima
+	 * erano quelli dell'altro conto, e i contanti finirebbero sotto zero. Ciò che si scrive a
+	 * mano adesso invece resta.
+	 */
+	const charged = written === null || (written.saved && fromCash) ? null : written.text;
+	const fromExchange = rated.find((e) => e.currency === currency && e.accountId === payingAccount)?.kind === "cambio";
 	const rateSource = ownRate
 		? t.trips.expense.likeThis
 		: fromCash
 			? t.trips.expense.likeCash
 			: short
 				? t.trips.expense.cashShort
-				: t.trips.expense.likeLast;
+				: fromExchange
+					? t.trips.expense.likeExchange
+					: t.trips.expense.likeLast;
 	const cashHint = pool
 		? fill(short ? t.trips.expense.cashShortHint : t.trips.expense.cashLeft, {
 				amount: formatOriginal(Math.max(0, pool.original), currency, locale),
@@ -154,7 +157,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const onKey = (key: string) => {
 		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
 		// Un altro importo non ha più l'addebito di prima.
-		setCharged(null);
+		setWritten(null);
 	};
 
 	/*
@@ -169,7 +172,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 		// La cifra resta se si può scrivere anche nell'altra: lo yen non ha i centesimi.
 		if (parseAmountInput(amount, locale, next).status !== "ok") setAmount("");
 		setCurrency(next);
-		setCharged(null);
+		setWritten(null);
 		setParts({});
 	}
 
@@ -210,7 +213,9 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 				? t.trips.expense.homeHintThis
 				: fromCash
 					? t.trips.expense.homeHintCash
-					: t.trips.expense.homeHintLast
+					: fromExchange
+						? t.trips.expense.homeHintExchange
+						: t.trips.expense.homeHintLast
 			: [
 					mine ? t.trips.expense.homeCharged : t.trips.expense.homeWorth,
 					// Una spesa già salvata non ha una prossima volta da promettere.
@@ -271,7 +276,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 									label={(v) => formatNumber(v, locale, { useGrouping: false })}
 									onPick={(v) => {
 										setAmount(String(v));
-										setCharged(null);
+										setWritten(null);
 									}}
 								/>
 								<AmountKeypad currency={currency} onKey={onKey} />
@@ -418,7 +423,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 											inputMode={amountInputMode(home)}
 											placeholder="0"
 											value={chargedText}
-											onChange={(e) => setCharged(e.target.value)}
+											onChange={(e) => setWritten({ text: e.target.value, saved: false })}
 											leading={currencySymbol(home, locale)}
 											hint={homeHint}
 											error={amountErrorMessage(chargedParsed, t, locale, home) ?? undefined}
