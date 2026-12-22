@@ -461,6 +461,7 @@ export const en: Dictionary = {
 		},
 		heroLabel: "Balance and flow",
 		balanceNoteAll: "The sum of your active accounts' balances. Archived ones stay out.",
+		balanceNoteTrips: "It includes what you owe or are owed in open trips.",
 		balanceNoteOne: "This account's balance, today.",
 		flowTitle: "Flow",
 		parts: {
@@ -517,6 +518,15 @@ export const en: Dictionary = {
 		finishedTitle: "First steps done",
 		finishedText: "Balance, transactions, budget and target are set.",
 		close: "Close",
+	},
+
+	trips: {
+		errors: {
+			accountLocked: "This account belongs to a trip: only the trip's expenses can move it.",
+			movementLocked: "This transaction is part of a trip: change it from the trip expense.",
+			accountManaged: "This account is managed by its trip: change it from there.",
+			currencyLocked: "You can't change currency while a trip is open: its expenses are already converted into the current one. Close the trip first.",
+		},
 	},
 
 	accounts: {
@@ -1387,12 +1397,18 @@ export const en: Dictionary = {
 					imports: "data/imports.json — the imports you made: the file, the source and the account.",
 					attachments:
 						"data/attachments.json — the receipts: which movement they belong to, the format and the file in the archive.",
+					trips: "data/trips.json — the trips: name, dates and the suggested currency.",
+					trip_people:
+						"data/trip_people.json — who takes part in each trip. The row where is_me is true is you, and it has no name.",
+					trip_expenses:
+						"data/trip_expenses.json — each trip's expenses, repayments and cash exchanges: who paid, the original amount with its currency (original_amount, currency) and the amount in the profile's currency (amount).",
+					trip_shares: "data/trip_shares.json — each person's share of each trip expense.",
 				},
 				notesHeading: "How to read the numbers",
 				notes: {
 					amounts:
 						"Amounts are always positive: the direction is given by the «type» field (spesa = expense, entrata = income, trasferimento = transfer…).",
-					currency: "Amounts are in {currency}, the profile's currency. Seichi does not convert between currencies.",
+					currency: "Amounts are in {currency}, the profile's currency. Seichi does not convert between currencies, except for trip expenses, which also keep the original amount.",
 					dates:
 						"The date of movements (date) is written without a time zone, as it is stored: read it as it is. created_at fields are in UTC.",
 					balance:

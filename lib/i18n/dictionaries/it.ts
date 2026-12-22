@@ -774,6 +774,8 @@ export const it = {
 		 * sola, senza la precisazione dopo un trattino lungo di prima.
 		 */
 		balanceNoteAll: "Somma dei saldi dei conti attivi. Quelli archiviati restano fuori.",
+		/** Dopo `balanceNoteAll`, solo con un viaggio aperto (#305). */
+		balanceNoteTrips: "Comprende ciò che devi o ti devono nei viaggi aperti.",
 		balanceNoteOne: "Il saldo di questo conto, oggi.",
 		/** `flowTitle` si compone col mese: «Flusso · novembre». */
 		flowTitle: "Flusso",
@@ -855,6 +857,19 @@ export const it = {
 	},
 
 	/** Conti multipli — Fase 20a. */
+	/** I viaggi di gruppo (#305). Le parole sono nella scheda `docs/design/schede/viaggi.md`, § 6. */
+	trips: {
+		errors: {
+			/** Un movimento qualunque sul conto collegato. */
+			accountLocked: "Questo conto appartiene a un viaggio: si muove solo dalle spese del viaggio.",
+			/** Modificare o eliminare da Movimenti ciò che è nato da una spesa di viaggio. */
+			movementLocked: "Questo movimento fa parte di un viaggio: si cambia dalla spesa del viaggio.",
+			/** Rinominare, archiviare o eliminare il conto collegato da Conti. */
+			accountManaged: "Questo conto lo gestisce il suo viaggio: si cambia da lì.",
+			currencyLocked: "Con un viaggio aperto la valuta non si può cambiare: le sue spese sono già convertite in quella di adesso. Chiudi prima il viaggio.",
+		},
+	},
+
 	accounts: {
 		title: "Conti",
 		loadError: "Non è stato possibile caricare i conti.",
@@ -2458,13 +2473,19 @@ export const it = {
 					imports: "data/imports.json — gli import fatti: il file, la fonte e il conto.",
 					attachments:
 						"data/attachments.json — le ricevute: a quale movimento appartengono, il formato e il file nell'archivio.",
+					trips: "data/trips.json — i viaggi: nome, date e la valuta proposta.",
+					trip_people:
+						"data/trip_people.json — chi partecipa a ogni viaggio. La riga con is_me vero sei tu, e non ha un nome.",
+					trip_expenses:
+						"data/trip_expenses.json — le spese, i rimborsi e i cambi di ogni viaggio: chi ha pagato, l'importo d'origine con la sua valuta (original_amount, currency) e quello nella valuta del profilo (amount).",
+					trip_shares: "data/trip_shares.json — la parte di ognuno in ogni spesa di viaggio.",
 				},
 				notesHeading: "Come leggere i numeri",
 				notes: {
 					amounts:
 						"Gli importi sono sempre positivi: la direzione la dice il campo «type» (spesa, entrata, trasferimento…).",
 					/** La valuta per nome (#171): «quella del profilo» mandava a cercarla. */
-					currency: "Gli importi sono in {currency}, la valuta del profilo. Seichi non converte fra valute.",
+					currency: "Gli importi sono in {currency}, la valuta del profilo. Seichi non converte fra valute, tranne le spese dei viaggi, che tengono anche l'importo d'origine.",
 					dates:
 						"La data dei movimenti (date) è scritta senza fuso orario, così com'è salvata: va letta com'è. I campi created_at sono in UTC.",
 					balance:
