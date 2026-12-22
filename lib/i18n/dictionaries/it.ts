@@ -1006,6 +1006,9 @@ export const it = {
 			/** Rinominare, archiviare o eliminare il conto collegato da Conti. */
 			accountManaged: "Questo conto lo gestisce il suo viaggio: si cambia da lì.",
 			currencyLocked: "Con un viaggio aperto la valuta non si può cambiare: le sue spese sono già convertite in quella di adesso. Chiudi prima il viaggio.",
+			/** Riaprire un viaggio nato con un'altra valuta del profilo: i suoi importi sono in quella. */
+			otherCurrency: "Hai cambiato valuta da quando esiste questo viaggio: per riaprirlo, rimetti quella di prima in Impostazioni.",
+			noReceipts: "A un movimento di viaggio non si allegano ricevute.",
 		},
 	},
 
@@ -2365,9 +2368,16 @@ export const it = {
 			rows: { one: "{n} riga", other: "{n} righe" },
 			/** #305 — un sospetto, non un verdetto: per questo «sembra», e dice cosa succede. */
 			tripTwins: {
-				one: "{n} riga sembra già registrata in un viaggio: importandola conterebbe due volte.",
-				other: "{n} righe sembrano già registrate in un viaggio: importandole conterebbero due volte.",
+				one: "{n} riga sembra già registrata in un viaggio.",
+				other: "{n} righe sembrano già registrate in un viaggio.",
 			},
+			/** La casella sotto l'avviso, accesa in partenza. */
+			skipTwins: {
+				one: "Saltala: conterebbe due volte",
+				other: "Saltale: conterebbero due volte",
+			},
+			/** Il segno sulla riga, nella lista aperta. */
+			tripTwin: "Già in un viaggio",
 			/** Coda della lista aperta: dice che ce ne sono ALTRE, non quante in tutto. */
 			more: { one: "+ {n} altra riga", other: "+ {n} altre righe" },
 			undecided: { one: "{n} gruppo da decidere", other: "{n} gruppi da decidere" },
@@ -2423,7 +2433,11 @@ export const it = {
 			toImport: { one: "{n} movimento da importare", other: "{n} movimenti da importare" },
 			ignored: { one: "{n} riga ignorata", other: "{n} righe ignorate" },
 			unreadable: { one: "{n} riga illeggibile", other: "{n} righe illeggibili" },
-			/** Le righe che sembrano già registrate da un viaggio (#305): un sospetto, non un verdetto. */
+			/** Le righe già registrate da un viaggio (#305): saltate, o importate lo stesso. */
+			tripTwinsSkipped: {
+				one: "{n} riga già in un viaggio, saltata",
+				other: "{n} righe già in un viaggio, saltate",
+			},
 			tripTwins: {
 				one: "{n} riga sembra già registrata in un viaggio",
 				other: "{n} righe sembrano già registrate in un viaggio",

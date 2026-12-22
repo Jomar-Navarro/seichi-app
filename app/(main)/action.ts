@@ -103,7 +103,7 @@ function contoError(
 /**
  * Perché un update o un delete non ha toccato righe: il movimento è di un viaggio, oppure
  * non c'è più. Si chiede DOPO, solo quando serve, così ogni salvataggio normale non paga
- * una lettura in più.
+ * una lettura in più. `null` = non c'è più.
  *
  * ⚠️ Un movimento di viaggio cambia solo insieme alla sua spesa (#305): modificarne uno
  * lascerebbe la metà di una spesa, e la posizione verso il gruppo non tornerebbe.
@@ -119,7 +119,8 @@ async function untouchedReason(
 		.eq("user_id", user.id)
 		.maybeSingle();
 	if (error) return genericError("movimenti: non toccato", error, t);
-	return data?.trip_expense_id ? t.trips.errors.movementLocked : t.common.genericError;
+	if (!data) return null;
+	return data.trip_expense_id ? t.trips.errors.movementLocked : t.common.genericError;
 }
 
 export async function saveTransaction(
@@ -420,7 +421,7 @@ export async function updateTransaction(
 		.select("id");
 
 	if (error) return { error: contoError(error, t) };
-	if (updated.length === 0) return { error: await untouchedReason({ supabase, user, t }, id) };
+	if (updated.length === 0) return { error: (await untouchedReason({ supabase, user, t }, id)) ?? t.common.genericError };
 	revalidatePath("/", "layout");
 	return { success: true };
 }
@@ -455,9 +456,10 @@ export async function deleteTransaction(id: string) {
 
 	if (error) return { error: genericError("movimenti: eliminazione", error, t) };
 	// Zero righe perché è già sparito (secondo tocco) è l'esito voluto, non un errore.
+	// ⚠️ Se c'è ancora, o se non si sa, ci si ferma: le ricevute qui sotto sono le sue.
 	if (deleted.length === 0) {
 		const reason = await untouchedReason({ supabase, user, t }, id);
-		if (reason === t.trips.errors.movementLocked) return { error: reason };
+		if (reason) return { error: reason };
 	}
 
 	/*

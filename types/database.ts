@@ -947,6 +947,7 @@ export type Database = {
 					"created_at": string;
 					"currency": string;
 					"end_date": string | null;
+					"home_currency": string;
 					"id": string;
 					"name": string;
 					"pay_account_id": string | null;
@@ -958,6 +959,7 @@ export type Database = {
 					"created_at"?: string;
 					"currency": string;
 					"end_date"?: string | null;
+					"home_currency": string;
 					"id"?: string;
 					"name": string;
 					"pay_account_id"?: string | null;
@@ -968,6 +970,7 @@ export type Database = {
 					"created_at"?: string;
 					"currency"?: string;
 					"end_date"?: string | null;
+					"home_currency"?: string;
 					"id"?: string;
 					"name"?: string;
 					"pay_account_id"?: string | null;
@@ -1142,6 +1145,12 @@ export type Database = {
 			"delete_trip": {
 				Args: {
 					"p_trip_id": string;
+				};
+				Returns: undefined;
+			};
+			"delete_trip_expense": {
+				Args: {
+					"p_expense_id": string;
 				};
 				Returns: undefined;
 			};

@@ -19,11 +19,12 @@ import { isTripCurrency } from "@/lib/trip-money";
 type Result = { error?: string };
 type T = Awaited<ReturnType<typeof requireUser>>["t"];
 
-/** Il rifiuto di una delle quattro porte, in una frase. */
+/** Il rifiuto di una delle funzioni dei viaggi, in una frase. */
 function tripError(scope: string, error: { code?: string; message: string }, t: T): string {
 	if (error.code === "SR410") return t.trips.errors.closed;
 	if (error.code === "SR411") return t.trips.errors.notEven;
 	if (error.code === "SR412") return t.trips.errors.accountLocked;
+	if (error.code === "SR413") return t.trips.errors.otherCurrency;
 	// Una persona tolta che ha già pagato o partecipato: la chiave esterna la trattiene.
 	if (scope === "viaggi: salvataggio" && error.code === "23503") return t.trips.errors.personHasExpenses;
 	return genericError(scope, error, t);
@@ -119,6 +120,13 @@ export async function saveTripExpense(input: TripExpenseInput): Promise<Result> 
 		p_notes: input.notes,
 	});
 	return error ? { error: tripError("viaggio: spesa", error, t) } : done();
+}
+
+export async function deleteTripExpense(id: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.rpc("delete_trip_expense", { p_expense_id: id });
+	return error ? { error: tripError("viaggio: spesa, eliminazione", error, t) } : done();
 }
 
 export async function setTripClosed(id: string, closed: boolean): Promise<Result> {

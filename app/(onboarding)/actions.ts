@@ -56,6 +56,8 @@ export async function savePreferences(currency: string, language: string) {
 		.from("profiles")
 		.upsert({ id: user.id, currency, language: locale });
 
+	// Un viaggio aperto tiene ferma la valuta (#305), anche da qui: `/preference` si riapre.
+	if (error?.code === "SR413") return { error: t.trips.errors.currencyLocked };
 	if (error) return { error: genericError("onboarding: preferenze", error, t) };
 
 	// Il cookie è ciò che il rendering legge: senza questa riga la scelta finirebbe
