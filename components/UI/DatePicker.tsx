@@ -71,6 +71,11 @@ interface DatePickerProps {
 	 * allora il calendario non ripete il comando in fondo.
 	 */
 	clearLabel?: string;
+	/**
+	 * Con `field`: due date affiancate a 12 di distanza (#312). La casella è mezza, quindi
+	 * perde le icone e l'anno di quest'anno; il calendario resta largo quanto tutte e due.
+	 */
+	half?: "left" | "right";
 }
 
 /** ISO locale "YYYY-MM-DD" — `toISOString()` slitterebbe di fuso. */
@@ -87,6 +92,7 @@ export default function DatePicker({
 	variant = "legacy",
 	labelledBy,
 	clearLabel,
+	half,
 }: DatePickerProps) {
 	const isField = variant === "field";
 	const { locale, t } = useI18n();
@@ -149,21 +155,19 @@ export default function DatePicker({
 						: `w-full flex items-center gap-3 ${className}`
 				}
 			>
-				<Calendar size={isField ? 18 : 14} strokeWidth={isField ? 1.5 : 2} className="text-muted shrink-0" />
+				{!half && <Calendar size={isField ? 18 : 14} strokeWidth={isField ? 1.5 : 2} className="text-muted shrink-0" />}
 				<span
 					id={labelledBy ? `${labelledBy}-value` : undefined}
-					className={`${isField ? "text-body" : "text-sm"} flex-1 text-left ${selected ? "" : "text-muted"}`}
+					className={`${isField ? "text-body" : "text-sm"} flex-1 text-left ${half ? "truncate" : ""} ${selected ? "" : "text-muted"}`}
 				>
 					{selected
-						? formatDate(selected, locale, {
-								day: "numeric",
-								month: "long",
-								year: "numeric",
-							})
+						? half && selected.getFullYear() === today.getFullYear()
+							? formatDate(selected, locale)
+							: formatDate(selected, locale, { day: "numeric", month: half ? "short" : "long", year: "numeric" })
 						: (placeholder ?? "—")}
 				</span>
 				{isField ? (
-					!clearable && <ChevronDown size={18} strokeWidth={1.75} aria-hidden className="text-muted shrink-0" />
+					!clearable && !half && <ChevronDown size={18} strokeWidth={1.75} aria-hidden className="text-muted shrink-0" />
 				) : (
 					<ChevronRight size={14} className="text-muted" />
 				)}
@@ -190,7 +194,7 @@ export default function DatePicker({
 				<MenuSurface
 					anchor={triggerRef}
 					panelRef={panelRef}
-					className={`absolute top-full left-0 right-0 z-20 ${isField ? "mt-2" : "mt-1"}`}
+					className={`absolute top-full z-20 ${half === "left" ? "left-0 w-[calc(200%+12px)]" : half === "right" ? "right-0 w-[calc(200%+12px)]" : "left-0 right-0"} ${isField ? "mt-2" : "mt-1"}`}
 					radius={isField ? "rounded-card" : "rounded-2xl"}
 					surface={isField ? "surface-float-solid" : "bg-deep ring-border"}
 					contentClassName="p-3"

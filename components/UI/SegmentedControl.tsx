@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 /**
  * Una scelta fra poche voci corte, tutte a vista: un gruppo di pietra con la
  * voce scelta in `surface-selected` (30d). Nata nel `FrequencySelector`, serve
@@ -11,7 +13,7 @@
 interface SegmentedControlProps<T extends string> {
 	/** Il nome del gruppo per lo screen reader. */
 	label: string;
-	options: readonly { value: T; label: string }[];
+	options: readonly { value: T; label: string; icon?: ReactNode }[];
 	value: T;
 	onChange: (value: T) => void;
 	disabled?: boolean;
@@ -35,10 +37,11 @@ export default function SegmentedControl<T extends string>({
 						aria-pressed={selected}
 						disabled={disabled}
 						onClick={() => onChange(option.value)}
-						className={`h-11 rounded-inner text-note enabled:cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
+						className={`h-11 flex items-center justify-center gap-2 rounded-inner text-note enabled:cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
 							selected ? "surface-selected font-medium text-foreground" : "text-muted"
 						}`}
 					>
+						{option.icon}
 						{option.label}
 					</button>
 				);
