@@ -34,8 +34,9 @@ export default function TripSpending({ trip, onLimit }: { trip: Trip; onLimit: (
 	const category = new Map<string | null, { name: string; icon: string | null } | null>(trip.expenses.map((e) => [e.category_id, e.categories]));
 	for (const l of trip.limits) category.set(l.category_id, l.categories);
 
-	// Il giorno lo sa solo il browser: fino ad allora il grafico tiene il suo posto vuoto.
-	const timeline = spendingByDay(trip.expenses, me, trip.start_date, trip.end_date, today ?? trip.start_date);
+	// Il giorno lo sa solo il browser: fino ad allora il grafico tiene il suo posto vuoto. Un viaggio
+	// chiuso senza ritorno finisce con l'ultima spesa, o crescerebbe di una colonna al giorno.
+	const timeline = spendingByDay(trip.expenses, me, trip.start_date, trip.end_date, trip.closed ? trip.start_date : (today ?? trip.start_date));
 	const charted = timeline.columns.length > 1 && timeline.columns.some((c) => c.spent > 0);
 	const daily = timeline.columns.every((c) => c.from === c.to);
 	const line = trip.budget !== null && daily && days !== null ? allowance(trip.budget, trip.spent, days, currency).perDay : null;

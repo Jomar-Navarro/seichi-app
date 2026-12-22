@@ -753,6 +753,7 @@ export const en: Dictionary = {
 			saved: "Reminder saved.",
 			deleted: "Reminder deleted.",
 			added: "Added: {title}.",
+			notSaved: "Not saved: {titles}",
 		},
 
 		pay: {
@@ -784,6 +785,8 @@ export const en: Dictionary = {
 
 		errors: {
 			saveFailed: "It could not be saved. Try again.",
+			/** Il viaggio c'è già: chi legge non deve rifarlo. */
+			budgetFailed: "The trip is saved, the budget is not. Try again.",
 			deleteFailed: "It could not be deleted. Try again.",
 			nameRequired: "Enter a name, 50 characters at most",
 			datesOrder: "The return is before the departure",

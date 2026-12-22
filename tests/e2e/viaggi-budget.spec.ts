@@ -15,7 +15,9 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   b3 · `spendingScale()` che ignora i limiti: cade sulla tacca;
  *   b4 · `setTripTaskDone` rifiutata e nessun `setError`: cade «una spunta rifiutata»;
  *   b5 · `before` sempre falso in `TripDetailClient`: cade «prima di partire»;
- *   b6 · `undo()` senza `setText`: cade «una cosa rifiutata torna nel campo».
+ *   b6 · `undo()` senza `setFailed`: cade «ciò che il server rifiuta»;
+ *   b7 · `trip.closed ? trip.start_date` tolto da `TripSpending`: cade «chiuso senza ritorno»;
+ *   b8 · `done()` solo senza errori in `saveTrip()`: cade «salvato il viaggio ma non il budget».
  */
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 const glass = (page: Page, name: string) => page.getByRole("region", { name, exact: true }).filter({ visible: true });
@@ -142,7 +144,7 @@ test("prima di partire si scrivono le cose da ricordare e i regali, uno dopo l'a
 	]);
 });
 
-test("in viaggio i promemoria hanno la loro pagina, e ciò che il server rifiuta torna com'era", async ({ page, account }) => {
+test("in viaggio i promemoria hanno la loro pagina, e ciò che il server rifiuta non si perde", async ({ page, account }) => {
 	const s = await seedBasic(account);
 	const trip = await plainTrip(account, s.accounts.principale, 2, -5);
 	await account.rest("POST", "trip_tasks", [
@@ -163,20 +165,25 @@ test("in viaggio i promemoria hanno la loro pagina, e ciò che il server rifiuta
 	await task.click();
 	await expect(page.getByRole("alert").filter({ hasText: "Non è stato possibile salvare" })).toBeVisible();
 	await expect(task, "la spunta rifiutata torna com'era").not.toBeChecked();
+	// Due di fila, come si scrive una lista: prima la seconda si perdeva.
 	const add = page.getByRole("textbox", { name: "Aggiungi una cosa" });
-	await add.fill("Caricatore");
-	await page.keyboard.press("Enter");
-	await expect(add, "una cosa rifiutata torna nel campo").toHaveValue("Caricatore");
+	for (const title of ["Caricatore", "Adattatore"]) {
+		await add.fill(title);
+		await page.keyboard.press("Enter");
+	}
+	await expect(page.getByText("Non salvati: Caricatore, Adattatore")).toBeVisible();
 	await expect(page.getByRole("checkbox")).toHaveCount(1);
 
 	await page.unroute(`**/viaggi/${trip}/promemoria*`);
-	await page.keyboard.press("Enter");
+	await page.getByRole("button", { name: "Riprova" }).click();
 	await expect(page.getByRole("checkbox", { name: "Caricatore" })).toBeVisible();
+	await expect(page.getByRole("checkbox", { name: "Adattatore" })).toBeVisible();
+	await expect(page.getByText(/^Non salvati/)).toHaveCount(0);
 	await task.click();
 	await expect(task).toBeChecked();
 	await expect.poll(async () => account.rest("GET", "trip_tasks?done=is.true&select=title")).toEqual([{ title: "Fare il cambio" }]);
 	await page.getByRole("link", { name: "Indietro" }).or(page.getByRole("button", { name: "Indietro" })).first().click();
-	await expect(page.getByRole("link", { name: /Da ricordare/ })).toContainText("1 su 2");
+	await expect(page.getByRole("link", { name: /Da ricordare/ })).toContainText("1 su 3");
 });
 
 test("da soli il viaggio non parla di gruppo", async ({ page, account }) => {
@@ -199,6 +206,68 @@ test("da soli il viaggio non parla di gruppo", async ({ page, account }) => {
 	await expect.poll(async () => flat(await glass(page, "Hai speso").innerText())).toMatch(/€ 12 ?,00/);
 	await page.getByRole("button", { name: /Chiudi il viaggio/ }).click();
 	await expect(page.getByText("Viaggio chiuso: si legge, non si cambia.")).toBeVisible();
+});
+
+test("il grafico di un viaggio chiuso senza ritorno si ferma all'ultima spesa", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const trip = randomUUID();
+	await account.rest("POST", "rpc/save_trip", {
+		p_trip_id: trip,
+		p_name: "Lisbona",
+		p_start_date: todayNoon(90).slice(0, 10),
+		p_end_date: null,
+		p_currency: "EUR",
+		p_people: [],
+		p_pay_account_id: s.accounts.principale,
+	});
+	const [me] = await account.rest<{ id: string }[]>("GET", `trip_people?trip_id=eq.${trip}&select=id`);
+	for (const [ago, amount] of [[90, 30], [87, 12]]) {
+		await account.rest("POST", "rpc/save_trip_expense", {
+			p_expense_id: randomUUID(),
+			p_trip_id: trip,
+			p_kind: "spesa",
+			p_date: todayNoon(ago),
+			p_payer_id: me.id,
+			p_original_amount: amount,
+			p_currency: "EUR",
+			p_amount: amount,
+			p_split: "uguali",
+			p_shares: [{ person_id: me.id }],
+			p_account_id: s.accounts.principale,
+			p_category_id: s.cat("Ristoranti"),
+		});
+	}
+	await account.rest("POST", "rpc/close_trip", { p_trip_id: trip, p_closed: true });
+	await login(page, account);
+	await open(page, `/viaggi/${trip}`);
+	const spending = page.getByRole("region", { name: "Le tue spese" });
+	// Il giorno dell'ultima spesa, non una settimana fra dodici.
+	const day = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${todayNoon(87).slice(0, 10)}T12:00:00Z`));
+	await expect(spending.getByText(day, { exact: true })).toBeVisible();
+	await expect(spending).toContainText("€ 12,00");
+});
+
+test("salvato il viaggio ma non il budget, lo dice, e il viaggio c'è", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const other = await plainTrip(account, s.accounts.principale, 0, -3, [], "EUR");
+	// L'id della riga del budget è già preso da un altro viaggio: il database la rifiuta.
+	const taken = randomUUID();
+	await account.rest("POST", "rpc/save_trip_plan_row", { p_trip_id: other, p_id: taken, p_side: "soldi", p_amount: 5, p_per_day: false, p_category_id: null, p_label: null });
+	await login(page, account);
+	await open(page, "/viaggi");
+	// `newUuid()` parte da questi byte: ogni id del pannello sarà quello.
+	await page.evaluate((bytes) => {
+		crypto.getRandomValues = ((array: Uint8Array) => (array.set(bytes), array)) as typeof crypto.getRandomValues;
+	}, [...Buffer.from(taken.replaceAll("-", ""), "hex")]);
+	await page.getByRole("button", { name: "Nuovo viaggio" }).filter({ visible: true }).click();
+	const create = sheet(page, "Nuovo viaggio");
+	await create.getByLabel("Dove vai").fill("Islanda");
+	await create.getByLabel("Quanto vuoi spendere").fill("700");
+	await create.getByRole("button", { name: "Crea viaggio" }).click();
+	await expect(create.getByRole("alert")).toHaveText("Il viaggio è salvato, il budget no. Riprova.");
+	await create.getByRole("button", { name: "Chiudi", exact: true }).click();
+	await expect(create).toHaveCount(0);
+	await expect(page.getByRole("link", { name: /Islanda/ })).toBeVisible();
 });
 
 test("sul computer i soldi stanno accanto alle spese, e i promemoria sotto @desktop", async ({ page, account }) => {

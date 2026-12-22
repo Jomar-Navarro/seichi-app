@@ -6,6 +6,7 @@ import { saveTripTask, setTripTaskDone } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import { CheckMark } from "@/components/UI/Checkbox";
 import SectionTitle from "@/components/UI/SectionTitle";
+import TextAction from "@/components/UI/TextAction";
 import { StoneGroup } from "@/components/UI/Surface";
 import { logClientError } from "@/lib/client-errors";
 import { fill, formatDate } from "@/lib/i18n/format";
@@ -60,6 +61,8 @@ function TaskList({
 	const gift = kind === "regalo";
 	const [text, setText] = useState("");
 	const [error, setError] = useState<string | null>(null);
+	/** Scritte e rifiutate: restano qui, tutte, finché non si salvano. In fila se ne perdevano. */
+	const [failed, setFailed] = useState<TripTask[]>([]);
 
 	function toggle(task: TripTask) {
 		setError(null);
@@ -86,16 +89,21 @@ function TaskList({
 		const task: TripTask = { id: newUuid(), kind, title, person: null, due_date: null, done: false };
 		setError(null);
 		setText("");
+		send(task);
+	}
+
+	/** Lo stesso id a ogni prova: una salvata davvero, ma senza risposta, non si ripete. */
+	function send(task: TripTask) {
+		const { id, title } = task;
 		startTransition(async () => {
 			change({ kind: "add", task });
-			// Rifiutato, il testo torna nel campo: non si perde ciò che si è scritto.
 			const undo = (message: string) =>
 				startTransition(() => {
 					setError(message);
-					setText((current) => current || title);
+					setFailed((prev) => [...prev, task]);
 				});
 			try {
-				const result = await saveTripTask({ id: task.id, tripId: trip.id, kind, title, person: null, due_date: null });
+				const result = await saveTripTask({ id, tripId: trip.id, kind, title, person: null, due_date: null });
 				if (result.error) undo(result.error);
 				else announce(fill(t.trips.tasks.added, { title }));
 			} catch (err) {
@@ -103,6 +111,12 @@ function TaskList({
 				undo(t.trips.errors.saveFailed);
 			}
 		});
+	}
+
+	function retry() {
+		setError(null);
+		setFailed([]);
+		failed.forEach(send);
 	}
 
 	const row = (task: TripTask) => <TaskRow key={task.id} task={task} readOnly={trip.closed} onToggle={() => toggle(task)} onEdit={() => onEdit(task)} />;
@@ -140,6 +154,14 @@ function TaskList({
 				<p role="alert" className="mt-3 text-note text-aka-ink">
 					{error}
 				</p>
+			)}
+			{failed.length > 0 && (
+				<div className="flex items-center justify-between gap-3">
+					<p className="min-w-0 text-note text-muted break-words">{fill(t.trips.tasks.notSaved, { titles: failed.map((task) => task.title).join(", ") })}</p>
+					<TextAction onClick={retry} className="shrink-0">
+						{t.common.retry}
+					</TextAction>
+				</div>
 			)}
 		</section>
 	);

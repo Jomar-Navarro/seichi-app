@@ -73,8 +73,8 @@ export async function saveTrip(input: TripInput): Promise<Result> {
 	if (error) return { error: tripError("viaggi: salvataggio", error, t) };
 
 	/*
-	 * Il budget va dopo: la sua riga vuole il viaggio. Se fallisce solo lui l'errore si vede, il
-	 * pannello resta aperto, e un secondo tocco riscrive tutto con gli stessi id.
+	 * Il budget va dopo: la sua riga vuole il viaggio. Se fallisce solo lui il viaggio c'è, e va
+	 * detto e mostrato: chi chiudesse il pannello credendolo perso ne farebbe un altro.
 	 */
 	const budget = input.budget
 		? await supabase.rpc("save_trip_plan_row", {
@@ -87,7 +87,10 @@ export async function saveTrip(input: TripInput): Promise<Result> {
 				p_label: null,
 			})
 		: await supabase.from("budget_plan_rows").delete().eq("user_id", user.id).eq("trip_id", input.id).eq("side", "soldi");
-	return budget.error ? { error: tripError("viaggi: budget", budget.error, t) } : done();
+	const saved = done();
+	if (!budget.error) return saved;
+	genericError("viaggi: budget", budget.error, t);
+	return { error: t.trips.errors.budgetFailed };
 }
 
 export interface TripExpenseInput {

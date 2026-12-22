@@ -30,10 +30,17 @@ const isCash = (a: Account) => a.type === "contanti";
  * `original` è il conto già scritto sulla voce: resta anche se nel frattempo è stato
  * archiviato, o modificarla lo sposterebbe in silenzio. `prefer` decide da dove si parte: la
  * stessa cosa dell'ultima spesa, oppure sempre la carta o sempre i contanti.
+ *
+ * `any`: si sceglie fra tutti i conti, carte e contanti insieme. Serve a un cambio, dove non
+ * c'è un modo di pagare: si danno anche degli euro in contanti, e si riceve anche su una
+ * carta che tiene più valute.
  */
-export function useTripPay(trip: Trip, original: string | null, prefer: "last" | Method) {
+export function useTripPay(trip: Trip, original: string | null, prefer: "last" | Method, any = false) {
+	const { t } = useI18n();
 	const accounts = useAccountRows();
 	const [chosen, setChosen] = useState<string | null>(null);
+	/** L'ultimo conto scelto a mano per ogni modo: andare e tornare non deve cambiarlo. */
+	const [picked, setPicked] = useState<Partial<Record<Method, string>>>({});
 	/** Il conto «Contanti» che nascerebbe salvando: un id solo per apertura del pannello. */
 	const [newCashId] = useState(newUuid);
 
@@ -64,16 +71,32 @@ export function useTripPay(trip: Trip, original: string | null, prefer: "last" |
 
 	const isNew = accountId === newCashId;
 	const account = usable.find((a) => a.id === accountId) ?? null;
-	const method: Method | null = isNew ? "cash" : account ? (isCash(account) ? "cash" : "card") : null;
+	const methodOf = (id: string | null): Method | null => {
+		const found = usable.find((a) => a.id === id);
+		return id === newCashId ? "cash" : found ? (isCash(found) ? "cash" : "card") : null;
+	};
+	const method = methodOf(accountId);
+	const newCash = { id: newCashId, name: t.accounts.types.contanti, type: "contanti" as const, color: null };
+
+	function setAccountId(id: string) {
+		const of = methodOf(id);
+		if (of) setPicked((prev) => ({ ...prev, [of]: id }));
+		setChosen(id);
+	}
+	/** ⚠️ Prima ciò che ho scelto, poi il conto della voce, e solo dopo la proposta: un tocco di troppo la sposterebbe. */
+	function setMethod(next: Method) {
+		if (next === method) return;
+		setChosen(picked[next] ?? (methodOf(original) === next ? original : defaults[next]));
+	}
 
 	return {
 		accountId,
-		setAccountId: setChosen,
+		setAccountId,
 		method,
-		setMethod: (next: Method) => setChosen(next === method ? accountId : defaults[next]),
+		setMethod,
 		hasCard: cards.length > 0,
 		account,
-		choices: method === "cash" ? cashes : cards,
+		choices: any ? [...(prefer === "cash" && cashes.length === 0 ? [newCash] : []), ...usable] : method === "cash" ? cashes : cards,
 		isNew,
 		newCashId: isNew ? newCashId : null,
 		confirmed: accountId !== null && (accountId === original || ready),
@@ -149,7 +172,7 @@ export function TripAccountLine({ pay, hint }: { pay: TripPay; hint?: string }) 
 					<p className="min-w-0 text-note text-muted">
 						{pay.isNew ? t.trips.pay.newCash : pay.account ? fill(t.trips.pay.on, { name: pay.account.name }) : t.trips.pay.noCard}
 					</p>
-					{pay.choices.length > 1 && !pay.isNew && (
+					{pay.choices.length > 1 && (
 						<TextAction onClick={() => setChanging(true)} className="shrink-0">
 							{t.trips.pay.change}
 						</TextAction>

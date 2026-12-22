@@ -66,7 +66,9 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const [forWhom, setForWhom] = useState<ReadonlySet<string>>(
 		() => new Set((expense ?? last)?.trip_shares.map((s) => s.person_id) ?? trip.people.map((p) => p.person_id)),
 	);
-	const [split, setSplit] = useState<"uguali" | "diverse">(expense?.split ?? "uguali");
+	const [chosenSplit, setSplit] = useState<"uguali" | "diverse">(expense?.split ?? "uguali");
+	// Rimasto solo io, i campi delle parti non si vedono: una parte scritta prima bloccherebbe «Salva».
+	const split = alone ? "uguali" : chosenSplit;
 	const [parts, setParts] = useState<Record<string, string>>(() =>
 		Object.fromEntries(
 			(expense?.trip_shares ?? [])
@@ -138,7 +140,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const total =
 		currency === home ? original : chargedParsed.status === "ok" && chargedParsed.value > 0 ? chargedParsed.value : null;
 
-	const people = trip.people.filter((p) => forWhom.has(p.person_id));
+	const people = alone ? trip.people : trip.people.filter((p) => forWhom.has(p.person_id));
 	const partValue = (personId: string) => {
 		const parsed = parseAmountInput(parts[personId] ?? "", locale, currency);
 		return parsed.status === "ok" ? parsed.value : 0;

@@ -1118,6 +1118,7 @@ export const it = {
 			saved: "Promemoria salvato.",
 			deleted: "Promemoria eliminato.",
 			added: "Aggiunto: {title}.",
+			notSaved: "Non salvati: {titles}",
 		},
 
 		/** Con cosa si è pagato (#312): il conto c'è già, e si vede solo per cambiarlo. */
@@ -1150,6 +1151,8 @@ export const it = {
 
 		errors: {
 			saveFailed: "Non è stato possibile salvare. Riprova.",
+			/** Il viaggio c'è già: chi legge non deve rifarlo. */
+			budgetFailed: "Il viaggio è salvato, il budget no. Riprova.",
 			deleteFailed: "Non è stato possibile eliminare. Riprova.",
 			nameRequired: "Scrivi un nome, al massimo 50 caratteri",
 			datesOrder: "Il ritorno viene prima della partenza",

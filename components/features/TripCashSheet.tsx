@@ -42,14 +42,15 @@ export default function TripCashSheet({ trip, exchange, onClose }: TripCashSheet
 		return proposed === home ? "" : proposed;
 	});
 	const [date, setDate] = useState(() => (exchange ? new Date(dbInstant(exchange.date)) : new Date()));
-	const from = useTripPay(trip, exchange?.account_id ?? null, "card");
-	const to = useTripPay(trip, exchange?.to_account_id ?? null, "cash");
+	const from = useTripPay(trip, exchange?.account_id ?? null, "card", true);
+	const to = useTripPay(trip, exchange?.to_account_id ?? null, "cash", true);
 
 	const givenParsed = parseAmountInput(given, locale, home);
 	const receivedParsed = parseAmountInput(received, locale, currency || home);
 	const amount = givenParsed.status === "ok" && givenParsed.value > 0 ? givenParsed.value : null;
 	const original = receivedParsed.status === "ok" && receivedParsed.value > 0 ? receivedParsed.value : null;
-	const valid = amount !== null && original !== null && currency !== "" && from.confirmed && to.confirmed && from.accountId !== to.accountId;
+	// Lo stesso conto da tutte e due le parti va bene: euro in contanti dati per yen in contanti.
+	const valid = amount !== null && original !== null && currency !== "" && from.confirmed && to.confirmed;
 
 	const save = () =>
 		saveTripExpense({
@@ -95,23 +96,24 @@ export default function TripCashSheet({ trip, exchange, onClose }: TripCashSheet
 								/>
 								<TripAccountLine pay={from} />
 							</div>
-							<Field
-								label={t.trips.cash.received}
-								inputMode={amountInputMode(currency || home)}
-								placeholder="0"
-								value={received}
-								onChange={(e) => setReceived(e.target.value)}
-								leading={currency || undefined}
-								error={(currency && amountErrorMessage(receivedParsed, t, locale, currency)) || undefined}
-							/>
+							<div>
+								<Field
+									label={t.trips.cash.received}
+									inputMode={amountInputMode(currency || home)}
+									placeholder="0"
+									value={received}
+									onChange={(e) => setReceived(e.target.value)}
+									leading={currency || undefined}
+									error={(currency && amountErrorMessage(receivedParsed, t, locale, currency)) || undefined}
+								/>
+								<TripAccountLine pay={to} />
+							</div>
 							<SelectField
 								label={t.trips.cash.currency}
 								options={tripCurrencyOptions(locale).filter((o) => o.value !== home)}
 								selected={currency}
 								onChange={setCurrency}
 							/>
-							{/* Il conto dei contanti si vede solo se c'è da saperne qualcosa: è nuovo, o ce n'è più di uno. */}
-							{(to.isNew || to.choices.length > 1) && <TripAccountLine pay={to} />}
 							{amount !== null && original !== null && currency !== "" && (
 								<div aria-live="polite" className="py-1 text-center">
 									<p className="text-note text-muted">{t.trips.cash.rate}</p>
