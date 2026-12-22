@@ -30,6 +30,8 @@ import { removeStorageFiles } from "@/lib/storage-files";
 import { readAll } from "@/lib/read-all";
 import { receiptPathsOf } from "@/lib/attachment-paths";
 import { genericError, logServerError } from "@/lib/errors";
+import type { Dictionary } from "@/lib/i18n/dictionaries/it";
+import type { SupabaseServerClient } from "@/lib/supabase/server";
 import type { Frequency, Transaction } from "@/types";
 
 /**
@@ -55,6 +57,8 @@ import type { Frequency, Transaction } from "@/types";
 /** Codici Postgres che qui significano "il conto non va bene". */
 const FK_VIOLATION = "23503";
 const CHECK_VIOLATION = "23514";
+/** Il trigger `guard_trip_account()`: un movimento estraneo sul conto di un viaggio (#305). */
+const TRIP_ACCOUNT_LOCKED = "SR412";
 
 /**
  * Il messaggio da mostrare quando un salvataggio viene rifiutato.
@@ -87,12 +91,36 @@ function contoError(
 		logServerError("[transactions] conto non appartenente:", error.message);
 		return t.accounts.errors.notFound;
 	}
+	if (error.code === TRIP_ACCOUNT_LOCKED) return t.trips.errors.accountLocked;
 	if (error.code === CHECK_VIOLATION) {
 		logServerError("[transactions] forma illegale del movimento:", error.message);
 		return t.common.genericError;
 	}
 	logServerError("[transactions]", error.message);
 	return t.common.genericError;
+}
+
+/**
+ * Perché un update o un delete non ha toccato righe: il movimento è di un viaggio, oppure
+ * non c'è più. Si chiede DOPO, solo quando serve, così ogni salvataggio normale non paga
+ * una lettura in più. `null` = non c'è più.
+ *
+ * ⚠️ Un movimento di viaggio cambia solo insieme alla sua spesa (#305): modificarne uno
+ * lascerebbe la metà di una spesa, e la posizione verso il gruppo non tornerebbe.
+ */
+async function untouchedReason(
+	{ supabase, user, t }: { supabase: SupabaseServerClient; user: { id: string }; t: Dictionary },
+	id: string,
+) {
+	const { data, error } = await supabase
+		.from("transactions")
+		.select("trip_expense_id")
+		.eq("id", id)
+		.eq("user_id", user.id)
+		.maybeSingle();
+	if (error) return genericError("movimenti: non toccato", error, t);
+	if (!data) return null;
+	return data.trip_expense_id ? t.trips.errors.movementLocked : t.common.genericError;
 }
 
 export async function saveTransaction(
@@ -191,8 +219,17 @@ export async function getTransactions(opts: {
 	 * da "non sono riuscito a contarle", e usa `getAttachmentCountsChecked`.
 	 */
 	withAttachmentCounts?: boolean;
+	/**
+	 * Nasconde il trasferimento di una spesa di viaggio che ha già accanto la mia parte
+	 * (#305, deciso il 2026-12-22): su tutti i conti la cena pagata per tre comparirebbe
+	 * due volte. Con un conto davanti non vale, perché quei soldi da lì sono usciti e il
+	 * saldo non si spiegherebbe; né con un tipo scelto, dove la mia parte può non esserci.
+	 *
+	 * ⚠️ Facoltativo, e l'export non lo chiede: un file che tace delle righe è falso.
+	 */
+	hideTripTwins?: boolean;
 } = {}) {
-	const { tipo, periodo, conto, soloOrigine, categoria, limit, offset, withAttachmentCounts } = opts;
+	const { tipo, periodo, conto, soloOrigine, categoria, limit, offset, withAttachmentCounts, hideTripTwins } = opts;
 	const { supabase, user, t } = await requireUser();
 
 	if (!user) return { error: t.errors.notAuthenticated };
@@ -264,6 +301,10 @@ export async function getTransactions(opts: {
 		query = soloOrigine
 			? query.eq("account_id", conto)
 			: query.or(`account_id.eq.${conto},to_account_id.eq.${conto}`);
+	} else if (hideTripTwins && !tipo?.length) {
+		// Nella query e non sulle righe arrivate, o la pagina avrebbe meno righe di quelle
+		// chieste e `hasMore` conterebbe righe che non si vedono.
+		query = query.is("trip_transfer_has_twin", false);
 	}
 
 	/*
@@ -358,7 +399,7 @@ export async function updateTransaction(
 	// Postgres (#220): i campi si fermano prima, questa è la regola per una POST.
 	if (!isStorableNotes(nota)) return { error: fill(t.errors.notesTooLong, { max: NOTES_MAX }) };
 
-	const { error } = await supabase
+	const { data: updated, error } = await supabase
 		.from("transactions")
 		.update({
 			amount: importo,
@@ -375,9 +416,12 @@ export async function updateTransaction(
 			to_account_id: a_conto_id,
 		})
 		.eq("id", id)
-		.eq("user_id", user.id);
+		.eq("user_id", user.id)
+		.is("trip_expense_id", null)
+		.select("id");
 
 	if (error) return { error: contoError(error, t) };
+	if (updated.length === 0) return { error: (await untouchedReason({ supabase, user, t }, id)) ?? t.common.genericError };
 	revalidatePath("/", "layout");
 	return { success: true };
 }
@@ -402,13 +446,21 @@ export async function deleteTransaction(id: string) {
 	if ("error" in receipts) return { error: t.errors.receiptsReadFailed };
 	const { paths } = receipts;
 
-	const { error } = await supabase
+	const { data: deleted, error } = await supabase
 		.from("transactions")
 		.delete()
 		.eq("id", id)
-		.eq("user_id", user.id);
+		.eq("user_id", user.id)
+		.is("trip_expense_id", null)
+		.select("id");
 
 	if (error) return { error: genericError("movimenti: eliminazione", error, t) };
+	// Zero righe perché è già sparito (secondo tocco) è l'esito voluto, non un errore.
+	// ⚠️ Se c'è ancora, o se non si sa, ci si ferma: le ricevute qui sotto sono le sue.
+	if (deleted.length === 0) {
+		const reason = await untouchedReason({ supabase, user, t }, id);
+		if (reason) return { error: reason };
+	}
 
 	/*
 	 * I file si rimuovono DOPO, e un fallimento qui non annulla niente: il

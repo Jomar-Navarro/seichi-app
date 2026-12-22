@@ -41,6 +41,7 @@ export default async function ImportaPage() {
 			.select("id, name, type, icon, color")
 			.eq("user_id", user.id)
 			.eq("archived", false)
+			.is("trip_id", null)
 			.order("created_at", { ascending: true }),
 		supabase
 			.from("categories")

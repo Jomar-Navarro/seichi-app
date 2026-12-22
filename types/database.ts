@@ -27,6 +27,7 @@ export type Database = {
 					"id": string;
 					"initial_balance": number;
 					"name": string;
+					"trip_id": string | null;
 					"type": string | null;
 					"user_id": string;
 				};
@@ -39,6 +40,7 @@ export type Database = {
 					"id"?: string;
 					"initial_balance"?: number;
 					"name": string;
+					"trip_id"?: string | null;
 					"type"?: string | null;
 					"user_id": string;
 				};
@@ -50,10 +52,24 @@ export type Database = {
 					"id"?: string;
 					"initial_balance"?: number;
 					"name"?: string;
+					"trip_id"?: string | null;
 					"type"?: string | null;
 					"user_id"?: string;
 				};
 				Relationships: [
+					{
+						foreignKeyName: "accounts_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
 				];
 			};
 			"attachments": {
@@ -467,10 +483,12 @@ export type Database = {
 					"notes": string | null;
 					"recurring_rule_id": string | null;
 					"to_account_id": string | null;
+					"trip_expense_id": string | null;
 					"type": string;
 					"user_id": string;
+					"trip_transfer_has_twin": boolean | null;
 				};
-				ComputedFields: never;
+				ComputedFields: "trip_transfer_has_twin";
 				Insert: {
 					"account_id": string;
 					"amount": number;
@@ -484,6 +502,7 @@ export type Database = {
 					"notes"?: string | null;
 					"recurring_rule_id"?: string | null;
 					"to_account_id"?: string | null;
+					"trip_expense_id"?: string | null;
 					"type": string;
 					"user_id": string;
 				};
@@ -500,6 +519,7 @@ export type Database = {
 					"notes"?: string | null;
 					"recurring_rule_id"?: string | null;
 					"to_account_id"?: string | null;
+					"trip_expense_id"?: string | null;
 					"type"?: string;
 					"user_id"?: string;
 				};
@@ -590,6 +610,399 @@ export type Database = {
 							"id",
 							"user_id"
 						];
+					},
+					{
+						foreignKeyName: "transactions_trip_expense_owner_fkey";
+						columns: [
+							"trip_expense_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_expenses";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
+			"trip_expenses": {
+				Row: {
+					"account_id": string | null;
+					"amount": number;
+					"category_id": string | null;
+					"created_at": string;
+					"currency": string;
+					"date": string;
+					"id": string;
+					"kind": string;
+					"notes": string | null;
+					"original_amount": number;
+					"payee_id": string | null;
+					"payer_id": string;
+					"split": string | null;
+					"to_account_id": string | null;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"account_id"?: string | null;
+					"amount": number;
+					"category_id"?: string | null;
+					"created_at"?: string;
+					"currency": string;
+					"date": string;
+					"id"?: string;
+					"kind": string;
+					"notes"?: string | null;
+					"original_amount": number;
+					"payee_id"?: string | null;
+					"payer_id": string;
+					"split"?: string | null;
+					"to_account_id"?: string | null;
+					"trip_id": string;
+					"user_id": string;
+				};
+				Update: {
+					"account_id"?: string | null;
+					"amount"?: number;
+					"category_id"?: string | null;
+					"created_at"?: string;
+					"currency"?: string;
+					"date"?: string;
+					"id"?: string;
+					"kind"?: string;
+					"notes"?: string | null;
+					"original_amount"?: number;
+					"payee_id"?: string | null;
+					"payer_id"?: string;
+					"split"?: string | null;
+					"to_account_id"?: string | null;
+					"trip_id"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_expenses_account_owner_fkey";
+						columns: [
+							"account_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "account_balances";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_account_owner_fkey";
+						columns: [
+							"account_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "accounts";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_category_owner_fkey";
+						columns: [
+							"category_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "categories";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_payee_fkey";
+						columns: [
+							"payee_id",
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_people";
+						referencedColumns: [
+							"id",
+							"trip_id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_payee_fkey";
+						columns: [
+							"payee_id",
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_positions";
+						referencedColumns: [
+							"person_id",
+							"trip_id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_payer_fkey";
+						columns: [
+							"payer_id",
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_people";
+						referencedColumns: [
+							"id",
+							"trip_id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_payer_fkey";
+						columns: [
+							"payer_id",
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_positions";
+						referencedColumns: [
+							"person_id",
+							"trip_id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_to_account_owner_fkey";
+						columns: [
+							"to_account_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "account_balances";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_to_account_owner_fkey";
+						columns: [
+							"to_account_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "accounts";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_expenses_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
+			"trip_people": {
+				Row: {
+					"created_at": string;
+					"id": string;
+					"is_me": boolean;
+					"name": string | null;
+					"position": number;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"created_at"?: string;
+					"id"?: string;
+					"is_me": boolean;
+					"name"?: string | null;
+					"position": number;
+					"trip_id": string;
+					"user_id": string;
+				};
+				Update: {
+					"created_at"?: string;
+					"id"?: string;
+					"is_me"?: boolean;
+					"name"?: string | null;
+					"position"?: number;
+					"trip_id"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_people_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
+			"trip_shares": {
+				Row: {
+					"amount": number;
+					"expense_id": string;
+					"original_amount": number | null;
+					"person_id": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"amount": number;
+					"expense_id": string;
+					"original_amount"?: number | null;
+					"person_id": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				Update: {
+					"amount"?: number;
+					"expense_id"?: string;
+					"original_amount"?: number | null;
+					"person_id"?: string;
+					"trip_id"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_shares_expense_fkey";
+						columns: [
+							"expense_id",
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_expenses";
+						referencedColumns: [
+							"id",
+							"trip_id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_shares_person_fkey";
+						columns: [
+							"person_id",
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_people";
+						referencedColumns: [
+							"id",
+							"trip_id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trip_shares_person_fkey";
+						columns: [
+							"person_id",
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_positions";
+						referencedColumns: [
+							"person_id",
+							"trip_id",
+							"user_id"
+						];
+					}
+				];
+			};
+			"trips": {
+				Row: {
+					"created_at": string;
+					"currency": string;
+					"end_date": string | null;
+					"home_currency": string;
+					"id": string;
+					"name": string;
+					"pay_account_id": string | null;
+					"start_date": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"created_at"?: string;
+					"currency": string;
+					"end_date"?: string | null;
+					"home_currency": string;
+					"id"?: string;
+					"name": string;
+					"pay_account_id"?: string | null;
+					"start_date": string;
+					"user_id": string;
+				};
+				Update: {
+					"created_at"?: string;
+					"currency"?: string;
+					"end_date"?: string | null;
+					"home_currency"?: string;
+					"id"?: string;
+					"name"?: string;
+					"pay_account_id"?: string | null;
+					"start_date"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trips_pay_account_owner_fkey";
+						columns: [
+							"pay_account_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "account_balances";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "trips_pay_account_owner_fkey";
+						columns: [
+							"pay_account_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "accounts";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
 					}
 				];
 			};
@@ -605,11 +1018,54 @@ export type Database = {
 					"id": string;
 					"initial_balance": number;
 					"name": string;
+					"trip_id": string | null;
 					"type": string | null;
 					"user_id": string;
 				};
 				ComputedFields: never;
 				Relationships: [
+					{
+						foreignKeyName: "accounts_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
+			"trip_positions": {
+				Row: {
+					"balance": number | null;
+					"is_me": boolean;
+					"name": string | null;
+					"owed": number;
+					"paid": number;
+					"person_id": string;
+					"position": number;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Relationships: [
+					{
+						foreignKeyName: "trip_people_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
 				];
 			};
 		};
@@ -646,6 +1102,13 @@ export type Database = {
 					"valid_from": string;
 				}[];
 			};
+			"close_trip": {
+				Args: {
+					"p_closed": boolean;
+					"p_trip_id": string;
+				};
+				Returns: undefined;
+			};
 			"consume_rate_limit": {
 				Args: {
 					"p_action": string;
@@ -676,6 +1139,18 @@ export type Database = {
 			"delete_current_user": {
 				Args: {
 					"dry_run"?: boolean;
+				};
+				Returns: undefined;
+			};
+			"delete_trip": {
+				Args: {
+					"p_trip_id": string;
+				};
+				Returns: undefined;
+			};
+			"delete_trip_expense": {
+				Args: {
+					"p_expense_id": string;
 				};
 				Returns: undefined;
 			};
@@ -714,6 +1189,39 @@ export type Database = {
 				Args: Record<PropertyKey, never>;
 				Returns: undefined;
 			};
+			"save_trip": {
+				Args: {
+					"p_currency": string;
+					"p_end_date": string;
+					"p_name": string;
+					"p_new_account"?: Json;
+					"p_pay_account_id"?: string;
+					"p_people": Json;
+					"p_start_date": string;
+					"p_trip_id": string;
+				};
+				Returns: undefined;
+			};
+			"save_trip_expense": {
+				Args: {
+					"p_account_id"?: string;
+					"p_amount": number;
+					"p_category_id"?: string;
+					"p_currency": string;
+					"p_date": string;
+					"p_expense_id": string;
+					"p_kind": string;
+					"p_notes"?: string;
+					"p_original_amount": number;
+					"p_payee_id"?: string;
+					"p_payer_id": string;
+					"p_shares"?: Json;
+					"p_split"?: string;
+					"p_to_account_id"?: string;
+					"p_trip_id": string;
+				};
+				Returns: undefined;
+			};
 			"set_budget": {
 				Args: {
 					"p_amount": number;
@@ -722,6 +1230,12 @@ export type Database = {
 					"p_today"?: string;
 				};
 				Returns: undefined;
+			};
+			"trip_transfer_has_twin": {
+				Args: {
+					"t": Omit<Database["public"]["Tables"]["transactions"]["Row"], Database["public"]["Tables"]["transactions"]["ComputedFields"]>;
+				};
+				Returns: boolean;
 			};
 		};
 		Enums: {

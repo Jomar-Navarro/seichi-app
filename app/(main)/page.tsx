@@ -4,6 +4,7 @@ import LoadError from "@/components/UI/LoadError";
 import HomeHero from "@/components/features/HomeHero";
 import HomeSaved from "@/components/features/HomeSaved";
 import HomeTrend from "@/components/features/HomeTrend";
+import HomeTrips from "@/components/features/HomeTrips";
 import HomeGreeting from "@/components/features/HomeGreeting";
 import CoachBubble from "@/components/features/CoachBubble";
 import AccountSelector from "@/components/features/AccountSelector";
@@ -18,6 +19,7 @@ import ProfileMenu from "@/components/features/ProfileMenu";
 import NotificationBell from "@/components/features/NotificationBell";
 import { getUnreadCount } from "@/app/(main)/notification-actions";
 import { getFirstStepsVisibility, getProfileHeader } from "@/lib/account";
+import { activeAccounts, balanceNote, isOwnAccount } from "@/lib/accounts";
 import { loadFirstSteps } from "@/lib/first-steps-server";
 import FirstSteps, { FirstStepsSkeleton } from "@/components/features/FirstSteps";
 import { getSelectedAccount } from "@/lib/accounts-server";
@@ -109,7 +111,7 @@ async function DashboardContent({
 			 * giù. Trovato guardando uno screenshot, non da un controllo: i tipi
 			 * erano corretti e il parametro semplicemente mancava.
 			 */
-			getTransactions({ limit: 5, conto: accountId ?? undefined, withAttachmentCounts: true }),
+			getTransactions({ limit: 5, conto: accountId ?? undefined, withAttachmentCounts: true, hideTripTwins: true }),
 			getGoals(),
 			getProfileHeader(),
 			getUnreadCount(),
@@ -164,7 +166,8 @@ async function DashboardContent({
 	 * ⚠️ **Le due provenienze si correggono in modo DIVERSO**, e il primo tentativo
 	 * aveva chiuso solo metà del problema.
 	 *
-	 * Dall'URL si torna su `/`: è un'istruzione sbagliata, si annulla.
+	 * Dall'URL si torna su `/`: è un'istruzione sbagliata, si annulla. Vale anche per il
+	 * conto di un viaggio (#305), che non è un conto da guardare: si legge dal viaggio.
 	 *
 	 * Dal cookie NON si può fare lo stesso — `/` rileggerebbe lo stesso cookie e
 	 * rimanderebbe su `/`, all'infinito. Ma nemmeno si può *lasciar correre*, ed
@@ -179,7 +182,7 @@ async function DashboardContent({
 	 * raggiungibile dall'interfaccia — i conti non si cancellano, si archiviano, e
 	 * gli archiviati restano nella vista.
 	 */
-	if (accountId && accounts.length > 0 && !accounts.some((a) => a.id === accountId)) {
+	if (accountId && accounts.length > 0 && !accounts.some((a) => a.id === accountId && isOwnAccount(a))) {
 		redirect(fromUrl ? "/" : "/?conto=");
 	}
 
@@ -205,7 +208,12 @@ async function DashboardContent({
 	 * Senza conti letti (`getAccounts()` fallita) il saldo non si mostra: vedi
 	 * `HomeHero`.
 	 */
-	const active = accounts.filter((a) => !a.archived);
+	const active = activeAccounts(accounts);
+	// I viaggi aperti sono i loro conti collegati (stesso nome, saldo = la mia posizione):
+	// nessuna lettura in più.
+	const openTrips = accounts.flatMap((a) =>
+		a.trip_id && !a.archived ? [{ id: a.trip_id, name: a.name, balance: a.balance }] : [],
+	);
 	const selected = accounts.find((a) => a.id === accountId) ?? null;
 	const balance =
 		accounts.length === 0
@@ -219,7 +227,7 @@ async function DashboardContent({
 				: {
 						amount: saldoContiAttivi(accounts),
 						label: `${t.accounts.balanceHeading} · ${plural(t.accounts.activeCount, active.length, locale)}`,
-						note: t.home.balanceNoteAll,
+						note: balanceNote(accounts, t),
 					};
 
 	/*
@@ -328,6 +336,12 @@ async function DashboardContent({
 					accountId={accountId}
 				/>
 			</div>
+
+			{openTrips.length > 0 && (
+				<div className="mt-3">
+					<HomeTrips trips={openTrips} />
+				</div>
+			)}
 
 			{/*
 				Sotto il vetro, sul telefono in quest'ordine: Messi da parte, Analisi,

@@ -106,6 +106,26 @@ export function isAccountId(value: string | null | undefined): value is string {
 }
 
 /**
+ * Un conto dell'utente, e non quello collegato a un viaggio (#305): quello lo gestisce
+ * Seichi e tiene la posizione verso il gruppo. Non si propone, non si conta fra i conti
+ * attivi, non si modifica da Conti.
+ */
+export function isOwnAccount(account: { trip_id: string | null }): boolean {
+	return account.trip_id === null;
+}
+
+/** La spiegazione dietro «Saldo · N conti attivi», in home e in Conti: nomina i viaggi solo se ce n'è uno aperto. */
+export function balanceNote(accounts: readonly { archived: boolean; trip_id: string | null }[], t: Dictionary): string {
+	const openTrip = accounts.some((a) => !a.archived && !isOwnAccount(a));
+	return openTrip ? `${t.home.balanceNoteAll} ${t.home.balanceNoteTrips}` : t.home.balanceNoteAll;
+}
+
+/** I conti che si possono proporre e contare: non archiviati, e non di un viaggio. */
+export function activeAccounts<T extends { archived: boolean; trip_id: string | null }>(accounts: readonly T[]): T[] {
+	return accounts.filter((a) => !a.archived && isOwnAccount(a));
+}
+
+/**
  * Il conto selezionato si RICORDA, in un cookie.
  *
  * ⚠️ Fino alla 20b viveva solo in `?conto=`, e questo lo rendeva **effimero per

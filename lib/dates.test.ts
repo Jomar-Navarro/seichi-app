@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
 	daysBetweenISO,
@@ -8,6 +8,7 @@ import {
 	localMidnightInstant,
 	monthBoundsOf,
 	parseLocalDate,
+	sameDayInstant,
 	toLocalISODate,
 } from "./dates";
 
@@ -124,5 +125,31 @@ describe("monthBoundsOf", () => {
 		["2026-01-01", { start: "2026-01-01", end: "2026-02-01" }],
 	])("%s", (iso, bounds) => {
 		expect(monthBoundsOf(iso)).toEqual(bounds);
+	});
+});
+
+describe("sameDayInstant", () => {
+	afterEach(() => {
+		process.env.TZ = "Europe/Rome";
+	});
+
+	it.each([
+		["Asia/Tokyo", 8],
+		["Asia/Tokyo", 20],
+		["Europe/Rome", 0],
+		["America/Los_Angeles", 23],
+		["Pacific/Auckland", 9],
+		["Pacific/Honolulu", 22],
+	])("a %s alle %i il giorno salvato è quello di là", (zone, hour) => {
+		process.env.TZ = zone;
+		const instant = sameDayInstant(new Date(2026, 10, 5, hour, 30));
+		expect(instant.slice(0, 10)).toBe("2026-11-05");
+		// Ed è lo stesso giorno anche riletto lì.
+		expect(toLocalISODate(new Date(instant))).toBe("2026-11-05");
+	});
+
+	it("l'ora vera resta quando il giorno coincide", () => {
+		const at = new Date(2026, 10, 5, 20, 15);
+		expect(sameDayInstant(at)).toBe(at.toISOString());
 	});
 });

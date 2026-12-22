@@ -52,6 +52,31 @@ type AccountBalancesView = Override<
 	{ Row: Override<Views["account_balances"]["Row"], { type: AccountTypeId | null; balance: number }> }
 >;
 
+/** `trip_expenses_kind_check` e `trip_expenses_split_check`. */
+type TripExpensesTable = Override<
+	Tables["trip_expenses"],
+	{
+		Row: Override<
+			Tables["trip_expenses"]["Row"],
+			{ kind: "spesa" | "rimborso" | "cambio"; split: "uguali" | "diverse" | null }
+		>;
+	}
+>;
+
+/**
+ * Le colonne vengono da `trip_people` (NOT NULL) e da `coalesce(…, 0)`. Resta nullable il
+ * nome: sulla riga «io» non c'è (`trip_people_name_check`).
+ */
+type TripPositionsView = Override<
+	Views["trip_positions"],
+	{
+		Row: { [K in keyof Views["trip_positions"]["Row"]]: K extends "name" ? string | null : NonNullable<Views["trip_positions"]["Row"][K]> };
+	}
+>;
+
+type SaveTripArgs = Functions["save_trip"]["Args"];
+type SaveTripExpenseArgs = Functions["save_trip_expense"]["Args"];
+
 type AppFunctions = Override<
 	Functions,
 	{
@@ -64,6 +89,28 @@ type AppFunctions = Override<
 		set_budget: Override<
 			Functions["set_budget"],
 			{ Args: Override<Functions["set_budget"]["Args"], { p_category_id: string | null; p_amount: number | null }> }
+		>;
+		/** `p_end_date` NULL = un viaggio senza data di ritorno. */
+		save_trip: Override<
+			Functions["save_trip"],
+			{ Args: Override<SaveTripArgs, { p_end_date: string | null }> }
+		>;
+		/** Ciò che una spesa non ha: chi riceve, i conti se non pago io, la categoria, la nota. */
+		save_trip_expense: Override<
+			Functions["save_trip_expense"],
+			{
+				Args: Override<
+					SaveTripExpenseArgs,
+					{
+						p_split?: string | null;
+						p_payee_id?: string | null;
+						p_account_id?: string | null;
+						p_to_account_id?: string | null;
+						p_category_id?: string | null;
+						p_notes?: string | null;
+					}
+				>;
+			}
 		>;
 		/** Le righe di `budgets`: `category_id` NULL = il globale, `amount` NULL = la lapide. */
 		budgets_at: Override<
@@ -94,8 +141,8 @@ export type AppDatabase = Override<
 		public: Override<
 			Public,
 			{
-				Tables: Override<Tables, { accounts: AccountsTable }>;
-				Views: Override<Views, { account_balances: AccountBalancesView }>;
+				Tables: Override<Tables, { accounts: AccountsTable; trip_expenses: TripExpensesTable }>;
+				Views: Override<Views, { account_balances: AccountBalancesView; trip_positions: TripPositionsView }>;
 				Functions: AppFunctions;
 			}
 		>;

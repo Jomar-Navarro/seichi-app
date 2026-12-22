@@ -124,16 +124,19 @@ Ognuna ha una prova che cade se la togli.
 
 ## 5. Lo schema
 
-Bozza da confermare contro il catalogo (`.claude/rules/database.md`, regola 1).
+È nella migration `20261125_trips.sql`, che ha la precedenza su questo riassunto.
 
 ```sql
 trips          id, user_id, name varchar(50), start_date date, end_date date null,
                currency varchar(3),          -- la prima proposta per una spesa
+               pay_account_id null,          -- il conto scelto creandolo, per la prima spesa
+               home_currency varchar(3),     -- la valuta del profilo quando è nato
                created_at;  unique (id, user_id)
 
 accounts       + trip_id uuid null, unique, (trip_id, user_id) → trips
 
-trip_people    id, user_id, trip_id, name varchar(50), is_me boolean, position int
+trip_people    id, user_id, trip_id, name varchar(50) null, is_me boolean, position int
+               -- il nome manca solo sulla riga is_me: «Tu» lo scrive l'app
                -- una sola riga is_me per viaggio (indice unico parziale)
 
 trip_expenses  id, user_id, trip_id, kind varchar(10),   -- spesa | rimborso | cambio
@@ -147,7 +150,8 @@ trip_expenses  id, user_id, trip_id, kind varchar(10),   -- spesa | rimborso | c
                                              -- in un cambio, tutto ciò che è uscito
                created_at
 
-trip_shares    expense_id, person_id, user_id, amount numeric(10,2) > 0,
+trip_shares    expense_id, person_id, trip_id, user_id,
+               amount numeric(10,2) >= 0,           -- un centesimo in tre lascia due zeri
                original_amount numeric(14,2) null,  -- solo con split = diverse
                primary key (expense_id, person_id)
 
@@ -182,17 +186,29 @@ Le scelte che non si leggono dalle colonne:
 
 `save_trip_expense()` (`security invoker`, `search_path = ''`) scrive in una
 transazione la spesa, le quote e i movimenti. Fa anche la modifica: ricalcola e
-sostituisce i movimenti. L'eliminazione passa dalla cascata su
-`trip_expense_id`. Perché: tre scritture separate dal client lasciano, al primo
+sostituisce i movimenti. `delete_trip_expense()` elimina, e la cascata su
+`trip_expense_id` porta via i movimenti. Perché: tre scritture separate dal client lasciano, al primo
 errore di rete, un conto che non torna, e in viaggio la rete cade.
 
 La divisione serve anche a schermo, mentre si scrive. La fonte è la funzione SQL;
 `lib/trips.ts` ne ha la copia per l'anteprima, e un caso di prova comune tiene
 insieme le due.
 
-Da provare in pgTAP prima di fidarsi: eliminare un viaggio con movimenti. La
-chiave `transactions.account_id` è `no action`, e l'ordine fra le cascate va
-visto, non supposto.
+**Le tabelle non si scrivono dirette.** Le funzioni accendono `seichi.trip_write` per la
+loro transazione; senza, un trigger rifiuta con `SR412` ogni scrittura dell'utente su
+viaggi, persone, voci, quote, sui movimenti con `trip_expense_id` e sul conto collegato.
+La RLS da sola lasciava scrivere una spesa senza i suoi movimenti.
+
+**Eliminare un viaggio** passa da `delete_trip()`, che toglie prima le spese. Affidato
+alle sole cascate falliva: persone, conto e spese si tengono a vicenda, e l'esito
+dipende da quale trigger scatta prima.
+
+**Chiuso** non è una colonna: è il conto collegato archiviato, e lo cambia solo
+`close_trip()`, che controlla le posizioni. Riaprire si rifiuta (`SR413`) se nel frattempo
+la valuta del profilo non è più `home_currency`: gli importi sono in quella.
+
+**Gli id li manda il client**: un salvataggio ripetuto riscrive la stessa riga. È la
+difesa dal doppio tocco e dalla rete che cade dopo aver salvato.
 
 ## 6. Il codice di oggi che va toccato
 
@@ -207,13 +223,17 @@ visto, non supposto.
 | `updateAccount()`, `setAccountArchived()`, `deleteAccount()` | il conto del viaggio si rinomina o si archivia da Conti, senza chiudere il viaggio |
 | `defaultAccount()` in `conti/accounts-data.ts` | sul computer `/conti` può aprire il conto del viaggio |
 | `saldoContiAttivi()` e «Saldo · N conti attivi» | la somma comprende il viaggio e va bene; `N` conta i soli conti veri, e la spiegazione nomina i viaggi |
-| `importa` | un estratto conto importato dopo registra due volte le spese pagate con la carta: `import_key` è NULL sui movimenti scritti dall'app. L'anteprima avvisa sulle righe con stesso conto, importo e giorno di un movimento di viaggio |
+| `importa` | un estratto conto importato dopo registra due volte le spese pagate con la carta: `import_key` è NULL sui movimenti scritti dall'app. L'anteprima avvisa sulle righe con stesso conto, verso e importo di un movimento di viaggio, dal giorno prima (il fuso) a tre giorni dopo (la registrazione della banca): `likelyTripTwins()`. In partenza quelle righe si saltano, e una casella le tiene |
 | `updatePreferences()` | cambiando valuta del profilo gli importi convertiti diventano falsi. Con un viaggio aperto si rifiuta, spiegando perché |
 | `delete_current_user()` | le tabelle nuove non si cancellano. Ordine: movimenti, quote, spese, persone, conti, viaggi, categorie. La migration precedente che la definisce riceve la sua guardia |
 | `esporta/archivio/route.ts` | l'archivio completo non è completo |
 
-Va bene com'è: `deleteCategory()` si ferma già se la categoria ha movimenti; per
-una spesa a cui non partecipo, che non ne ha, la chiave è `set null (category_id)`.
+`deleteCategory()` si ferma già se la categoria ha movimenti. Sotto c'è una seconda difesa:
+eliminandola comunque, i movimenti di viaggio restano senza categoria invece di sparire in
+cascata, e la voce ha `set null (category_id)`.
+
+Una **ricevuta** non si allega a un movimento di viaggio, dall'action e dal database: il
+movimento rinasce a ogni modifica della spesa, e il file resterebbe orfano.
 
 Restano visibili i filtri: guardando il conto della carta in home, la mia parte
 non è fra le Spese, perché esce dal conto del viaggio. È la regola di sempre («il

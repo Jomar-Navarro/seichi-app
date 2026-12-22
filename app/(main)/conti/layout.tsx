@@ -3,6 +3,7 @@ import AccountsRail from "@/components/features/AccountsRail";
 import AccountsSkeleton from "@/components/features/AccountsSkeleton";
 import { getDictionary } from "@/lib/i18n/server";
 import { SPLIT_LAYOUT, SPLIT_RAIL, splitView } from "../split-view";
+import { loadTrips } from "../viaggi/trips-data";
 import { defaultAccount, loadAccounts } from "./accounts-data";
 
 /**
@@ -39,12 +40,12 @@ export default async function ContiLayout({ children }: { children: React.ReactN
 }
 
 async function Rail() {
-	const result = await loadAccounts();
+	const [result, trips] = await Promise.all([loadAccounts(), loadTrips()]);
 	// Una lettura fallita la dice la pagina, a destra, con «Riprova» (#124): la
 	// stessa frase due volte, una per lato, non direbbe di più.
 	if ("error" in result) return null;
 	const fallback = await defaultAccount(result.data);
-	return <AccountsRail accounts={result.data} defaultId={fallback?.id ?? null} />;
+	return <AccountsRail accounts={result.data} trips={"data" in trips ? trips.data : null} defaultId={fallback?.id ?? null} />;
 }
 
 async function RailSkeleton() {

@@ -130,6 +130,7 @@ export const it = {
 		// sul telefono Investimenti e Analisi si aprono dalle loro card in home,
 		// Impostazioni dal menu del profilo.
 		analytics: "Analisi",
+		trips: "Viaggi",
 		settings: "Impostazioni",
 		addTransaction: "Nuovo movimento",
 	},
@@ -774,6 +775,8 @@ export const it = {
 		 * sola, senza la precisazione dopo un trattino lungo di prima.
 		 */
 		balanceNoteAll: "Somma dei saldi dei conti attivi. Quelli archiviati restano fuori.",
+		/** Dopo `balanceNoteAll`, solo con un viaggio aperto (#305). */
+		balanceNoteTrips: "Comprende ciò che devi o ti devono nei viaggi aperti.",
 		balanceNoteOne: "Il saldo di questo conto, oggi.",
 		/** `flowTitle` si compone col mese: «Flusso · novembre». */
 		flowTitle: "Flusso",
@@ -855,6 +858,174 @@ export const it = {
 	},
 
 	/** Conti multipli — Fase 20a. */
+	/** I viaggi di gruppo (#305). Le parole sono nella scheda `docs/design/schede/viaggi.md`, § 6. */
+	/** I viaggi di gruppo (#305). Le parole sono fissate in `docs/design/schede/viaggi.md`, § 6. */
+	trips: {
+		title: "Viaggi",
+		newTitle: "Nuovo viaggio",
+		editTitle: "Modifica viaggio",
+		open: "In corso",
+		closedTitle: "Chiusi",
+		emptyTitle: "Ancora nessun viaggio",
+		emptyDescription: "Segna chi paga cosa, e Seichi ti dice chi deve quanto a chi. Nel budget entra solo la tua parte.",
+		loadError: "Non è stato possibile caricare i viaggi.",
+		tripLoadError: "Non è stato possibile caricare il viaggio.",
+		notFound: "Questo viaggio non c'è più.",
+		/** Le date, quando il ritorno non si sa ancora. */
+		since: "Dal {date}",
+		/** Dal conto collegato, in Conti e in home. */
+		seeAll: "Vedi tutti",
+		/** In Conti, quando non ce n'è uno aperto: la riga porta all'elenco. */
+		none: "Nessun viaggio in corso",
+		/**
+		 * La direzione la dicono le parole, mai il segno né il colore. Tre forme: sopra la
+		 * cifra, sotto la cifra in un elenco, e in una frase con la cifra dentro.
+		 */
+		owe: "Devi al gruppo",
+		owed: "Ti devono",
+		even: "Siete pari",
+		/** La mia posizione a zero: gli altri possono avere ancora dei conti fra loro. */
+		meEven: "Sei in pari",
+		oweShort: "devi al gruppo",
+		owedShort: "ti devono",
+		oweAmount: "Devi {amount}",
+		owedAmount: "Ti devono {amount}",
+		positionNote: "Quanto hai anticipato per il gruppo, meno la tua parte delle spese, contando i rimborsi.",
+		/** La riga dell'utente fra i partecipanti, e in «Tu → Anna». */
+		me: "Tu",
+		groupSpent: "Speso dal gruppo",
+		myShare: "La tua parte",
+		addExpense: "Aggiungi spesa",
+		settleTitle: "Per pareggiare",
+		settleHint: "Tocca una riga quando i soldi sono passati di mano.",
+		/** «del gruppo»: «Spese» da sola, nell'app, è la mia parte (glossario). */
+		groupExpenses: "Spese del gruppo",
+		noExpenses: "Ancora nessuna spesa",
+		paidByMe: "Pagato da te",
+		paidBy: "Pagato da {name}",
+		sharedBy: { one: "per uno", other: "in {n}" },
+		onlyMe: "solo per te",
+		onlyFor: "solo per {name}",
+		refund: "Rimborso",
+		moreTitle: "Altro",
+		close: "Chiudi il viaggio",
+		closeReady: "Siete pari: le spese restano, e non se ne aggiungono altre",
+		closeMissing: "Restano {amount} da pareggiare",
+		closedNote: "Viaggio chiuso: si legge, non si cambia.",
+		reopen: "Riapri il viaggio",
+		reopenHint: "Per aggiungere o correggere una spesa",
+
+		form: {
+			name: "Nome",
+			nameHint: "Per esempio Giappone",
+			from: "Dal",
+			to: "Al",
+			noEnd: "Non lo so ancora",
+			clearEnd: "Togli la data di ritorno",
+			currency: "Valuta del viaggio",
+			people: "Chi partecipa",
+			addPerson: "Aggiungi",
+			personName: "Nome di chi parte con te",
+			removePerson: "Togli {name}",
+			payFrom: "Da quale conto paghi",
+			newAccount: "Un conto nuovo, solo per il viaggio",
+			newAccountName: "Nome del conto",
+			newAccountDefault: "Conto viaggio",
+			newAccountHint: "Lo riempi con un trasferimento, e paghi da lì.",
+			create: "Crea viaggio",
+			save: "Salva modifiche",
+			delete: "Elimina viaggio",
+			deleteHint: "Con tutte le sue spese",
+			deleteQuestion: "Eliminare {name}?",
+			deleteImpact: {
+				one: "Va via {n} voce del viaggio, con i movimenti che ha scritto nei tuoi conti.",
+				other: "Vanno via {n} voci del viaggio, con i movimenti che hanno scritto nei tuoi conti.",
+			},
+			deleteEmpty: "Non ha ancora nessuna spesa.",
+		},
+
+		expense: {
+			newTitle: "Nuova spesa",
+			editTitle: "Modifica spesa",
+			changeAmount: "Cambia importo",
+			/** Sotto la cifra, prima del trattino: da dove vengono gli importi proposti. */
+			likeLast: "come l'ultima spesa",
+			likeThis: "al cambio di questa spesa",
+			noRate: "Quanto ti è costata lo scrivi dopo",
+			writeIn: "Scrivi in {currency}",
+			whoPaid: "Chi ha pagato",
+			account: "Da quale conto",
+			forWhom: "Per chi",
+			each: "{amount} a testa",
+			nobody: "Scegli almeno una persona.",
+			equal: "Parti uguali",
+			different: "Importi diversi",
+			partOf: "La parte di {name}",
+			partEmpty: "Scrivi la parte di {name}, o togli la spunta.",
+			myPartEmpty: "Scrivi la tua parte, o togli la spunta.",
+			allAssigned: "Assegnati tutti i {amount}.",
+			missing: "Mancano {amount} da assegnare.",
+			exceeding: "Hai assegnato {amount} di troppo.",
+			category: "Categoria",
+			note: "Nota",
+			notePlaceholder: "Per esempio cena",
+			date: "Data",
+			homeAmount: "Importo in {currency}",
+			homeHintLast: "Dal cambio dell'ultima spesa. Se è diverso, correggilo.",
+			homeHintThis: "Dal cambio di questa spesa. Se è diverso, correggilo.",
+			/** Ho pagato io; ha pagato un altro. `homeNext` segue l'una o l'altra. */
+			homeCharged: "Quanto ti è stato addebitato.",
+			homeWorth: "A quanto corrisponde.",
+			homeNext: "La prossima volta lo propongo io.",
+			save: "Salva spesa",
+			saveChanges: "Salva modifiche",
+			delete: "Elimina spesa",
+		},
+
+		refundForm: {
+			newTitle: "Rimborso",
+			editTitle: "Modifica rimborso",
+			amount: "Importo",
+			fromAccount: "Da quale conto",
+			toAccount: "In quale conto",
+			notePlaceholder: "Per esempio bonifico",
+			hint: "Un rimborso non è una spesa: la tua parte è già nelle Spese.",
+			save: "Salva rimborso",
+			delete: "Elimina rimborso",
+		},
+
+		announce: {
+			tripSaved: "Viaggio salvato.",
+			tripDeleted: "Viaggio eliminato.",
+			tripClosed: "Viaggio chiuso.",
+			tripReopened: "Viaggio riaperto.",
+			expenseSaved: "Spesa salvata.",
+			expenseDeleted: "Spesa eliminata.",
+			refundSaved: "Rimborso salvato.",
+			refundDeleted: "Rimborso eliminato.",
+		},
+
+		errors: {
+			saveFailed: "Non è stato possibile salvare. Riprova.",
+			deleteFailed: "Non è stato possibile eliminare. Riprova.",
+			nameRequired: "Scrivi un nome, al massimo 50 caratteri",
+			datesOrder: "Il ritorno viene prima della partenza",
+			closed: "Questo viaggio è chiuso: riaprilo per cambiarlo.",
+			notEven: "Non siete ancora pari: segna prima i rimborsi.",
+			personHasExpenses: "Chi ha già delle spese nel viaggio non si può togliere.",
+			/** Un movimento qualunque sul conto collegato. */
+			accountLocked: "Questo conto appartiene a un viaggio: si muove solo dalle spese del viaggio.",
+			/** Modificare o eliminare da Movimenti ciò che è nato da una spesa di viaggio. */
+			movementLocked: "Questo movimento fa parte di un viaggio: si cambia dalla spesa del viaggio.",
+			/** Rinominare, archiviare o eliminare il conto collegato da Conti. */
+			accountManaged: "Questo conto lo gestisce il suo viaggio: si cambia da lì.",
+			currencyLocked: "Con un viaggio aperto la valuta non si può cambiare: le sue spese sono già convertite in quella di adesso. Chiudi prima il viaggio.",
+			/** Riaprire un viaggio nato con un'altra valuta del profilo: i suoi importi sono in quella. */
+			otherCurrency: "Hai cambiato valuta da quando esiste questo viaggio: per riaprirlo, rimetti quella di prima in Impostazioni.",
+			noReceipts: "A un movimento di viaggio non si allegano ricevute.",
+		},
+	},
+
 	accounts: {
 		title: "Conti",
 		loadError: "Non è stato possibile caricare i conti.",
@@ -2209,6 +2380,18 @@ export const it = {
 			 */
 			explain: "Decidi per gruppo: una scelta vale per tutte le righe che contiene.",
 			rows: { one: "{n} riga", other: "{n} righe" },
+			/** #305 — un sospetto, non un verdetto: per questo «sembra», e dice cosa succede. */
+			tripTwins: {
+				one: "{n} riga sembra già registrata in un viaggio.",
+				other: "{n} righe sembrano già registrate in un viaggio.",
+			},
+			/** La casella sotto l'avviso, accesa in partenza. */
+			skipTwins: {
+				one: "Saltala: conterebbe due volte",
+				other: "Saltale: conterebbero due volte",
+			},
+			/** Il segno sulla riga, nella lista aperta. */
+			tripTwin: "Già in un viaggio",
 			/** Coda della lista aperta: dice che ce ne sono ALTRE, non quante in tutto. */
 			more: { one: "+ {n} altra riga", other: "+ {n} altre righe" },
 			undecided: { one: "{n} gruppo da decidere", other: "{n} gruppi da decidere" },
@@ -2264,6 +2447,15 @@ export const it = {
 			toImport: { one: "{n} movimento da importare", other: "{n} movimenti da importare" },
 			ignored: { one: "{n} riga ignorata", other: "{n} righe ignorate" },
 			unreadable: { one: "{n} riga illeggibile", other: "{n} righe illeggibili" },
+			/** Le righe già registrate da un viaggio (#305): saltate, o importate lo stesso. */
+			tripTwinsSkipped: {
+				one: "{n} riga già in un viaggio, saltata",
+				other: "{n} righe già in un viaggio, saltate",
+			},
+			tripTwins: {
+				one: "{n} riga sembra già registrata in un viaggio",
+				other: "{n} righe sembrano già registrate in un viaggio",
+			},
 			confirm: "Importa",
 			importing: "Importazione…",
 		},
@@ -2458,13 +2650,19 @@ export const it = {
 					imports: "data/imports.json — gli import fatti: il file, la fonte e il conto.",
 					attachments:
 						"data/attachments.json — le ricevute: a quale movimento appartengono, il formato e il file nell'archivio.",
+					trips: "data/trips.json — i viaggi: nome, date e la valuta proposta.",
+					trip_people:
+						"data/trip_people.json — chi partecipa a ogni viaggio. La riga con is_me vero sei tu, e non ha un nome.",
+					trip_expenses:
+						"data/trip_expenses.json — le spese, i rimborsi e i cambi di ogni viaggio: chi ha pagato, l'importo d'origine con la sua valuta (original_amount, currency) e quello nella valuta del profilo (amount).",
+					trip_shares: "data/trip_shares.json — la parte di ognuno in ogni spesa di viaggio.",
 				},
 				notesHeading: "Come leggere i numeri",
 				notes: {
 					amounts:
 						"Gli importi sono sempre positivi: la direzione la dice il campo «type» (spesa, entrata, trasferimento…).",
 					/** La valuta per nome (#171): «quella del profilo» mandava a cercarla. */
-					currency: "Gli importi sono in {currency}, la valuta del profilo. Seichi non converte fra valute.",
+					currency: "Gli importi sono in {currency}, la valuta del profilo. Seichi non converte fra valute, tranne le spese dei viaggi, che tengono anche l'importo d'origine.",
 					dates:
 						"La data dei movimenti (date) è scritta senza fuso orario, così com'è salvata: va letta com'è. I campi created_at sono in UTC.",
 					balance:

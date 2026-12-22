@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+
+import { divideExpense, likelyTripTwins, proposeAmount, settleUp, unassigned, type Participant, type RatedExpense } from "./trips";
+
+/*
+ * I conti di un viaggio (#305). I casi di `divideExpense` sono gli stessi di
+ * `supabase/tests/viaggi.test.sql`, con le stesse cifre: è ciò che tiene insieme
+ * l'anteprima e la funzione SQL che salva davvero. Se ne cambi uno, cambia l'altro.
+ */
+
+const who = (...ids: string[]): Participant[] => ids.map((id) => ({ id }));
+const parts = (map: Map<string, number>) => [...map.values()];
+
+describe("divideExpense — parti uguali", () => {
+	it.each([
+		["il centesimo di resto va a chi ha pagato", 10, ["io", "anna", "marco"], "io", [3.34, 3.33, 3.33]],
+		["due di resto: chi ha pagato, poi il primo", 10.01, ["io", "anna", "marco"], "marco", [3.34, 3.33, 3.34]],
+		["un centesimo in due: qualcuno resta a zero", 0.01, ["io", "anna"], "marco", [0.01, 0]],
+		["chi paga ma non partecipa non riceve il resto", 10, ["anna", "marco", "io"], "carla", [3.34, 3.33, 3.33]],
+		["da solo", 10, ["io"], "io", [10]],
+	])("%s", (_, amount, ids, payer, expected) => {
+		expect(parts(divideExpense(amount, who(...ids), payer, "EUR"))).toEqual(expected);
+	});
+
+	it("in yen l'unità è l'intero", () => {
+		expect(parts(divideExpense(1000, who("io", "anna", "marco"), "io", "JPY"))).toEqual([334, 333, 333]);
+	});
+
+	it("senza partecipanti non c'è niente da dividere", () => {
+		expect(divideExpense(10, [], "io", "EUR").size).toBe(0);
+	});
+});
+
+describe("divideExpense — importi diversi", () => {
+	it("in proporzione a ciò che si è scritto", () => {
+		const p = [{ id: "io", original: 2550 }, { id: "anna", original: 5100 }, { id: "marco", original: 2550 }];
+		expect(parts(divideExpense(60, p, "io", "EUR"))).toEqual([15, 30, 15]);
+	});
+
+	it("il resto a chi ha pagato", () => {
+		const p = [{ id: "io", original: 333 }, { id: "anna", original: 334 }, { id: "marco", original: 333 }];
+		expect(parts(divideExpense(6.13, p, "anna", "EUR"))).toEqual([2.04, 2.05, 2.04]);
+	});
+
+	// Il prodotto dei due importi passa 2^53: con i `number` il resto finirebbe altrove.
+	it("resta esatta con importi enormi", () => {
+		const p = [{ id: "io", original: 333_333_333_333.33 }, { id: "anna", original: 666_666_666_666.67 }];
+		const shares = parts(divideExpense(99_999_999.99, p, "io", "EUR"));
+		expect(Math.round((shares[0] + shares[1]) * 100)).toBe(9_999_999_999);
+		expect(shares).toEqual([33_333_333.33, 66_666_666.66]);
+	});
+});
+
+it("divideExpense — le parti sommano sempre all'importo", () => {
+	for (let cents = 1; cents <= 500; cents++) {
+		for (let n = 1; n <= 7; n++) {
+			const shares = parts(divideExpense(cents / 100, who(..."abcdefg".slice(0, n)), "b", "EUR"));
+			expect(shares.reduce((sum, s) => sum + Math.round(s * 100), 0)).toBe(cents);
+		}
+	}
+});
+
+describe("unassigned", () => {
+	it.each([
+		["ne manca", 10200, [2550, 5100, 1550], 1000],
+		["ne avanza", 10200, [2550, 5100, 3000], -450],
+		["torna", 10200, [2550, 5100, 2550], 0],
+		// 0,1 + 0,2 con i float non fa 0,3.
+		["torna anche con i decimali", 0.3, [0.1, 0.2], 0],
+	])("%s", (_, original, values, expected) => {
+		expect(unassigned(original, values)).toBe(expected);
+	});
+});
+
+describe("settleUp", () => {
+	it("il caso di prova del modello: due pagamenti ad Anna", () => {
+		expect(settleUp([{ id: "io", balance: -150 }, { id: "anna", balance: 290 }, { id: "marco", balance: -140 }])).toEqual([
+			{ from: "io", to: "anna", amount: 150 },
+			{ from: "marco", to: "anna", amount: 140 },
+		]);
+	});
+
+	it("a parità decide l'ordine dei partecipanti", () => {
+		expect(settleUp([{ id: "io", balance: -5 }, { id: "anna", balance: -5 }, { id: "marco", balance: 5 }, { id: "carla", balance: 5 }])).toEqual([
+			{ from: "io", to: "marco", amount: 5 },
+			{ from: "anna", to: "carla", amount: 5 },
+		]);
+	});
+
+	it("al più N−1 pagamenti, e dopo sono tutti a zero", () => {
+		const balances = [-12.34, 7.77, -0.01, 30.5, -25.92];
+		const left = new Map(balances.map((b, i) => [String(i), Math.round(b * 100)]));
+		const payments = settleUp(balances.map((balance, i) => ({ id: String(i), balance })));
+		for (const p of payments) {
+			left.set(p.from, left.get(p.from)! + Math.round(p.amount * 100));
+			left.set(p.to, left.get(p.to)! - Math.round(p.amount * 100));
+		}
+		expect(payments.length).toBeLessThanOrEqual(4);
+		expect([...left.values()]).toEqual([0, 0, 0, 0, 0]);
+	});
+
+	it("da pari non c'è niente da pagare", () => {
+		expect(settleUp([{ id: "io", balance: 0 }, { id: "anna", balance: 0 }])).toEqual([]);
+	});
+});
+
+describe("proposeAmount", () => {
+	const expenses: RatedExpense[] = [
+		{ currency: "JPY", original: 8000, amount: 50, accountId: "contanti" },
+		{ currency: "JPY", original: 10200, amount: 60, accountId: "carta" },
+		{ currency: "JPY", original: 1000, amount: 9, accountId: "carta" },
+	];
+
+	it.each([
+		["l'ultima dallo stesso conto, non l'ultima in assoluto", 6800, "JPY", "carta", 40],
+		["un altro conto, un altro cambio", 6800, "JPY", "contanti", 42.5],
+		["arrotonda al centesimo", 100, "JPY", "carta", 0.59],
+		["nessuna spesa in quella valuta", 100, "CNY", "carta", null],
+		["un conto mai usato", 100, "JPY", "altro", null],
+		["già nella valuta del profilo", 12.5, "EUR", "carta", 12.5],
+		["meno di un centesimo", 0.5, "JPY", "carta", null],
+	])("%s", (_, original, currency, account, expected) => {
+		expect(proposeAmount(original, currency, account, expenses, "EUR")).toBe(expected);
+	});
+});
+
+describe("likelyTripTwins — l'estratto conto che riporta una spesa di viaggio", () => {
+	const dinner = { account_id: "carta", to_account_id: "viaggio", date: "2026-11-03T11:00:00", amount: 60 };
+	const refund = { account_id: "viaggio", to_account_id: "carta", date: "2026-11-16T11:00:00", amount: 60 };
+	const out = (date: string, amount = 60) => ({ date, amount, direction: "uscita" as const });
+	const twins = (rows: Parameters<typeof likelyTripTwins>[0], movements = [dinner], account = "carta") => [
+		...likelyTripTwins(rows, movements, account),
+	];
+
+	it.each([
+		["lo stesso giorno", out("2026-11-03"), [0]],
+		["registrata tre giorni dopo", out("2026-11-06"), [0]],
+		["quattro giorni dopo è un'altra", out("2026-11-07"), []],
+		["il giorno prima, per il fuso", out("2026-11-02"), [0]],
+		["due giorni prima no", out("2026-11-01"), []],
+		["un altro importo", out("2026-11-03", 60.01), []],
+		["un accredito non è una spesa", { ...out("2026-11-03"), direction: "entrata" as const }, []],
+	])("%s", (_, row, expected) => {
+		expect(twins([row])).toEqual(expected);
+	});
+
+	it("un altro conto non c'entra", () => {
+		expect(twins([out("2026-11-03")], [dinner], "revolut")).toEqual([]);
+	});
+
+	it("un rimborso ricevuto è un accredito", () => {
+		expect(twins([{ date: "2026-11-16", amount: 60, direction: "entrata" }], [dinner, refund])).toEqual([0]);
+	});
+
+	it("un movimento vale per una riga sola", () => {
+		expect(twins([out("2026-11-03"), out("2026-11-03")])).toEqual([0]);
+		expect(twins([out("2026-11-03"), out("2026-11-04")], [dinner, dinner])).toEqual([0, 1]);
+	});
+
+	// Le banche mettono in cima la riga più recente: se prendesse la cena del 3, quella del 3 resterebbe sola.
+	it("abbina tutte le righe che può, in qualunque ordine arrivino", () => {
+		const later = { ...dinner, date: "2026-11-06T11:00:00" };
+		expect(twins([out("2026-11-06"), out("2026-11-03")], [dinner, later]).sort()).toEqual([0, 1]);
+		expect(twins([out("2026-11-06"), out("2026-11-03")], [later, dinner]).sort()).toEqual([0, 1]);
+	});
+});

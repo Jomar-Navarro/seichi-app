@@ -116,7 +116,8 @@ perché. Le regole di dettaglio sono nei file di `.claude/rules/`.
    `lib/i18n/format.ts` (`formatMoney`); importi scritti a mano solo tramite
    `lib/amount.ts`, e `isStorableAmount()` nelle action.
 2. **La valuta è quella del profilo, per tutto l'account, e Seichi non
-   converte** (#171): cambiarla cambia il simbolo, non i numeri. Arriva da
+   converte** (#171): cambiarla cambia il simbolo, non i numeri. Unica eccezione le
+   spese di un viaggio, convertite una volta sola, alla scrittura (`viaggi.md`). Arriva da
    `useI18n()`, `getI18n()` o `requireUser()` (un cookie, come la lingua),
    e decide anche i decimali: lo yen non ne ha. Storia: `issue-171-valuta`.
 3. **Un numero mostrato in due posti viene dalla stessa funzione**
@@ -185,6 +186,9 @@ dizionari e nei commenti.
 | **Capitale versato** | acquisti − vendite (pagina Investimenti). Seichi non ha quotazioni: mai «valore» | `riepilogoInvestimenti()` |
 | **Obiettivo** | una categoria `risparmio` con un traguardo; un **conto** è un luogo. Non coincidono | `getGoals()` |
 | **Conto guardato** | il conto che la pagina mostra: l'URL è un'istruzione, il cookie una memoria | `getSelectedAccount()` |
+| **Conto collegato** | il conto di un viaggio, gestito da Seichi (`accounts.trip_id`): il suo saldo è la mia posizione. Non è un conto da scegliere né da contare | `save_trip()`, `isOwnAccount()` |
+| **Posizione** | nel viaggio: sopra zero mi devono, sotto zero devo io. A schermo solo parole, «Ti devono», «Devi al gruppo»; mai «saldo» | `account_balances`, `trip_positions` |
+| **La tua parte** | la mia quota delle spese del gruppo: l'unica che entra in Spese. L'importo intero è «Spese del gruppo» | `save_trip_expense()` |
 | **Lapide** | riga di `budgets` con `amount` NULL: da quel periodo, nessun budget | `set_budget()` |
 | **Lotto** | una riga di `imports`; eliminarla annulla l'import | `undoImport()` |
 
@@ -260,6 +264,7 @@ app/
 │   ├── transazioni/   lista movimenti (MovimentiClient + getMovimentiData)
 │   ├── conti/         conti e /conti/[id]
 │   ├── risparmi/      obiettivi e /risparmi/[id] · investimenti/ · analisi/ (+ report stampabile)
+│   ├── viaggi/        elenco e /viaggi/[id]: spese di gruppo, chi deve a chi
 │   └── impostazioni/  account, profilo, email, password, elimina, categorie,
 │                      ricorrenti, blocco (PIN), importa, esporta
 ├── auth/confirm/      verifyOtp per i link email
@@ -299,10 +304,10 @@ profiles         id (= auth.users.id), currency (NULL = onboarding non finito), 
 categories       id, user_id, name, icon, color, type, target_amount, target_date
                  type: spesa | entrata | investimento | risparmio | abbonamento
 accounts         id, user_id, name, type (solo icona ed etichetta), icon, color,
-                 initial_balance, archived
+                 initial_balance, archived, trip_id (il conto collegato di un viaggio)
 transactions     id, user_id, account_id, to_account_id, category_id, type, amount > 0
                  (senza segno), date (timestamp SENZA fuso), notes(255), investment_type,
-                 recurring_rule_id, import_id, import_key
+                 recurring_rule_id, import_id, import_key, trip_expense_id
                  type: le cinque delle categorie + trasferimento + disinvestimento
 recurring_rules  id, user_id, account_id, category_id, type, amount > 0, notes, frequency
                  (settimanale|mensile|annuale), start_date, next_run, end_date, active
@@ -313,6 +318,13 @@ notifications    id, user_id, type, payload jsonb (fatti, non frasi), dedup_key,
 imports          id, user_id, account_id (il conto del file), source, filename
 attachments      id, user_id, transaction_id, storage_path, mime_type, size_bytes
 job_runs         id (identity), job_name, run_at, step, status, details — RLS, zero policy
+trips            id, user_id, name, start_date, end_date, currency (la proposta per una spesa),
+                 pay_account_id, home_currency (quella del profilo quando è nato)
+trip_people      id, user_id, trip_id, name (NULL solo su is_me), is_me, position
+trip_expenses    id, user_id, trip_id, kind (spesa|rimborso|cambio), date, notes, category_id,
+                 payer_id, payee_id, account_id, to_account_id, split (uguali|diverse),
+                 original_amount + currency, amount (nella valuta del profilo)
+trip_shares      (expense_id, person_id), trip_id, user_id, amount, original_amount
 rate_events      id, user_id, action (receipt|import|export|avatar|archive) — RLS, zero policy:
                  la scrive solo consume_rate_limit()
 ```
@@ -332,7 +344,10 @@ Ogni tabella ha anche `created_at`.
 - `import_transactions()` (`security invoker`), con il tetto degli import:
   oltre, `SR429` con i secondi nel `detail`;
 - `consume_rate_limit(action)`: 0 e registra, o i secondi da aspettare;
-- `delete_current_user(dry_run)`.
+- `delete_current_user(dry_run)`;
+- `save_trip()`, `save_trip_expense()`, `delete_trip_expense()`, `close_trip()`,
+  `delete_trip()`: l'unica via per scrivere un viaggio. `trip_positions` (vista,
+  `security_invoker`): chi ha pagato, chi deve.
 
 **Invarianti che il database impone**, e su cui l'app conta:
 
@@ -349,6 +364,9 @@ Ogni tabella ha anche `created_at`.
   `(account_id, user_id)`, `(category_id, user_id)` e `(transaction_id,
   user_id)` legano i dati al proprietario; sulle regole la categoria si
   annulla con `set null (category_id)`, che lascia `user_id`.
+- **Viaggi**: tabelle, movimenti e conto collegato si scrivono solo dalle loro funzioni
+  (`SR412`); chiuso solo da pari (`SR411`), e chiuso non si tocca (`SR410`); con un
+  viaggio aperto la valuta del profilo non cambia (`SR413`).
 - **Deduplica**: `transactions` è unica su `(user_id, import_key)`, con i NULL
   distinti; `budgets` è unica con `NULLS NOT DISTINCT`. Le notifiche non si
   cancellano mai: la riga è la prova che l'evento è già stato emesso.
@@ -407,6 +425,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
 | movimento, animazioni | `fase-29a-risposta-al-tocco`, `fase-29b-il-foglio` (i pannelli), `fase-29c-il-movimento-nuovo` (importo, Salva, goccia, cifre), `fase-29d-dalla-riga-al-dettaglio` (il viaggio, gli scheletri del dettaglio), `fase-29e-le-tendine-e-analisi` (le tendine, le colonne, il fondo dei chip), `fase-29f-i-momenti-rari` (l'ensō dell'obiettivo, lo sblocco, il tema), `issue-153-movimento-ridotto` |
+| viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo` |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
 | dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
@@ -426,7 +445,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - #303, Viaggi: si comincia da `docs/progetti/viaggi/README.md`;
+  - #303, Viaggi: fatti il mockup (#304) e il nucleo (#305); si continua da
+    `docs/progetti/viaggi/README.md`;
   - #146, Pianifica: il suo primo pezzo è il budget del viaggio (#312);
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
     della #160;

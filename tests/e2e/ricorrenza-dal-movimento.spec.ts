@@ -192,3 +192,27 @@ test("un movimento senza regola non la offre, e un ?regola= sbagliato non apre n
 		await expect(page.getByRole("dialog", { name: "Modifica ricorrenza" })).toHaveCount(0);
 	}
 });
+
+/*
+ * Ricaricando con `?regola=` il pannello nasceva durante l'idratazione e restava `inert`:
+ * si vedeva, e non si poteva né usare né chiudere (trovato con la #305). Controprova: togliere
+ * `hydrated` da `RecurringManager`, e la X non si lascia toccare.
+ */
+test("ricaricando la pagina il pannello della regola si usa", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const [rule] = await account.rest<{ id: string }[]>("POST", "recurring_rules", {
+		user_id: account.id,
+		account_id: s.accounts.principale,
+		category_id: s.cat("Spotify"),
+		type: "abbonamento",
+		amount: 11.99,
+		frequency: "mensile",
+		start_date: todayNoon(-1).slice(0, 10),
+		next_run: todayNoon(-1).slice(0, 10),
+	});
+	await login(page, account);
+	await open(page, `/impostazioni/ricorrenti?regola=${rule.id}`);
+	const sheet = page.getByRole("dialog", { name: "Modifica ricorrenza" });
+	await sheet.getByRole("button", { name: "Chiudi" }).click({ timeout: 10_000 });
+	await expect(sheet).toHaveCount(0);
+});

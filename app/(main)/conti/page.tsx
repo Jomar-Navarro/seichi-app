@@ -10,6 +10,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { getSelectedAccount } from "@/lib/accounts-server";
 import { logServerError } from "@/lib/errors";
 import { SPLIT_COLUMN, SPLIT_PAGE, splitView } from "../split-view";
+import { loadTrips } from "../viaggi/trips-data";
 import { defaultAccount, loadAccounts } from "./accounts-data";
 
 /**
@@ -58,7 +59,7 @@ export default async function ContiPage() {
 }
 
 async function ContiContent({ split }: { split: boolean }) {
-	const [result, t] = await Promise.all([loadAccounts(), getDictionary()]);
+	const [result, trips, t] = await Promise.all([loadAccounts(), loadTrips(), getDictionary()]);
 
 	if ("error" in result) {
 		logServerError("[conti] getAccounts:", result.error);
@@ -81,7 +82,7 @@ async function ContiContent({ split }: { split: boolean }) {
 	return (
 		<>
 			<div className={split ? "flex flex-col flex-1 xl:hidden" : "flex flex-col flex-1"}>
-				<AccountsPageClient accounts={result.data} />
+				<AccountsPageClient accounts={result.data} trips={"data" in trips ? trips.data : null} />
 			</div>
 			{opened && (
 				<WideOnly>

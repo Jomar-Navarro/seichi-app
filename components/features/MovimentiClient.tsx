@@ -18,7 +18,7 @@ import type { Account, BudgetOverview, Category, Transaction } from "@/types";
 import { logClientError } from "@/lib/client-errors";
 
 /** Quel poco che serve al filtro: vedi `getAccountOptions`. */
-type AccountOption = Pick<Account, "id" | "name" | "archived">;
+type AccountOption = Pick<Account, "id" | "name" | "archived" | "trip_id">;
 
 type Filters = { tipo: string; periodo: string; conto: string; categoria: string };
 
@@ -403,6 +403,7 @@ export default function MovimentiClient({
 						limit,
 						offset,
 						withAttachmentCounts: true,
+						hideTripTwins: true,
 					});
 					if (myRequest !== requestId.current) return; // superata da una richiesta più recente
 				}

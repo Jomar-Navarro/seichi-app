@@ -52,6 +52,10 @@ const RELATIONS = new Set([
 	"recurring_rules",
 	"job_runs",
 	"rate_events",
+	"trips",
+	"trip_people",
+	"trip_expenses",
+	"trip_shares",
 	"objects",
 	"buckets",
 ]);

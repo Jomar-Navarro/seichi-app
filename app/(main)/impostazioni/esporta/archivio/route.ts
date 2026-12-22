@@ -124,7 +124,7 @@ export async function GET(req: NextRequest) {
 	 * non deve diventare quello di tutti.
 	 */
 	const uid = user.id;
-	const [profileRes, accounts, categories, transactions, rules, budgets, notifications, imports, attachments] =
+	const [profileRes, accounts, categories, transactions, rules, budgets, notifications, imports, attachments, trips, tripPeople, tripExpenses, tripShares] =
 		await Promise.all([
 			// ⚠️ `*` e non un elenco di colonne: una colonna aggiunta domani deve
 			// entrare nell'archivio da sola, non uscirne in silenzio perché nessuno
@@ -138,6 +138,10 @@ export async function GET(req: NextRequest) {
 			readAll((from, to) => supabase.from("notifications").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: notifiche"),
 			readAll((from, to) => supabase.from("imports").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: import"),
 			readAll((from, to) => supabase.from("attachments").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: ricevute"),
+			readAll((from, to) => supabase.from("trips").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: viaggi"),
+			readAll((from, to) => supabase.from("trip_people").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: partecipanti"),
+			readAll((from, to) => supabase.from("trip_expenses").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: spese di viaggio"),
+			readAll((from, to) => supabase.from("trip_shares").select("*").eq("user_id", uid).order("expense_id").order("person_id").range(from, to), "archivio: parti"),
 		]);
 
 	const failed = [
@@ -150,6 +154,10 @@ export async function GET(req: NextRequest) {
 		notifications.error,
 		imports.error,
 		attachments.error,
+		trips.error,
+		tripPeople.error,
+		tripExpenses.error,
+		tripShares.error,
 	].filter(Boolean);
 	if (failed.length > 0) {
 		logServerError("[archivio] letture:", failed);
@@ -215,6 +223,10 @@ export async function GET(req: NextRequest) {
 		["budgets", jsonBytes(withoutOwner(budgets.rows))],
 		["notifications", jsonBytes(withoutOwner(notifications.rows))],
 		["imports", jsonBytes(withoutOwner(imports.rows))],
+		["trips", jsonBytes(withoutOwner(trips.rows))],
+		["trip_people", jsonBytes(withoutOwner(tripPeople.rows))],
+		["trip_expenses", jsonBytes(withoutOwner(tripExpenses.rows))],
+		["trip_shares", jsonBytes(withoutOwner(tripShares.rows))],
 	];
 
 	const txDate = new Map(transactions.rows.map((tx) => [tx.id, tx.date]));
@@ -304,6 +316,10 @@ export async function GET(req: NextRequest) {
 			notifications: notifications.rows.length,
 			imports: imports.rows.length,
 			attachments: attachments.rows.length,
+			trips: trips.rows.length,
+			trip_people: tripPeople.rows.length,
+			trip_expenses: tripExpenses.rows.length,
+			trip_shares: tripShares.rows.length,
 		};
 
 		yield zip.entry(

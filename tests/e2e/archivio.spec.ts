@@ -5,7 +5,7 @@ import { parseCsv } from "../../lib/import/csv";
 import type { TestAccount } from "./support/accounts";
 import { localSupabase } from "./support/env";
 import { BASE_URL, expect, login, open, test } from "./support/fixtures";
-import { insertMovements, seedBasic, todayNoon } from "./support/seed";
+import { insertMovements, seedBasic, seedTrip, todayNoon } from "./support/seed";
 import { readZip } from "./support/zip";
 
 /**
@@ -73,6 +73,9 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 		);
 		await storage(account, "DELETE", paths[1]);
 
+		// Un viaggio con una spesa (#305): quattro tabelle, un conto e due movimenti in più.
+		await seedTrip(account, principale, s.cat("Ristoranti"));
+
 		await login(page, account);
 		await open(page, "/impostazioni/esporta");
 		await expect(page.getByText("Include 2 ricevute: con molte foto può volerci un po'.")).toBeVisible();
@@ -99,7 +102,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 				"manifest.json",
 				"movimenti.csv",
 				`ricevute/${receiptDate}_${kept.id}.png`,
-				...["profile", "accounts", "categories", "transactions", "recurring_rules", "budgets", "notifications", "imports", "attachments"].map(
+				...["profile", "accounts", "categories", "transactions", "recurring_rules", "budgets", "notifications", "imports", "attachments", "trips", "trip_people", "trip_expenses", "trip_shares"].map(
 					(t) => `data/${t}.json`,
 				),
 			].sort(),
@@ -107,7 +110,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 		expect(Buffer.compare(byName.get(`ricevute/${receiptDate}_${kept.id}.png`)!, PNG_1X1)).toBe(0);
 
 		// Ogni tabella: le righe del database, una per una, senza `user_id`.
-		for (const table of ["accounts", "categories", "transactions", "budgets", "attachments"]) {
+		for (const table of ["accounts", "categories", "transactions", "budgets", "attachments", "trips", "trip_people", "trip_expenses"]) {
 			const db = await account.rest<{ id: string }[]>("GET", `${table}?select=id&order=id`);
 			const rows = json<Record<string, unknown>[]>(`data/${table}.json`);
 			expect(rows.map((r) => r.id).sort(), table).toEqual(db.map((r) => r.id).sort());
@@ -126,7 +129,10 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 			"manifest.json",
 		);
 		expect(manifest.receipts).toEqual({ expected: 2, included: 1, missing: [lost.id] });
-		expect(manifest.rows.transactions).toBe(3);
+		expect(manifest.rows.transactions).toBe(5);
+		// Le parti non hanno un id: si contano.
+		expect(manifest.rows.trip_shares).toBe(3);
+		expect(json<Record<string, unknown>[]>("data/trip_shares.json").map((r) => r.amount)).toEqual([20, 20, 20]);
 		const readme = byName.get("LEGGIMI.txt")!.toString("utf8");
 		expect(readme).toContain("1 ricevuta non si è potuta scaricare");
 		expect(readme).toContain(`- ${lost.id}`);
@@ -135,7 +141,8 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 		// numero di ricevute dal database (2, anche se una non è nell'archivio).
 		const [header, ...rows] = parseCsv(byName.get("movimenti.csv")!.toString("utf8"));
 		expect(header).toEqual(["Data", "Tipo", "Categoria", "Conto", "Conto di arrivo", "Importo", "Note", "Ricevute"]);
-		expect(rows).toHaveLength(3);
+		// Il file non tace righe: qui il trasferimento intero c'è, accanto alla mia parte.
+		expect(rows).toHaveLength(5);
 		expect(rows.find((r) => r[6] === "'=1+1")![7]).toBe("2");
 
 		// Le intestazioni, dalla seconda richiesta: la seconda e la terza della

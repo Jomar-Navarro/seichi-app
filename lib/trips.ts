@@ -1,0 +1,254 @@
+import { currencyDecimals } from "@/lib/i18n/format";
+
+/**
+ * I conti di un viaggio di gruppo (#305): come si divide una spesa, chi deve quanto a
+ * chi, quanti euro proporre. Funzioni pure, senza testo: le usano le schermate.
+ *
+ * ⚠️ La divisione è una COPIA, per l'anteprima mentre si scrive: la fonte è
+ * `save_trip_expense()` nella migration `20261125_trips`, ed è quella che si salva. Le due
+ * restano insieme perché `lib/trips.test.ts` e `supabase/tests/viaggi.test.sql` provano
+ * gli stessi casi con le stesse cifre: chi ne cambia una cambia anche l'altra.
+ *
+ * Il modello è in `docs/progetti/viaggi/modello.md`.
+ */
+
+/** Dove finisce il centesimo: interi, mai float. Con `BigInt` perché il prodotto di due importi supera 2^53. */
+const toUnits = (value: number, decimals: number) => BigInt(Math.round(value * 10 ** decimals));
+
+/** L'importo d'origine ha al massimo due decimali, come `trip_expenses.original_amount`. */
+const ORIGINAL_DECIMALS = 2;
+
+export interface Participant {
+	id: string;
+	/** Solo con gli importi diversi: quanto tocca a questa persona, nella valuta della spesa. */
+	original?: number;
+}
+
+/**
+ * Divide `amount` (nella valuta del profilo) fra i partecipanti, dati nell'ordine del viaggio.
+ *
+ * Il quoziente intero va a tutti; ciò che avanza, un'unità minore a testa, va prima a chi ha
+ * pagato se partecipa e poi in ordine. Se tutti hanno un `original`, le parti sono in
+ * proporzione a quello; la somma degli `original` deve già fare l'importo (`unassigned()`).
+ */
+export function divideExpense(
+	amount: number,
+	participants: Participant[],
+	payerId: string | null,
+	homeCurrency: string,
+): Map<string, number> {
+	const shares = new Map<string, number>();
+	if (participants.length === 0) return shares;
+
+	const decimals = currencyDecimals(homeCurrency);
+	const total = toUnits(amount, decimals);
+	const weights = participants.every((p) => p.original !== undefined)
+		? participants.map((p) => toUnits(p.original ?? 0, ORIGINAL_DECIMALS))
+		: participants.map(() => BigInt(1));
+	const weight = weights.reduce((a, b) => a + b, BigInt(0));
+	if (weight <= BigInt(0)) return shares;
+
+	const base = weights.map((w) => (total * w) / weight);
+	let left = Number(total - base.reduce((a, b) => a + b, BigInt(0)));
+
+	const first = participants.findIndex((p) => p.id === payerId);
+	const order = participants.map((_, i) => i).sort((a, b) => Number(b === first) - Number(a === first) || a - b);
+	const extra = new Set<number>();
+	for (const i of order) if (left-- > 0) extra.add(i);
+
+	participants.forEach((p, i) => shares.set(p.id, (Number(base[i]) + (extra.has(i) ? 1 : 0)) / 10 ** decimals));
+	return shares;
+}
+
+/**
+ * Quanto manca da assegnare con gli importi diversi, nella valuta della spesa: sopra zero
+ * manca, sotto zero avanza, zero si può salvare.
+ */
+export function unassigned(original: number, parts: number[]): number {
+	const units = parts.reduce((sum, part) => sum - toUnits(part, ORIGINAL_DECIMALS), toUnits(original, ORIGINAL_DECIMALS));
+	return Number(units) / 10 ** ORIGINAL_DECIMALS;
+}
+
+export interface Position {
+	id: string;
+	/** Sopra zero gli devono, sotto zero deve: `trip_positions.balance`. */
+	balance: number;
+}
+
+export interface Payment {
+	from: string;
+	to: string;
+	amount: number;
+}
+
+/**
+ * I pagamenti che riportano tutti a zero: chi è più sotto paga chi è più sopra, finché
+ * restano debiti. Al più N−1. A parità decide l'ordine dei partecipanti, così l'elenco non
+ * cambia da un'apertura all'altra.
+ */
+export function settleUp(positions: Position[]): Payment[] {
+	const open = positions.map((p) => ({ id: p.id, units: Math.round(p.balance * 100) }));
+	const payments: Payment[] = [];
+	for (;;) {
+		// `reduce` con il confronto stretto tiene il primo a parità.
+		const debtor = open.reduce((a, b) => (b.units < a.units ? b : a), { id: "", units: 0 });
+		const creditor = open.reduce((a, b) => (b.units > a.units ? b : a), { id: "", units: 0 });
+		const units = Math.min(-debtor.units, creditor.units);
+		if (units <= 0) return payments;
+		debtor.units += units;
+		creditor.units -= units;
+		payments.push({ from: debtor.id, to: creditor.id, amount: units / 100 });
+	}
+}
+
+/** Una voce già registrata, per ricavarne il cambio. */
+export interface RatedExpense {
+	currency: string;
+	original: number;
+	amount: number;
+	accountId: string | null;
+}
+
+/**
+ * Gli euro da proporre per una spesa, dal cambio dell'ultima nella stessa valuta e dallo
+ * stesso conto: la carta e i contanti hanno costi diversi. `expenses` dalla più recente.
+ *
+ * `null` quando non c'è niente da cui ricavarli: il campo resta vuoto e si chiede, perché un
+ * cambio inventato finirebbe nel budget come un fatto. Se la valuta è già quella del profilo
+ * l'importo è lo stesso.
+ */
+export function proposeAmount(
+	original: number,
+	currency: string,
+	accountId: string | null,
+	expenses: RatedExpense[],
+	homeCurrency: string,
+): number | null {
+	if (currency === homeCurrency) return original;
+	const last = expenses.find((e) => e.currency === currency && e.accountId === accountId);
+	if (!last) return null;
+	const scale = 10 ** currencyDecimals(homeCurrency);
+	const proposed = Math.round((original * last.amount * scale) / last.original) / scale;
+	// Una spesa minuscola può valere meno di un centesimo, e zero non si può salvare.
+	return proposed > 0 ? proposed : null;
+}
+
+/** Un movimento nato da un viaggio, quanto basta a riconoscerlo in un estratto conto. */
+export interface TripMovement {
+	account_id: string;
+	to_account_id: string | null;
+	/** Il timestamp di `transactions.date`. */
+	date: string;
+	amount: number;
+}
+
+/** La banca registra una spesa con la carta anche qualche giorno dopo; il giorno prima è il fuso. */
+const TWIN_DAYS_BEFORE = 1;
+const TWIN_DAYS_AFTER = 3;
+const dayNumber = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+
+/**
+ * Le righe di un estratto che sembrano spese di viaggio già registrate: stesso conto, stesso
+ * verso, stesso importo, e un giorno compatibile. Restituisce i loro indici.
+ *
+ * ⚠️ È un sospetto, non un verdetto, e serve ad avvisare: i movimenti scritti dall'app non
+ * hanno una `import_key`, quindi la deduplica dell'import non li vede (#305). Ogni movimento
+ * vale per una riga sola, o due caffè uguali si accuserebbero a vicenda.
+ */
+export function likelyTripTwins(
+	rows: readonly { date: string; amount: number; direction: "uscita" | "entrata" }[],
+	movements: readonly TripMovement[],
+	accountId: string,
+): Set<number> {
+	/*
+	 * Dal più vecchio, da entrambe le parti: ogni riga prende il movimento che scade prima, e
+	 * così se ne abbinano quanti è possibile. Nell'ordine del file una riga si prenderebbe il
+	 * movimento che serviva alla successiva.
+	 */
+	const free = [...movements].sort((a, b) => a.date.localeCompare(b.date));
+	const twins = new Set<number>();
+	const byDate = rows.map((row, index) => ({ row, index })).sort((a, b) => a.row.date.localeCompare(b.row.date));
+	byDate.forEach(({ row, index }) => {
+		const at = free.findIndex((m) => {
+			const late = dayNumber(row.date) - dayNumber(m.date);
+			return (
+				(row.direction === "uscita" ? m.account_id : m.to_account_id) === accountId &&
+				Math.round(m.amount * 100) === Math.round(row.amount * 100) &&
+				late >= -TWIN_DAYS_BEFORE &&
+				late <= TWIN_DAYS_AFTER
+			);
+		});
+		if (at < 0) return;
+		free.splice(at, 1);
+		twins.add(index);
+	});
+	return twins;
+}
+
+/** Un viaggio nell'elenco. `balance` è la mia posizione: sopra zero mi devono. */
+export interface TripSummary {
+	id: string;
+	name: string;
+	start_date: string;
+	end_date: string | null;
+	balance: number;
+	/** Il conto collegato è archiviato: non c'è un'altra colonna che lo dica. */
+	closed: boolean;
+}
+
+/** Il viaggio da aprire accanto all'elenco: il primo in corso, se no il primo. */
+export function shownTrip(trips: readonly TripSummary[]): TripSummary | null {
+	return trips.find((trip) => !trip.closed) ?? trips[0] ?? null;
+}
+
+/** Una persona del viaggio, da `trip_positions`. `name` è `null` solo sulla mia riga. */
+export interface TripPerson {
+	person_id: string;
+	name: string | null;
+	is_me: boolean;
+	paid: number;
+	owed: number;
+	balance: number;
+}
+
+/** Una voce del viaggio, con le sue parti. */
+export interface TripExpense {
+	id: string;
+	kind: "spesa" | "rimborso" | "cambio";
+	date: string;
+	notes: string | null;
+	category_id: string | null;
+	payer_id: string;
+	payee_id: string | null;
+	account_id: string | null;
+	to_account_id: string | null;
+	split: "uguali" | "diverse" | null;
+	original_amount: number;
+	currency: string;
+	/** Nella valuta del profilo: è l'importo che conta. */
+	amount: number;
+	categories: { name: string; icon: string | null; color: string | null } | null;
+	trip_shares: { person_id: string; amount: number; original_amount: number | null }[];
+}
+
+export interface Trip extends TripSummary {
+	currency: string;
+	pay_account_id: string | null;
+	people: TripPerson[];
+	/** Dalla più recente. */
+	expenses: TripExpense[];
+}
+
+/** Quale spesa aprire arrivando: l'id di una voce, o `NEW_EXPENSE`. */
+export const EXPENSE_PARAM = "spesa";
+export const NEW_EXPENSE = "nuova";
+
+/** Da un movimento alla sua spesa: di quale viaggio sia lo sa solo il server (`/viaggi`). */
+export function tripExpenseHref(expenseId: string): string {
+	return `/viaggi?${EXPENSE_PARAM}=${encodeURIComponent(expenseId)}`;
+}
+
+/** Il viaggio con il pannello di una spesa nuova già aperto. */
+export function newTripExpenseHref(tripId: string): string {
+	return `/viaggi/${tripId}?${EXPENSE_PARAM}=${NEW_EXPENSE}`;
+}

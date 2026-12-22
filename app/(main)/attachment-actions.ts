@@ -203,6 +203,20 @@ export async function uploadAttachment(
 	const ext = ATTACHMENT_MIME[file.type];
 	if (!ext) return { error: t.errors.unsupportedFormat };
 
+	/*
+	 * Un movimento di viaggio non ha ricevute (#305): nasce e sparisce con la sua spesa, e
+	 * il file resterebbe nel bucket. Lo vieta anche il database, ma a file già caricato.
+	 */
+	const { data: movement, error: movementError } = await supabase
+		.from("transactions")
+		.select("trip_expense_id")
+		.eq("id", transactionId)
+		.eq("user_id", user.id)
+		.maybeSingle();
+	if (movementError) return { error: genericError("ricevute: movimento", movementError, t) };
+	if (!movement) return { error: t.common.genericError };
+	if (movement.trip_expense_id) return { error: t.trips.errors.noReceipts };
+
 	// #161 · il tetto, dopo i controlli gratuiti e prima del caricamento: un file
 	// rifiutato per la dimensione o il formato non consuma un posto.
 	const limit = await consumeRateLimit(supabase, "receipt");

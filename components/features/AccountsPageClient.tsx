@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AccountSheet from "./AccountSheet";
+import AccountsTrips from "./AccountsTrips";
 import EmptyState from "@/components/UI/EmptyState";
 import PageHeader from "@/components/UI/PageHeader";
 import SectionTitle from "@/components/UI/SectionTitle";
@@ -16,14 +17,17 @@ import { announce } from "@/components/UI/Announcer";
 import { useI18n } from "./I18nProvider";
 import { plural } from "@/lib/i18n/format";
 import { formatBalance } from "@/lib/transaction-utils";
-import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
+import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor, activeAccounts, balanceNote, isOwnAccount } from "@/lib/accounts";
 import { saldoContiAttivi } from "@/lib/totals";
+import type { TripSummary } from "@/lib/trips";
 import { logClientError } from "@/lib/client-errors";
 import { setAccountArchived } from "@/app/(main)/conti/actions";
 import type { AccountWithBalance } from "@/types";
 
 interface AccountsPageClientProps {
 	accounts: AccountWithBalance[];
+	/** I viaggi (#305); `null` = la lettura è fallita. */
+	trips: TripSummary[] | null;
 	/**
 	 * La lista accanto al conto, da 1280 (#261, `AccountsRail`): il titolo
 	 * scende a `h2` (il conto ha il suo `h1`) e gli id hanno un prefisso, perché
@@ -52,7 +56,7 @@ interface AccountsPageClientProps {
  * scoprire. Si perde la scorciatoia di due tocchi per archiviare, prezzo
  * accettato da Jomar guardando il mockup (2026-12-01).
  */
-export default function AccountsPageClient({ accounts, rail = false, currentId = null }: AccountsPageClientProps) {
+export default function AccountsPageClient({ accounts, trips, rail = false, currentId = null }: AccountsPageClientProps) {
 	const { locale, t } = useI18n();
 	const router = useRouter();
 	const [creating, setCreating] = useState(false);
@@ -61,8 +65,8 @@ export default function AccountsPageClient({ accounts, rail = false, currentId =
 	const [pendingId, setPendingId] = useState<string | null>(null);
 
 	const archivedTitleId = rail ? "elenco-archived-accounts-title" : "archived-accounts-title";
-	const active = accounts.filter((a) => !a.archived);
-	const archived = accounts.filter((a) => a.archived);
+	const active = activeAccounts(accounts);
+	const archived = accounts.filter((a) => a.archived && isOwnAccount(a));
 
 	/*
 	 * ⚠️ L'esito si guarda: un fallimento (conto rimosso in un'altra scheda,
@@ -128,7 +132,7 @@ export default function AccountsPageClient({ accounts, rail = false, currentId =
 					<GlassCard aria-label={t.accounts.balanceHeading} className="mt-6">
 						<ExplainLabel
 							label={`${t.accounts.balanceHeading} · ${plural(t.accounts.activeCount, active.length, locale)}`}
-							note={t.home.balanceNoteAll}
+							note={balanceNote(accounts, t)}
 						/>
 						<HeroAmount amount={saldoContiAttivi(accounts)} className="mt-1.5" />
 					</GlassCard>
@@ -149,6 +153,8 @@ export default function AccountsPageClient({ accounts, rail = false, currentId =
 							{rowError}
 						</p>
 					)}
+
+					<AccountsTrips trips={trips} titleId={rail ? "elenco-trips-title" : "trips-title"} />
 
 					{archived.length > 0 && (
 						<section aria-labelledby={archivedTitleId} className="mt-8">

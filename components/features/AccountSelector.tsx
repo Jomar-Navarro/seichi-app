@@ -10,7 +10,7 @@ import { useDismissLayer } from "@/components/UI/useDialog";
 import { formatMoney, plural } from "@/lib/i18n/format";
 import { formatBalance } from "@/lib/transaction-utils";
 import { saldoContiAttivi } from "@/lib/totals";
-import { accountColor, accountTypeLabel, rememberAccount } from "@/lib/accounts";
+import { accountColor, accountTypeLabel, activeAccounts, rememberAccount } from "@/lib/accounts";
 import Chip from "@/components/UI/Chip";
 import MenuSurface from "@/components/UI/MenuSurface";
 import type { AccountWithBalance } from "@/types";
@@ -76,7 +76,7 @@ export default function AccountSelector({
 	// Gli archiviati restano fuori dal selettore: sono conti che non ricevono più
 	// movimenti, e proporli come filtro suggerirebbe il contrario. Restano
 	// leggibili nella pagina conti, dove la domanda è un'altra.
-	const selectable = accounts.filter((a) => !a.archived);
+	const selectable = activeAccounts(accounts);
 	/*
 	 * ⚠️ Il conto selezionato si cerca fra TUTTI, non fra i selezionabili.
 	 *
@@ -150,7 +150,7 @@ export default function AccountSelector({
 							<AccountRow
 								label={t.accounts.all}
 								sublabel={plural(t.accounts.activeCount, selectable.length, locale)}
-								amount={saldoContiAttivi(selectable)}
+								amount={saldoContiAttivi(accounts)}
 								active={selected === null}
 								onClick={() => choose(null)}
 								locale={locale}

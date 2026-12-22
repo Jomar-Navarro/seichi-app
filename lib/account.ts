@@ -224,6 +224,9 @@ export async function getFirstStepsVisibility(): Promise<FirstStepsVisibility> {
  * serve solo quante righe ha un utente in una tabella dove ne ha una manciata.
  * `head: true` non trasferisce nemmeno quelle.
  *
+ * I conti dei viaggi non contano (#305): con un viaggio aperto si archivierebbe
+ * l'ultimo conto vero, e non resterebbe da dove pagare.
+ *
  * L'errore lo decide il chiamante, perché i bisogni sono OPPOSTI: là un guasto
  * deve rifiutare un'eliminazione, nel footer deve solo tacere.
  */
@@ -235,7 +238,8 @@ export async function countActiveAccounts(
 		.from("accounts")
 		.select("id", { count: "exact", head: true })
 		.eq("user_id", userId)
-		.eq("archived", false);
+		.eq("archived", false)
+		.is("trip_id", null);
 
 	if (error) return { error: error.message };
 	return { data: count ?? 0 };

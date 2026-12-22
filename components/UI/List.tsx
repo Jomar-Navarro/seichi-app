@@ -128,6 +128,8 @@ interface ListRowProps {
 	 * copre (Fase 30b).
 	 */
 	amount: ReactNode;
+	/** Sotto l'importo, in testo secondario: l'importo d'origine di una spesa in viaggio (#305). */
+	amountNote?: string;
 	href?: string;
 	onClick?: () => void;
 	/**
@@ -154,7 +156,7 @@ interface ListRowProps {
  * Conti §6): `hover:` in Tailwind v4 vive dentro `@media (hover: hover)`, quindi
  * un tocco sul telefono non lo accende.
  */
-export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, onClick, current = false, rowKey, journey }: ListRowProps) {
+export function ListRow({ icon, tone, title, titleMark, subtitle, amount, amountNote, href, onClick, current = false, rowKey, journey }: ListRowProps) {
 	const content = (
 		<>
 			{icon && (
@@ -174,9 +176,12 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, href, 
 			<span
 				{...(icon ? {} : { [INK_SOURCE_ATTR]: "" })}
 				{...sourceMark("amount", journey?.id)}
-				className={`shrink-0 text-body font-medium tabular-nums whitespace-nowrap ${AMOUNT_CLASS[tone]}`}
+				className={`shrink-0 text-body font-medium tabular-nums whitespace-nowrap ${AMOUNT_CLASS[tone]} ${
+					amountNote ? "flex flex-col items-end" : ""
+				}`}
 			>
 				{amount}
+				{amountNote && <span className="text-note font-normal text-muted">{amountNote}</span>}
 			</span>
 		</>
 	);

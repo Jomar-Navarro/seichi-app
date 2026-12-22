@@ -1,0 +1,530 @@
+"use client";
+
+import { ArrowLeftRight, Check } from "lucide-react";
+import { useId, useState } from "react";
+import { deleteTripExpense, saveTripExpense } from "@/app/(main)/viaggi/actions";
+import { AmountKeypad, AmountSummary, AmountTyped, QuickAmounts } from "@/components/UI/AmountPad";
+import Button from "@/components/UI/Button";
+import { CheckMark } from "@/components/UI/Checkbox";
+import Chip, { ChipRow } from "@/components/UI/Chip";
+import DatePicker from "@/components/UI/DatePicker";
+import Field from "@/components/UI/Field";
+import NotesCounter from "@/components/UI/NotesCounter";
+import SegmentedControl from "@/components/UI/SegmentedControl";
+import SelectField from "@/components/UI/SelectField";
+import StepSheet, { StepBody, useSteps, WizardFooter } from "@/components/UI/StepSheet";
+import { StoneGroup } from "@/components/UI/Surface";
+import { optionsLoad, rowsOf, useCategoryRows } from "@/components/UI/useClientRows";
+import { amountErrorMessage, amountInputMode, applyAmountKey, formatAmountInput, parseAmountInput } from "@/lib/amount";
+import { buildCategoryOptions } from "@/lib/category-options";
+import { dbInstant, sameDayInstant } from "@/lib/dates";
+import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
+import { limitNotesInput } from "@/lib/notes";
+import { currencyPlural, formatOriginal } from "@/lib/trip-money";
+import { divideExpense, proposeAmount, unassigned, type Trip, type TripExpense } from "@/lib/trips";
+import { newUuid } from "@/lib/uuid";
+import { useI18n } from "./I18nProvider";
+import { EntryFooter, TripAccountField, usePersonName, useTripAccount } from "./TripPieces";
+
+interface TripExpenseSheetProps {
+	trip: Trip;
+	/** `null` = una spesa nuova. */
+	expense: TripExpense | null;
+	onClose: () => void;
+}
+
+/** Tagli tondi: nelle valute senza decimali (lo yen) cinque non è niente. */
+const QUICK_BIG = [1000, 2000, 5000, 10000];
+const QUICK_SMALL = [5, 10, 20, 50, 100];
+
+/**
+ * «Nuova spesa» di un viaggio (#305, scheda `viaggi.md` § 3, variante A): il tastierino, poi
+ * i dettagli già compilati come l'ultima volta, perché di solito basti «Salva».
+ *
+ * ⚠️ Chi lo usa lo monta e lo smonta: montare è l'azzeramento (`react.md`).
+ */
+export default function TripExpenseSheet({ trip, expense, onClose }: TripExpenseSheetProps) {
+	const { t, locale, currency: home } = useI18n();
+	const ids = useId();
+	const name = usePersonName(trip.people);
+	const me = trip.people.find((p) => p.is_me)?.person_id ?? "";
+	const spese = trip.expenses.filter((e) => e.kind === "spesa");
+	/** Da dove vengono i valori proposti: la voce stessa, o l'ultima registrata. */
+	const last = spese[0];
+
+	const { step, goTo, carrierRef } = useSteps(expense ? "form" : "amount");
+	const [formReached, setFormReached] = useState(expense !== null);
+	const [id] = useState(() => expense?.id ?? newUuid());
+
+	const [currency, setCurrency] = useState(expense?.currency ?? trip.currency);
+	const [amount, setAmount] = useState(() => (expense ? formatAmountInput(expense.original_amount, locale) : ""));
+	const [payerId, setPayerId] = useState(expense?.payer_id ?? me);
+	const account = useTripAccount(spese.find((e) => e.account_id)?.account_id ?? trip.pay_account_id, expense?.account_id ?? null);
+	const [forWhom, setForWhom] = useState<ReadonlySet<string>>(
+		() => new Set((expense ?? last)?.trip_shares.map((s) => s.person_id) ?? trip.people.map((p) => p.person_id)),
+	);
+	const [split, setSplit] = useState<"uguali" | "diverse">(expense?.split ?? "uguali");
+	const [parts, setParts] = useState<Record<string, string>>(() =>
+		Object.fromEntries(
+			(expense?.trip_shares ?? [])
+				.filter((s) => s.original_amount !== null)
+				.map((s) => [s.person_id, formatAmountInput(s.original_amount ?? 0, locale)]),
+		),
+	);
+	const [categoryId, setCategoryId] = useState((expense ?? last)?.category_id ?? "");
+	const [notes, setNotes] = useState(expense?.notes ?? "");
+	const [date, setDate] = useState(() => (expense ? new Date(dbInstant(expense.date)) : new Date()));
+	/** L'importo nella mia valuta scritto a mano; `null` finché vale quello proposto. */
+	const [charged, setCharged] = useState<string | null>(() => (expense ? formatAmountInput(expense.amount, locale) : null));
+
+	const categories = useCategoryRows("spesa");
+	const money = (value: number) => formatMoney(value, { locale, currency: home, decimals: 2 });
+	const symbol = (code: string) => (code === home ? currencySymbol(code, locale) : code);
+	const shown = (value: number) => (currency === home ? money(value) : formatOriginal(value, currency, locale));
+
+	const typed = parseAmountInput(amount, locale, currency);
+	const original = typed.status === "ok" && typed.value > 0 ? typed.value : null;
+	const amountProblem = amountErrorMessage(typed, t, locale, currency);
+
+	const mine = payerId === me;
+	/*
+	 * Correggendo una spesa il suo cambio viene prima di quello dell'ultima: è quello vero
+	 * di quel giorno.
+	 */
+	const proposed =
+		original === null
+			? null
+			: proposeAmount(
+					original,
+					currency,
+					mine ? account.accountId : null,
+					[...(expense ? [expense] : []), ...spese].map((e) => ({
+						currency: e.currency,
+						original: e.original_amount,
+						amount: e.amount,
+						accountId: e.account_id,
+					})),
+					home,
+				);
+	/** Il cambio proposto è quello della spesa che si sta correggendo, non dell'ultima. */
+	const ownRate =
+		expense !== null && expense.currency === currency && expense.account_id === (mine ? account.accountId : null);
+	const rateSource = ownRate ? t.trips.expense.likeThis : t.trips.expense.likeLast;
+	const chargedText = charged ?? (proposed === null ? "" : formatAmountInput(proposed, locale));
+	const chargedParsed = parseAmountInput(chargedText, locale, home);
+	const total =
+		currency === home ? original : chargedParsed.status === "ok" && chargedParsed.value > 0 ? chargedParsed.value : null;
+
+	const people = trip.people.filter((p) => forWhom.has(p.person_id));
+	const partValue = (personId: string) => {
+		const parsed = parseAmountInput(parts[personId] ?? "", locale, currency);
+		return parsed.status === "ok" ? parsed.value : 0;
+	};
+	/** Chi ha la spunta ma non ancora una parte che si legga: finché c'è non si salva, e lo si dice. */
+	const withoutPart = people.find((p) => partValue(p.person_id) <= 0);
+	const missing = original === null ? 0 : unassigned(original, people.map((p) => partValue(p.person_id)));
+	const shares =
+		total === null || (split === "diverse" && (missing !== 0 || withoutPart))
+			? null
+			: divideExpense(
+					total,
+					people.map((p) => ({ id: p.person_id, original: split === "diverse" ? partValue(p.person_id) : undefined })),
+					payerId,
+					home,
+				);
+	const valid = original !== null && shares !== null && people.length > 0 && (!mine || account.confirmed);
+
+	const onKey = (key: string) => {
+		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
+		// Un altro importo non ha più l'addebito di prima.
+		setCharged(null);
+	};
+
+	/*
+	 * Le valute fra cui si passa con un tocco: quella del viaggio e la mia, e correggendo anche
+	 * quella con cui la spesa è nata. Non partono da `currency`: un tocco la farebbe sparire.
+	 */
+	const currencies = [...new Set([expense?.currency ?? trip.currency, trip.currency, home])];
+	const other = currencies.length > 1 ? currencies[(currencies.indexOf(currency) + 1) % currencies.length] : null;
+	function switchCurrency(next: string) {
+		// La cifra resta se si può scrivere anche nell'altra: lo yen non ha i centesimi.
+		if (parseAmountInput(amount, locale, next).status !== "ok") setAmount("");
+		setCurrency(next);
+		setCharged(null);
+		setParts({});
+	}
+
+	function toggle(personId: string) {
+		setForWhom((prev) => {
+			const next = new Set(prev);
+			if (!next.delete(personId)) next.add(personId);
+			return next;
+		});
+	}
+
+	const save = () =>
+		saveTripExpense({
+			id,
+			tripId: trip.id,
+			kind: "spesa",
+			date: sameDayInstant(date),
+			payerId,
+			payeeId: null,
+			originalAmount: original ?? 0,
+			currency,
+			amount: total ?? 0,
+			split,
+			shares: people.map((p) => ({
+				person_id: p.person_id,
+				...(split === "diverse" ? { original_amount: partValue(p.person_id) } : {}),
+			})),
+			accountId: mine ? account.accountId : null,
+			toAccountId: null,
+			categoryId: categoryId || null,
+			notes: notes.trim() || null,
+		});
+
+	/** Sotto l'importo nella mia valuta: da dove viene, o cosa scriverci. */
+	const homeHint =
+		charged === null && proposed !== null
+			? ownRate
+				? t.trips.expense.homeHintThis
+				: t.trips.expense.homeHintLast
+			: [
+					mine ? t.trips.expense.homeCharged : t.trips.expense.homeWorth,
+					// Una spesa già salvata non ha una prossima volta da promettere.
+					expense ? "" : t.trips.expense.homeNext,
+				]
+					.join(" ")
+					.trim();
+
+	const each =
+		split === "uguali" && people.length > 1 && original !== null
+			? fill(t.trips.expense.each, {
+					amount: total !== null ? money(total / people.length) : shown(original / people.length),
+				})
+			: null;
+
+	return (
+		<StepSheet
+			onClose={onClose}
+			onBack={step === "amount" ? (expense ? () => goTo("form") : undefined) : expense ? undefined : () => goTo("amount")}
+			title={expense ? t.trips.expense.editTitle : t.trips.expense.newTitle}
+			subtitle={trip.name}
+			carrierRef={carrierRef}
+		>
+			{() => (
+				<>
+					{step === "amount" && (
+						<>
+							<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
+								<div className="flex-1 min-h-44 flex flex-col items-center justify-center gap-1">
+									<AmountTyped amount={amount} symbol={symbol(currency)} />
+									{amountProblem && (
+										<p role="alert" className="px-4 text-center text-note text-aka-ink">
+											{amountProblem}
+										</p>
+									)}
+									{/* Alta quanto le due righe anche vuota: scrivendo la prima cifra niente si sposta. */}
+									<div className="min-h-11 flex flex-col items-center text-center">
+										{currency !== home &&
+											original !== null &&
+											(proposed !== null ? (
+												<>
+													<p className="text-body font-medium tabular-nums">{money(proposed)}</p>
+													<p className="text-note text-muted">{rateSource}</p>
+												</>
+											) : (
+												<p className="text-note text-muted">{t.trips.expense.noRate}</p>
+											))}
+									</div>
+									{other && (
+										<Chip onClick={() => switchCurrency(other)}>
+											<ArrowLeftRight size={14} strokeWidth={1.75} aria-hidden />
+											{fill(t.trips.expense.writeIn, { currency: currencyPlural(other, locale) })}
+										</Chip>
+									)}
+								</div>
+								<QuickAmounts
+									values={currencyDecimals(currency) === 0 ? QUICK_BIG : QUICK_SMALL}
+									label={(v) => formatNumber(v, locale, { useGrouping: false })}
+									onPick={(v) => {
+										setAmount(String(v));
+										setCharged(null);
+									}}
+								/>
+								<AmountKeypad currency={currency} onKey={onKey} />
+							</div>
+							<WizardFooter>
+								<Button
+									onClick={() => {
+										setFormReached(true);
+										goTo("form");
+									}}
+									disabled={original === null}
+									className="w-full"
+								>
+									<span>{t.common.continue}</span>
+								</Button>
+							</WizardFooter>
+						</>
+					)}
+
+					{/* Una volta raggiunti, i dettagli restano montati fra un passo e l'altro (#122). */}
+					{formReached && (
+						<div className={step === "form" ? "contents" : "hidden"}>
+							<StepBody>
+								<div className="flex flex-col gap-4">
+									<button
+										type="button"
+										onClick={() => goTo("amount")}
+										aria-label={`${t.trips.expense.changeAmount}: ${original === null ? amount : shown(original)}`}
+										className="self-center px-3 py-1 rounded-inner flex flex-col items-center gap-0.5 cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:outline-foreground"
+									>
+										<AmountSummary amount={amount} currency={currency} symbol={symbol(currency)} />
+										{currency !== home && total !== null && (
+											<span className="text-note text-muted tabular-nums">
+												{money(total)}
+												{charged === null && ` · ${rateSource}`}
+											</span>
+										)}
+									</button>
+
+									<div className="flex flex-col gap-1">
+										<p id={`${ids}-payer`} className="text-note font-medium text-foreground">
+											{t.trips.expense.whoPaid}
+										</p>
+										<ChipRow role="radiogroup" aria-labelledby={`${ids}-payer`}>
+											{trip.people.map((p) => (
+												<Chip
+													key={p.person_id}
+													role="radio"
+													aria-checked={payerId === p.person_id}
+													selected={payerId === p.person_id}
+													onClick={() => setPayerId(p.person_id)}
+												>
+													{name(p.person_id)}
+												</Chip>
+											))}
+										</ChipRow>
+									</div>
+
+									{/* Solo quando sono i miei soldi a muoversi. */}
+									{mine && <TripAccountField label={t.trips.expense.account} state={account} />}
+
+									<div role="group" aria-labelledby={`${ids}-for`} className="flex flex-col gap-1">
+										<div className="flex items-baseline justify-between gap-3">
+											<p id={`${ids}-for`} className="text-note font-medium text-foreground">
+												{t.trips.expense.forWhom}
+											</p>
+											{each && <p className="text-note font-medium tabular-nums">{each}</p>}
+										</div>
+										{split === "uguali" ? (
+											<div className="flex flex-wrap gap-x-2">
+												{trip.people.map((p) => {
+													const inside = forWhom.has(p.person_id);
+													return (
+														<Chip
+															key={p.person_id}
+															role="checkbox"
+															aria-checked={inside}
+															selected={inside}
+															onClick={() => toggle(p.person_id)}
+														>
+															{inside && <Check size={14} strokeWidth={2} aria-hidden />}
+															{name(p.person_id)}
+														</Chip>
+													);
+												})}
+											</div>
+										) : (
+											<StoneGroup divider="text" className="my-1">
+												{trip.people.map((p) => (
+													<PartRow
+														key={p.person_id}
+														name={name(p.person_id)}
+														partLabel={p.is_me ? t.trips.myShare : fill(t.trips.expense.partOf, { name: name(p.person_id) })}
+														included={forWhom.has(p.person_id)}
+														onToggle={() => toggle(p.person_id)}
+														value={parts[p.person_id] ?? ""}
+														onChange={(value) => setParts((prev) => ({ ...prev, [p.person_id]: value }))}
+														currency={currency}
+														symbol={symbol(currency)}
+														share={currency !== home && shares ? money(shares.get(p.person_id) ?? 0) : null}
+													/>
+												))}
+											</StoneGroup>
+										)}
+										{people.length === 0 && <p className="text-note text-aka-ink">{t.trips.expense.nobody}</p>}
+										<SegmentedControl
+											label={t.trips.expense.forWhom}
+											options={[
+												{ value: "uguali", label: t.trips.expense.equal },
+												{ value: "diverse", label: t.trips.expense.different },
+											]}
+											value={split}
+											onChange={setSplit}
+										/>
+										{split === "diverse" && original !== null && people.length > 0 && (
+											<p aria-live="polite" className="mt-1 text-note text-muted tabular-nums">
+												{missing !== 0
+													? fill(missing > 0 ? t.trips.expense.missing : t.trips.expense.exceeding, {
+															amount: shown(Math.abs(missing)),
+														})
+													: !withoutPart
+														? fill(t.trips.expense.allAssigned, { amount: shown(original) })
+														: withoutPart.is_me
+															? t.trips.expense.myPartEmpty
+															: fill(t.trips.expense.partEmpty, { name: name(withoutPart.person_id) })}
+											</p>
+										)}
+									</div>
+
+									<SelectField
+										label={t.trips.expense.category}
+										options={buildCategoryOptions(rowsOf(categories.load), undefined, 18)}
+										selected={categoryId}
+										onChange={setCategoryId}
+										load={optionsLoad(categories, t.categories.loadError)}
+									/>
+
+									<TripNoteField label={t.trips.expense.note} placeholder={t.trips.expense.notePlaceholder} value={notes} onChange={setNotes} />
+									<TripDateField label={t.trips.expense.date} value={date} onChange={setDate} />
+
+									{currency !== home && (
+										<Field
+											label={fill(t.trips.expense.homeAmount, { currency: currencyPlural(home, locale) })}
+											inputMode={amountInputMode(home)}
+											placeholder="0"
+											value={chargedText}
+											onChange={(e) => setCharged(e.target.value)}
+											leading={currencySymbol(home, locale)}
+											hint={homeHint}
+											error={amountErrorMessage(chargedParsed, t, locale, home) ?? undefined}
+										/>
+									)}
+								</div>
+							</StepBody>
+							<EntryFooter
+								editing={expense !== null}
+								valid={valid}
+								save={save}
+								remove={() => deleteTripExpense(id)}
+								labels={{
+									save: expense ? t.trips.expense.saveChanges : t.trips.expense.save,
+									delete: t.trips.expense.delete,
+									saved: t.trips.announce.expenseSaved,
+									deleted: t.trips.announce.expenseDeleted,
+								}}
+								onClose={onClose}
+							/>
+						</div>
+					)}
+				</>
+			)}
+		</StepSheet>
+	);
+}
+
+/** Una persona negli «Importi diversi»: partecipa o no, e quanto le tocca nella valuta della spesa. */
+function PartRow({
+	name,
+	partLabel,
+	included,
+	onToggle,
+	value,
+	onChange,
+	currency,
+	symbol,
+	share,
+}: {
+	name: string;
+	/** Il nome del campo: «La parte di Anna», e per me «La tua parte». */
+	partLabel: string;
+	included: boolean;
+	onToggle: () => void;
+	value: string;
+	onChange: (value: string) => void;
+	currency: string;
+	symbol: string;
+	share: string | null;
+}) {
+	const { t, locale } = useI18n();
+	const errorId = useId();
+	const error = included ? amountErrorMessage(parseAmountInput(value, locale, currency), t, locale, currency) : null;
+	return (
+		<div className="flex flex-wrap items-center gap-x-3 min-h-16 pl-4 pr-3 py-2">
+			<button
+				type="button"
+				role="checkbox"
+				aria-checked={included}
+				onClick={onToggle}
+				className="flex items-center gap-3 flex-1 min-w-0 min-h-11 text-left cursor-pointer rounded-inner focus-visible:outline-2 focus-visible:outline-foreground"
+			>
+				<CheckMark checked={included} />
+				<span className="truncate text-body font-medium">{name}</span>
+			</button>
+			{included && (
+				<>
+					{share && <span className="shrink-0 text-note text-muted tabular-nums">{share}</span>}
+					<span className="field-ring shrink-0 w-32 flex items-center gap-2 h-11 px-3 rounded-inner bg-field">
+						<span className="shrink-0 text-note text-muted">{symbol}</span>
+						<input
+							aria-label={partLabel}
+							aria-invalid={error ? true : undefined}
+							aria-describedby={error ? errorId : undefined}
+							inputMode={amountInputMode(currency)}
+							placeholder="0"
+							value={value}
+							onChange={(e) => onChange(e.target.value)}
+							className="flex-1 min-w-0 h-full bg-transparent text-body text-right text-foreground tabular-nums placeholder:text-muted outline-none"
+						/>
+					</span>
+					{error && (
+						<p id={errorId} role="alert" className="basis-full mt-1 text-note text-right text-aka-ink">
+							{error}
+						</p>
+					)}
+				</>
+			)}
+		</div>
+	);
+}
+
+export function TripNoteField({
+	label,
+	placeholder,
+	value,
+	onChange,
+}: {
+	label: string;
+	placeholder: string;
+	value: string;
+	onChange: (value: string) => void;
+}) {
+	return (
+		<div>
+			{/* Il limite conta come Postgres, non come `maxLength` (#220). */}
+			<Field label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(limitNotesInput(value, e.target.value))} />
+			<NotesCounter value={value} />
+		</div>
+	);
+}
+
+export function TripDateField({ label, value, onChange }: { label: string; value: Date; onChange: (value: Date) => void }) {
+	const id = useId();
+	return (
+		<div className="flex flex-col gap-2">
+			<span id={id} className="text-note font-medium text-foreground">
+				{label}
+			</span>
+			<DatePicker
+				variant="field"
+				labelledBy={id}
+				value={value.toLocaleDateString("sv-SE")}
+				// Mezzogiorno: attorno al cambio dell'ora la mezzanotte può ricadere nel giorno prima.
+				onChange={(iso) => onChange(new Date(`${iso}T12:00:00`))}
+			/>
+		</div>
+	);
+}
