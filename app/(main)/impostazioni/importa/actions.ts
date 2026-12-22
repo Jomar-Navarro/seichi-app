@@ -149,7 +149,8 @@ export async function runImport(form: FormData): Promise<ImportResult> {
 	// globale senza che nessuno se ne accorga.
 	const [{ data: accounts, error: accErr }, { data: categories, error: catErr }] =
 		await Promise.all([
-			supabase.from("accounts").select("id, archived").eq("user_id", user.id),
+			// Il conto di un viaggio non riceve import (#305), né come conto né come arrivo.
+			supabase.from("accounts").select("id, archived").eq("user_id", user.id).is("trip_id", null),
 			supabase.from("categories").select("id, type").eq("user_id", user.id),
 		]);
 
