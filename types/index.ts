@@ -147,6 +147,8 @@ export interface Transaction {
 	 * nemmeno da un insert scritto a mano nel SQL Editor.
 	 */
 	to_account_id: string | null;
+	/** La spesa di viaggio da cui è nato (#305): si cambia da lì, non da Movimenti. */
+	trip_expense_id?: string | null;
 	categories: {
 		name: string;
 		icon: string;

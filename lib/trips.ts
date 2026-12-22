@@ -233,3 +233,17 @@ export interface Trip extends TripSummary {
 	/** Dalla più recente. */
 	expenses: TripExpense[];
 }
+
+/** Quale spesa aprire arrivando: l'id di una voce, o `NEW_EXPENSE`. */
+export const EXPENSE_PARAM = "spesa";
+export const NEW_EXPENSE = "nuova";
+
+/** Da un movimento alla sua spesa: di quale viaggio sia lo sa solo il server (`/viaggi`). */
+export function tripExpenseHref(expenseId: string): string {
+	return `/viaggi?${EXPENSE_PARAM}=${encodeURIComponent(expenseId)}`;
+}
+
+/** Il viaggio con il pannello di una spesa nuova già aperto. */
+export function newTripExpenseHref(tripId: string): string {
+	return `/viaggi/${tripId}?${EXPENSE_PARAM}=${NEW_EXPENSE}`;
+}

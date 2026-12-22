@@ -4,6 +4,7 @@ import {
 	HomeIcon,
 	LandmarkIcon,
 	PiggyBankIcon,
+	PlaneIcon,
 	SettingsIcon,
 	TrendingUpIcon,
 } from "@/lib/seichi-icons";
@@ -16,7 +17,8 @@ import {
  *
  * - `bar`: la voce sta anche nella barra in basso del telefono. Lì sono quattro
  *   più il «+» (Home, Movimenti, «+», Conti, Obiettivi): Investimenti e Analisi
- *   si aprono dalle loro card in home, Impostazioni dal menu del profilo.
+ *   si aprono dalle loro card in home, Impostazioni dal menu del profilo, Viaggi
+ *   da Conti, che resta la voce accesa (#305).
  *
  * Gli `href` restano in italiano: sono rotte, non testo. Il nome lo dà il
  * dizionario (`t.nav[key]`).
@@ -28,6 +30,7 @@ export const NAV_ITEMS = [
 	{ href: "/risparmi", icon: PiggyBankIcon, key: "goals", bar: true },
 	{ href: "/investimenti", icon: TrendingUpIcon, key: "investments", bar: false },
 	{ href: "/analisi", icon: ChartNoAxesCombinedIcon, key: "analytics", bar: false },
+	{ href: "/viaggi", icon: PlaneIcon, key: "trips", bar: false },
 	{ href: "/impostazioni", icon: SettingsIcon, key: "settings", bar: false },
 ] as const;
 

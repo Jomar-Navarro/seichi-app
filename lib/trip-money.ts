@@ -42,6 +42,22 @@ export function formatOriginal(value: number, currency: string, locale: Locale):
 	return `${currency} ${formatNumber(value, locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
+/**
+ * Le date di un viaggio: «3–16 novembre», «28 ottobre – 4 novembre», «dal» solo se manca il
+ * ritorno è del chiamante. L'anno si scrive se non è quello di `today` (il giorno del
+ * browser; `null` sul server, e allora si tace come per l'anno in corso).
+ */
+export function tripDates(start: string, end: string | null, locale: Locale, today: string | null): string {
+	const year = today !== null && [start, end ?? start].some((d) => d.slice(0, 4) !== today.slice(0, 4));
+	const format = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+		day: "numeric",
+		month: "long",
+		...(year ? { year: "numeric" as const } : {}),
+	});
+	const day = (iso: string) => new Date(`${iso}T12:00:00`);
+	return end && end !== start ? format.formatRange(day(start), day(end)) : format.format(day(start));
+}
+
 /** La valuta in una frase, al plurale: «Importo in euro», «Scrivi in dollari statunitensi». */
 export function currencyPlural(currency: string, locale: Locale): string {
 	return (

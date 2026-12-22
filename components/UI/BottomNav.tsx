@@ -47,7 +47,9 @@ const NAV_BOTTOM = "max(24px, calc(env(safe-area-inset-bottom) - 10px))";
  */
 export default function BottomNav() {
 	const { openTransactionModal } = useUIStore();
-	const { current, lit, go } = useNavTarget();
+	const { current, lit: litPage, go } = useNavTarget();
+	// Viaggi sul telefono sta dentro Conti (#305): la barra non ha una voce sua.
+	const lit = (href: string) => litPage(href) || (href === "/conti" && litPage("/viaggi"));
 	const { t } = useI18n();
 	const hidden = useNavHidden();
 
