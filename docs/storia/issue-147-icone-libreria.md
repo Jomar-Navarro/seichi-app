@@ -59,7 +59,8 @@ Aperta il 2026-11-03 usando l'app, fatta il 2026-12-22. Nessuna migration.
 - **Riprovare creava una seconda categoria.** Se la categoria si scriveva e il
   suo limite no, «Crea categoria» restava lì e ne faceva un'altra. Ora il
   pannello ricorda quella nata (`createdId`), come il modale del movimento.
-- **Un salvataggio interrotto dalla rete non diceva niente**: mancava il `catch`.
+- **Un guasto del server durante il salvataggio non diceva niente**: mancava il
+  `catch`.
 - **Il chip scelto poteva stare fuori dal bordo**: aprendo un abbonamento, il
   suo tipo era l'ultimo della riga. `ChipRow` si apre sul chip scelto, anche per
   il tipo di un conto.
@@ -70,11 +71,11 @@ JavaScript compresso (gzip) per pagina, `next build` prima e dopo:
 
 | pagina | prima | dopo |
 |---|---|---|
-| home | 148,6 KB | 168,9 KB |
-| `/transazioni` | 142,1 KB | 162,6 KB |
-| `/risparmi` | 143,6 KB | 174,7 KB |
-| `/impostazioni/categorie` | 138,8 KB | 170,0 KB |
-| tutti i file insieme | 676,9 KB | 706,7 KB |
+| home | 148,6 KB | 169,0 KB |
+| `/transazioni` | 142,1 KB | 162,8 KB |
+| `/risparmi` | 143,6 KB | 174,8 KB |
+| `/impostazioni/categorie` | 138,8 KB | 170,2 KB |
+| tutti i file insieme | 676,9 KB | 707,7 KB |
 
 I 20 KB in più delle liste sono i 134 disegni di Lucide, in un file solo che si
 scarica una volta e resta in cache. L'alternativa, le liste che caricano solo le
@@ -84,4 +85,8 @@ icone usate, le farebbe comparire dopo le righe: scartata.
 
 - Unitari in `lib/icon-library.test.ts`: l'elenco degli id di prima, copiato a
   mano, dev'essere ancora valido per intero.
-- `tests/e2e/selettore-icone.spec.ts`, cinque scenari con le loro controprove.
+- `tests/e2e/selettore-icone.spec.ts`, cinque scenari. Le sei controprove (c1-c6,
+  in cima al file) sono state eseguite, e ognuna fa cadere il suo.
+- Per provare un'action che fallisce si risponde 500, non si interrompe la
+  richiesta: quando la rete cade Next la ripete da sé, e lo scenario passava
+  senza che l'errore fosse mai arrivato.
