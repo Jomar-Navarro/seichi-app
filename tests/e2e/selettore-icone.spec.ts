@@ -159,16 +159,17 @@ test("se il limite non si salva, riprovare non crea una seconda categoria", asyn
 	await sheet.getByLabel("Nome").fill("Libri");
 	await sheet.getByLabel("Limite di budget (facoltativo)").fill("30");
 
-	// La rete cade fra la categoria, già scritta, e il suo limite.
-	let dropped = 0;
+	// La categoria si scrive, il suo limite trova il server guasto. Un 500 e non
+	// una rete che cade: quella Next la riprova da sé, e l'errore non arriva mai.
+	let failed = 0;
 	await page.route("**/impostazioni/categorie", async (route) => {
-		if (dropped > 0 || !route.request().postData()?.includes('"categoryId"')) return route.continue();
-		dropped++;
-		return route.abort();
+		if (failed > 0 || !route.request().postData()?.includes('"categoryId"')) return route.continue();
+		failed++;
+		return route.fulfill({ status: 500, body: "" });
 	});
 	await sheet.getByRole("button", { name: "Crea categoria" }).click();
 	await expect(sheet.getByRole("alert")).toHaveText("Si è verificato un errore. Riprova.");
-	expect(dropped).toBe(1);
+	expect(failed).toBe(1);
 	await sheet.getByRole("button", { name: "Crea categoria" }).click();
 	await expect(sheet).toHaveCount(0);
 
