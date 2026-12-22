@@ -106,45 +106,51 @@ function IconLibrary({
 
 	return (
 		<BottomSheetShell onClose={onClose} titleId={titleId} material="v2">
-			<div className="flex items-center gap-1 shrink-0">
-				<h2 id={titleId} className="flex-1 min-w-0 text-section">
-					{t.icons.title}
-				</h2>
-				<button
-					type="button"
-					onClick={onClose}
-					aria-label={t.common.close}
-					className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
-				>
-					<X size={20} strokeWidth={1.75} />
-				</button>
-			</div>
+			{/* Titolo, «Chiudi» e ricerca restano in cima mentre le icone scorrono.
+			    ⚠️ `sticky` conta dal bordo INTERNO del margine del pannello: con
+			    `top-0` restava scoperta la fascia del margine (24 sul computer), e le
+			    icone ricomparivano sopra la ricerca. La testata si incolla al bordo
+			    vero, e da `lg:` il margine se lo porta dentro. */}
+			<div className="sticky -top-2 lg:-top-6 lg:-mt-6 lg:pt-6 z-10 shrink-0 bg-sheet -mx-5 px-5 lg:-mx-7 lg:px-7 pb-3">
+				<div className="flex items-center gap-1 shrink-0">
+					<h2 id={titleId} className="flex-1 min-w-0 text-section">
+						{t.icons.title}
+					</h2>
+					<button
+						type="button"
+						onClick={onClose}
+						aria-label={t.common.close}
+						className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+					>
+						<X size={20} strokeWidth={1.75} />
+					</button>
+				</div>
 
-			{/* Resta in cima mentre le icone scorrono. */}
-			<div className="sticky top-0 z-10 shrink-0 bg-sheet -mx-5 px-5 lg:-mx-7 lg:px-7 pt-2 pb-3">
-				<Field
-					label={t.icons.search}
-					placeholder={t.icons.searchPlaceholder}
-					value={query}
-					onChange={(e) => setQuery(e.target.value)}
-					autoComplete="off"
-					autoCorrect="off"
-					spellCheck={false}
-					enterKeyHint="search"
-					leading={<Search size={18} strokeWidth={1.75} aria-hidden />}
-					trailing={
-						query ? (
-							<button
-								type="button"
-								onClick={() => setQuery("")}
-								aria-label={t.icons.clearSearch}
-								className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-muted cursor-pointer press-small focus-visible:outline-2 focus-visible:outline-foreground"
-							>
-								<X size={18} strokeWidth={1.75} />
-							</button>
-						) : undefined
-					}
-				/>
+				<div className="pt-2">
+					<Field
+						label={t.icons.search}
+						placeholder={t.icons.searchPlaceholder}
+						value={query}
+						onChange={(e) => setQuery(e.target.value)}
+						autoComplete="off"
+						autoCorrect="off"
+						spellCheck={false}
+						enterKeyHint="search"
+						leading={<Search size={18} strokeWidth={1.75} aria-hidden />}
+						trailing={
+							query ? (
+								<button
+									type="button"
+									onClick={() => setQuery("")}
+									aria-label={t.icons.clearSearch}
+									className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-muted cursor-pointer press-small focus-visible:outline-2 focus-visible:outline-foreground"
+								>
+									<X size={18} strokeWidth={1.75} />
+								</button>
+							) : undefined
+						}
+					/>
+				</div>
 			</div>
 
 			{/* Chi non vede la griglia sente quante ne sono rimaste. */}
@@ -154,8 +160,9 @@ function IconLibrary({
 
 			{/* Riempie l'altezza che il guscio concede (90dvh, 85 sul computer) meno
 			    intestazione e ricerca, anche con due risultati: il pannello non si
-			    accorcia sotto le dita mentre si scrive. */}
-			<div className="min-h-[calc(90dvh-12rem)] lg:min-h-[calc(85dvh/var(--app-zoom,1)-12rem)] shrink-0">
+			    accorcia sotto le dita mentre si scrive. Lo `scroll-mt` è l'altezza della
+			    testata: col Tab all'indietro il fuoco non le finisce sotto. */}
+			<div className="[&_button]:scroll-mt-44 min-h-[calc(90dvh-12rem)] lg:min-h-[calc(85dvh/var(--app-zoom,1)-12rem)] shrink-0">
 				{results === null ? (
 					<div className="flex flex-col gap-6">
 						{ICON_THEME_IDS.map((theme) => (

@@ -19,6 +19,8 @@ import { insertMovements, seedBasic } from "./support/seed";
  *        fuori dal bordo;
  *   c5 · togliere `min-h-…` dalla griglia di `IconLibrary`: cade il primo, il
  *        pannello si accorcia mentre si cerca;
+ *   c7 · rimettere `top-0` alla testata di `IconLibrary`: cade lo scenario
+ *        della testata, le icone ricompaiono sopra di lei;
  *   c6 · togliere `setCreatedId` da `CategorySheet`: cade l'ultimo, le
  *        categorie sono due.
  */
@@ -177,4 +179,43 @@ test("se il limite non si salva, riprovare non crea una seconda categoria", asyn
 	expect(books, "una sola").toHaveLength(1);
 	const budgets = await account.rest<{ amount: number }[]>("GET", `budgets?category_id=eq.${books[0].id}&select=amount`);
 	expect(budgets).toEqual([{ amount: 30 }]);
+});
+
+test("scorrendo la libreria le icone non ricompaiono sopra la testata", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	for (const size of [{ width: 414, height: 896 }, { width: 1280, height: 800 }]) {
+		await page.setViewportSize(size);
+		await page.getByRole("button", { name: "Nuova spesa" }).click();
+		await page.getByRole("button", { name: "Tutte le icone" }).click();
+		const library = page.getByRole("dialog", { name: "Scegli un'icona" });
+		await library.getByRole("button", { name: "Stella", exact: true }).scrollIntoViewIfNeeded();
+		// Finita l'entrata del pannello, o si misura mentre sale.
+		await expect
+			.poll(() => library.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight + 1))
+			.toBe(true);
+
+		// Ciò che si vede davvero, punto per punto, dal bordo del pannello al campo.
+		const seen = await library.evaluate((dialog) => {
+			const box = dialog.getBoundingClientRect();
+			const field = dialog.querySelector("input")!.getBoundingClientRect();
+			const tiles = new Set<string>();
+			let points = 0;
+			for (let y = box.top + 2; y < field.top; y += 3)
+				for (let x = box.left + 36; x < box.right - 36; x += 12) {
+					points++;
+					const tile = document.elementFromPoint(x, y)?.closest("button[aria-pressed]");
+					if (tile) tiles.add(tile.getAttribute("aria-label")!);
+				}
+			return { points, tiles: [...tiles], fieldInside: field.top > box.top && field.bottom < box.bottom };
+		});
+		expect(seen.fieldInside, "la ricerca resta in vista").toBe(true);
+		expect(seen.points).toBeGreaterThan(50);
+		expect(seen.tiles, `a ${size.width}`).toEqual([]);
+		await library.getByRole("button", { name: "Chiudi" }).click();
+		await expect(library).toHaveCount(0);
+		await page.getByRole("dialog", { name: "Nuova categoria" }).getByRole("button", { name: "Chiudi" }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+	}
 });
