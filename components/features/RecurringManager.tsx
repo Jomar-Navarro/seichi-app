@@ -3,10 +3,9 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Pause, Play, Plus, Pencil } from "lucide-react";
-import { ICON_MAP } from "@/lib/icon-map";
-import { GOAL_ICON_MAP } from "@/lib/goal-icons";
 import { TIPO_COLOR, TIPO_INK, formatDate } from "@/lib/transaction-utils";
 import { RepeatIcon } from "@/lib/seichi-icons";
+import CategoryIcon from "@/components/UI/CategoryIcon";
 import ConfirmDialog from "@/components/UI/ConfirmDialog";
 import EmptyState from "@/components/UI/EmptyState";
 import { announce } from "@/components/UI/Announcer";
@@ -154,9 +153,6 @@ export default function RecurringManager({
 					// numero della riga e in chiaro l'accento lo lascerebbe a ~3,4:1.
 					const color = TIPO_COLOR[r.type];
 					const ink = TIPO_INK[r.type];
-					const Icon = r.categories
-						? (ICON_MAP[r.categories.icon] ?? GOAL_ICON_MAP[r.categories.icon] ?? RepeatIcon)
-						: RepeatIcon;
 					return (
 						<div key={r.id}>
 						<div
@@ -166,9 +162,10 @@ export default function RecurringManager({
 							<div className="flex items-start gap-3">
 								<span
 									className="w-9.5 h-9.5 rounded-[13px] flex items-center justify-center shrink-0"
-									style={{ background: `color-mix(in srgb, ${color} 13%, transparent)` }}
+									style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color }}
 								>
-									<Icon size={17} strokeWidth={1.5} style={{ color }} />
+									{/* Una regola può non avere categoria: allora dice che si ripete. */}
+									{r.categories ? <CategoryIcon name={r.categories.icon} size={17} /> : <RepeatIcon size={17} strokeWidth={1.5} />}
 								</span>
 								<div className="flex-1 min-w-0">
 									<div className="flex items-center justify-between gap-2">

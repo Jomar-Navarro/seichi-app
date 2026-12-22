@@ -1,5 +1,4 @@
-import { ICON_MAP } from "@/lib/icon-map";
-import { GOAL_ICON_MAP } from "@/lib/goal-icons";
+import CategoryIcon from "@/components/UI/CategoryIcon";
 import type { Category } from "@/types";
 import type { Option } from "@/components/UI/Select";
 
@@ -7,7 +6,7 @@ import type { Option } from "@/components/UI/Select";
 export type CategoryOptionSource = Pick<Category, "id" | "name" | "icon" | "color">;
 
 /**
- * Mappa le categorie in opzioni per il Select (icona colorata o pallino di fallback).
+ * Mappa le categorie in opzioni per il Select (l'icona, nel colore del suo tipo).
  *
  * Con `noneLabel` prepende un'opzione vuota (value "") per permettere di
  * deselezionare — usata dove la categoria è opzionale (es. modifica ricorrenza).
@@ -23,21 +22,15 @@ export function buildCategoryOptions(
 	/** 14 nei moduli di prima, 18 nella casella dei campi della v2 (30d). */
 	iconSize = 14,
 ): Option[] {
-	const options: Option[] = categories.map((c) => {
-		const Icon = ICON_MAP[c.icon] ?? GOAL_ICON_MAP[c.icon];
-		return {
-			value: c.id,
-			label: c.name,
-			icon: Icon ? (
-				<Icon size={iconSize} strokeWidth={iconSize > 14 ? 1.5 : 2} style={{ color: `var(--color-${c.color})` }} />
-			) : (
-				<span
-					className="w-2.5 h-2.5 rounded-full inline-block"
-					style={{ background: `var(--color-${c.color})` }}
-				/>
-			),
-		};
-	});
+	const options: Option[] = categories.map((c) => ({
+		value: c.id,
+		label: c.name,
+		icon: (
+			<span className="flex" style={{ color: `var(--color-${c.color})` }}>
+				<CategoryIcon name={c.icon} size={iconSize} strokeWidth={iconSize > 14 ? 1.5 : 2} />
+			</span>
+		),
+	}));
 
 	if (!noneLabel) return options;
 

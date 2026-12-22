@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { ICON_MAP } from "@/lib/icon-map";
-import { GOAL_ICON_MAP } from "@/lib/goal-icons";
 import { TIPO_COLOR, TIPO_INK } from "@/lib/transaction-utils";
+import CategoryIcon from "@/components/UI/CategoryIcon";
 import ConfirmDialog from "@/components/UI/ConfirmDialog";
 import { announce } from "@/components/UI/Announcer";
 import CategorySheet from "./CategorySheet";
@@ -98,22 +97,16 @@ export default function CategoryManager({ categories }: { categories: Category[]
 
 							{/* Card gruppo */}
 							<div className="rounded-[22px] bg-card card-shadow-ring overflow-hidden">
-								{items.map((cat) => {
-									const Icon = ICON_MAP[cat.icon] ?? GOAL_ICON_MAP[cat.icon];
-									return (
+								{items.map((cat) => (
 										<div
 											key={cat.id}
 											className="flex items-center gap-3 h-15.5 px-4 border-b border-subtle last:border-b-0"
 										>
 											<span
 												className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-												style={{ background: `color-mix(in srgb, ${color} 14%, transparent)` }}
+												style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}
 											>
-												{Icon ? (
-													<Icon size={17} strokeWidth={1.5} style={{ color }} />
-												) : (
-													<span className="w-2 h-2 rounded-full" style={{ background: color }} />
-												)}
+												<CategoryIcon name={cat.icon} size={17} />
 											</span>
 											<span className="flex-1 text-sm font-medium truncate">{cat.name}</span>
 
@@ -141,8 +134,7 @@ export default function CategoryManager({ categories }: { categories: Category[]
 												<Trash2 size={13} style={{ color: "var(--color-aka)" }} />
 											</button>
 										</div>
-									);
-								})}
+								))}
 
 								{/* Nuova <tipo> */}
 								<button
