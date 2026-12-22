@@ -961,6 +961,8 @@ export const it = {
 			equal: "Parti uguali",
 			different: "Importi diversi",
 			partOf: "La parte di {name}",
+			partEmpty: "Scrivi la parte di {name}, o togli la spunta.",
+			myPartEmpty: "Scrivi la tua parte, o togli la spunta.",
 			allAssigned: "Assegnati tutti i {amount}.",
 			missing: "Mancano {amount} da assegnare.",
 			exceeding: "Hai assegnato {amount} di troppo.",

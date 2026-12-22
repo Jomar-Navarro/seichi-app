@@ -120,13 +120,11 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 		const parsed = parseAmountInput(parts[personId] ?? "", locale, currency);
 		return parsed.status === "ok" ? parsed.value : 0;
 	};
-	const partsReadable = people.every((p) => {
-		const parsed = parseAmountInput(parts[p.person_id] ?? "", locale, currency);
-		return parsed.status === "ok" && parsed.value > 0;
-	});
+	/** Chi ha la spunta ma non ancora una parte che si legga: finché c'è non si salva, e lo si dice. */
+	const withoutPart = people.find((p) => partValue(p.person_id) <= 0);
 	const missing = original === null ? 0 : unassigned(original, people.map((p) => partValue(p.person_id)));
 	const shares =
-		total === null || (split === "diverse" && (missing !== 0 || !partsReadable))
+		total === null || (split === "diverse" && (missing !== 0 || withoutPart))
 			? null
 			: divideExpense(
 					total,
@@ -345,6 +343,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 													<PartRow
 														key={p.person_id}
 														name={name(p.person_id)}
+														partLabel={p.is_me ? t.trips.myShare : fill(t.trips.expense.partOf, { name: name(p.person_id) })}
 														included={forWhom.has(p.person_id)}
 														onToggle={() => toggle(p.person_id)}
 														value={parts[p.person_id] ?? ""}
@@ -368,11 +367,15 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 										/>
 										{split === "diverse" && original !== null && people.length > 0 && (
 											<p aria-live="polite" className="mt-1 text-note text-muted tabular-nums">
-												{missing === 0
-													? fill(t.trips.expense.allAssigned, { amount: shown(original) })
-													: fill(missing > 0 ? t.trips.expense.missing : t.trips.expense.exceeding, {
+												{missing !== 0
+													? fill(missing > 0 ? t.trips.expense.missing : t.trips.expense.exceeding, {
 															amount: shown(Math.abs(missing)),
-														})}
+														})
+													: !withoutPart
+														? fill(t.trips.expense.allAssigned, { amount: shown(original) })
+														: withoutPart.is_me
+															? t.trips.expense.myPartEmpty
+															: fill(t.trips.expense.partEmpty, { name: name(withoutPart.person_id) })}
 											</p>
 										)}
 									</div>
@@ -426,6 +429,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 /** Una persona negli «Importi diversi»: partecipa o no, e quanto le tocca nella valuta della spesa. */
 function PartRow({
 	name,
+	partLabel,
 	included,
 	onToggle,
 	value,
@@ -435,6 +439,8 @@ function PartRow({
 	share,
 }: {
 	name: string;
+	/** Il nome del campo: «La parte di Anna», e per me «La tua parte». */
+	partLabel: string;
 	included: boolean;
 	onToggle: () => void;
 	value: string;
@@ -443,9 +449,11 @@ function PartRow({
 	symbol: string;
 	share: string | null;
 }) {
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
+	const errorId = useId();
+	const error = included ? amountErrorMessage(parseAmountInput(value, locale, currency), t, locale, currency) : null;
 	return (
-		<div className="flex items-center gap-3 min-h-16 pl-4 pr-3 py-2">
+		<div className="flex flex-wrap items-center gap-x-3 min-h-16 pl-4 pr-3 py-2">
 			<button
 				type="button"
 				role="checkbox"
@@ -462,7 +470,9 @@ function PartRow({
 					<span className="field-ring shrink-0 w-32 flex items-center gap-2 h-11 px-3 rounded-inner bg-field">
 						<span className="shrink-0 text-note text-muted">{symbol}</span>
 						<input
-							aria-label={fill(t.trips.expense.partOf, { name })}
+							aria-label={partLabel}
+							aria-invalid={error ? true : undefined}
+							aria-describedby={error ? errorId : undefined}
 							inputMode={amountInputMode(currency)}
 							placeholder="0"
 							value={value}
@@ -470,6 +480,11 @@ function PartRow({
 							className="flex-1 min-w-0 h-full bg-transparent text-body text-right text-foreground tabular-nums placeholder:text-muted outline-none"
 						/>
 					</span>
+					{error && (
+						<p id={errorId} role="alert" className="basis-full mt-1 text-note text-right text-aka-ink">
+							{error}
+						</p>
+					)}
 				</>
 			)}
 		</div>

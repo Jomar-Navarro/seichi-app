@@ -611,6 +611,8 @@ export const en: Dictionary = {
 			equal: "Equal shares",
 			different: "Different amounts",
 			partOf: "Share of {name}",
+			partEmpty: "Enter {name}'s share, or untick them.",
+			myPartEmpty: "Enter your share, or untick yourself.",
 			allAssigned: "All {amount} assigned.",
 			missing: "{amount} left to assign.",
 			exceeding: "You assigned {amount} too much.",
