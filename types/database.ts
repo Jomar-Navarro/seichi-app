@@ -1067,6 +1067,57 @@ export type Database = {
 					}
 				];
 			};
+			"trip_tasks": {
+				Row: {
+					"created_at": string;
+					"done": boolean;
+					"due_date": string | null;
+					"id": string;
+					"kind": string;
+					"person": string | null;
+					"title": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"created_at"?: string;
+					"done"?: boolean;
+					"due_date"?: string | null;
+					"id"?: string;
+					"kind": string;
+					"person"?: string | null;
+					"title": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				Update: {
+					"created_at"?: string;
+					"done"?: boolean;
+					"due_date"?: string | null;
+					"id"?: string;
+					"kind"?: string;
+					"person"?: string | null;
+					"title"?: string;
+					"trip_id"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_tasks_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
 			"trips": {
 				Row: {
 					"created_at": string;

@@ -130,7 +130,8 @@ end $$;
 -- Vale per il viaggio (`SR410`) e quindi per il suo piano. Le cascate passano
 -- (`pg_trigger_depth() > 1`): eliminare il viaggio, o una categoria che il piano usa.
 -- `delete_current_user()` apre la porta con `seichi.trip_write`, come per il resto.
-create or replace function public.guard_closed_trip_plan()
+-- La usano anche i promemoria (20261127), che non hanno un piano: là `v_plan` è NULL.
+create or replace function public.guard_closed_trip()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -154,7 +155,7 @@ begin
 	end if;
 	return new;
 end $$;
-revoke all on function public.guard_closed_trip_plan() from public, anon, authenticated;
+revoke all on function public.guard_closed_trip() from public, anon, authenticated;
 
 do $$
 declare
@@ -162,7 +163,7 @@ declare
 begin
 	foreach t in array array['budget_plans', 'budget_plan_rows'] loop
 		execute format('drop trigger if exists %I on public.%I', t || '_guard_closed', t);
-		execute format('create trigger %I before insert or update or delete on public.%I for each row execute function public.guard_closed_trip_plan()', t || '_guard_closed', t);
+		execute format('create trigger %I before insert or update or delete on public.%I for each row execute function public.guard_closed_trip()', t || '_guard_closed', t);
 	end loop;
 end $$;
 
@@ -267,7 +268,7 @@ begin
 	-- DELETE diretto su storage.objects. Ci pensa deleteAccount() lato app —
 	-- avatar E ricevute, queste ultime dalla Fase 22.
 
-	perform set_config('seichi.trip_write', 'on', true);   -- `guard_trip_write()`, `guard_closed_trip_plan()`
+	perform set_config('seichi.trip_write', 'on', true);   -- `guard_trip_write()`, `guard_closed_trip()`
 	delete from public.notifications   where user_id = uid;
 	delete from public.budgets         where user_id = uid;
 	delete from public.budget_plans    where user_id = uid;   -- con le righe, prima di viaggi e categorie
