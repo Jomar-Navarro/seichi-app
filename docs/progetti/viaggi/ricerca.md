@@ -45,10 +45,11 @@
   riferimento non è quello della carta, e un'agenzia ne applica uno peggiore, con le
   commissioni dentro. Obiezione di Jomar: da qui il cambio ricavato dagli importi
   veri.
-- **Itinerari, mappe, prenotazioni**: esistono già e non risolvono il problema.
+- **Importare le prenotazioni dalle email e gli orari dei mezzi**: esistono già, e
+  chiedono servizi esterni. Tappe, cose da fare e mappa, scartate il 2026-12-21,
+  sono rientrate il giorno dopo per scelta di Jomar (#319, #320).
 
 ## Idee per dopo
 
-Budget del viaggio con «ti restano X al giorno»; quote per importo o percentuale;
-una spesa spalmata su più giorni; ricevute sulle spese; una lista «prima di partire»; la cassa comune;
+Quote in percentuale; una spesa spalmata su più giorni; ricevute sulle spese; una lista «prima di partire»; la cassa comune;
 l'accesso degli altri partecipanti dopo la #40.
