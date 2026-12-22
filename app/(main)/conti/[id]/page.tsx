@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getAccount } from "../actions";
 import AccountDetailClient from "@/components/features/AccountDetailClient";
 import PageHeader from "@/components/UI/PageHeader";
@@ -39,6 +40,9 @@ export default async function AccountDetailPage({
 			</div>
 		);
 	}
+
+	// Il conto di un viaggio si legge dal viaggio (#305): qui sarebbe un conto senza comandi.
+	if (result.data.trip_id) redirect(`/viaggi/${result.data.trip_id}`);
 
 	return (
 		<div className={SPLIT_PAGE}>

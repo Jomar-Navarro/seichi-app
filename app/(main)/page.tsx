@@ -18,7 +18,7 @@ import ProfileMenu from "@/components/features/ProfileMenu";
 import NotificationBell from "@/components/features/NotificationBell";
 import { getUnreadCount } from "@/app/(main)/notification-actions";
 import { getFirstStepsVisibility, getProfileHeader } from "@/lib/account";
-import { activeAccounts, balanceNote } from "@/lib/accounts";
+import { activeAccounts, balanceNote, isOwnAccount } from "@/lib/accounts";
 import { loadFirstSteps } from "@/lib/first-steps-server";
 import FirstSteps, { FirstStepsSkeleton } from "@/components/features/FirstSteps";
 import { getSelectedAccount } from "@/lib/accounts-server";
@@ -165,7 +165,8 @@ async function DashboardContent({
 	 * ⚠️ **Le due provenienze si correggono in modo DIVERSO**, e il primo tentativo
 	 * aveva chiuso solo metà del problema.
 	 *
-	 * Dall'URL si torna su `/`: è un'istruzione sbagliata, si annulla.
+	 * Dall'URL si torna su `/`: è un'istruzione sbagliata, si annulla. Vale anche per il
+	 * conto di un viaggio (#305), che non è un conto da guardare: si legge dal viaggio.
 	 *
 	 * Dal cookie NON si può fare lo stesso — `/` rileggerebbe lo stesso cookie e
 	 * rimanderebbe su `/`, all'infinito. Ma nemmeno si può *lasciar correre*, ed
@@ -180,7 +181,7 @@ async function DashboardContent({
 	 * raggiungibile dall'interfaccia — i conti non si cancellano, si archiviano, e
 	 * gli archiviati restano nella vista.
 	 */
-	if (accountId && accounts.length > 0 && !accounts.some((a) => a.id === accountId)) {
+	if (accountId && accounts.length > 0 && !accounts.some((a) => a.id === accountId && isOwnAccount(a))) {
 		redirect(fromUrl ? "/" : "/?conto=");
 	}
 
