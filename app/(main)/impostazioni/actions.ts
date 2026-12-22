@@ -8,6 +8,7 @@ import { isCurrency, normalizeLocale } from "@/lib/i18n/config";
 import { clearCurrencyCookie, setCurrencyCookie, setLocaleCookie } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/format";
 import { genericError } from "@/lib/errors";
+import { isIconId } from "@/lib/icon-library";
 import type { Category } from "@/types";
 
 // Il colore di una categoria deriva dal suo tipo (design Zen Glass)
@@ -41,6 +42,7 @@ export async function createCategory(input: { name: string; icon: string; type: 
 	const name = input.name.trim();
 	if (!name) return { error: t.errors.nameRequired };
 	if (!VALID_TYPES.includes(input.type)) return { error: t.errors.invalidType };
+	if (!isIconId(input.icon)) return { error: t.errors.invalidIcon };
 
 	// L'id torna al chiamante perché il budget si imposta subito dopo, sulla
 	// categoria appena creata (vedi CategorySheet): senza, servirebbe una
@@ -73,6 +75,7 @@ export async function updateCategory(
 	const name = input.name.trim();
 	if (!name) return { error: t.errors.nameRequired };
 	if (!VALID_TYPES.includes(input.type)) return { error: t.errors.invalidType };
+	if (!isIconId(input.icon)) return { error: t.errors.invalidIcon };
 
 	/*
 	 * ⚠️ Il TIPO di una categoria usata non si cambia (#122).
