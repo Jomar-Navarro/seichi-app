@@ -909,7 +909,7 @@ export const it = {
 		refund: "Rimborso",
 		moreTitle: "Altro",
 		close: "Chiudi il viaggio",
-		closeReady: "Siete pari. Si può sempre riaprire",
+		closeReady: "Siete pari: si può chiudere",
 		closeMissing: "Restano {amount} da pareggiare",
 		closedNote: "Viaggio chiuso: si legge, non si cambia.",
 		reopen: "Riapri il viaggio",
