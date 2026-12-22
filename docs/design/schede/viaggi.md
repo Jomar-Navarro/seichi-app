@@ -4,10 +4,12 @@
 > tutto ciò che qui non è detto. I rimandi «v2 §n» e «Dn» puntano a quel file.
 > Il riferimento visivo sono i canvas approvati di Conti, Obiettivi e del
 > pannello del movimento: stessi materiali, stessa riga, stessa lista.
-> La pagina è nuova: non c'è un «oggi» da cui partire. Dove le strade sono due,
-> la scheda le chiama **A** e **B** e chiede una tavola per ciascuna.
-> **Mockup da approvare**: canvas «Seichi · Viaggi (#304)» su Claude Design, 21
-> tavole, 2026-12-22. Come si muovono i soldi:
+> La pagina è nuova: non c'è un «oggi» da cui partire.
+> **Mockup approvato da Jomar il 2026-12-22**: canvas «Seichi · Viaggi (#304)» su
+> Claude Design. Per «Nuova spesa» ha scelto la **A**; le tavole **B** (5 e 19)
+> restano nel canvas come confronto e non si costruiscono. Le tavole della mappa a
+> tutto schermo (22-24) sono nate con l'approvazione, dalla sua richiesta di avere
+> più modalità, e si guardano prima della #320. Come si muovono i soldi:
 > `docs/progetti/viaggi/modello.md`.
 
 ---
@@ -62,8 +64,9 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
   contanti», «come l'ultima spesa», «cambio di oggi». Senza niente da proporre, il
   campo degli euro è vuoto e lo si compila.
 
-**A**: chi ha pagato e per chi sono due file di chip coi nomi. **B**: una riga per
-persona, con un segno per «ha pagato» e uno per «partecipa».
+Chi ha pagato e per chi sono due file di chip coi nomi (la **A**, scelta il
+2026-12-22). Scartata la **B**, una riga per persona con un segno per «ha pagato» e
+uno per «partecipa»: più lunga, e con gli importi diversi le colonne si stringono.
 
 **Quote diverse** (#303, decisione 6). Sotto «Per chi» un selettore, «Parti uguali»
 di partenza oppure «Importi diversi»: ogni partecipante ha un campo, nella valuta
@@ -96,10 +99,16 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 
 - **La mappa** in cima, con le tappe numerate; l'attribuzione resta visibile. Senza
   mappa la pagina comincia dall'elenco e non manca niente.
+- **A tutto schermo** la mappa ha due scelte, come Google Maps, e sono distinte:
+  - **Tipo di mappa**, dal bottone dei livelli: Mappa, Satellite, Rilievo, Trasporti.
+    Resta quello scelto, anche la volta dopo.
+  - **Come ti sposti**, toccando una tappa: Mezzi, Auto, A piedi, dalla tappa
+    precedente. «Indicazioni in Google Maps» apre il percorso là: Seichi non calcola
+    strade né orari.
 - **Le tappe**: numero, posto, date, dove si dorme, come ci si arriva. Quella di
   oggi ha il numero pieno.
 - **Da fare**: la casella (D19), il titolo, la scadenza; ciò che è fatto scende.
-- **Una tappa** è un pannello: «Apri in Mappe» e «Registra la spesa dell'alloggio»,
+- **Una tappa** è un pannello: «Apri in Google Maps» e «Registra la spesa dell'alloggio»,
   che apre la spesa con nome e data già scritti.
 
 ## 4. L'elenco, e gli ingressi
@@ -182,6 +191,9 @@ I contanti: 200,00 € dati per 32.000 JPY; dopo una spesa da 8.000 JPY restano
 | 19 | nuova spesa, **B** | telefono 414 | chiaro | importi diversi, ne manca un pezzo |
 | 20 | tappe | telefono 414 | chiaro | con la mappa e le cose da fare |
 | 21 | una tappa | telefono 414 | chiaro | Kyoto |
+| 22 | la mappa a tutto schermo | telefono 414 | chiaro | Kyoto scelta, «Mezzi» |
+| 23 | il tipo di mappa | telefono 414 | chiaro | Satellite |
+| 24 | il tipo di mappa | telefono 414 | chiaro | Trasporti |
 
 ## 9. I controlli, con la risposta
 
@@ -198,8 +210,8 @@ I contanti: 200,00 € dati per 32.000 JPY; dopo una spesa da 8.000 JPY restano
   titolo si tronca. Sul tastierino a 76 px no: oltre le cinque cifre la cifra deve
   rimpicciolirsi.
 
-**Da decidere guardando la tavola 9.** Una spesa di gruppo pagata da me scrive due
-movimenti (`modello.md`, § 2): il trasferimento intero e la mia parte. In una lista
-su tutti i conti si vedono entrambi, «Conto viaggio → Giappone € 40,00» e «Musei
-− € 20,00». Proposta: su tutti i conti si mostra solo la mia parte; guardando un
-conto si vede ciò che è uscito da lì, o il suo saldo non si spiegherebbe.
+**In Movimenti** (deciso il 2026-12-22, dalla tavola 9). Una spesa di gruppo pagata
+da me scrive due movimenti (`modello.md`, § 2): il trasferimento intero e la mia
+parte. Su tutti i conti si mostra solo la mia parte, «Musei − € 20,00»; guardando il
+conto da cui ho pagato si vedono i € 40,00 usciti da lì, o il suo saldo non si
+spiegherebbe. Se non partecipo la mia parte non c'è, e il trasferimento si mostra.

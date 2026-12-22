@@ -201,6 +201,7 @@ visto, non supposto.
 | `updateTransaction()`, `deleteTransaction()` in `app/(main)/action.ts` | si modifica metà di una spesa e la posizione non torna. Rifiutano se `trip_expense_id` c'è; nelle liste il tocco apre la spesa del viaggio |
 | `saveTransaction()`, `createRecurringRule()`, `updateRecurringRule()` | una POST diretta scrive sul conto del viaggio. Il rifiuto sta nelle action, non solo nel form |
 | `TransactionForm`, `RecurringSheet` (`useAccountRows`), `ImportFlow`, `importa/actions.ts` | il conto del viaggio si propone come un conto normale |
+| Movimenti e gli ultimi movimenti in home, su tutti i conti | una spesa di gruppo pagata da me compare due volte. Il `trasferimento` si nasconde se la stessa voce ha anche una `spesa`, e la condizione sta nella query, o la paginazione conta righe che non si vedono; con un conto guardato si mostra tutto (deciso il 2026-12-22) |
 | il conto guardato (`useUIStore.viewedAccountId`, `getSelectedAccount()`) | guardando il conto del viaggio, il «+» lo preseleziona |
 | `countActiveAccounts()` in `lib/account.ts` | con un viaggio aperto si archivia o si elimina l'ultimo conto vero |
 | `updateAccount()`, `setAccountArchived()`, `deleteAccount()` | il conto del viaggio si rinomina o si archivia da Conti, senza chiudere il viaggio |
