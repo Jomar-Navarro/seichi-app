@@ -44,7 +44,12 @@ export function useTripAccount(proposed: string | null, original: string | null)
 		const usable = (id: string | null) => rows.some((a) => a.id === id && (!a.archived || a.id === original));
 		setAccountId((current) => (usable(current) ? current : (rows.find((a) => !a.archived)?.id ?? null)));
 	});
-	return { accountId, setAccountId, accounts, original };
+	/*
+	 * ⚠️ Il conto proposto vale solo quando le righe lo confermano (#150): può essere stato
+	 * archiviato, e prima che arrivino si salverebbe su un conto che nessuno ha visto.
+	 */
+	const confirmed = accountId !== null && (accountId === original || accounts.load.status === "ready");
+	return { accountId, setAccountId, accounts, original, confirmed };
 }
 
 export function TripAccountField({ label, state }: { label: string; state: ReturnType<typeof useTripAccount> }) {

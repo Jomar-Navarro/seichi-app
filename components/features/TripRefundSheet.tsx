@@ -129,7 +129,7 @@ export default function TripRefundSheet({ trip, refund, onClose }: TripRefundShe
 						</StepBody>
 						<EntryFooter
 							editing={saved !== null}
-							valid={value !== null && (!mine || account.accountId !== null)}
+							valid={value !== null && (!mine || account.confirmed)}
 							save={save}
 							remove={() => deleteTripExpense(id)}
 							labels={{

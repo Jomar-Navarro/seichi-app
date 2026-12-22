@@ -130,7 +130,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 					payerId,
 					home,
 				);
-	const valid = original !== null && shares !== null && people.length > 0 && (!mine || account.accountId !== null);
+	const valid = original !== null && shares !== null && people.length > 0 && (!mine || account.confirmed);
 
 	const onKey = (key: string) => {
 		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
