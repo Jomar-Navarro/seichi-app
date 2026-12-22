@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { TransactionType, Transaction, Frequency, Account } from "@/types";
 import {
 	optionsLoad,
@@ -14,6 +14,7 @@ import type { Option } from "@/components/UI/Select";
 import SelectField from "@/components/UI/SelectField";
 import Field from "@/components/UI/Field";
 import { AmountSummary } from "@/components/UI/AmountPad";
+import { WizardFooter } from "@/components/UI/StepSheet";
 import Button from "@/components/UI/Button";
 import SaveButton, { SAVE_CHECK_MS, type SaveStage } from "@/components/UI/SaveButton";
 import TextAction from "@/components/UI/TextAction";
@@ -56,27 +57,6 @@ import { logClientError } from "@/lib/client-errors";
  * copie sono coesistite: sbagliato, e già stavano divergendo (`min` e il comando
  * "svuota" esistevano solo nella nuova). Ora il picker è uno solo.
  */
-/**
- * Il fondo del pannello (30d, scheda §2): il bottone principale di ogni passo,
- * con sopra le frasi che riguardano quel bottone (salvataggio fallito, nessun
- * conto, ricorrenza salvata a metà).
- *
- * ⚠️ Nel flusso del pannello, ultimo figlio della colonna, e non più `fixed`:
- * il contenuto che scorre gli sta sopra e non sotto, quindi resta sempre
- * visibile senza riservargli spazio a mano, e una frase d'errore accanto al
- * bottone non finisce sotto la piega del form (prima andava riportata in
- * vista con `scrollIntoView`). Lo usano il passo dell'importo e i dettagli.
- */
-export function WizardFooter({ children }: { children: ReactNode }) {
-	return (
-		<div
-			data-step-footer
-			className="shrink-0 flex flex-col gap-3 px-5 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_var(--line)] lg:px-7 lg:pt-4 lg:pb-6">
-			{children}
-		</div>
-	);
-}
-
 interface TransactionFormProps {
 	selectedType: TransactionType;
 	transaction?: Transaction;

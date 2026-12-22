@@ -105,6 +105,34 @@ export function AmountKeypad({
 	);
 }
 
+/** Importi rapidi: chip da 36, 44 di bersaglio (v2 §8). Sostituiscono la cifra, non si sommano (#86). */
+export function QuickAmounts({
+	values,
+	label,
+	onPick,
+}: {
+	values: readonly number[];
+	label: (value: number) => string;
+	onPick: (value: number) => void;
+}) {
+	return (
+		<div className="flex gap-2 pb-2 shrink-0">
+			{values.map((v) => (
+				<button
+					key={v}
+					type="button"
+					onClick={() => onPick(v)}
+					className="flex-1 min-w-0 h-11 flex items-center cursor-pointer group focus-visible:outline-none"
+				>
+					<span className="w-full h-9 flex items-center justify-center rounded-full surface-stone text-note text-foreground tabular-nums whitespace-nowrap group-active:bg-selected group-focus-visible:outline-2 group-focus-visible:outline-foreground">
+						{label(v)}
+					</span>
+				</button>
+			))}
+		</div>
+	);
+}
+
 /**
  * La cifra che si sta scrivendo, così com'è scritta: «42,» resta «42,» finché
  * non arriva il centesimo. Il simbolo e i centesimi più piccoli (scheda §4);
