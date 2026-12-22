@@ -178,3 +178,52 @@ export function likelyTripTwins(
 	});
 	return twins;
 }
+
+/** Un viaggio nell'elenco. `balance` è la mia posizione: sopra zero mi devono. */
+export interface TripSummary {
+	id: string;
+	name: string;
+	start_date: string;
+	end_date: string | null;
+	balance: number;
+	/** Il conto collegato è archiviato: non c'è un'altra colonna che lo dica. */
+	closed: boolean;
+}
+
+/** Una persona del viaggio, da `trip_positions`. `name` è `null` solo sulla mia riga. */
+export interface TripPerson {
+	person_id: string;
+	name: string | null;
+	is_me: boolean;
+	paid: number;
+	owed: number;
+	balance: number;
+}
+
+/** Una voce del viaggio, con le sue parti. */
+export interface TripExpense {
+	id: string;
+	kind: "spesa" | "rimborso" | "cambio";
+	date: string;
+	notes: string | null;
+	category_id: string | null;
+	payer_id: string;
+	payee_id: string | null;
+	account_id: string | null;
+	to_account_id: string | null;
+	split: "uguali" | "diverse" | null;
+	original_amount: number;
+	currency: string;
+	/** Nella valuta del profilo: è l'importo che conta. */
+	amount: number;
+	categories: { name: string; icon: string | null; color: string | null } | null;
+	trip_shares: { person_id: string; amount: number; original_amount: number | null }[];
+}
+
+export interface Trip extends TripSummary {
+	currency: string;
+	pay_account_id: string | null;
+	people: TripPerson[];
+	/** Dalla più recente. */
+	expenses: TripExpense[];
+}
