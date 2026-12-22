@@ -45,10 +45,20 @@ sola (`isDuplicatePress()`), con l'ora dell'evento: lo stesso tasto entro 80 ms 
 ⚠️ Su un computer il doppione non si riproduce: lo scenario lo simula con due click nello
 stesso istante. Che basti si vede solo sul telefono.
 
+### Trovato dalla revisione
+
+Correggendo il conto di una spesa dalla carta ai contanti, restavano gli euro della carta: i
+contanti finivano a zero yen e sotto zero euro. Ora prende il prezzo dei contanti, se
+bastano. Verso un altro conto gli euro salvati restano: lì un prezzo certo non c'è.
+
 ### Resta fuori
 
-Riconvertire i contanti avanzati: si fa con un trasferimento fra i conti, e nel viaggio la
-valuta resta segnata come rimasta.
+- Riconvertire i contanti avanzati: si fa con un trasferimento fra i conti, e nel viaggio la
+  valuta resta segnata come rimasta.
+- **Una carta che tiene più valute**: le spese addebitate in euro prima di convertirci dei
+  soldi contano come pagate con la valuta convertita. È il prezzo di una somma senza ordine,
+  e si evita tenendo la valuta convertita in un conto a parte.
+- Due conti di contanti nella stessa valuta, uno sotto zero: la riga ne mostra la somma.
 
 ### Collaudo
 
