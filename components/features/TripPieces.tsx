@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { announce } from "@/components/UI/Announcer";
+import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
 import SaveButton, { SAVE_CHECK_MS, type SaveStage } from "@/components/UI/SaveButton";
-import SelectField from "@/components/UI/SelectField";
 import { WizardFooter } from "@/components/UI/StepSheet";
-import { optionsLoad, rowsOf, useAccountRows } from "@/components/UI/useClientRows";
-import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
 import { logClientError } from "@/lib/client-errors";
 import { fill } from "@/lib/i18n/format";
 import { tripDates } from "@/lib/trip-money";
 import type { TripPerson } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
-import type { Account } from "@/types";
 import { useI18n } from "./I18nProvider";
 import { useClientToday } from "./useClientNow";
 
@@ -34,51 +32,30 @@ export function useTripDates() {
 	};
 }
 
-/**
- * Il conto da cui si paga o in cui si riceve. Parte da quello proposto, se si può ancora
- * usare; se no dal primo attivo. `original` è quello già scritto sulla voce: resta anche se
- * nel frattempo è stato archiviato, o modificarla lo sposterebbe in silenzio. `fallback` dice
- * quale prendere quando il proposto non va, se non il primo attivo.
- */
-export function useTripAccount(
-	proposed: string | null,
-	original: string | null,
-	fallback: (rows: Account[]) => string | null = (rows) => rows.find((a) => !a.archived)?.id ?? null,
-) {
-	const [accountId, setAccountId] = useState<string | null>(original ?? proposed);
-	const accounts = useAccountRows((rows) => {
-		const usable = (id: string | null) => rows.some((a) => a.id === id && (!a.archived || a.id === original));
-		setAccountId((current) => (usable(current) ? current : fallback(rows)));
-	});
-	/*
-	 * ⚠️ Il conto proposto vale solo quando le righe lo confermano (#150): può essere stato
-	 * archiviato, e prima che arrivino si salverebbe su un conto che nessuno ha visto.
-	 */
-	const confirmed = accountId !== null && (accountId === original || accounts.load.status === "ready");
-	return { accountId, setAccountId, accounts, original, confirmed };
-}
-
-export function TripAccountField({ label, state, hint }: { label: string; state: ReturnType<typeof useTripAccount>; hint?: string }) {
+/** Il guscio di un pannello breve del viaggio: il titolo, la X, e sotto i suoi campi. */
+export function TripPanel({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
 	const { t } = useI18n();
+	const titleId = useId();
 	return (
-		<SelectField
-			label={label}
-			options={rowsOf(state.accounts.load)
-				.filter((a) => !a.archived || a.id === state.original)
-				.map((a) => {
-					const Icon = (a.type && ACCOUNT_TYPE_ICON[a.type]) || ACCOUNT_ICON_FALLBACK;
-					return {
-						value: a.id,
-						label: a.name,
-						// D16: l'icona di un conto ha il colore del conto.
-						icon: <Icon size={18} strokeWidth={1.5} style={{ color: accountColor(a.type, a.color) }} />,
-					};
-				})}
-			selected={state.accountId ?? ""}
-			onChange={state.setAccountId}
-			load={optionsLoad(state.accounts, t.accounts.loadError)}
-			hint={hint}
-		/>
+		<BottomSheetShell onClose={onClose} titleId={titleId} material="v2">
+			<div className="flex items-center gap-1 shrink-0">
+				<div className="flex-1 min-w-0">
+					<h2 id={titleId} className="text-section">
+						{title}
+					</h2>
+					{subtitle && <p className="text-note text-muted truncate">{subtitle}</p>}
+				</div>
+				<button
+					type="button"
+					onClick={onClose}
+					aria-label={t.common.close}
+					className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+				>
+					<X size={20} strokeWidth={1.75} />
+				</button>
+			</div>
+			{children}
+		</BottomSheetShell>
 	);
 }
 
@@ -91,16 +68,16 @@ interface EntryFooterProps {
 	remove: () => Promise<{ error?: string }>;
 	labels: { save: string; delete: string; saved: string; deleted: string };
 	onClose: () => void;
-	/** Una frase sopra il bottone. */
-	children?: ReactNode;
+	/** Dentro un `TripPanel`: il fondo scorre con i campi invece di restare fermo. */
+	inline?: boolean;
 }
 
 /**
- * Il fondo del pannello di una voce, spesa o rimborso: salva, elimina con la conferma nello
+ * Il fondo del pannello di una voce, spesa, rimborso, limite o promemoria: salva, elimina con la conferma nello
  * stesso posto, e il rifiuto del server accanto al bottone. Un salvataggio fallito lascia
  * aperto il pannello con tutto ciò che si è scritto.
  */
-export function EntryFooter({ editing, valid, save, remove, labels, onClose, children }: EntryFooterProps) {
+export function EntryFooter({ editing, valid, save, remove, labels, onClose, inline = false }: EntryFooterProps) {
 	const { t } = useI18n();
 	const notifyTransactionSaved = useUIStore((s) => s.notifyTransactionSaved);
 	const [stage, setStage] = useState<SaveStage>("idle");
@@ -160,9 +137,8 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, chi
 		}
 	}
 
-	return (
-		<WizardFooter>
-			{children}
+	const content = (
+		<>
 			{error && (
 				<p role="alert" className="text-note text-center text-aka-ink">
 					{error}
@@ -199,6 +175,7 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, chi
 					/>
 				</div>
 			)}
-		</WizardFooter>
+		</>
 	);
+	return inline ? <div className="mt-6 flex flex-col gap-3">{content}</div> : <WizardFooter>{content}</WizardFooter>;
 }

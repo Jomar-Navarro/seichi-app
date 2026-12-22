@@ -5,50 +5,49 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { saveTrip } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
-import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
-import { CheckMark } from "@/components/UI/Checkbox";
 import Chip from "@/components/UI/Chip";
 import CommandRow from "@/components/UI/CommandRow";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
-import LoadError from "@/components/UI/LoadError";
 import SelectField from "@/components/UI/SelectField";
 import { StoneGroup } from "@/components/UI/Surface";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
-import { rowsOf, useAccountRows } from "@/components/UI/useClientRows";
+import { amountErrorMessage, amountInputMode, formatAmountInput, parseAmountInput } from "@/lib/amount";
 import { logClientError } from "@/lib/client-errors";
 import { todayLocalISO } from "@/lib/dates";
-import { fill } from "@/lib/i18n/format";
+import { currencySymbol, fill, formatMoney, plural } from "@/lib/i18n/format";
+import { allowance, tripLength } from "@/lib/plan";
 import { isTripCurrency, tripCurrencyOptions } from "@/lib/trip-money";
 import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 import TripDelete from "./TripDelete";
+import { TripPanel } from "./TripPieces";
 
 interface TripSheetProps {
 	/** `null` = un viaggio nuovo. */
 	trip: Trip | null;
 	onClose: () => void;
+	/** Si apre per scrivere il budget, da «Decidi quanto spendere». */
+	focusBudget?: boolean;
 }
-
-/** La voce «Un conto nuovo» fra i conti da cui si paga. */
-const NEW_ACCOUNT = "new";
 
 /**
  * Il pannello del viaggio (#305): nuovo, o modifica. Lo monta e lo smonta il chiamante.
  *
+ * Non chiede nessun conto (#312): con cosa si paga lo dice ogni spesa.
+ *
  * ⚠️ Gli id nascono qui, una volta per apertura: un secondo tocco su «Crea viaggio» rimanda
- * gli stessi, e il viaggio, le persone e il conto nuovo restano uno.
+ * gli stessi, e il viaggio e le persone restano uno.
  */
-export default function TripSheet({ trip, onClose }: TripSheetProps) {
+export default function TripSheet({ trip, onClose, focusBudget = false }: TripSheetProps) {
 	const { t, locale, currency: home } = useI18n();
-	const titleId = useId();
 	const ids = useId();
 	const router = useRouter();
 
 	const [id] = useState(() => trip?.id ?? newUuid());
-	const [newAccountId] = useState(newUuid);
+	const [budgetId] = useState(newUuid);
 	const [name, setName] = useState(trip?.name ?? "");
 	const [start, setStart] = useState(() => trip?.start_date ?? todayLocalISO());
 	const [end, setEnd] = useState(trip?.end_date ?? "");
@@ -59,11 +58,7 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 	/** Il nome che si sta aggiungendo; `null` a campo chiuso. */
 	const [adding, setAdding] = useState<string | null>(null);
 	const [personError, setPersonError] = useState<string | null>(null);
-	const [payFrom, setPayFrom] = useState<string | null>(trip?.pay_account_id ?? null);
-	const [accountName, setAccountName] = useState(t.trips.form.newAccountDefault);
-	const accounts = useAccountRows((rows) =>
-		setPayFrom((current) => current ?? rows.find((a) => !a.archived)?.id ?? NEW_ACCOUNT),
-	);
+	const [budget, setBudget] = useState(() => (trip?.budget ? formatAmountInput(trip.budget, locale) : ""));
 
 	const [submitted, setSubmitted] = useState(false);
 	const [loading, setLoading] = useState(false);
@@ -79,7 +74,11 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 	}, []);
 
 	const datesError = end !== "" && end < start ? t.trips.errors.datesOrder : null;
-	const usingNew = payFrom === NEW_ACCOUNT;
+	const budgetParsed = parseAmountInput(budget, locale, home);
+	const budgetError = amountErrorMessage(budgetParsed, t, locale, home);
+	const budgetAmount = budgetParsed.status === "ok" && budgetParsed.value > 0 ? budgetParsed.value : null;
+	const length = tripLength(start, end || null);
+	const budgetPerDay = budgetAmount === null || datesError ? null : allowance(budgetAmount, 0, length, home).perDay;
 
 	/** Un nome scritto e non ancora aggiunto vale: chi tocca «Crea viaggio» lo dà per messo. */
 	const withPending = () => {
@@ -105,7 +104,7 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 
 	async function handleSubmit() {
 		setSubmitted(true);
-		if (!name.trim() || datesError || payFrom === null || (usingNew && !accountName.trim())) return;
+		if (!name.trim() || datesError || budgetError) return;
 		const everyone = withPending();
 		setPeople(everyone);
 		setAdding(null);
@@ -119,8 +118,7 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 				endDate: end || null,
 				currency,
 				people: everyone,
-				payAccountId: usingNew ? null : payFrom,
-				newAccount: usingNew ? { id: newAccountId, name: accountName.trim() } : null,
+				budget: budgetAmount === null ? null : { id: budgetId, amount: budgetAmount },
 			});
 			if (result.error) {
 				setError(result.error);
@@ -142,25 +140,8 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 		}
 	}
 
-	// In modifica il conto di prima resta fra le scelte anche se nel frattempo è archiviato.
-	const choices = rowsOf(accounts.load).filter((a) => !a.archived || a.id === trip?.pay_account_id);
-
 	return (
-		<BottomSheetShell onClose={onClose} titleId={titleId} material="v2">
-			<div className="flex items-center gap-1 shrink-0">
-				<h2 id={titleId} className="flex-1 min-w-0 text-section">
-					{trip ? t.trips.editTitle : t.trips.newTitle}
-				</h2>
-				<button
-					type="button"
-					onClick={onClose}
-					aria-label={t.common.close}
-					className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
-				>
-					<X size={20} strokeWidth={1.75} />
-				</button>
-			</div>
-
+		<TripPanel title={trip ? t.trips.editTitle : t.trips.newTitle} subtitle={trip ? undefined : t.trips.form.subtitle} onClose={onClose}>
 			<div className="mt-3 flex flex-col gap-6">
 				<Field
 					label={t.trips.form.name}
@@ -172,19 +153,20 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 				/>
 
 				<div className="flex flex-col gap-2">
-					<div className="flex flex-col gap-6">
-						<div className="flex flex-col gap-2">
+					<div className="grid grid-cols-2 gap-3">
+						<div className="flex flex-col gap-2 min-w-0">
 							<p id={`${ids}-from`} className="text-note font-medium text-foreground">
 								{t.trips.form.from}
 							</p>
-							<DatePicker variant="field" labelledBy={`${ids}-from`} value={start} onChange={setStart} />
+							<DatePicker variant="field" half="left" labelledBy={`${ids}-from`} value={start} onChange={setStart} />
 						</div>
-						<div className="flex flex-col gap-2">
+						<div className="flex flex-col gap-2 min-w-0">
 							<p id={`${ids}-to`} className="text-note font-medium text-foreground">
 								{t.trips.form.to}
 							</p>
 							<DatePicker
 								variant="field"
+								half="right"
 								labelledBy={`${ids}-to`}
 								value={end}
 								min={start}
@@ -201,7 +183,21 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 					)}
 				</div>
 
-				<SelectField label={t.trips.form.currency} options={tripCurrencyOptions(locale)} selected={currency} onChange={setCurrency} />
+				<Field
+					label={t.trips.form.budget}
+					inputMode={amountInputMode(home)}
+					placeholder="0"
+					value={budget}
+					autoFocus={focusBudget}
+					onChange={(e) => setBudget(e.target.value)}
+					leading={currencySymbol(home, locale)}
+					hint={
+						budgetPerDay === null || length === null
+							? t.trips.form.budgetHint
+							: fill(plural(t.trips.form.budgetPerDay, length, locale), { amount: formatMoney(budgetPerDay, { locale, currency: home, decimals: 2 }) })
+					}
+					error={budgetError ?? undefined}
+				/>
 
 				<div role="group" aria-labelledby={`${ids}-people`} className="flex flex-col gap-1">
 					<p id={`${ids}-people`} className="text-note font-medium text-foreground">
@@ -245,6 +241,7 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 							</Button>
 						</div>
 					)}
+					{!trip && people.length === 0 && adding === null && <p className="text-note text-muted">{t.trips.form.aloneHint}</p>}
 					{personError && (
 						<p role="alert" className="text-note text-aka-ink">
 							{personError}
@@ -252,50 +249,7 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 					)}
 				</div>
 
-				<div className="flex flex-col gap-2">
-					<p id={`${ids}-pay`} className="text-note font-medium text-foreground">
-						{t.trips.form.payFrom}
-					</p>
-					{accounts.load.status === "failed" ? (
-						<LoadError variant="inline" message={t.accounts.loadError} onRetry={accounts.retry} />
-					) : accounts.load.status === "loading" ? (
-						<p role="status" className="text-note text-muted">
-							{t.common.loading}
-						</p>
-					) : (
-						<div role="group" aria-labelledby={`${ids}-pay`}>
-							<StoneGroup>
-								{[
-									...choices.map((a) => ({ id: a.id, name: a.name })),
-									// Il conto nuovo solo creando: dopo, un conto si apre da Conti.
-									...(trip ? [] : [{ id: NEW_ACCOUNT, name: t.trips.form.newAccount }]),
-								].map((a) => (
-									<button
-										key={a.id}
-										type="button"
-										aria-pressed={payFrom === a.id}
-										onClick={() => setPayFrom(a.id)}
-										className="flex items-center gap-3 w-full min-h-14 px-5 py-3 text-left cursor-pointer hover:bg-selected active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
-									>
-										<CheckMark checked={payFrom === a.id} />
-										<span className="flex-1 min-w-0 truncate text-body font-medium">{a.name}</span>
-									</button>
-								))}
-							</StoneGroup>
-						</div>
-					)}
-				</div>
-
-				{usingNew && (
-					<Field
-						label={t.trips.form.newAccountName}
-						value={accountName}
-						maxLength={50}
-						onChange={(e) => setAccountName(e.target.value)}
-						hint={t.trips.form.newAccountHint}
-						error={submitted && !accountName.trim() ? t.trips.errors.nameRequired : undefined}
-					/>
-				)}
+				<SelectField label={t.trips.form.currency} options={tripCurrencyOptions(locale)} selected={currency} onChange={setCurrency} />
 			</div>
 
 			{confirming && trip ? (
@@ -309,7 +263,7 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 							{error}
 						</p>
 					)}
-					<Button onClick={handleSubmit} disabled={loading || payFrom === null} className="w-full">
+					<Button onClick={handleSubmit} disabled={loading} className="w-full">
 						{loading ? t.common.saving : trip ? t.trips.form.save : t.trips.form.create}
 					</Button>
 				</div>
@@ -331,6 +285,6 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 					</StoneGroup>
 				</div>
 			)}
-		</BottomSheetShell>
+		</TripPanel>
 	);
 }

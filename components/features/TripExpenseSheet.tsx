@@ -24,7 +24,8 @@ import { currencyPlural, formatOriginal } from "@/lib/trip-money";
 import { cashFor, cashLeft, divideExpense, proposeAmount, unassigned, type Trip, type TripExpense } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
-import { EntryFooter, TripAccountField, usePersonName, useTripAccount } from "./TripPieces";
+import { TripPayField, useTripPay } from "./TripPay";
+import { EntryFooter, usePersonName } from "./TripPieces";
 
 interface TripExpenseSheetProps {
 	trip: Trip;
@@ -48,6 +49,8 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const ids = useId();
 	const name = usePersonName(trip.people);
 	const me = trip.people.find((p) => p.is_me)?.person_id ?? "";
+	/** In viaggio senza compagnia non c'è niente da dividere: né chi ha pagato, né per chi. */
+	const alone = trip.people.length === 1;
 	const spese = trip.expenses.filter((e) => e.kind === "spesa");
 	/** Da dove vengono i valori proposti: la voce stessa, o l'ultima registrata. */
 	const last = spese[0];
@@ -59,7 +62,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const [currency, setCurrency] = useState(expense?.currency ?? trip.currency);
 	const [amount, setAmount] = useState(() => (expense ? formatAmountInput(expense.original_amount, locale) : ""));
 	const [payerId, setPayerId] = useState(expense?.payer_id ?? me);
-	const account = useTripAccount(spese.find((e) => e.account_id)?.account_id ?? trip.pay_account_id, expense?.account_id ?? null);
+	const pay = useTripPay(trip, expense?.account_id ?? null, "last");
 	const [forWhom, setForWhom] = useState<ReadonlySet<string>>(
 		() => new Set((expense ?? last)?.trip_shares.map((s) => s.person_id) ?? trip.people.map((p) => p.person_id)),
 	);
@@ -89,7 +92,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const amountProblem = amountErrorMessage(typed, t, locale, currency);
 
 	const mine = payerId === me;
-	const payingAccount = mine ? account.accountId : null;
+	const payingAccount = mine ? pay.accountId : null;
 	/*
 	 * Correggendo una spesa il suo cambio viene prima di ogni altro: è quello vero di quel
 	 * giorno, e un cambio di contanti registrato dopo non lo tocca.
@@ -126,8 +129,8 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 					? t.trips.expense.likeExchange
 					: t.trips.expense.likeLast;
 	const cashHint = pool
-		? fill(short ? t.trips.expense.cashShortHint : t.trips.expense.cashLeft, {
-				amount: formatOriginal(Math.max(0, pool.original), currency, locale),
+		? fill(short ? t.trips.expense.cashShortHint : original === null ? t.trips.expense.cashLeft : t.trips.expense.cashAfter, {
+				amount: formatOriginal(Math.max(0, short ? pool.original : pool.original - (original ?? 0)), currency, locale),
 			})
 		: undefined;
 	const chargedText = charged ?? (proposed === null ? "" : formatAmountInput(proposed, locale));
@@ -152,7 +155,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 					payerId,
 					home,
 				);
-	const valid = original !== null && shares !== null && people.length > 0 && (!mine || account.confirmed);
+	const valid = original !== null && shares !== null && people.length > 0 && (!mine || pay.confirmed);
 
 	const onKey = (key: string) => {
 		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
@@ -200,10 +203,11 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 				person_id: p.person_id,
 				...(split === "diverse" ? { original_amount: partValue(p.person_id) } : {}),
 			})),
-			accountId: mine ? account.accountId : null,
+			accountId: mine ? pay.accountId : null,
 			toAccountId: null,
 			categoryId: categoryId || null,
 			notes: notes.trim() || null,
+			newCashId: mine ? pay.newCashId : null,
 		});
 
 	/** Sotto l'importo nella mia valuta: da dove viene, o cosa scriverci. */
@@ -316,95 +320,99 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 										)}
 									</button>
 
-									<div className="flex flex-col gap-1">
-										<p id={`${ids}-payer`} className="text-note font-medium text-foreground">
-											{t.trips.expense.whoPaid}
-										</p>
-										<ChipRow role="radiogroup" aria-labelledby={`${ids}-payer`}>
-											{trip.people.map((p) => (
-												<Chip
-													key={p.person_id}
-													role="radio"
-													aria-checked={payerId === p.person_id}
-													selected={payerId === p.person_id}
-													onClick={() => setPayerId(p.person_id)}
-												>
-													{name(p.person_id)}
-												</Chip>
-											))}
-										</ChipRow>
-									</div>
+									{!alone && (
+										<div className="flex flex-col gap-1">
+											<p id={`${ids}-payer`} className="text-note font-medium text-foreground">
+												{t.trips.expense.whoPaid}
+											</p>
+											<ChipRow role="radiogroup" aria-labelledby={`${ids}-payer`}>
+												{trip.people.map((p) => (
+													<Chip
+														key={p.person_id}
+														role="radio"
+														aria-checked={payerId === p.person_id}
+														selected={payerId === p.person_id}
+														onClick={() => setPayerId(p.person_id)}
+													>
+														{name(p.person_id)}
+													</Chip>
+												))}
+											</ChipRow>
+										</div>
+									)}
 
 									{/* Solo quando sono i miei soldi a muoversi. */}
-									{mine && <TripAccountField label={t.trips.expense.account} state={account} hint={cashHint} />}
+									{mine && <TripPayField label={t.trips.pay.how} pay={pay} hint={cashHint} />}
 
-									<div role="group" aria-labelledby={`${ids}-for`} className="flex flex-col gap-1">
-										<div className="flex items-baseline justify-between gap-3">
-											<p id={`${ids}-for`} className="text-note font-medium text-foreground">
-												{t.trips.expense.forWhom}
-											</p>
-											{each && <p className="text-note font-medium tabular-nums">{each}</p>}
-										</div>
-										{split === "uguali" ? (
-											<div className="flex flex-wrap gap-x-2">
-												{trip.people.map((p) => {
-													const inside = forWhom.has(p.person_id);
-													return (
-														<Chip
-															key={p.person_id}
-															role="checkbox"
-															aria-checked={inside}
-															selected={inside}
-															onClick={() => toggle(p.person_id)}
-														>
-															{inside && <Check size={14} strokeWidth={2} aria-hidden />}
-															{name(p.person_id)}
-														</Chip>
-													);
-												})}
+									{!alone && (
+										<div role="group" aria-labelledby={`${ids}-for`} className="flex flex-col gap-1">
+											<div className="flex items-baseline justify-between gap-3">
+												<p id={`${ids}-for`} className="text-note font-medium text-foreground">
+													{t.trips.expense.forWhom}
+												</p>
+												{each && <p className="text-note font-medium tabular-nums">{each}</p>}
 											</div>
-										) : (
-											<StoneGroup divider="text" className="my-1">
-												{trip.people.map((p) => (
-													<PartRow
-														key={p.person_id}
-														name={name(p.person_id)}
-														partLabel={p.is_me ? t.trips.myShare : fill(t.trips.expense.partOf, { name: name(p.person_id) })}
-														included={forWhom.has(p.person_id)}
-														onToggle={() => toggle(p.person_id)}
-														value={parts[p.person_id] ?? ""}
-														onChange={(value) => setParts((prev) => ({ ...prev, [p.person_id]: value }))}
-														currency={currency}
-														symbol={symbol(currency)}
-														share={currency !== home && shares ? money(shares.get(p.person_id) ?? 0) : null}
-													/>
-												))}
-											</StoneGroup>
-										)}
-										{people.length === 0 && <p className="text-note text-aka-ink">{t.trips.expense.nobody}</p>}
-										<SegmentedControl
-											label={t.trips.expense.forWhom}
-											options={[
-												{ value: "uguali", label: t.trips.expense.equal },
-												{ value: "diverse", label: t.trips.expense.different },
-											]}
-											value={split}
-											onChange={setSplit}
-										/>
-										{split === "diverse" && original !== null && people.length > 0 && (
-											<p aria-live="polite" className="mt-1 text-note text-muted tabular-nums">
-												{missing !== 0
-													? fill(missing > 0 ? t.trips.expense.missing : t.trips.expense.exceeding, {
-															amount: shown(Math.abs(missing)),
-														})
-													: !withoutPart
-														? fill(t.trips.expense.allAssigned, { amount: shown(original) })
-														: withoutPart.is_me
-															? t.trips.expense.myPartEmpty
-															: fill(t.trips.expense.partEmpty, { name: name(withoutPart.person_id) })}
-											</p>
-										)}
-									</div>
+											{split === "uguali" ? (
+												<div className="flex flex-wrap gap-x-2">
+													{trip.people.map((p) => {
+														const inside = forWhom.has(p.person_id);
+														return (
+															<Chip
+																key={p.person_id}
+																role="checkbox"
+																aria-checked={inside}
+																selected={inside}
+																onClick={() => toggle(p.person_id)}
+															>
+																{inside && <Check size={14} strokeWidth={2} aria-hidden />}
+																{name(p.person_id)}
+															</Chip>
+														);
+													})}
+												</div>
+											) : (
+												<StoneGroup divider="text" className="my-1">
+													{trip.people.map((p) => (
+														<PartRow
+															key={p.person_id}
+															name={name(p.person_id)}
+															partLabel={p.is_me ? t.trips.myShare : fill(t.trips.expense.partOf, { name: name(p.person_id) })}
+															included={forWhom.has(p.person_id)}
+															onToggle={() => toggle(p.person_id)}
+															value={parts[p.person_id] ?? ""}
+															onChange={(value) => setParts((prev) => ({ ...prev, [p.person_id]: value }))}
+															currency={currency}
+															symbol={symbol(currency)}
+															share={currency !== home && shares ? money(shares.get(p.person_id) ?? 0) : null}
+														/>
+													))}
+												</StoneGroup>
+											)}
+											{people.length === 0 && <p className="text-note text-aka-ink">{t.trips.expense.nobody}</p>}
+											<SegmentedControl
+												label={t.trips.expense.forWhom}
+												options={[
+													{ value: "uguali", label: t.trips.expense.equal },
+													{ value: "diverse", label: t.trips.expense.different },
+												]}
+												value={split}
+												onChange={setSplit}
+											/>
+											{split === "diverse" && original !== null && people.length > 0 && (
+												<p aria-live="polite" className="mt-1 text-note text-muted tabular-nums">
+													{missing !== 0
+														? fill(missing > 0 ? t.trips.expense.missing : t.trips.expense.exceeding, {
+																amount: shown(Math.abs(missing)),
+															})
+														: !withoutPart
+															? fill(t.trips.expense.allAssigned, { amount: shown(original) })
+															: withoutPart.is_me
+																? t.trips.expense.myPartEmpty
+																: fill(t.trips.expense.partEmpty, { name: name(withoutPart.person_id) })}
+												</p>
+											)}
+										</div>
+									)}
 
 									<SelectField
 										label={t.trips.expense.category}
