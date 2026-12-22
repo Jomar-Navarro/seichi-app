@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, Lock, LockOpen, Plus, Trash2 } from "lucide-react";
+import { Coins, Gift, ListChecks, Lock, LockOpen, Plus, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { setTripClosed } from "@/app/(main)/viaggi/actions";
@@ -8,35 +8,64 @@ import { announce } from "@/components/UI/Announcer";
 import Button from "@/components/UI/Button";
 import CategoryIcon from "@/components/UI/CategoryIcon";
 import CommandRow from "@/components/UI/CommandRow";
-import { ExplainLabel, HeroAmount } from "@/components/UI/HeroFigure";
-import { ListDay, ListRow, ListSheet } from "@/components/UI/List";
+import { ListDay, ListRow, ListRows, ListSheet } from "@/components/UI/List";
 import PageHeader from "@/components/UI/PageHeader";
 import SectionTitle from "@/components/UI/SectionTitle";
-import { GlassCard, StoneGroup } from "@/components/UI/Surface";
+import { StoneGroup } from "@/components/UI/Surface";
 import { useHydrated } from "@/components/UI/SheetLayer";
 import TextAction from "@/components/UI/TextAction";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { useInkDrop } from "@/components/UI/useInkDrop";
 import { logClientError } from "@/lib/client-errors";
+import { myPart } from "@/lib/plan";
 import { capitalize, fill, formatDate, formatMoney, plural, relativeDayLabel } from "@/lib/i18n/format";
 import { ArrowLeftRightIcon, BanknoteIcon } from "@/lib/seichi-icons";
+import { daysBetweenISO } from "@/lib/dates";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
 import { formatOriginal, formatRate } from "@/lib/trip-money";
-import { cashByCurrency, cashLeft, EXPENSE_PARAM, NEW_EXPENSE, settleUp, type Payment, type Trip, type TripExpense } from "@/lib/trips";
+import {
+	cashByCurrency,
+	cashLeft,
+	EXPENSE_PARAM,
+	NEW_EXPENSE,
+	settleUp,
+	type Payment,
+	type Trip,
+	type TripExpense,
+	type TripTask,
+} from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
+import TripBudgetCard from "./TripBudgetCard";
 import TripCashSheet from "./TripCashSheet";
 import TripDelete from "./TripDelete";
 import TripExpenseSheet from "./TripExpenseSheet";
+import TripGroupSheet from "./TripGroupSheet";
+import TripLimitSheet from "./TripLimitSheet";
 import { usePersonName, useTripDates } from "./TripPieces";
 import TripRefundSheet from "./TripRefundSheet";
 import TripSheet from "./TripSheet";
+import TripSpending from "./TripSpending";
+import TripTasks from "./TripTasks";
+import TripTaskSheet from "./TripTaskSheet";
 import { useClientToday } from "./useClientNow";
 
 type Panel =
-	| { kind: "trip" }
+	| { kind: "trip"; budget?: boolean }
 	| { kind: "expense"; expense: TripExpense | null }
 	| { kind: "refund"; refund: TripExpense | Payment }
-	| { kind: "cash"; exchange: TripExpense | null };
+	| { kind: "cash"; exchange: TripExpense | null }
+	| { kind: "group" }
+	| { kind: "limit"; categoryId: string | null }
+	| { kind: "task"; task: TripTask };
+
+const CASH_ICON = (
+	<span className="flex text-midori">
+		<BanknoteIcon size={22} strokeWidth={1.5} />
+	</span>
+);
+
+/** Quante voci si vedono subito: le altre dietro «Vedi tutte». */
+const FIRST_ENTRIES = 3;
 
 function panelFor(entry: TripExpense): Panel {
 	if (entry.kind === "rimborso") return { kind: "refund", refund: entry };
@@ -53,10 +82,13 @@ function initialPanel(trip: Trip, param: string | undefined): Panel | null {
 }
 
 /**
- * Un viaggio (#305, scheda `viaggi.md` § 2). Nessun numero nasce qui: la mia posizione è il
- * saldo del conto collegato, quella degli altri viene da `trip_positions`.
+ * Un viaggio (#305, #312, scheda `viaggi.md` § 2): quanto posso ancora spendere, i contanti,
+ * il gruppo, le spese, i promemoria.
+ *
+ * ⚠️ Nessun numero nasce qui: la mia posizione è il saldo del conto collegato, lo speso e la
+ * posizione degli altri vengono da `trip_positions`, il resto da `lib/plan.ts`.
  */
-export default function TripDetailClient({ trip, openExpense }: { trip: Trip; openExpense?: string }) {
+export default function TripDetailClient({ trip, openExpense, serverToday }: { trip: Trip; openExpense?: string; serverToday: string }) {
 	const { t, locale, currency } = useI18n();
 	const router = useRouter();
 	const today = useClientToday();
@@ -67,17 +99,27 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 	const [busy, setBusy] = useState(false);
 	const [closeError, setCloseError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
+	const [showAll, setShowAll] = useState(false);
 	const sheetRef = useRef<HTMLDivElement>(null);
 	useInkDrop(trip.expenses, sheetRef);
 
 	const money = (value: number) => formatMoney(value, { locale, currency, decimals: 2 });
 	const payments = settleUp(trip.people.map((p) => ({ id: p.person_id, balance: p.balance })));
 	const toSettle = payments.reduce((cents, p) => cents + Math.round(p.amount * 100), 0) / 100;
-	const groupSpent = trip.people.reduce((cents, p) => cents + Math.round(p.paid * 100), 0) / 100;
-	const myShare = trip.people.find((p) => p.is_me)?.owed ?? 0;
+	const me = trip.people.find((p) => p.is_me)?.person_id ?? "";
+	const alone = trip.people.length === 1;
 	const cash = cashByCurrency(cashLeft(trip.expenses));
-	const position =
-		trip.balance < 0 ? t.trips.owe : trip.balance > 0 ? t.trips.owed : payments.length === 0 ? t.trips.even : t.trips.meEven;
+	// Dove si paga nella mia valuta non c'è un cambio da segnare.
+	const abroad = trip.currency !== currency;
+
+	/*
+	 * Prima di partire contano le cose da ricordare, in viaggio i soldi: cambia l'ordine sul
+	 * telefono. Finché il browser non dice il suo giorno vale quello del server: sbaglia solo
+	 * intorno a mezzanotte, e la pagina non si riordina a ogni apertura.
+	 */
+	const day = today ?? serverToday;
+	const before = !trip.closed && day < trip.start_date;
+	const remindersOf = (kind: TripTask["kind"]) => trip.tasks.filter((task) => task.kind === kind);
 
 	/** ⚠️ `?spesa=` si toglie alla chiusura, o ricaricando il pannello tornerebbe (#222). */
 	async function closePanel() {
@@ -85,6 +127,13 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 		if (!new URL(window.location.href).searchParams.has(EXPENSE_PARAM)) return;
 		await whenModalEntryGone();
 		router.replace(window.location.pathname, { scroll: false });
+	}
+
+	/** Da un pannello a un altro: il secondo si apre quando la voce del primo è uscita dalla cronologia. */
+	async function settle(payment: Payment) {
+		setPanel(null);
+		await whenModalEntryGone();
+		setPanel({ kind: "refund", refund: payment });
 	}
 
 	async function setClosed(closed: boolean) {
@@ -115,8 +164,10 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 		return day === today ? `${capitalize(relativeDayLabel(0, locale))}, ${date}` : date;
 	};
 
-	/** «Pagato da te · in 3», «Pagato da Anna · solo per te». */
+	/** «Pagato da te · in 3», «Pagato da Anna · solo per te»; senza compagnia, solo la categoria. */
 	const detail = (e: TripExpense) => {
+		const inCash = e.paid_from?.type === "contanti" ? t.trips.cashTitle : null;
+		if (alone) return [e.notes && e.categories?.name, inCash].filter(Boolean).join(" · ") || undefined;
 		const mine = trip.people.find((p) => p.person_id === e.payer_id)?.is_me;
 		const only = e.trip_shares.length === 1 ? trip.people.find((p) => p.person_id === e.trip_shares[0].person_id) : null;
 		const shared = only
@@ -124,8 +175,49 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 				? t.trips.onlyMe
 				: fill(t.trips.onlyFor, { name: only.name ?? "" })
 			: plural(t.trips.sharedBy, e.trip_shares.length, locale);
+		// Una spesa solo mia l'ho pagata io: al posto di ripeterlo, con cosa.
+		if (mine && only?.is_me) return [capitalize(t.trips.onlyMe), inCash].filter(Boolean).join(" · ");
 		return `${mine ? t.trips.paidByMe : fill(t.trips.paidBy, { name: name(e.payer_id) })} · ${shared}`;
 	};
+
+	/** Sotto la mia parte, l'importo di cui è una parte: quello dello scontrino, se è in un'altra valuta. */
+	const wholeOf = (e: TripExpense) => {
+		const whole = e.currency === currency ? money(e.amount) : formatOriginal(e.original_amount, e.currency, locale);
+		if (e.kind === "spesa" && myPart(e, me) !== e.amount) return fill(t.trips.partOf, { amount: whole });
+		return e.currency === currency ? undefined : whole;
+	};
+
+	const entryRow = (e: TripExpense) => (
+		<ListRow
+			key={e.id}
+			rowKey={e.id}
+			tone="neutral"
+			{...(e.kind === "rimborso"
+				? {
+						icon: <ArrowLeftRightIcon size={22} strokeWidth={1.5} />,
+						title: `${name(e.payer_id)} ${DIRECTION_ARROW} ${name(e.payee_id)}`,
+						subtitle: e.notes ? `${t.trips.refund} · ${e.notes}` : t.trips.refund,
+					}
+				: e.kind === "cambio"
+					? {
+							icon: <Coins size={22} strokeWidth={1.5} />,
+							title: t.trips.cash.entry,
+							subtitle: formatRate(e.amount, e.original_amount, e.currency, currency, locale),
+						}
+					: {
+							icon: (
+								<span className="flex text-aka">
+									<CategoryIcon name={e.categories?.icon} />
+								</span>
+							),
+							title: e.notes || e.categories?.name || t.common.uncategorized,
+							subtitle: detail(e),
+						})}
+			amount={money(e.kind === "spesa" ? myPart(e, me) : e.amount)}
+			amountNote={wholeOf(e)}
+			onClick={trip.closed ? undefined : () => setPanel(panelFor(e))}
+		/>
+	);
 
 	const addExpense = (variant: "primary" | "secondary") => (
 		<Button
@@ -138,13 +230,18 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 		</Button>
 	);
 
+	const tasks = (className: string) => <TripTasks trip={trip} onEdit={(task) => setPanel({ kind: "task", task })} className={className} />;
+	const openCash = () => setPanel({ kind: "cash", exchange: null });
+	/** La riga dei contanti è anche il posto dove si segna un cambio. */
+	const cashRow = cash.length > 0 || (abroad && !trip.closed);
+	const collapsed = !showAll && trip.expenses.length > FIRST_ENTRIES;
+
 	return (
 		<>
 			<PageHeader
 				title={trip.name}
 				wrap
 				backHref="/viaggi"
-				backHiddenOnSplit
 				action={
 					!trip.closed && (
 						<TextAction size="body" onClick={() => setPanel({ kind: "trip" })} className="ml-2 -mr-1 px-1">
@@ -154,151 +251,139 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 				}
 			/>
 			<p className="mt-1 text-note text-muted">
-				{dates(trip)} · {trip.people.map((p) => name(p.person_id)).join(", ")}
+				{[
+					before ? plural(t.trips.daysLeft, daysBetweenISO(day, trip.start_date), locale) : dates(trip),
+					...(alone ? [] : [trip.people.map((p) => name(p.person_id)).join(", ")]),
+				].join(" · ")}
 			</p>
 			{trip.closed && <p className="mt-1 text-note text-muted">{t.trips.closedNote}</p>}
 
 			{/*
-				Due colonne quando la pagina accanto all'elenco è larga almeno 640 (dai 1440 di
-				finestra). L'ordine del DOM resta quello del telefono.
+				Dal computer due colonne, e la pagina è larga tutta: a sinistra i soldi e le cose da
+				ricordare, a destra dove sono andati. I promemoria sul telefono cambiano posto, quindi
+				si montano due volte, uno per larghezza (`stili.md`).
 			*/}
-			<div className="@container mt-6">
-				<div className="flex flex-col gap-8 xl:@min-[40rem]:grid xl:@min-[40rem]:grid-cols-2 xl:@min-[40rem]:grid-rows-[auto_1fr] xl:@min-[40rem]:gap-x-6">
-					<div>
-						<GlassCard aria-label={position}>
-							<ExplainLabel label={position} note={t.trips.positionNote} />
-							<HeroAmount amount={Math.abs(trip.balance)} className="mt-1.5" />
-						</GlassCard>
-						<dl className="mt-5 px-5 grid grid-cols-2 gap-4">
-							{[
-								[t.trips.groupSpent, groupSpent],
-								[t.trips.myShare, myShare],
-							].map(([label, value]) => (
-								<div key={label} className="flex flex-col gap-0.5">
-									<dt className="text-note text-muted">{label}</dt>
-									<dd className="text-section tabular-nums">{money(Number(value))}</dd>
-								</div>
-							))}
-						</dl>
+			<div className="mt-6 flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:items-start">
+				<div className="flex flex-col gap-8">
+					<div className="flex flex-col gap-3">
+						<TripBudgetCard trip={trip} onSetBudget={() => setPanel({ kind: "trip", budget: true })} />
+						{before && tasks("my-5 flex lg:hidden")}
+						{(cashRow || !alone) && (
+							<StoneGroup>
+								{cash.length === 0 && cashRow && (
+									<ListRow tone="neutral" icon={CASH_ICON} title={t.trips.cashTitle} subtitle={t.trips.cashNone} amount="" onClick={openCash} />
+								)}
+								{cash.map((c) => (
+									<ListRow
+										key={c.currency}
+										tone="neutral"
+										icon={CASH_ICON}
+										title={t.trips.cashTitle}
+										subtitle={
+											c.original < 0
+												? t.trips.cash.overspent
+												: c.amount > 0
+													? fill(t.trips.cashCost, { amount: money(c.amount) })
+													: t.trips.cash.costSpent
+										}
+										amount={formatOriginal(c.original, c.currency, locale)}
+										onClick={trip.closed ? undefined : openCash}
+									/>
+								))}
+								{!alone && (
+									<ListRow
+										tone="neutral"
+										icon={<Users size={22} strokeWidth={1.5} />}
+										title={t.trips.group}
+										subtitle={payments.length > 0 ? t.trips.groupHint : t.trips.groupEvenHint}
+										amount={
+											trip.balance !== 0 ? (
+												money(Math.abs(trip.balance))
+											) : (
+												<span className="text-note font-normal text-muted">{payments.length === 0 ? t.trips.even : t.trips.meEven}</span>
+											)
+										}
+										amountNote={trip.balance === 0 ? undefined : trip.balance < 0 ? t.trips.groupOwe : t.trips.groupOwed}
+										onClick={() => setPanel({ kind: "group" })}
+									/>
+								)}
+							</StoneGroup>
+						)}
 						{!trip.closed && (
 							<>
 								{/* Sul computer il pieno è «Nuovo movimento», nella barra laterale. */}
-								<div className="mt-6 lg:hidden">{addExpense("primary")}</div>
-								<div className="mt-6 hidden lg:block">{addExpense("secondary")}</div>
+								<div className="mt-1 lg:hidden">{addExpense("primary")}</div>
+								<div className="mt-1 hidden lg:block">{addExpense("secondary")}</div>
 							</>
 						)}
 					</div>
+					{tasks("hidden lg:flex")}
+				</div>
 
-					<div className="flex flex-col gap-8 xl:@min-[40rem]:col-start-2 xl:@min-[40rem]:row-start-1 xl:@min-[40rem]:row-span-2">
-						{cash.length > 0 && (
-							<section aria-labelledby="trip-cash-title">
-								<SectionTitle id="trip-cash-title">{t.trips.cash.leftTitle}</SectionTitle>
-								<StoneGroup>
-									{cash.map((c) => {
-										const known = c.original > 0 && c.amount > 0;
-										return (
-											<ListRow
-												key={c.currency}
-												tone="neutral"
-												icon={
-													<span className="flex text-midori">
-														<BanknoteIcon size={22} strokeWidth={1.5} />
-													</span>
-												}
-												title={formatOriginal(c.original, c.currency, locale)}
-												subtitle={
-													known
-														? formatRate(c.amount, c.original, c.currency, currency, locale)
-														: c.original < 0
-															? t.trips.cash.overspent
-															: t.trips.cash.costSpent
-												}
-												amount={known ? money(c.amount) : ""}
-											/>
-										);
-									})}
-								</StoneGroup>
-							</section>
-						)}
-
-						{payments.length > 0 && (
-							<section aria-labelledby="trip-settle-title">
-								<SectionTitle id="trip-settle-title">{t.trips.settleTitle}</SectionTitle>
-								<p className="-mt-2 mb-3 text-note text-muted">{t.trips.settleHint}</p>
-								<StoneGroup divider="text">
-									{payments.map((p) => (
-										<ListRow
-											key={`${p.from}-${p.to}`}
-											tone="neutral"
-											title={`${name(p.from)} ${DIRECTION_ARROW} ${name(p.to)}`}
-											amount={money(p.amount)}
-											onClick={() => setPanel({ kind: "refund", refund: p })}
+				<div className="flex flex-col gap-8">
+					<TripSpending trip={trip} onLimit={(categoryId) => setPanel({ kind: "limit", categoryId })} />
+					{!before && (!trip.closed || trip.tasks.length > 0) && (
+						<section aria-labelledby="trip-reminders-title" className="lg:hidden">
+							<SectionTitle id="trip-reminders-title">{t.trips.tasks.titleAll}</SectionTitle>
+							<StoneGroup>
+								{(["ricordare", "regalo"] as const).map((kind) => {
+									const list = remindersOf(kind);
+									const Icon = kind === "regalo" ? Gift : ListChecks;
+									return (
+										<CommandRow
+											key={kind}
+											icon={<Icon size={22} strokeWidth={1.5} />}
+											label={kind === "regalo" ? t.trips.tasks.gifts : t.trips.tasks.remember}
+											value={list.length === 0 ? undefined : fill(t.trips.tasks.progress, { done: list.filter((task) => task.done).length, total: list.length })}
+											trailing="page"
+											href={`/viaggi/${trip.id}/promemoria`}
 										/>
-									))}
-								</StoneGroup>
-							</section>
-						)}
-
-						<section aria-labelledby="trip-expenses-title">
-							<SectionTitle id="trip-expenses-title">{t.trips.groupExpenses}</SectionTitle>
-							{days.length === 0 ? (
-								<p className="surface-stone rounded-card px-6 py-8 text-center text-body text-muted">{t.trips.noExpenses}</p>
-							) : (
-								<ListSheet containerRef={sheetRef}>
-									{days.map(({ day, entries }) => (
-										<ListDay key={day} label={dayLabel(day)} rowKey={`day:${day}`}>
-											{entries.map((e) => (
-												<ListRow
-													key={e.id}
-													rowKey={e.id}
-													// L'importo intero della spesa, neutro: non è ciò che è uscito dai miei conti.
-													tone="neutral"
-													{...(e.kind === "rimborso"
-														? {
-																icon: <ArrowLeftRightIcon size={22} strokeWidth={1.5} />,
-																title: `${name(e.payer_id)} ${DIRECTION_ARROW} ${name(e.payee_id)}`,
-																subtitle: e.notes ? `${t.trips.refund} · ${e.notes}` : t.trips.refund,
-															}
-														: e.kind === "cambio"
-															? {
-																	icon: <Coins size={22} strokeWidth={1.5} />,
-																	title: t.trips.cash.entry,
-																	subtitle: formatRate(e.amount, e.original_amount, e.currency, currency, locale),
-																}
-															: {
-																icon: (
-																	<span className="flex text-aka">
-																		<CategoryIcon name={e.categories?.icon} />
-																	</span>
-																),
-																title: e.notes || e.categories?.name || t.common.uncategorized,
-																subtitle: detail(e),
-															})}
-													amount={money(e.amount)}
-													amountNote={e.currency === currency ? undefined : formatOriginal(e.original_amount, e.currency, locale)}
-													onClick={trip.closed ? undefined : () => setPanel(panelFor(e))}
-												/>
-											))}
-										</ListDay>
-									))}
-								</ListSheet>
-							)}
+									);
+								})}
+							</StoneGroup>
 						</section>
-					</div>
-
-					<section aria-labelledby="trip-more-title" className="xl:@min-[40rem]:col-start-1 xl:@min-[40rem]:row-start-2">
+					)}
+					{trip.expenses.length > 0 && (
+						<section aria-labelledby="trip-expenses-title">
+							<SectionTitle
+								id="trip-expenses-title"
+								action={
+									collapsed && (
+										<TextAction onClick={() => setShowAll(true)} className="-my-3">
+											{fill(t.trips.showAll, { n: trip.expenses.length })}
+										</TextAction>
+									)
+								}
+							>
+								{showAll ? t.trips.allTitle : t.trips.entriesTitle}
+							</SectionTitle>
+							<ListSheet containerRef={sheetRef}>
+								{showAll ? (
+									days.map(({ day, entries }) => (
+										<ListDay key={day} label={dayLabel(day)} rowKey={`day:${day}`}>
+											{entries.map(entryRow)}
+										</ListDay>
+									))
+								) : (
+									<ListRows>{trip.expenses.slice(0, FIRST_ENTRIES).map(entryRow)}</ListRows>
+								)}
+							</ListSheet>
+						</section>
+					)}
+					<section aria-labelledby="trip-more-title">
 						<SectionTitle id="trip-more-title">{t.trips.moreTitle}</SectionTitle>
 						{deleting ? (
 							<TripDelete trip={trip} onCancel={() => setDeleting(false)} />
 						) : (
 							<StoneGroup>
-								{!trip.closed && (
+								{/* Dove si paga nella mia valuta la riga dei contanti non c'è, e un cambio può servire lo stesso. */}
+								{!trip.closed && !cashRow && (
 									<CommandRow
 										icon={<Coins size={22} strokeWidth={1.5} />}
 										label={t.trips.cash.command}
 										subtitle={t.trips.cash.commandHint}
 										trailing="none"
-										onClick={() => setPanel({ kind: "cash", exchange: null })}
+										onClick={openCash}
 									/>
 								)}
 								{trip.closed ? (
@@ -314,7 +399,9 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 									<CommandRow
 										icon={<Lock size={22} strokeWidth={1.5} />}
 										label={t.trips.close}
-										subtitle={payments.length === 0 ? t.trips.closeReady : fill(t.trips.closeMissing, { amount: money(toSettle) })}
+										subtitle={
+											alone ? t.trips.closeAlone : payments.length === 0 ? t.trips.closeReady : fill(t.trips.closeMissing, { amount: money(toSettle) })
+										}
 										trailing="none"
 										disabled={busy || payments.length > 0}
 										onClick={() => void setClosed(true)}
@@ -342,10 +429,13 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 				</div>
 			</div>
 
-			{hydrated && panel?.kind === "trip" && <TripSheet trip={trip} onClose={closePanel} />}
+			{hydrated && panel?.kind === "trip" && <TripSheet trip={trip} focusBudget={panel.budget} onClose={closePanel} />}
 			{hydrated && panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={panel.expense} onClose={closePanel} />}
 			{hydrated && panel?.kind === "cash" && <TripCashSheet trip={trip} exchange={panel.exchange} onClose={closePanel} />}
 			{hydrated && panel?.kind === "refund" && <TripRefundSheet trip={trip} refund={panel.refund} onClose={closePanel} />}
+			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} onSettle={(p) => void settle(p)} onClose={closePanel} />}
+			{hydrated && panel?.kind === "limit" && <TripLimitSheet trip={trip} categoryId={panel.categoryId} onClose={closePanel} />}
+			{hydrated && panel?.kind === "task" && <TripTaskSheet tripId={trip.id} task={panel.task} onClose={closePanel} />}
 		</>
 	);
 }
