@@ -140,6 +140,8 @@ migration, nessuna dipendenza nuova.
   verde; serve un trascinamento in diagonale.
 - **Chiudere e leggere vanno nello stesso `evaluate`**: fra due chiamate, sotto
   carico, la copia è già uscita.
+  Lo stesso vale per aprire e fermare l'entrata (200 ms): col clic a parte,
+  «chiuso a metà entrata» cadeva ogni tanto con l'opacità già a 1.
 - **WebKit toglie il fuoco a un bottone cliccato col mouse**: per provare dove
   torna il fuoco, il pannello si apre col fuoco e Invio.
 - **In WebKit lo stile calcolato può restare indietro rispetto a
