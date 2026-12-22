@@ -526,12 +526,29 @@ test("@desktop chiuso a metà entrata, la copia sfuma da dove era", async ({ pag
 	await seedBasic(account);
 	await login(page, account);
 	await open(page, "/transazioni?conto=");
-	await page.getByRole("button", { name: "Nuovo movimento" }).filter({ visible: true }).first().click();
-	await expect(page.getByRole("dialog")).toBeVisible();
-	// Ferme a un quinto della dissolvenza, poi la X, e la copia letta subito:
-	// esce in 130 ms, meno di un giro di andata e ritorno su una macchina carica.
-	const from = await page.evaluate(async () => {
-		for (const a of document.getAnimations().filter((x) => !(x instanceof CSSAnimation) && !(x instanceof CSSTransition))) {
+	const opener = page.getByRole("button", { name: "Nuovo movimento" }).filter({ visible: true }).first();
+	// Aprire, fermare le dissolvenze a un decimo, la X e la copia letta subito:
+	// tutto in un `evaluate`. L'entrata dura 200 ms e l'uscita 130, meno di un
+	// giro di andata e ritorno su una macchina carica: col clic a parte, l'entrata
+	// era già finita, e l'opacità già a 1.
+	const from = await opener.evaluate(async (button) => {
+		(button as HTMLElement).click();
+		const deadline = performance.now() + 5000;
+		let dialog = document.querySelector('[role="dialog"]');
+		while (!dialog && performance.now() < deadline) {
+			await new Promise((r) => requestAnimationFrame(r));
+			dialog = document.querySelector('[role="dialog"]');
+		}
+		if (!dialog) throw new Error("il pannello non si è aperto");
+		const running = document.getAnimations().filter((x) => !(x instanceof CSSAnimation) && !(x instanceof CSSTransition));
+		// Del pannello, non della pagina dietro: chi sfuma lo contiene o ci sta dentro.
+		const entering = running.filter((a) => {
+			const effect = a.effect as KeyframeEffect;
+			const target = effect.target;
+			return !!target && (target.contains(dialog) || dialog.contains(target)) && "opacity" in (effect.getKeyframes()[0] ?? {});
+		});
+		if (entering.length === 0) throw new Error("nessuna dissolvenza d'entrata da fermare: il pannello è già arrivato");
+		for (const a of running) {
 			a.pause();
 			a.currentTime = 20;
 		}
