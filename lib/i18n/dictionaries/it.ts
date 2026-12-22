@@ -164,10 +164,10 @@ export const it = {
 		investimento: "Investimento",
 		abbonamento: "Abbonamento",
 		/*
-		 * ⚠️ NIENTE `trasferimento` né `disinvestimento` qui, né in `newByType` e
-		 * `typesShort`, e non è una dimenticanza.
+		 * ⚠️ NIENTE `trasferimento` né `disinvestimento` qui, né in `newByType`, e
+		 * non è una dimenticanza.
 		 *
-		 * Questi tre elenchi servono SOLO alla UI delle categorie
+		 * Questi due elenchi servono SOLO alla UI delle categorie
 		 * (`CategoryManager`, `CategorySheet`), e nessuno dei due tipi può avere
 		 * una categoria propria — `categories_type_check` non li ammette — ma per
 		 * ragioni OPPOSTE, che vale la pena tenere distinte:
@@ -373,6 +373,8 @@ export const it = {
 		nameRequired: "Il nome è obbligatorio",
 		nameTooLong: "Il nome è troppo lungo",
 		invalidType: "Tipo non valido",
+		/** Un id che la libreria non ha: arriva solo da una POST diretta (#147). */
+		invalidIcon: "Icona non valida",
 		unsupportedLanguage: "Lingua non supportata",
 		unsupportedCurrency: "Valuta non supportata",
 		noFileSelected: "Nessun file selezionato",
@@ -1248,23 +1250,6 @@ export const it = {
 		/** La «×» nella casella della scadenza. */
 		clearDate: "Togli la scadenza",
 		iconLabel: "Icona",
-		/**
-		 * issue #126 — nome accessibile delle 8 icone del picker (`GoalSheet`):
-		 * erano etichette italiane scritte a mano in `lib/goal-icons.ts`, mai
-		 * lette da nessuno — i bottoni-icona non avevano `aria-label`.
-		 * Piatta e non annidata per tipo come `iconLabels`: a differenza delle
-		 * icone categoria, nessuna di queste cambia nome col contesto.
-		 */
-		goalIcons: {
-			plane: "Viaggio",
-			car: "Auto",
-			home: "Casa",
-			heart: "Generico",
-			"graduation-cap": "Formazione",
-			shield: "Emergenza",
-			star: "Altro",
-			"trending-up": "Investimento",
-		},
 		saveChanges: "Salva modifiche",
 		saveFailed: "Non è stato possibile salvare l'obiettivo. Riprova.",
 		delete: "Elimina obiettivo",
@@ -1794,95 +1779,6 @@ export const it = {
 	},
 
 	/**
-	 * Etichette del picker icone, annidate per TIPO.
-	 *
-	 * ⚠️ Non è una mappa piatta `id → etichetta` perché nove icone cambiano nome
-	 * col contesto: `Landmark` è "Bonifico" fra le entrate e "Azioni" fra gli
-	 * investimenti, `Home` è "Casa / Affitto" fra le spese e "Casa nuova" fra i
-	 * risparmi. Vedi `lib/category-icons.ts`.
-	 */
-	iconLabels: {
-		entrata: {
-			Briefcase: "Stipendio",
-			Banknote: "Contanti",
-			Landmark: "Bonifico",
-			Award: "Bonus",
-			Gift: "Regalo ricevuto",
-			Coins: "Extra",
-			TrendingUp: "Crescita",
-			ArrowDownToLine: "Incasso",
-			HandCoins: "Mancia",
-			Percent: "Interessi",
-			Handshake: "Freelance",
-			CircleDollarSign: "Dividendi",
-		},
-		spesa: {
-			ShoppingCart: "Spesa quotidiana",
-			ShoppingBasket: "Alimentari",
-			Utensils: "Ristoranti",
-			Car: "Trasporti",
-			Home: "Casa / Affitto",
-			Zap: "Utenze",
-			Shirt: "Abbigliamento",
-			HeartPulse: "Salute",
-			GraduationCap: "Formazione",
-			Wifi: "Internet",
-			Fuel: "Carburante",
-			Baby: "Figli",
-			PawPrint: "Animali",
-			Coffee: "Bar",
-			Wrench: "Manutenzione",
-			Stethoscope: "Visite mediche",
-		},
-		investimento: {
-			TrendingUp: "ETF / PAC",
-			LineChart: "Andamento",
-			Landmark: "Azioni",
-			Bitcoin: "Crypto",
-			Building2: "Immobiliare",
-			PieChart: "Composizione",
-			Layers: "Portafoglio",
-			Coins: "Obbligazioni",
-			BarChart3: "Rendimento",
-			Vault: "Deposito",
-			Globe: "Fondi esteri",
-			Percent: "Rendimento %",
-			CircleDollarSign: "Dividendi",
-		},
-		risparmio: {
-			PiggyBank: "Generico",
-			Shield: "Fondo emergenza",
-			Plane: "Viaggio",
-			Home: "Casa nuova",
-			GraduationCap: "Studi figli",
-			Heart: "Matrimonio",
-			Gem: "Grande acquisto",
-			Target: "Obiettivo",
-			Baby: "Fondo bebè",
-			Car: "Auto nuova",
-			Umbrella: "Protezione",
-			Sunrise: "Pensione",
-			Sparkles: "Occasione speciale",
-		},
-		abbonamento: {
-			Repeat: "Generico",
-			Tv: "Streaming",
-			Music: "Musica",
-			Smartphone: "Telefonia",
-			Cloud: "Storage",
-			Newspaper: "Riviste",
-			Dumbbell: "Palestra",
-			Wifi: "Connettività",
-			Gamepad2: "Cloud gaming",
-			BookOpen: "Ebook / audiolibri",
-			Mail: "Posta premium",
-			CreditCard: "Carta prepagata",
-			Radio: "Podcast",
-			Headphones: "Musica premium",
-		},
-	},
-
-	/**
 	 * Cadenze delle regole ricorrenti (Fase 14).
 	 * `label` nel selettore, `recur` sulle card ("Ogni mese").
 	 */
@@ -1894,22 +1790,23 @@ export const it = {
 
 	/** Periodi di budget (Fase 17a). */
 	budgetPeriods: {
-		settimanale: { label: "settimanale", suffix: "/ settimana", window: "questa settimana" },
-		mensile: { label: "mensile", suffix: "/ mese", window: "questo mese" },
-		annuale: { label: "annuale", suffix: "/ anno", window: "quest'anno" },
+		settimanale: { label: "Settimanale", suffix: "/ settimana", window: "questa settimana" },
+		mensile: { label: "Mensile", suffix: "/ mese", window: "questo mese" },
+		annuale: { label: "Annuale", suffix: "/ anno", window: "quest'anno" },
 	},
 
 	/**
-	 * Tipi ABBREVIATI per la griglia a 5 colonne del form categoria.
-	 * Su uno schermo stretto ogni colonna ha ~60px: "investimento" non ci sta.
+	 * La scelta dell'icona (#147). I NOMI delle icone non stanno qui: vedi
+	 * `dictionaries/icons.ts`, che pesa solo dove il selettore si può aprire.
 	 */
-	typesShort: {
-		entrata: "entrata",
-		spesa: "spesa",
-		investimento: "investim.",
-		risparmio: "risparmio",
-		abbonamento: "abbon.",
-		/* Niente `trasferimento`: vedi la nota in `typesSingular`. */
+	icons: {
+		all: "Tutte le icone",
+		title: "Scegli un'icona",
+		search: "Cerca",
+		searchPlaceholder: "Es. palestra, gatto, treno",
+		clearSearch: "Svuota la ricerca",
+		noResults: "Nessuna icona per «{query}»",
+		results: { one: "{n} icona trovata", other: "{n} icone trovate" },
 	},
 
 	/** Gestione delle categorie (Fase 13). */
@@ -1928,14 +1825,12 @@ export const it = {
 		nameRequired: "Inserisci un nome",
 		typeLabel: "Tipo",
 		iconLabel: "Icona",
-		iconSet: "set — {type}",
-		/** Icona di una categoria vecchia, non più nella libreria del suo tipo. */
-		currentIcon: "attuale",
 		saveChanges: "Salva modifiche",
 		create: "Crea categoria",
 
-		budgetLabel: "Limite di budget",
-		optional: "(opzionale)",
+		budgetLabel: "Limite di budget (facoltativo)",
+		/** Il nome del gruppo settimanale / mensile / annuale, per lo screen reader. */
+		budgetPeriod: "Periodo del limite",
 		budgetPlaceholder: "es. 250",
 		budgetMustBePositive: "Il limite di budget deve essere un importo maggiore di zero",
 		budgetHintExisting:
