@@ -638,7 +638,7 @@ export const en: Dictionary = {
 			fromAccount: "From which account",
 			toAccount: "Into which account",
 			notePlaceholder: "For example bank transfer",
-			hint: "A repayment is not an expense: your share is already in Expenses.",
+			hint: "A repayment is not an expense: your share is already in Spending.",
 			save: "Save repayment",
 			delete: "Delete repayment",
 		},

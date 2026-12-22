@@ -57,6 +57,22 @@ rivisto: l'elenco è in `modello.md`, § 6.
 - **«Elimina viaggio» alta zero.** Un gruppo che ritaglia (`overflow-hidden`), figlio
   diretto di un pannello alto quanto lo schermo, si stringe: ci vuole un contenitore.
 
+### Cosa ha trovato la revisione delle schermate
+
+- **Un pannello chiuso mentre salva** chiudeva, a salvataggio finito, quello aperto dopo, e
+  la spesa che si stava scrivendo andava persa.
+- **Il conto proposto valeva prima che i conti arrivassero**: archiviato nel frattempo, la
+  spesa ci finiva senza che nessuno l'avesse visto. Era la regola della #150, scritta nel
+  form del movimento e non nel suo gemello.
+- **«Assegnati tutti» col bottone spento**: la somma tornava, ma una persona con la spunta
+  non aveva la sua parte. Ora la frase dice cosa manca.
+- **I testi sotto gli euro** parlavano dell'«ultima spesa» correggendo quella stessa, e di un
+  addebito mio quando pagava un altro.
+- **Una spesa in una terza valuta** perdeva la sua al primo tocco su «Scrivi in…».
+
+Una spesa nuova propone la valuta del viaggio e quella del profilo. Per uno scalo si cambia
+la valuta del viaggio, e poi la si rimette: le spese già scritte tengono la loro.
+
 ### Cosa è diverso dalle tavole
 
 - «Dal» e «Al» stanno uno sotto l'altro: il calendario si apre nella larghezza del campo,
