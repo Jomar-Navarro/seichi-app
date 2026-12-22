@@ -1,4 +1,4 @@
-import { currencyDecimals, formatNumber } from "@/lib/i18n/format";
+import { currencyDecimals, currencySymbol, formatNumber } from "@/lib/i18n/format";
 import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
 
 /**
@@ -40,6 +40,18 @@ export function tripCurrencyOptions(locale: Locale): { value: string; label: str
 export function formatOriginal(value: number, currency: string, locale: Locale): string {
 	const digits = currencyDecimals(currency);
 	return `${currency} ${formatNumber(value, locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
+/**
+ * Il cambio vero, dai due importi della ricevuta: «1 € = 160 JPY». Se una unità della mia
+ * valuta ne compra meno di una, si legge al contrario: «1 GBP = 1,18 €».
+ */
+export function formatRate(amount: number, original: number, currency: string, home: string, locale: Locale): string {
+	const digits = (value: number) => formatNumber(value, locale, { maximumSignificantDigits: 5 });
+	const symbol = currencySymbol(home, locale);
+	return original >= amount
+		? `1 ${symbol} = ${digits(original / amount)} ${currency}`
+		: `1 ${currency} = ${digits(amount / original)} ${symbol}`;
 }
 
 /**

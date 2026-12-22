@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { divideExpense, likelyTripTwins, proposeAmount, settleUp, unassigned, type Participant, type RatedExpense } from "./trips";
+import { cashByCurrency, cashLeft, divideExpense, likelyTripTwins, proposeAmount, settleUp, unassigned, type CashEntry, type Participant, type RatedExpense } from "./trips";
 
 /*
  * I conti di un viaggio (#305). I casi di `divideExpense` sono gli stessi di
@@ -121,6 +121,82 @@ describe("proposeAmount", () => {
 		["meno di un centesimo", 0.5, "JPY", "carta", null],
 	])("%s", (_, original, currency, account, expected) => {
 		expect(proposeAmount(original, currency, account, expenses, "EUR")).toBe(expected);
+	});
+});
+
+describe("cashLeft — i contanti cambiati, l'esempio del modello (§ 3)", () => {
+	const exchange = (amount: number, original: number, to = "contanti", currency = "JPY"): CashEntry => ({
+		kind: "cambio", account_id: "carta", to_account_id: to, currency, original_amount: original, amount,
+	});
+	const spend = (amount: number, original: number, from: string | null = "contanti", currency = "JPY"): CashEntry => ({
+		kind: "spesa", account_id: from, to_account_id: null, currency, original_amount: original, amount,
+	});
+	/** Quanto vale una spesa pagata adesso con quei contanti. */
+	const price = (entries: CashEntry[], original: number) =>
+		proposeAmount(original, "JPY", "contanti", [], "EUR", cashLeft(entries));
+
+	it("torna al centesimo, fino a zero contanti e zero euro", () => {
+		const entries = [exchange(200, 32000)];
+		expect(cashLeft(entries)).toEqual([{ accountId: "contanti", currency: "JPY", original: 32000, amount: 200 }]);
+		expect(price(entries, 8000)).toBe(50);
+
+		entries.push(spend(50, 8000), exchange(100, 17000));
+		expect(cashLeft(entries)[0]).toMatchObject({ original: 41000, amount: 250 });
+		expect(price(entries, 4100)).toBe(25);
+
+		entries.push(spend(25, 4100));
+		expect(price(entries, 36900)).toBe(225);
+
+		// Le tre spese fanno i 300 euro cambiati, commissioni comprese.
+		entries.push(spend(225, 36900));
+		expect(cashLeft(entries)[0]).toMatchObject({ original: 0, amount: 0 });
+	});
+
+	it("con un cambio che non è tondo, l'ultima spesa porta via il resto", () => {
+		const entries = [exchange(100, 16393)];
+		let total = 0;
+		for (const original of [3331, 7777, 1009, 4276]) {
+			const amount = price(entries, original)!;
+			total += Math.round(amount * 100);
+			entries.push(spend(amount, original));
+		}
+		expect(total).toBe(10000);
+		expect(cashLeft(entries)[0]).toMatchObject({ original: 0, amount: 0 });
+	});
+
+	it("conta solo ciò che esce da quei contanti, in quella valuta", () => {
+		const entries = [
+			exchange(200, 32000),
+			spend(60, 10200, "carta"),
+			spend(90, 15300, null),
+			spend(10, 10, "contanti", "EUR"),
+			exchange(20, 150, "contanti", "CNY"),
+		];
+		expect(cashLeft(entries)).toEqual([
+			{ accountId: "contanti", currency: "JPY", original: 32000, amount: 200 },
+			{ accountId: "contanti", currency: "CNY", original: 150, amount: 20 },
+		]);
+	});
+
+	it("a schermo una riga per valuta, e niente quando sono finiti", () => {
+		const entries = [exchange(200, 32000), exchange(50, 8000, "busta"), exchange(20, 150, "contanti", "CNY"), spend(20, 150, "contanti", "CNY")];
+		expect(cashByCurrency(cashLeft(entries))).toEqual([{ currency: "JPY", original: 40000, amount: 250 }]);
+	});
+
+	it("spendere più dei contanti segnati usa l'ultimo cambio, e lo si può sapere", () => {
+		const cash = cashLeft([exchange(200, 32000), spend(187.5, 30000)]);
+		const rated: RatedExpense[] = [{ currency: "JPY", original: 30000, amount: 187.5, accountId: "contanti" }];
+		expect(proposeAmount(3200, "JPY", "contanti", rated, "EUR", cash)).toBe(20);
+		expect(cashLeft([exchange(200, 32000), spend(206.25, 33000)])[0]).toMatchObject({ original: -1000, amount: -6.25 });
+	});
+
+	it("un cambio nuovo si mescola e non tocca ciò che è già scritto", () => {
+		const before = [exchange(200, 32000), spend(50, 8000)];
+		const after = [...before, exchange(100, 10000)];
+		expect(price(before, 1700)).toBe(10.63);
+		expect(cashLeft(after)[0]).toMatchObject({ original: 34000, amount: 250 });
+		expect(price(after, 1700)).toBe(12.5);
+		expect(after[1].amount).toBe(50);
 	});
 });
 

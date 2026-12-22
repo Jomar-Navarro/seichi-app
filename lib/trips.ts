@@ -109,9 +109,73 @@ export interface RatedExpense {
 	accountId: string | null;
 }
 
+/** Una voce del viaggio, quanto basta a sapere quanti contanti restano. */
+export type CashEntry = Pick<TripExpense, "kind" | "account_id" | "to_account_id" | "currency" | "original_amount" | "amount">;
+
+/** I contanti rimasti in un conto, in una valuta estera (#306). */
+export interface CashLeft {
+	accountId: string;
+	currency: string;
+	/** Nella loro valuta. Sotto zero se si è speso più di quanto si è segnato. */
+	original: number;
+	/** Quanto sono costati, nella valuta del profilo, commissioni comprese. */
+	amount: number;
+}
+
 /**
- * Gli euro da proporre per una spesa, dal cambio dell'ultima nella stessa valuta e dallo
- * stesso conto: la carta e i contanti hanno costi diversi. `expenses` dalla più recente.
+ * Quanti contanti restano: i cambi arrivati in un conto, meno le spese pagate da lì nella
+ * stessa valuta (`modello.md`, § 3). C'è una riga solo dove si è registrato un cambio.
+ *
+ * ⚠️ È una somma, e l'ordine delle voci non conta: un prelievo segnato in ritardo rimette a
+ * posto il resto, e gli euro delle spese già scritte non cambiano.
+ */
+export function cashLeft(entries: readonly CashEntry[]): CashLeft[] {
+	const pools = new Map<string, { accountId: string; currency: string; original: number; cents: number }>();
+	const key = (accountId: string, currency: string) => `${accountId} ${currency}`;
+	const units = (value: number) => Math.round(value * 100);
+	for (const e of entries) {
+		if (e.kind !== "cambio" || !e.to_account_id) continue;
+		const k = key(e.to_account_id, e.currency);
+		const pool = pools.get(k) ?? { accountId: e.to_account_id, currency: e.currency, original: 0, cents: 0 };
+		pools.set(k, { ...pool, original: pool.original + units(e.original_amount), cents: pool.cents + units(e.amount) });
+	}
+	for (const e of entries) {
+		const pool = e.kind === "spesa" && e.account_id ? pools.get(key(e.account_id, e.currency)) : undefined;
+		if (!pool) continue;
+		pool.original -= units(e.original_amount);
+		pool.cents -= units(e.amount);
+	}
+	return [...pools.values()].map(({ accountId, currency, original, cents }) => ({
+		accountId,
+		currency,
+		original: original / 100,
+		amount: cents / 100,
+	}));
+}
+
+/** I contanti da mostrare: una riga per valuta, qualunque sia il conto. Finiti, non c'è niente da dire. */
+export function cashByCurrency(cash: readonly CashLeft[]): Omit<CashLeft, "accountId">[] {
+	const totals = new Map<string, { units: number; cents: number }>();
+	for (const c of cash) {
+		const sum = totals.get(c.currency) ?? { units: 0, cents: 0 };
+		totals.set(c.currency, { units: sum.units + Math.round(c.original * 100), cents: sum.cents + Math.round(c.amount * 100) });
+	}
+	return [...totals]
+		.filter(([, sum]) => sum.units !== 0)
+		.map(([currency, sum]) => ({ currency, original: sum.units / 100, amount: sum.cents / 100 }));
+}
+
+/** I contanti da cui esce una spesa, se bastano: allora il suo prezzo viene da loro. */
+export function cashFor(cash: readonly CashLeft[], original: number, currency: string, accountId: string | null): CashLeft | null {
+	const pool = cash.find((c) => c.accountId === accountId && c.currency === currency);
+	return pool && pool.amount > 0 && pool.original >= original ? pool : null;
+}
+
+/**
+ * Gli euro da proporre per una spesa. Dai contanti rimasti in quel conto, se bastano: la
+ * loro parte di ciò che sono costati, così spesi tutti gli euro tornano. Se no dal cambio
+ * dell'ultima voce nella stessa valuta e dallo stesso conto: la carta e i contanti hanno
+ * costi diversi. `expenses` dalla più recente.
  *
  * `null` quando non c'è niente da cui ricavarli: il campo resta vuoto e si chiede, perché un
  * cambio inventato finirebbe nel budget come un fatto. Se la valuta è già quella del profilo
@@ -123,12 +187,15 @@ export function proposeAmount(
 	accountId: string | null,
 	expenses: RatedExpense[],
 	homeCurrency: string,
+	cash: readonly CashLeft[] = [],
 ): number | null {
 	if (currency === homeCurrency) return original;
-	const last = expenses.find((e) => e.currency === currency && e.accountId === accountId);
-	if (!last) return null;
+	const rate =
+		cashFor(cash, original, currency, accountId) ??
+		expenses.find((e) => e.currency === currency && e.accountId === accountId);
+	if (!rate) return null;
 	const scale = 10 ** currencyDecimals(homeCurrency);
-	const proposed = Math.round((original * last.amount * scale) / last.original) / scale;
+	const proposed = Math.round((original * rate.amount * scale) / rate.original) / scale;
 	// Una spesa minuscola può valere meno di un centesimo, e zero non si può salvare.
 	return proposed > 0 ? proposed : null;
 }
