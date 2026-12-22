@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeftRight, Check } from "lucide-react";
-import { useCallback, useId, useState } from "react";
+import { useId, useState } from "react";
 import { deleteTripExpense, saveTripExpense } from "@/app/(main)/viaggi/actions";
 import { AmountKeypad, AmountSummary, AmountTyped, QuickAmounts } from "@/components/UI/AmountPad";
 import Button from "@/components/UI/Button";
@@ -17,6 +17,7 @@ import { StoneGroup } from "@/components/UI/Surface";
 import { optionsLoad, rowsOf, useCategoryRows } from "@/components/UI/useClientRows";
 import { amountErrorMessage, amountInputMode, applyAmountKey, formatAmountInput, parseAmountInput } from "@/lib/amount";
 import { buildCategoryOptions } from "@/lib/category-options";
+import { dbInstant, sameDayInstant } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
 import { currencyPlural, formatOriginal } from "@/lib/trip-money";
@@ -72,7 +73,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	);
 	const [categoryId, setCategoryId] = useState((expense ?? last)?.category_id ?? "");
 	const [notes, setNotes] = useState(expense?.notes ?? "");
-	const [date, setDate] = useState(() => (expense ? new Date(expense.date) : new Date()));
+	const [date, setDate] = useState(() => (expense ? new Date(dbInstant(expense.date)) : new Date()));
 	/** L'importo nella mia valuta scritto a mano; `null` finché vale quello proposto. */
 	const [charged, setCharged] = useState<string | null>(() => (expense ? formatAmountInput(expense.amount, locale) : null));
 
@@ -131,14 +132,11 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 				);
 	const valid = original !== null && shares !== null && people.length > 0 && (!mine || account.accountId !== null);
 
-	const onKey = useCallback(
-		(key: string) => {
-			setAmount((prev) => applyAmountKey(prev, key, locale, currency));
-			// Un altro importo non ha più l'addebito di prima.
-			setCharged(null);
-		},
-		[locale, currency],
-	);
+	const onKey = (key: string) => {
+		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
+		// Un altro importo non ha più l'addebito di prima.
+		setCharged(null);
+	};
 
 	/** Le valute fra cui si passa con un tocco: quella del viaggio e la mia. */
 	const currencies = [...new Set([currency, trip.currency, home])];
@@ -164,7 +162,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 			id,
 			tripId: trip.id,
 			kind: "spesa",
-			date: date.toISOString(),
+			date: sameDayInstant(date),
 			payerId,
 			payeeId: null,
 			originalAmount: original ?? 0,

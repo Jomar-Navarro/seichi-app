@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { deleteTripExpense, saveTripExpense } from "@/app/(main)/viaggi/actions";
 import { AmountKeypad, AmountSummary, AmountTyped } from "@/components/UI/AmountPad";
 import Button from "@/components/UI/Button";
 import StepSheet, { StepBody, useSteps, WizardFooter } from "@/components/UI/StepSheet";
 import { amountErrorMessage, applyAmountKey, formatAmountInput, parseAmountInput } from "@/lib/amount";
+import { dbInstant, sameDayInstant } from "@/lib/dates";
 import { currencySymbol, formatMoney } from "@/lib/i18n/format";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
 import type { Payment, Trip, TripExpense } from "@/lib/trips";
@@ -38,7 +39,7 @@ export default function TripRefundSheet({ trip, refund, onClose }: TripRefundShe
 	const [id] = useState(() => saved?.id ?? newUuid());
 	const [amount, setAmount] = useState(() => formatAmountInput(refund.amount, locale));
 	const [notes, setNotes] = useState(saved?.notes ?? "");
-	const [date, setDate] = useState(() => (saved ? new Date(saved.date) : new Date()));
+	const [date, setDate] = useState(() => (saved ? new Date(dbInstant(saved.date)) : new Date()));
 	const account = useTripAccount(trip.pay_account_id, saved?.account_id ?? saved?.to_account_id ?? null);
 	const mine = from === me || to === me;
 
@@ -46,14 +47,14 @@ export default function TripRefundSheet({ trip, refund, onClose }: TripRefundShe
 	const value = parsed.status === "ok" && parsed.value > 0 ? parsed.value : null;
 	const problem = amountErrorMessage(parsed, t, locale, currency);
 	const symbol = currencySymbol(currency, locale);
-	const onKey = useCallback((key: string) => setAmount((prev) => applyAmountKey(prev, key, locale, currency)), [locale, currency]);
+	const onKey = (key: string) => setAmount((prev) => applyAmountKey(prev, key, locale, currency));
 
 	const save = () =>
 		saveTripExpense({
 			id,
 			tripId: trip.id,
 			kind: "rimborso",
-			date: date.toISOString(),
+			date: sameDayInstant(date),
 			payerId: from,
 			payeeId: to,
 			originalAmount: value ?? 0,

@@ -140,3 +140,18 @@ export function monthBoundsOf(isoDate: string): { start: string; end: string } {
 	const pad = (n: number) => String(n).padStart(2, "0");
 	return { start: `${y}-${pad(m)}-01`, end: `${nextY}-${pad(nextM)}-01` };
 }
+
+/**
+ * L'istante con cui salvare una spesa del giorno di `d`, che cada in quel giorno anche in
+ * UTC (#305).
+ *
+ * ⚠️ Le liste leggono il giorno dalla stringa del database, che è in UTC: in Giappone le 8
+ * del mattino sono ancora ieri, e la colazione finirebbe sotto il giorno prima. L'ora vera
+ * resta se il giorno coincide; se no un'ora del giorno in cui coincide.
+ */
+export function sameDayInstant(d: Date): string {
+	const day = toLocalISODate(d);
+	const at = (hour: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour);
+	const found = [d, at(12), at(18), at(6)].find((x) => x.toISOString().slice(0, 10) === day);
+	return (found ?? d).toISOString();
+}
