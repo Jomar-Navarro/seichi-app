@@ -56,6 +56,9 @@ const RELATIONS = new Set([
 	"trip_people",
 	"trip_expenses",
 	"trip_shares",
+	"budget_plans",
+	"budget_plan_rows",
+	"trip_tasks",
 	"objects",
 	"buckets",
 ]);
