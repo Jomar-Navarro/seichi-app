@@ -4,7 +4,7 @@
 -- Le cifre del caso di prova sono verificate a mano, e le stesse di `lib/trips.test.ts`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(92);
+select plan(96);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -261,6 +261,16 @@ select is(pg_temp.saldo(2), (select balance from public.trip_positions where is_
 select public.save_trip_expense(pg_temp.id('e000', 44), pg_temp.id('d000', 2), 'cambio', '2026-11-03', pg_temp.p(2, 0), 32000, 'JPY', 200,
 	null, '[]', null, pg_temp.id('b000', 1), pg_temp.id('b000', 2));
 select is(pg_temp.movimenti(44), 'trasferimento 200.00 Carta→Contanti', 'il cambio sposta fra i miei conti e non tocca il viaggio');
+-- Una carta che tiene due valute: il denaro resta nello stesso conto (#306).
+select public.save_trip_expense(pg_temp.id('e000', 45), pg_temp.id('d000', 2), 'cambio', '2026-11-03', pg_temp.p(2, 0), 17000, 'JPY', 100,
+	null, '[]', null, pg_temp.id('b000', 1), pg_temp.id('b000', 1));
+select is((select count(*)::int from public.transactions where trip_expense_id = pg_temp.id('e000', 45)), 0, 'un cambio dentro lo stesso conto non crea movimenti');
+select is(pg_temp.saldo(2), (select balance from public.trip_positions where is_me and trip_id = pg_temp.id('d000', 2)), 'inv. 1 · un cambio non è verso il gruppo');
+select public.save_trip_expense(pg_temp.id('e000', 45), pg_temp.id('d000', 2), 'cambio', '2026-11-03', pg_temp.p(2, 0), 17000, 'JPY', 100,
+	null, '[]', null, pg_temp.id('b000', 1), pg_temp.id('b000', 2));
+select is(pg_temp.movimenti(45), 'trasferimento 100.00 Carta→Contanti', 'corretto il conto, il movimento nasce');
+select public.delete_trip_expense(pg_temp.id('e000', 45));
+select is((select count(*)::int from public.transactions where trip_expense_id = pg_temp.id('e000', 45)), 0, 'e sparisce con il cambio');
 
 -- ---------------------------------------------------------------------------
 -- Il secondo utente
