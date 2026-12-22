@@ -46,6 +46,7 @@ export async function getMovimentiData(filters: {
 			limit,
 			offset: 0,
 			withAttachmentCounts: true,
+			hideTripTwins: true,
 		}),
 		getAccountOptions(),
 		getCategories(),

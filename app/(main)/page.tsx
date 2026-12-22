@@ -18,6 +18,7 @@ import ProfileMenu from "@/components/features/ProfileMenu";
 import NotificationBell from "@/components/features/NotificationBell";
 import { getUnreadCount } from "@/app/(main)/notification-actions";
 import { getFirstStepsVisibility, getProfileHeader } from "@/lib/account";
+import { activeAccounts, balanceNote } from "@/lib/accounts";
 import { loadFirstSteps } from "@/lib/first-steps-server";
 import FirstSteps, { FirstStepsSkeleton } from "@/components/features/FirstSteps";
 import { getSelectedAccount } from "@/lib/accounts-server";
@@ -109,7 +110,7 @@ async function DashboardContent({
 			 * giù. Trovato guardando uno screenshot, non da un controllo: i tipi
 			 * erano corretti e il parametro semplicemente mancava.
 			 */
-			getTransactions({ limit: 5, conto: accountId ?? undefined, withAttachmentCounts: true }),
+			getTransactions({ limit: 5, conto: accountId ?? undefined, withAttachmentCounts: true, hideTripTwins: true }),
 			getGoals(),
 			getProfileHeader(),
 			getUnreadCount(),
@@ -205,7 +206,7 @@ async function DashboardContent({
 	 * Senza conti letti (`getAccounts()` fallita) il saldo non si mostra: vedi
 	 * `HomeHero`.
 	 */
-	const active = accounts.filter((a) => !a.archived);
+	const active = activeAccounts(accounts);
 	const selected = accounts.find((a) => a.id === accountId) ?? null;
 	const balance =
 		accounts.length === 0
@@ -219,7 +220,7 @@ async function DashboardContent({
 				: {
 						amount: saldoContiAttivi(accounts),
 						label: `${t.accounts.balanceHeading} · ${plural(t.accounts.activeCount, active.length, locale)}`,
-						note: t.home.balanceNoteAll,
+						note: balanceNote(accounts, t),
 					};
 
 	/*
