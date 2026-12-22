@@ -1,6 +1,7 @@
 "use client";
 
 import { FREQUENCIES } from "@/lib/recurring";
+import SegmentedControl from "./SegmentedControl";
 import { useI18n } from "@/components/features/I18nProvider";
 import type { Frequency } from "@/types";
 
@@ -17,11 +18,11 @@ interface FrequencySelectorProps {
 	 */
 	ink?: string;
 	/**
-	 * `segmented`: il selettore a tre voci della v2 (30d), un gruppo di pietra
-	 * con la voce scelta in `surface-selected`. Senza colore del tipo: la scelta
-	 * è un comando, non un significato (v2 §6), e il colore del tipo lo porta
-	 * già l'interruttore sopra. `color` e `ink` valgono solo per la forma di
-	 * prima, che resta a `RecurringSheet` finché non passa alla v2.
+	 * `segmented`: il selettore a tre voci della v2 (30d, `SegmentedControl`).
+	 * Senza colore del tipo: la scelta è un comando, non un significato (v2 §6),
+	 * e il colore del tipo lo porta già l'interruttore sopra. `color` e `ink`
+	 * valgono solo per la forma di prima, che resta a `RecurringSheet` finché
+	 * non passa alla v2.
 	 */
 	variant?: "legacy" | "segmented";
 }
@@ -37,26 +38,12 @@ export default function FrequencySelector({
 
 	if (variant === "segmented") {
 		return (
-			// Bottoni con `aria-pressed`, non `radio`: un gruppo di radio promette le
-			// frecce e un solo posto nel giro del Tab, e questi sono tre bottoni.
-			<div role="group" aria-label={t.recurring.frequency} className="grid grid-cols-3 gap-1 p-1 rounded-card surface-stone">
-				{FREQUENCIES.map((f) => {
-					const selected = value === f;
-					return (
-						<button
-							key={f}
-							type="button"
-							aria-pressed={selected}
-							onClick={() => onChange(f)}
-							className={`h-11 rounded-inner text-note cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
-								selected ? "surface-selected font-medium text-foreground" : "text-muted"
-							}`}
-						>
-							{t.frequencies[f].label}
-						</button>
-					);
-				})}
-			</div>
+			<SegmentedControl
+				label={t.recurring.frequency}
+				options={FREQUENCIES.map((f) => ({ value: f, label: t.frequencies[f].label }))}
+				value={value}
+				onChange={onChange}
+			/>
 		);
 	}
 
