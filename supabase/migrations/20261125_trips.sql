@@ -11,10 +11,12 @@
 --   0. guardia: serve la `20261118` (le chiavi composite verso `categories`);
 --   1. `trips`, `trip_people`, `trip_expenses`, `trip_shares`, con RLS;
 --   2. `accounts.trip_id` e `transactions.trip_expense_id`;
---   3. il trigger che tiene fuori dal conto di un viaggio ogni altro movimento;
+--   3. i trigger: sul conto di un viaggio niente di estraneo, e un viaggio si scrive solo
+--      dalle funzioni del punto 6; categorie, ricevute e valuta del profilo comprese;
 --   4. `account_balances` con `trip_id` in coda;
 --   5. `trip_positions`: chi è sopra e chi è sotto, calcolato alla lettura;
---   6. `save_trip()`, `save_trip_expense()`, `close_trip()`, `delete_trip()`;
+--   6. `save_trip()`, `save_trip_expense()`, `close_trip()`, `delete_trip()`,
+--      `delete_trip_expense()`;
 --   7. `trip_transfer_has_twin()`, per la lista su tutti i conti;
 --   8. `delete_current_user()` con le tabelle nuove.
 --
@@ -48,6 +50,8 @@ end $$;
 -- ----------------------------------------------------------------------------
 -- `currency` è solo la prima proposta per una spesa: la valuta vera sta sulla voce.
 -- `pay_account_id` è il conto scelto creando il viaggio, proposto per la prima spesa.
+-- `home_currency` è la valuta del profilo quando il viaggio è nato: gli importi delle sue
+-- voci sono convertiti in quella, e chiuso il viaggio il profilo può cambiarla.
 -- «Chiuso» non è una colonna: è il conto collegato archiviato (`close_trip()`).
 create table if not exists public.trips (
 	id             uuid        not null default gen_random_uuid(),
@@ -56,6 +60,7 @@ create table if not exists public.trips (
 	start_date     date        not null,
 	end_date       date,
 	currency       varchar(3)  not null,
+	home_currency  varchar(3)  not null,
 	pay_account_id uuid,
 	created_at     timestamptz not null default now(),
 	constraint trips_pkey primary key (id),
@@ -245,6 +250,113 @@ create trigger recurring_rules_guard_trip_account
 	before insert or update of account_id on public.recurring_rules
 	for each row execute function public.guard_trip_account();
 
+-- Un viaggio si scrive solo dalle funzioni del § 6, che aprono la porta con
+-- `seichi.trip_write` per la loro transazione. PostgREST non sa impostarla: una scrittura
+-- diretta su una quota, su un movimento di viaggio o sullo stato del conto collegato
+-- passerebbe la RLS e romperebbe le invarianti senza un errore (revisione della #305).
+-- ⚠️ `pg_trigger_depth() > 1` lascia passare le cascate: eliminare un utente, o una spesa
+-- con i suoi movimenti. Senza utente (la console) si passa: lì sa che cosa sta facendo.
+create or replace function public.guard_trip_write()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+	if pg_trigger_depth() = 1 and auth.uid() is not null
+	   and coalesce(current_setting('seichi.trip_write', true), '') <> 'on' then
+		raise exception 'un viaggio si scrive solo dalle sue funzioni' using errcode = 'SR412';
+	end if;
+	if tg_op = 'DELETE' then
+		return old;
+	end if;
+	return new;
+end $$;
+revoke all on function public.guard_trip_write() from public, anon, authenticated;
+
+do $$
+declare
+	t text;
+begin
+	foreach t in array array['trips', 'trip_people', 'trip_expenses', 'trip_shares'] loop
+		execute format('drop trigger if exists %I on public.%I', t || '_guard_write', t);
+		execute format('create trigger %I before insert or update or delete on public.%I for each row execute function public.guard_trip_write()', t || '_guard_write', t);
+	end loop;
+end $$;
+
+-- Con la condizione nel trigger, un movimento e un conto normali non pagano niente.
+drop trigger if exists transactions_guard_trip_insert on public.transactions;
+create trigger transactions_guard_trip_insert before insert on public.transactions
+	for each row when (new.trip_expense_id is not null) execute function public.guard_trip_write();
+drop trigger if exists transactions_guard_trip_update on public.transactions;
+create trigger transactions_guard_trip_update before update on public.transactions
+	for each row when (old.trip_expense_id is not null or new.trip_expense_id is not null) execute function public.guard_trip_write();
+drop trigger if exists transactions_guard_trip_delete on public.transactions;
+create trigger transactions_guard_trip_delete before delete on public.transactions
+	for each row when (old.trip_expense_id is not null) execute function public.guard_trip_write();
+drop trigger if exists accounts_guard_trip_insert on public.accounts;
+create trigger accounts_guard_trip_insert before insert on public.accounts
+	for each row when (new.trip_id is not null) execute function public.guard_trip_write();
+drop trigger if exists accounts_guard_trip_update on public.accounts;
+create trigger accounts_guard_trip_update before update on public.accounts
+	for each row when (old.trip_id is not null or new.trip_id is not null) execute function public.guard_trip_write();
+drop trigger if exists accounts_guard_trip_delete on public.accounts;
+create trigger accounts_guard_trip_delete before delete on public.accounts
+	for each row when (old.trip_id is not null) execute function public.guard_trip_write();
+
+-- Eliminare una categoria cancella i suoi movimenti, in cascata. Quelli di un viaggio no:
+-- sparirebbe la mia parte e resterebbe la spesa, e il conto non direbbe più la mia
+-- posizione. Restano, senza categoria, come la voce del viaggio.
+create or replace function public.keep_trip_movements()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+	update public.transactions t set category_id = null
+	where t.category_id = old.id and t.trip_expense_id is not null;
+	return old;
+end $$;
+revoke all on function public.keep_trip_movements() from public, anon, authenticated;
+drop trigger if exists categories_keep_trip_movements on public.categories;
+create trigger categories_keep_trip_movements before delete on public.categories
+	for each row execute function public.keep_trip_movements();
+
+-- Una ricevuta su un movimento di viaggio resterebbe orfana nello Storage: il movimento
+-- nasce e sparisce con la sua spesa, e nessuno raccoglierebbe il file (#120).
+create or replace function public.guard_trip_attachment()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+	if exists (select 1 from public.transactions t where t.id = new.transaction_id and t.trip_expense_id is not null) then
+		raise exception 'un movimento di viaggio non ha ricevute' using errcode = 'SR412';
+	end if;
+	return new;
+end $$;
+revoke all on function public.guard_trip_attachment() from public, anon, authenticated;
+drop trigger if exists attachments_guard_trip on public.attachments;
+create trigger attachments_guard_trip before insert on public.attachments
+	for each row execute function public.guard_trip_attachment();
+
+-- Con un viaggio aperto la valuta del profilo non cambia, da qualunque porta: gli importi
+-- del viaggio sono già convertiti in quella.
+create or replace function public.guard_trip_currency()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+	if exists (select 1 from public.accounts a where a.user_id = new.id and a.trip_id is not null and not a.archived) then
+		raise exception 'c''è un viaggio aperto in un''altra valuta' using errcode = 'SR413';
+	end if;
+	return new;
+end $$;
+revoke all on function public.guard_trip_currency() from public, anon, authenticated;
+drop trigger if exists profiles_guard_trip_currency on public.profiles;
+create trigger profiles_guard_trip_currency before update of currency on public.profiles
+	for each row when (old.currency is distinct from new.currency) execute function public.guard_trip_currency();
+
 
 -- ----------------------------------------------------------------------------
 -- 4. account_balances, con trip_id in coda
@@ -292,7 +404,8 @@ left join lateral (select sum(e.amount) as tot from public.trip_expenses e where
 -- ----------------------------------------------------------------------------
 -- Tutte `security invoker`: girano sotto la RLS di chi chiama.
 -- Codici per l'app: SR410 viaggio chiuso, SR411 non siete pari, SR412 conto di un
--- viaggio, 22023 richiesta che l'app non avrebbe dovuto mandare.
+-- viaggio, SR413 viaggio in un'altra valuta, 22023 richiesta che l'app non avrebbe
+-- dovuto mandare.
 --
 -- ⚠️ Gli id li manda il client, e sono la difesa dal doppio tocco: la seconda
 -- chiamata con lo stesso id riscrive la stessa riga invece di crearne un'altra.
@@ -317,8 +430,9 @@ set search_path = ''
 as $$
 declare
 	uid   uuid := auth.uid();
-	v_new boolean;
-	v_pay uuid := p_pay_account_id;
+	v_new  boolean;
+	v_pay  uuid := p_pay_account_id;
+	v_home text;
 begin
 	if uid is null then
 		raise exception 'not authenticated' using errcode = '28000';
@@ -334,18 +448,24 @@ begin
 		raise exception 'il viaggio è chiuso' using errcode = 'SR410';
 	end if;
 
+	perform set_config('seichi.trip_write', 'on', true);
 	if v_new and p_new_account is not null then
 		v_pay := (p_new_account ->> 'id')::uuid;
 		insert into public.accounts (id, user_id, name, type, icon, color)
 		values (v_pay, uid, btrim(p_new_account ->> 'name'), p_new_account ->> 'type',
-		        p_new_account ->> 'icon', p_new_account ->> 'color');
+		        p_new_account ->> 'icon', p_new_account ->> 'color')
+		on conflict (id) do nothing;   -- due primi salvataggi insieme: il secondo trova il conto
 	end if;
 	if exists (select 1 from public.accounts a where a.id = v_pay and a.trip_id is not null) then
 		raise exception 'non si paga dal conto di un viaggio' using errcode = 'SR412';
 	end if;
 
-	insert into public.trips as t (id, user_id, name, start_date, end_date, currency, pay_account_id)
-	values (p_trip_id, uid, btrim(p_name), p_start_date, p_end_date, p_currency, v_pay)
+	select pr.currency into v_home from public.profiles pr where pr.id = uid;
+	if v_home is null then
+		raise exception 'profilo senza valuta' using errcode = '22023';
+	end if;
+	insert into public.trips as t (id, user_id, name, start_date, end_date, currency, home_currency, pay_account_id)
+	values (p_trip_id, uid, btrim(p_name), p_start_date, p_end_date, p_currency, v_home, v_pay)
 	on conflict (id) do update
 		set name = excluded.name, start_date = excluded.start_date, end_date = excluded.end_date,
 		    currency = excluded.currency, pay_account_id = coalesce(excluded.pay_account_id, t.pay_account_id);
@@ -367,6 +487,7 @@ begin
 	insert into public.accounts as a (user_id, trip_id, name, icon)
 	values (uid, p_trip_id, btrim(p_name), 'plane')
 	on conflict (trip_id) do update set name = excluded.name;
+	perform set_config('seichi.trip_write', '', true);
 end $$;
 
 -- Una voce del viaggio (spesa, rimborso, cambio) con le quote e i movimenti che ne
@@ -464,6 +585,7 @@ begin
 		raise exception 'il conto non corrisponde a chi paga' using errcode = '22023';
 	end if;
 
+	perform set_config('seichi.trip_write', 'on', true);
 	insert into public.trip_expenses as e
 		(id, user_id, trip_id, kind, date, notes, category_id, payer_id, payee_id,
 		 account_id, to_account_id, split, original_amount, currency, amount)
@@ -557,6 +679,33 @@ begin
 			set amount = excluded.amount, account_id = excluded.account_id, category_id = excluded.category_id,
 			    date = excluded.date, notes = excluded.notes;
 	end if;
+	perform set_config('seichi.trip_write', '', true);
+end $$;
+
+-- Elimina una voce, con le quote e i movimenti. Anche qui il lock e il controllo: un
+-- secondo dispositivo rimasto indietro toglierebbe una spesa a un viaggio già chiuso.
+create or replace function public.delete_trip_expense(p_expense_id uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+	v_trip uuid;
+begin
+	if auth.uid() is null then
+		raise exception 'not authenticated' using errcode = '28000';
+	end if;
+	select e.trip_id into v_trip from public.trip_expenses e where e.id = p_expense_id;
+	if not found then
+		return;   -- il secondo tocco trova il lavoro già fatto
+	end if;
+	perform 1 from public.trips t where t.id = v_trip for no key update;
+	if exists (select 1 from public.accounts a where a.trip_id = v_trip and a.archived) then
+		raise exception 'il viaggio è chiuso' using errcode = 'SR410';
+	end if;
+	perform set_config('seichi.trip_write', 'on', true);
+	delete from public.trip_expenses e where e.id = p_expense_id;
+	perform set_config('seichi.trip_write', '', true);
 end $$;
 
 -- Chiude o riapre. Si chiude solo da pari, anche fra gli altri. Lo stato È
@@ -577,7 +726,15 @@ begin
 	if p_closed and exists (select 1 from public.trip_positions p where p.trip_id = p_trip_id and p.balance <> 0) then
 		raise exception 'non siete ancora pari' using errcode = 'SR411';
 	end if;
+	if not p_closed and exists (
+		select 1 from public.trips t join public.profiles pr on pr.id = t.user_id
+		where t.id = p_trip_id and pr.currency is distinct from t.home_currency
+	) then
+		raise exception 'il viaggio è in un''altra valuta' using errcode = 'SR413';
+	end if;
+	perform set_config('seichi.trip_write', 'on', true);
 	update public.accounts a set archived = p_closed where a.trip_id = p_trip_id;
+	perform set_config('seichi.trip_write', '', true);
 end $$;
 
 -- Prima le spese, che portano via quote e movimenti; poi il viaggio, che porta via
@@ -593,8 +750,10 @@ begin
 		raise exception 'not authenticated' using errcode = '28000';
 	end if;
 	perform 1 from public.trips t where t.id = p_trip_id for update;
+	perform set_config('seichi.trip_write', 'on', true);
 	delete from public.trip_expenses e where e.trip_id = p_trip_id;
 	delete from public.trips t where t.id = p_trip_id;
+	perform set_config('seichi.trip_write', '', true);
 end $$;
 
 
@@ -621,11 +780,13 @@ revoke all on function public.save_trip(uuid, text, date, date, text, jsonb, uui
 revoke all on function public.save_trip_expense(uuid, uuid, text, timestamp, uuid, numeric, text, numeric, text, jsonb, uuid, uuid, uuid, uuid, text) from public, anon;
 revoke all on function public.close_trip(uuid, boolean) from public, anon;
 revoke all on function public.delete_trip(uuid) from public, anon;
+revoke all on function public.delete_trip_expense(uuid) from public, anon;
 revoke all on function public.trip_transfer_has_twin(public.transactions) from public, anon;
 grant execute on function public.save_trip(uuid, text, date, date, text, jsonb, uuid, jsonb) to authenticated;
 grant execute on function public.save_trip_expense(uuid, uuid, text, timestamp, uuid, numeric, text, numeric, text, jsonb, uuid, uuid, uuid, uuid, text) to authenticated;
 grant execute on function public.close_trip(uuid, boolean) to authenticated;
 grant execute on function public.delete_trip(uuid) to authenticated;
+grant execute on function public.delete_trip_expense(uuid) to authenticated;
 grant execute on function public.trip_transfer_has_twin(public.transactions) to authenticated;
 
 
@@ -658,6 +819,7 @@ begin
 	-- DELETE diretto su storage.objects. Ci pensa deleteAccount() lato app —
 	-- avatar E ricevute, queste ultime dalla Fase 22.
 
+	perform set_config('seichi.trip_write', 'on', true);   -- `guard_trip_write()`
 	delete from public.notifications   where user_id = uid;
 	delete from public.budgets         where user_id = uid;
 	delete from public.attachments     where user_id = uid;   -- prima di transactions

@@ -4,11 +4,13 @@
 -- Le cifre del caso di prova sono verificate a mano, e le stesse di `lib/trips.test.ts`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(71);
+select plan(92);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
-	('00000000-0000-4000-a000-000000000002', 'due@pgtap.seichi.test');
+	('00000000-0000-4000-a000-000000000002', 'due@pgtap.seichi.test'),
+	('00000000-0000-4000-a000-000000000003', 'tre@pgtap.seichi.test');
+update public.profiles set currency = 'JPY' where id = '00000000-0000-4000-a000-000000000003';
 update public.profiles set currency = 'EUR'
 where id in ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000002');
 insert into public.accounts (id, user_id, name, initial_balance) values
@@ -17,6 +19,7 @@ insert into public.accounts (id, user_id, name, initial_balance) values
 	('00000000-0000-4000-b000-000000000009', '00000000-0000-4000-a000-000000000002', 'Altrui', 0);
 insert into public.categories (id, user_id, name, icon, color, type) values
 	('00000000-0000-4000-c000-000000000001', '00000000-0000-4000-a000-000000000001', 'Cibo', 'Utensils', 'aka', 'spesa'),
+	('00000000-0000-4000-c000-000000000003', '00000000-0000-4000-a000-000000000001', 'Musei', 'Ticket', 'aka', 'spesa'),
 	('00000000-0000-4000-c000-000000000002', '00000000-0000-4000-a000-000000000001', 'Stipendio', 'Wallet', 'midori', 'entrata');
 
 -- Scorciatoie. `chi()` cambia utente; `voce()` salva una spesa con nomi leggibili.
@@ -117,7 +120,7 @@ select pg_temp.voce(1, 2, '2026-11-03', 1, '{1,2}', 10200, 'JPY', 60);
 select is(pg_temp.movimenti(2), null, 'paga un altro e non partecipo: nessun movimento');
 select is(pg_temp.saldo(1), (select balance from public.trip_positions where is_me), 'inv. 1 · dopo ogni modifica');
 select pg_temp.voce(1, 2, '2026-11-03', 0, '{0,1,2}', 10200, 'JPY', 60);
-delete from public.trip_expenses where id = pg_temp.id('e000', 4);
+select public.delete_trip_expense(pg_temp.id('e000', 4));
 select is((select count(*)::int from public.transactions where trip_expense_id is null), 0, 'eliminare una spesa non lascia movimenti orfani');
 select is(pg_temp.saldo(1), -170.00, 'e rimette a posto il conto');
 select is((select balance from public.trip_positions where is_me), -170.00, 'e la posizione');
@@ -144,15 +147,17 @@ select throws_ok($$ select pg_temp.voce(2, 25, '2026-11-03', 0, '{0,1,2}', 10200
 select is((select count(*)::int from public.trip_expenses where id = pg_temp.id('e000', 25)), 0, 'e non resta mezza spesa');
 
 -- Un profilo in yen divide yen interi.
-reset role;
-update public.profiles set currency = 'JPY' where id = pg_temp.id('a000', 1);
-set local role authenticated;
-select pg_temp.voce(2, 26, '2026-11-03', 0, '{0,1,2}', 1000, 'JPY', 1000);
-select is(pg_temp.parti(26), '334.00 333.00 333.00', 'in yen l''unità è l''intero');
-select throws_ok($$ select pg_temp.voce(2, 27, '2026-11-03', 0, '{0}', 10, 'EUR', 10.5) $$, '22023', 'importo con troppi decimali', 'e mezzo yen non esiste');
-reset role;
-update public.profiles set currency = 'EUR' where id = pg_temp.id('a000', 1);
-set local role authenticated;
+select pg_temp.chi(3);
+select public.save_trip(pg_temp.id('d000', 4), 'In yen', '2026-11-03', null, 'JPY',
+	jsonb_build_array(jsonb_build_object('id', pg_temp.id('f000', 41), 'name', 'Anna'), jsonb_build_object('id', pg_temp.id('f000', 42), 'name', 'Marco')));
+create function pg_temp.yen(e int, eur numeric) returns void language sql as $$
+	select public.save_trip_expense(pg_temp.id('e000', e), pg_temp.id('d000', 4), 'spesa', '2026-11-03', pg_temp.p(4, 1), 1000, 'EUR', eur, 'uguali',
+		(select jsonb_agg(jsonb_build_object('person_id', id)) from public.trip_people where trip_id = pg_temp.id('d000', 4)))
+$$;
+select pg_temp.yen(26, 1000);
+select is(pg_temp.parti(26), '333.00 334.00 333.00', 'in yen l''unità è l''intero');
+select throws_ok($$ select pg_temp.yen(27, 10.5) $$, '22023', 'importo con troppi decimali', 'e mezzo yen non esiste');
+select pg_temp.chi(1);
 
 -- ---------------------------------------------------------------------------
 -- Rifiuti di `save_trip_expense()`
@@ -189,6 +194,41 @@ select throws_ok($$ insert into public.recurring_rules (user_id, account_id, amo
 select lives_ok($$ insert into public.recurring_rules (user_id, account_id, amount, type, frequency, start_date, next_run)
 	values (pg_temp.id('a000', 1), pg_temp.id('b000', 1), 5, 'spesa', 'mensile', '2026-11-03', '2026-12-03') $$, 'su un conto vero passa');
 
+-- Le scritture dirette: la RLS le lascerebbe passare, le invarianti no. Ognuna sui propri
+-- dati, com'è una PATCH mandata a mano o da una schermata rimasta indietro.
+create function pg_temp.vietato(comando text, perche text) returns text language sql as $$
+	select throws_ok(comando, 'SR412', 'un viaggio si scrive solo dalle sue funzioni', perche)
+$$;
+select pg_temp.vietato($$ update public.transactions set amount = 1 where trip_expense_id = pg_temp.id('e000', 2) $$, 'l''importo di un movimento di viaggio');
+select pg_temp.vietato($$ update public.transactions set trip_expense_id = null where trip_expense_id = pg_temp.id('e000', 5) $$, 'staccare un movimento dalla sua spesa');
+select pg_temp.vietato($$ delete from public.transactions where trip_expense_id = pg_temp.id('e000', 2) $$, 'eliminare mezza spesa');
+select pg_temp.vietato($$ insert into public.transactions (user_id, account_id, amount, type, date, trip_expense_id)
+	values (pg_temp.id('a000', 1), pg_temp.id('b000', 1), 5, 'spesa', now(), pg_temp.id('e000', 41)) $$, 'aggiungere un movimento a una spesa');
+select pg_temp.vietato($$ update public.trip_shares set amount = 0 where expense_id = pg_temp.id('e000', 2) $$, 'cambiare una quota');
+select pg_temp.vietato($$ update public.trip_expenses set amount = 1 where id = pg_temp.id('e000', 2) $$, 'cambiare l''importo di una spesa');
+select pg_temp.vietato($$ delete from public.trip_expenses where id = pg_temp.id('e000', 2) $$, 'eliminare una spesa senza la funzione');
+select pg_temp.vietato($$ update public.trip_people set is_me = false, name = 'x' where is_me $$, 'togliere me dal viaggio');
+select pg_temp.vietato($$ update public.accounts set archived = true where trip_id = pg_temp.id('d000', 1) $$, 'chiudere archiviando il conto');
+select pg_temp.vietato($$ update public.accounts set trip_id = null where trip_id = pg_temp.id('d000', 1) $$, 'staccare il conto dal viaggio');
+select pg_temp.vietato($$ update public.accounts set initial_balance = 9 where trip_id = pg_temp.id('d000', 1) $$, 'un saldo iniziale sul conto del viaggio');
+select lives_ok($$ update public.accounts set name = 'Carta' where id = pg_temp.id('b000', 1) $$, 'un conto vero si cambia');
+select throws_ok($$ insert into public.attachments (user_id, transaction_id, storage_path, mime_type, size_bytes)
+	select pg_temp.id('a000', 1), id, 'x', 'image/png', 1 from public.transactions where trip_expense_id = pg_temp.id('e000', 2) limit 1 $$,
+	'SR412', 'un movimento di viaggio non ha ricevute', 'una ricevuta su un movimento di viaggio');
+select throws_ok($$ update public.profiles set currency = 'USD' where id = pg_temp.id('a000', 1) $$,
+	'SR413', 'c''è un viaggio aperto in un''altra valuta', 'la valuta del profilo con un viaggio aperto');
+
+-- Una categoria eliminata non si porta via la mia parte.
+select public.save_trip_expense(pg_temp.id('e000', 4), pg_temp.id('d000', 1), 'spesa', '2026-11-04', pg_temp.p(1, 0), 6800, 'JPY', 40, 'uguali',
+	jsonb_build_array(jsonb_build_object('person_id', pg_temp.p(1, 0)), jsonb_build_object('person_id', pg_temp.p(1, 1))),
+	null, pg_temp.id('b000', 1), null, pg_temp.id('c000', 3));
+insert into public.transactions (user_id, account_id, amount, type, date, category_id)
+	values (pg_temp.id('a000', 1), pg_temp.id('b000', 1), 3, 'spesa', now(), pg_temp.id('c000', 3));
+delete from public.categories where id = pg_temp.id('c000', 3);
+select is(pg_temp.movimenti(4), 'spesa 20.00 Giappone | trasferimento 40.00 Carta→Giappone', 'eliminata la categoria, i movimenti del viaggio restano');
+select is((select count(*)::int from public.transactions where amount = 3), 0, 'e quelli normali spariscono, come sempre');
+select is(pg_temp.saldo(1), (select balance from public.trip_positions where is_me and trip_id = pg_temp.id('d000', 1)), 'inv. 1 · anche dopo');
+
 -- ---------------------------------------------------------------------------
 -- Rimborsi, cambio, chiusura (inv. 4 e 8)
 -- ---------------------------------------------------------------------------
@@ -203,7 +243,17 @@ select is((select sum(t.amount) from public.transactions t join public.trip_expe
 	where e.trip_id = pg_temp.id('d000', 1) and t.type <> 'trasferimento'), 260.00, 'inv. 4 · i rimborsi non toccano Spese né Entrate');
 select lives_ok($$ select public.close_trip(pg_temp.id('d000', 1), true) $$, 'da pari si chiude');
 select throws_ok($$ select pg_temp.voce(1, 42, '2026-11-17', 0, '{0}', 1, 'EUR', 1) $$, 'SR410', 'il viaggio è chiuso', 'chiuso, non si scrive');
-select lives_ok($$ select public.close_trip(pg_temp.id('d000', 1), false) $$, 'si riapre');
+select throws_ok($$ select public.delete_trip_expense(pg_temp.id('e000', 2)) $$, 'SR410', 'il viaggio è chiuso', 'chiuso, non si elimina una spesa');
+select is((select count(*)::int from public.transactions where trip_expense_id = pg_temp.id('e000', 2)), 2, 'e i suoi movimenti ci sono ancora');
+
+-- Chiuso, il profilo cambia valuta; riaprirlo riporterebbe euro scritti come dollari.
+select public.delete_trip(pg_temp.id('d000', 2));
+select lives_ok($$ update public.profiles set currency = 'USD' where id = pg_temp.id('a000', 1) $$, 'chiusi i viaggi, la valuta cambia');
+select throws_ok($$ select public.close_trip(pg_temp.id('d000', 1), false) $$, 'SR413', 'il viaggio è in un''altra valuta', 'e il viaggio non si riapre');
+update public.profiles set currency = 'EUR' where id = pg_temp.id('a000', 1);
+select lives_ok($$ select public.close_trip(pg_temp.id('d000', 1), false) $$, 'rimessa la sua, si riapre');
+select pg_temp.viaggio(2, 'Divisioni');
+select pg_temp.voce(2, 20, '2026-11-03', 0, '{0,1,2}', 10, 'EUR', 10);
 
 select pg_temp.rimborso(2, 43, 1, 0, 7);
 select is(pg_temp.movimenti(43), 'trasferimento 7.00 Divisioni→Carta', 'rimborso verso di me');
@@ -228,16 +278,16 @@ select throws_ok($$ select public.save_trip(pg_temp.id('d000', 1), 'Mio', '2026-
 -- ---------------------------------------------------------------------------
 select pg_temp.chi(1);
 select throws_ok($$ delete from public.trips where id = pg_temp.id('d000', 1) $$,
-	'23503', 'update or delete on table "trips" violates foreign key constraint "trip_expenses_trip_owner_fkey" on table "trip_expenses"',
-	'un viaggio con delle spese non si elimina con un delete diretto');
+	'SR412', 'un viaggio si scrive solo dalle sue funzioni', 'un viaggio non si elimina con un delete diretto');
 select lives_ok($$ select public.delete_trip(pg_temp.id('d000', 1)) $$, 'un viaggio con movimenti si elimina');
 select is((select count(*)::int from public.transactions t left join public.trip_expenses e on e.id = t.trip_expense_id
 	where e.trip_id is distinct from pg_temp.id('d000', 2) and t.trip_expense_id is not null), 0, 'con i suoi movimenti');
 select is((select count(*)::int from public.accounts where name = 'Giappone'), 0, 'con il suo conto');
 select lives_ok($$ select public.delete_current_user() $$, 'l''account con un viaggio si elimina');
 reset role;
-select is((select (select count(*) from public.trips) + (select count(*) from public.trip_people) + (select count(*) from public.trip_expenses)
-	+ (select count(*) from public.trip_shares) + (select count(*) from public.accounts where user_id = pg_temp.id('a000', 1)))::int, 0, 'e non resta niente');
+select is((select (select count(*) from public.trips where user_id = pg_temp.id('a000', 1)) + (select count(*) from public.trip_people where user_id = pg_temp.id('a000', 1))
+	+ (select count(*) from public.trip_expenses where user_id = pg_temp.id('a000', 1)) + (select count(*) from public.trip_shares where user_id = pg_temp.id('a000', 1))
+	+ (select count(*) from public.accounts where user_id = pg_temp.id('a000', 1)))::int, 0, 'e non resta niente');
 
 -- La stessa cosa dalla console di Supabase, senza la funzione: solo le cascate.
 insert into public.accounts (id, user_id, name) values (pg_temp.id('b000', 21), pg_temp.id('a000', 2), 'Carta');
