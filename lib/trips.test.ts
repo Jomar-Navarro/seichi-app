@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { divideExpense, proposeAmount, settleUp, unassigned, type Participant, type RatedExpense } from "./trips";
+import { divideExpense, likelyTripTwins, proposeAmount, settleUp, unassigned, type Participant, type RatedExpense } from "./trips";
 
 /*
  * I conti di un viaggio (#305). I casi di `divideExpense` sono gli stessi di
@@ -121,5 +121,39 @@ describe("proposeAmount", () => {
 		["meno di un centesimo", 0.5, "JPY", "carta", null],
 	])("%s", (_, original, currency, account, expected) => {
 		expect(proposeAmount(original, currency, account, expenses, "EUR")).toBe(expected);
+	});
+});
+
+describe("likelyTripTwins — l'estratto conto che riporta una spesa di viaggio", () => {
+	const dinner = { account_id: "carta", to_account_id: "viaggio", date: "2026-11-03T11:00:00", amount: 60 };
+	const refund = { account_id: "viaggio", to_account_id: "carta", date: "2026-11-16T11:00:00", amount: 60 };
+	const out = (date: string, amount = 60) => ({ date, amount, direction: "uscita" as const });
+	const twins = (rows: Parameters<typeof likelyTripTwins>[0], movements = [dinner], account = "carta") => [
+		...likelyTripTwins(rows, movements, account),
+	];
+
+	it.each([
+		["lo stesso giorno", out("2026-11-03"), [0]],
+		["registrata tre giorni dopo", out("2026-11-06"), [0]],
+		["quattro giorni dopo è un'altra", out("2026-11-07"), []],
+		["il giorno prima, per il fuso", out("2026-11-02"), [0]],
+		["due giorni prima no", out("2026-11-01"), []],
+		["un altro importo", out("2026-11-03", 60.01), []],
+		["un accredito non è una spesa", { ...out("2026-11-03"), direction: "entrata" as const }, []],
+	])("%s", (_, row, expected) => {
+		expect(twins([row])).toEqual(expected);
+	});
+
+	it("un altro conto non c'entra", () => {
+		expect(twins([out("2026-11-03")], [dinner], "revolut")).toEqual([]);
+	});
+
+	it("un rimborso ricevuto è un accredito", () => {
+		expect(twins([{ date: "2026-11-16", amount: 60, direction: "entrata" }], [dinner, refund])).toEqual([0]);
+	});
+
+	it("un movimento vale per una riga sola", () => {
+		expect(twins([out("2026-11-03"), out("2026-11-03")])).toEqual([0]);
+		expect(twins([out("2026-11-03"), out("2026-11-04")], [dinner, dinner])).toEqual([0, 1]);
 	});
 });

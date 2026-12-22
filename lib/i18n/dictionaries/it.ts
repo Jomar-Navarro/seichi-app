@@ -2224,6 +2224,11 @@ export const it = {
 			 */
 			explain: "Decidi per gruppo: una scelta vale per tutte le righe che contiene.",
 			rows: { one: "{n} riga", other: "{n} righe" },
+			/** #305 — un sospetto, non un verdetto: per questo «sembra», e dice cosa succede. */
+			tripTwins: {
+				one: "{n} riga sembra già registrata in un viaggio: importandola conterebbe due volte.",
+				other: "{n} righe sembrano già registrate in un viaggio: importandole conterebbero due volte.",
+			},
 			/** Coda della lista aperta: dice che ce ne sono ALTRE, non quante in tutto. */
 			more: { one: "+ {n} altra riga", other: "+ {n} altre righe" },
 			undecided: { one: "{n} gruppo da decidere", other: "{n} gruppi da decidere" },
@@ -2279,6 +2284,11 @@ export const it = {
 			toImport: { one: "{n} movimento da importare", other: "{n} movimenti da importare" },
 			ignored: { one: "{n} riga ignorata", other: "{n} righe ignorate" },
 			unreadable: { one: "{n} riga illeggibile", other: "{n} righe illeggibili" },
+			/** Le righe che sembrano già registrate da un viaggio (#305): un sospetto, non un verdetto. */
+			tripTwins: {
+				one: "{n} riga sembra già registrata in un viaggio",
+				other: "{n} righe sembrano già registrate in un viaggio",
+			},
 			confirm: "Importa",
 			importing: "Importazione…",
 		},

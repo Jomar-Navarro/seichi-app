@@ -14,6 +14,7 @@ import { accountColor } from "@/lib/accounts";
 import type { Locale } from "@/lib/i18n/config";
 import { analyzeImport, runImport, undoImport } from "@/app/(main)/impostazioni/importa/actions";
 import { createAccount } from "@/app/(main)/conti/actions";
+import { likelyTripTwins, type TripMovement } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import type {
 	GenericMapping,
@@ -89,6 +90,7 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 	const [file, setFile] = useState<File | null>(null);
 	const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
 	const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null);
+	const [tripMovements, setTripMovements] = useState<TripMovement[]>([]);
 	const [mapping, setMapping] = useState<GenericMapping | null>(null);
 	const [decisions, setDecisions] = useState<Map<string, GroupDecision>>(new Map());
 	const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -160,6 +162,7 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 			}
 
 			setAnalysis(res.data);
+			setTripMovements(res.tripMovements);
 			return res.data;
 		} catch {
 			if (seq === analysisSeq.current) setError(t.common.genericError);
@@ -232,6 +235,20 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 	}
 
 	const result = analysis?.kind === "letto" ? analysis.result : null;
+
+	/*
+	 * Le righe che sembrano spese di viaggio già registrate (#305). Si ricalcola qui e non
+	 * nella action perché dipende dal conto, che si può cambiare dopo l'analisi.
+	 */
+	const tripTwins = useMemo(() => {
+		if (!result) return new Set<ParsedRow>();
+		const found = likelyTripTwins(result.rows, tripMovements, accountId);
+		return new Set(result.rows.filter((_, i) => found.has(i)));
+	}, [result, tripMovements, accountId]);
+	const twinsToImport = [...tripTwins].filter((r) => {
+		const target = decisions.get(r.groupId)?.target;
+		return target && target !== "ignora";
+	}).length;
 
 	/** Un gruppo è risolto se ha una decisione, e se un trasferimento ha l'altro capo. */
 	function resolved(g: ParsedGroup): boolean {
@@ -369,6 +386,7 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 								group={g}
 								decision={decisions.get(g.id) ?? null}
 								rows={result.rows.filter((r) => r.groupId === g.id)}
+								tripTwins={result.rows.filter((r) => r.groupId === g.id && tripTwins.has(r)).length}
 								accounts={known}
 								onCreated={(a) => setCreated((prev) => [...prev, a])}
 								categories={categories}
@@ -437,6 +455,9 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 								tone={TIPO_COLOR.entrata}
 								text={plural(t.import.summary.toImport, toImport, locale)}
 							/>
+							{twinsToImport > 0 && (
+								<SummaryLine muted text={plural(t.import.summary.tripTwins, twinsToImport, locale)} />
+							)}
 							{ignored > 0 && (
 								<SummaryLine muted text={plural(t.import.summary.ignored, ignored, locale)} />
 							)}
@@ -1053,6 +1074,8 @@ interface GroupCardProps {
 	group: ParsedGroup;
 	decision: GroupDecision | null;
 	rows: ParsedRow[];
+	/** Quante righe del gruppo sembrano già registrate da un viaggio (#305). */
+	tripTwins: number;
 	accounts: ImportAccount[];
 	categories: ImportCategory[];
 	fileAccountId: string;
@@ -1065,6 +1088,7 @@ function GroupCard({
 	group,
 	decision,
 	rows,
+	tripTwins,
 	accounts,
 	categories,
 	fileAccountId,
@@ -1166,6 +1190,13 @@ function GroupCard({
 						</p>
 					</div>
 				</div>
+
+				{tripTwins > 0 && (
+					<p className="text-[12px] leading-relaxed mt-3 flex gap-2">
+						<Info size={13} className="shrink-0 mt-0.5" />
+						<span>{plural(t.import.preview.tripTwins, tripTwins, locale)}</span>
+					</p>
+				)}
 
 				{group.noteKey && (
 					<p className="text-[12px] text-muted leading-relaxed mt-3 flex gap-2">

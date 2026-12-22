@@ -1236,6 +1236,10 @@ export const en: Dictionary = {
 			found: { one: "{n} movement found", other: "{n} movements found" },
 			explain: "Decide by group: one choice applies to every row it contains.",
 			rows: { one: "{n} row", other: "{n} rows" },
+			tripTwins: {
+				one: "{n} row looks already recorded in a trip: importing it would count it twice.",
+				other: "{n} rows look already recorded in a trip: importing them would count them twice.",
+			},
 			more: { one: "+ {n} more row", other: "+ {n} more rows" },
 			undecided: { one: "{n} group to decide", other: "{n} groups to decide" },
 			becomes: "Movement type",
@@ -1281,6 +1285,10 @@ export const en: Dictionary = {
 			toImport: { one: "{n} movement to import", other: "{n} movements to import" },
 			ignored: { one: "{n} row ignored", other: "{n} rows ignored" },
 			unreadable: { one: "{n} unreadable row", other: "{n} unreadable rows" },
+			tripTwins: {
+				one: "{n} row looks already recorded in a trip",
+				other: "{n} rows look already recorded in a trip",
+			},
 			confirm: "Import",
 			importing: "Importing…",
 		},

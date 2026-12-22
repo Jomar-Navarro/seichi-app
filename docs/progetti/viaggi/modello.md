@@ -216,7 +216,7 @@ difesa dal doppio tocco e dalla rete che cade dopo aver salvato.
 | `updateAccount()`, `setAccountArchived()`, `deleteAccount()` | il conto del viaggio si rinomina o si archivia da Conti, senza chiudere il viaggio |
 | `defaultAccount()` in `conti/accounts-data.ts` | sul computer `/conti` può aprire il conto del viaggio |
 | `saldoContiAttivi()` e «Saldo · N conti attivi» | la somma comprende il viaggio e va bene; `N` conta i soli conti veri, e la spiegazione nomina i viaggi |
-| `importa` | un estratto conto importato dopo registra due volte le spese pagate con la carta: `import_key` è NULL sui movimenti scritti dall'app. L'anteprima avvisa sulle righe con stesso conto, importo e giorno di un movimento di viaggio |
+| `importa` | un estratto conto importato dopo registra due volte le spese pagate con la carta: `import_key` è NULL sui movimenti scritti dall'app. L'anteprima avvisa sulle righe con stesso conto, verso e importo di un movimento di viaggio, dal giorno prima (il fuso) a tre giorni dopo (la registrazione della banca): `likelyTripTwins()`. È un avviso, non un blocco |
 | `updatePreferences()` | cambiando valuta del profilo gli importi convertiti diventano falsi. Con un viaggio aperto si rifiuta, spiegando perché |
 | `delete_current_user()` | le tabelle nuove non si cancellano. Ordine: movimenti, quote, spese, persone, conti, viaggi, categorie. La migration precedente che la definisce riceve la sua guardia |
 | `esporta/archivio/route.ts` | l'archivio completo non è completo |

@@ -132,3 +132,49 @@ export function proposeAmount(
 	// Una spesa minuscola può valere meno di un centesimo, e zero non si può salvare.
 	return proposed > 0 ? proposed : null;
 }
+
+/** Un movimento nato da un viaggio, quanto basta a riconoscerlo in un estratto conto. */
+export interface TripMovement {
+	account_id: string;
+	to_account_id: string | null;
+	/** Il timestamp di `transactions.date`. */
+	date: string;
+	amount: number;
+}
+
+/** La banca registra una spesa con la carta anche qualche giorno dopo; il giorno prima è il fuso. */
+const TWIN_DAYS_BEFORE = 1;
+const TWIN_DAYS_AFTER = 3;
+const dayNumber = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+
+/**
+ * Le righe di un estratto che sembrano spese di viaggio già registrate: stesso conto, stesso
+ * verso, stesso importo, e un giorno compatibile. Restituisce i loro indici.
+ *
+ * ⚠️ È un sospetto, non un verdetto, e serve ad avvisare: i movimenti scritti dall'app non
+ * hanno una `import_key`, quindi la deduplica dell'import non li vede (#305). Ogni movimento
+ * vale per una riga sola, o due caffè uguali si accuserebbero a vicenda.
+ */
+export function likelyTripTwins(
+	rows: readonly { date: string; amount: number; direction: "uscita" | "entrata" }[],
+	movements: readonly TripMovement[],
+	accountId: string,
+): Set<number> {
+	const free = [...movements];
+	const twins = new Set<number>();
+	rows.forEach((row, index) => {
+		const at = free.findIndex((m) => {
+			const late = dayNumber(row.date) - dayNumber(m.date);
+			return (
+				(row.direction === "uscita" ? m.account_id : m.to_account_id) === accountId &&
+				Math.round(m.amount * 100) === Math.round(row.amount * 100) &&
+				late >= -TWIN_DAYS_BEFORE &&
+				late <= TWIN_DAYS_AFTER
+			);
+		});
+		if (at < 0) return;
+		free.splice(at, 1);
+		twins.add(index);
+	});
+	return twins;
+}

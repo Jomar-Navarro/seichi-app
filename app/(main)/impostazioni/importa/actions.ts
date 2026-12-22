@@ -16,7 +16,9 @@ import type {
 	ImportSummary,
 	ParsedRow,
 } from "@/lib/import";
-import { logServerError } from "@/lib/errors";
+import { genericError, logServerError } from "@/lib/errors";
+import { readAll } from "@/lib/read-all";
+import type { TripMovement } from "@/lib/trips";
 
 /**
  * L'import di transazioni da file (Fase 21, issue #35).
@@ -32,7 +34,9 @@ import { logServerError } from "@/lib/errors";
  * Il costo è trascurabile — l'estratto Trade Republic di tre anni pesa 40 KB.
  */
 
-type AnalyzeResult = { data: ImportAnalysis } | { error: string };
+type AnalyzeResult =
+	/** `tripMovements`: ciò che i viaggi hanno già scritto nei giorni del file (#305). */
+	{ data: ImportAnalysis; tripMovements: TripMovement[] } | { error: string };
 type ImportResult = { data: ImportOutcome } | { error: string };
 
 /** Il testo del file, con i controlli che devono precedere qualsiasi lettura. */
@@ -71,7 +75,7 @@ async function readFile(
 
 /** Legge il file e dice cosa ha capito: profilo riconosciuto, o colonne da mappare. */
 export async function analyzeImport(form: FormData): Promise<AnalyzeResult> {
-	const { user, t } = await requireUser();
+	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
 	const file = await readFile(form, t);
@@ -83,8 +87,35 @@ export async function analyzeImport(form: FormData): Promise<AnalyzeResult> {
 	if (analysis.kind === "letto" && analysis.result.rows.length === 0) {
 		return { error: t.import.errors.empty };
 	}
+	if (analysis.kind !== "letto") return { data: analysis, tripMovements: [] };
 
-	return { data: analysis };
+	/*
+	 * Le spese di viaggio pagate con la carta tornano nell'estratto, e la deduplica non le
+	 * vede: non hanno una `import_key`. Si avvisa nell'anteprima. ⚠️ Una lettura fallita
+	 * ferma l'analisi: senza avviso direbbe «nessun doppione», che non lo sa.
+	 */
+	const days = analysis.result.rows.map((r) => r.date).sort();
+	const trips = await readAll(
+		(from, to) =>
+			supabase
+				.from("transactions")
+				.select("account_id, to_account_id, date, amount")
+				.eq("user_id", user.id)
+				.not("trip_expense_id", "is", null)
+				.gte("date", shiftDay(days[0], -7))
+				.lt("date", shiftDay(days[days.length - 1], 7))
+				.order("id")
+				.range(from, to),
+		"import: movimenti dei viaggi",
+	);
+	if (trips.error) return { error: genericError("import: movimenti dei viaggi", { message: trips.error }, t) };
+
+	return { data: analysis, tripMovements: trips.rows };
+}
+
+/** `YYYY-MM-DD` spostato di qualche giorno: un margine largo, il confronto vero è in `likelyTripTwins()`. */
+function shiftDay(day: string, days: number): string {
+	return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 function parseMapping(raw: FormDataEntryValue | null): GenericMapping | undefined {
