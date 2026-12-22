@@ -112,6 +112,11 @@ export function canonicalIcon(value: unknown): IconId | null {
 	return null;
 }
 
+/** Un id che si mostra ancora, col suo disegno, e che non si propone più. */
+export function isRetiredIcon(value: string): boolean {
+	return Object.hasOwn(RETIRED_ICONS, value);
+}
+
 /** Il controllo delle server action: una POST diretta può mandare qualunque stringa. */
 export function isIconId(value: unknown): value is string {
 	return canonicalIcon(value) !== null;

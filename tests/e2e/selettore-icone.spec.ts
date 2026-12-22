@@ -21,8 +21,12 @@ import { insertMovements, seedBasic } from "./support/seed";
  *        pannello si accorcia mentre si cerca;
  *   c7 · rimettere `top-0` alla testata di `IconLibrary`: cade lo scenario
  *        della testata, le icone ricompaiono sopra di lei;
- *   c6 · togliere `setCreatedId` da `CategorySheet`: cade l'ultimo, le
- *        categorie sono due.
+ *   c6 · togliere `setCreatedId` da `CategorySheet`: cade quello del limite,
+ *        le categorie sono due;
+ *   c8 · in `IconPicker`, togliere `drawing={value}`: cade quello dell'icona ritirata;
+ *   c9 · togliere `data-sheet-title`, `isStuck`, o l'effetto che riporta in
+ *        cima: cade la sua riga in quello della ricerca a metà elenco;
+ *   c10 · togliere `unsureBudget`: cade quello della risposta persa.
  */
 
 const row = (page: Page, name: string) =>
@@ -218,4 +222,92 @@ test("scorrendo la libreria le icone non ricompaiono sopra la testata", async ({
 		await page.getByRole("dialog", { name: "Nuova categoria" }).getByRole("button", { name: "Chiudi" }).click();
 		await expect(page.getByRole("dialog")).toHaveCount(0);
 	}
+});
+
+test("un'icona ritirata resta la sua, e il pannello mostra il suo disegno", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	// Com'è scritta dall'onboarding: `Utensils` è la sua gemella, fra le proposte.
+	await account.rest("PATCH", `categories?id=eq.${s.cat("Ristoranti")}`, { icon: "UtensilsCrossed" });
+	const icon = async () =>
+		(await account.rest<{ icon: string }[]>("GET", `categories?id=eq.${s.cat("Ristoranti")}&select=icon`))[0].icon;
+	expect(await icon()).toBe("UtensilsCrossed");
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	await row(page, "Ristoranti").getByRole("button", { name: "Modifica" }).click();
+	const sheet = page.getByRole("dialog", { name: "Modifica categoria" });
+
+	const drawing = (el: Element) => el.querySelector("svg")!.innerHTML;
+	const listed = await row(page, "Ristoranti").evaluate(drawing);
+	const chosen = sheet.locator('button[aria-pressed="true"]').filter({ has: page.locator("svg") });
+	await expect(chosen).toHaveCount(1);
+	expect(await chosen.evaluate(drawing), "lo stesso disegno della lista").toBe(listed);
+
+	// Toccarla non la cambia, e salvare nemmeno.
+	await chosen.click();
+	await sheet.getByRole("button", { name: "Salva modifiche" }).click();
+	await expect(sheet).toHaveCount(0);
+	expect(await icon()).toBe("UtensilsCrossed");
+});
+
+test("cercare a metà elenco: il campo si prende, l'elenco non salta, i risultati partono dall'inizio", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	await page.getByRole("button", { name: "Nuova spesa" }).click();
+	await page.getByRole("button", { name: "Tutte le icone" }).click();
+	const library = page.getByRole("dialog", { name: "Scegli un'icona" });
+	const search = library.getByRole("textbox", { name: "Cerca" });
+	await library.getByRole("button", { name: "Stella", exact: true }).scrollIntoViewIfNeeded();
+	const top = () => search.evaluate((el) => {
+		let node = el.parentElement!;
+		while (getComputedStyle(node).overflowY !== "auto") node = node.parentElement!;
+		return node.scrollTop;
+	});
+	const before = await top();
+	expect(before).toBeGreaterThan(500);
+
+	// La lente, non l'`<input>`: tutta la casella è il bersaglio (`Field`).
+	const box = (await search.boundingBox())!;
+	await page.mouse.click(box.x - 14, box.y + box.height / 2);
+	await expect.soft(search, "la lente porta il fuoco al campo").toBeFocused({ timeout: 2000 });
+	await search.focus();
+	// Oltre l'attesa di `useScrollFocusedIntoView` (300 ms).
+	await page.waitForTimeout(600);
+	expect.soft(await top(), "l'elenco non salta").toBe(before);
+
+	await search.fill("c");
+	await expect(library.getByRole("heading", { name: "Casa" })).toHaveCount(0);
+	expect.soft(await top(), "i risultati si leggono dall'inizio").toBe(0);
+});
+
+test("se la risposta del limite si perde, svuotarlo e riprovare lo toglie davvero", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	await page.getByRole("button", { name: "Nuova spesa" }).click();
+	const sheet = page.getByRole("dialog", { name: "Nuova categoria" });
+	await sheet.getByLabel("Nome").fill("Libri");
+	const limit = sheet.getByLabel("Limite di budget (facoltativo)");
+	await limit.fill("30");
+
+	// Il limite si scrive, la risposta non arriva.
+	let lost = 0;
+	await page.route("**/impostazioni/categorie", async (route) => {
+		if (lost > 0 || !route.request().postData()?.includes('"categoryId"')) return route.continue();
+		lost++;
+		await route.fetch();
+		return route.fulfill({ status: 500, body: "" });
+	});
+	await sheet.getByRole("button", { name: "Crea categoria" }).click();
+	await expect(sheet.getByRole("alert")).toBeVisible();
+	const amounts = async () => {
+		const [cat] = await account.rest<{ id: string }[]>("GET", "categories?name=eq.Libri&select=id");
+		return (await account.rest<{ amount: number | null }[]>("GET", `budgets?category_id=eq.${cat.id}&select=amount`)).map((b) => b.amount);
+	};
+	expect(await amounts(), "il limite c'era arrivato").toEqual([30]);
+
+	await limit.fill("");
+	await sheet.getByRole("button", { name: "Crea categoria" }).click();
+	await expect(sheet).toHaveCount(0);
+	expect(await amounts(), "la lapide").toEqual([null]);
 });

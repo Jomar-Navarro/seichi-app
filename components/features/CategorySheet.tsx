@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useId } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { announce } from "@/components/UI/Announcer";
@@ -86,6 +86,13 @@ export default function CategorySheet({
 	 * riprovare la aggiorna. Senza, «Crea categoria» ne creava una seconda.
 	 */
 	const [createdId, setCreatedId] = useState<string | null>(null);
+	/**
+	 * Il periodo di un limite spedito senza sapere se è arrivato: la risposta si è
+	 * persa, o era un errore. Finché c'è, «non è cambiato niente» non vale più, e
+	 * il salvataggio successivo riscrive il limite comunque. Senza, svuotarlo e
+	 * riprovare diceva «salvato» e lasciava in vigore quello di prima.
+	 */
+	const unsureBudget = useRef<BudgetPeriod | null>(null);
 	const [budgetPeriod, setBudgetPeriod] = useState<BudgetPeriod>("mensile");
 	const [budgetAmount, setBudgetAmount] = useState("");
 	/** budget già presente all'apertura: serve a capire se l'utente l'ha cambiato */
@@ -238,14 +245,8 @@ export default function CategorySheet({
 		// il campo budget ora è nascosto, l'utente non ha più alcun modo di
 		// toglierla. Un vicolo cieco creato da un cambio di tipo.
 		if (!showBudget) {
-			if (!initialBudget) return null;
-			const res = await setBudget({
-				categoryId,
-				period: initialBudget.period,
-				amount: null,
-				clock: clientClock(),
-			});
-			return "error" in res ? res.error : null;
+			const period = unsureBudget.current ?? initialBudget?.period;
+			return period ? writeBudget(categoryId, period, null) : null;
 		}
 
 		// `handleSubmit` ha già fermato un testo illeggibile: qui resta solo
@@ -258,15 +259,17 @@ export default function CategorySheet({
 				initialBudget !== null &&
 				parsed === initialBudget.amount &&
 				budgetPeriod === initialBudget.period);
-		if (unchanged) return null;
+		if (unchanged && !unsureBudget.current) return null;
 
-		const res = await setBudget({
-			categoryId,
-			period: budgetPeriod,
-			amount: parsed,
-			clock: clientClock(),
-		});
-		return "error" in res ? res.error : null;
+		return writeBudget(categoryId, budgetPeriod, parsed);
+	}
+
+	async function writeBudget(categoryId: string, period: BudgetPeriod, amount: number | null) {
+		unsureBudget.current = period;
+		const res = await setBudget({ categoryId, period, amount, clock: clientClock() });
+		if ("error" in res) return res.error;
+		unsureBudget.current = null;
+		return null;
 	}
 
 	return (

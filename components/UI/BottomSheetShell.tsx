@@ -113,7 +113,10 @@ export default function BottomSheetShell({ onClose, children, titleId, material 
 	 * #280 — il foglio si prende anche dall'intestazione, non solo dalla
 	 * maniglia (scheda §4.1). L'intestazione la scrive ogni foglio: è la riga
 	 * che contiene il titolo, la prima del contenuto. Trovata qui, vale per i
-	 * cinque fogli e per il prossimo, senza che nessuno se ne ricordi.
+	 * cinque fogli e per il prossimo, senza che nessuno se ne ricordi. Una
+	 * testata che contiene anche un campo (`IconPicker`) segna la sola riga del
+	 * titolo con `data-sheet-title`: un tocco sul campo prendeva il foglio, e la
+	 * tastiera non si apriva (#147).
 	 * `touch-action: none`: un dito che la trascina muove il foglio, non scorre.
 	 * ⚠️ `user-select: none`: il primo trascinamento selezionava il titolo, e il
 	 * secondo, partito sopra la selezione, la trascinava al posto del foglio (in
@@ -121,7 +124,9 @@ export default function BottomSheetShell({ onClose, children, titleId, material 
 	 */
 	useLayoutEffect(() => {
 		const title = document.getElementById(titleId);
-		const header = Array.from(scrollRef.current?.children ?? []).find((child) => title && child.contains(title));
+		const header =
+			title?.closest("[data-sheet-title]") ??
+			Array.from(scrollRef.current?.children ?? []).find((child) => title && child.contains(title));
 		if (!(header instanceof HTMLElement)) return;
 		header.setAttribute("data-sheet-grab", "");
 		header.style.touchAction = "none";

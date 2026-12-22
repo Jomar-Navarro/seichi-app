@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useId, useState } from "react";
+import { useDeferredValue, useId, useLayoutEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
@@ -12,6 +12,7 @@ import {
 	canonicalIcon,
 	ICON_THEME_IDS,
 	ICON_THEMES,
+	isRetiredIcon,
 	searchIcons,
 	SUGGESTED_ICONS,
 	type IconContext,
@@ -51,6 +52,19 @@ export default function IconPicker({ label, context, value, onChange }: IconPick
 	const chosen = canonicalIcon(value);
 	const suggested: readonly IconId[] = SUGGESTED_ICONS[context];
 	const outside = chosen !== null && !suggested.includes(chosen);
+	/*
+	 * ⚠️ La casella scelta si disegna con l'id SCRITTO, e toccarla non fa niente.
+	 * Un'icona ritirata sta al posto della sua gemella, ma ha un disegno suo, ed è
+	 * quello che si vede nelle liste: mostrare la gemella voleva dire segnare come
+	 * scelto un disegno mai scelto, e scriverlo al primo tocco. «Ristoranti»
+	 * nasce così.
+	 */
+	const tile = (id: IconId) =>
+		id === chosen ? (
+			<IconTile key={id} id={id} drawing={value} chosen onChoose={() => {}} />
+		) : (
+			<IconTile key={id} id={id} chosen={false} onChoose={onChange} />
+		);
 
 	return (
 		<div className="flex flex-col gap-2">
@@ -58,12 +72,8 @@ export default function IconPicker({ label, context, value, onChange }: IconPick
 				{label}
 			</p>
 			<div role="group" aria-labelledby={labelId} className={GRID}>
-				{/* Col suo id e non con quello della libreria: un'icona ritirata si
-				    mostra col disegno che ha nelle liste. */}
-				{outside && <IconTile id={chosen} drawing={value} chosen onChoose={() => {}} />}
-				{suggested.map((id) => (
-					<IconTile key={id} id={id} chosen={id === chosen} onChoose={onChange} />
-				))}
+				{outside && tile(chosen)}
+				{suggested.map(tile)}
 			</div>
 			<Button variant="secondary" size="compact" onClick={() => setOpen(true)} className="mt-1 w-full">
 				{t.icons.all}
@@ -71,7 +81,8 @@ export default function IconPicker({ label, context, value, onChange }: IconPick
 
 			{open && (
 				<IconLibrary
-					chosen={chosen}
+					// Una ritirata lì non c'è: nessuna casella è la scelta.
+					chosen={isRetiredIcon(value) ? null : chosen}
 					onChoose={(id) => {
 						onChange(id);
 						setOpen(false);
@@ -104,6 +115,14 @@ function IconLibrary({
 	const wanted = useDeferredValue(query.trim());
 	const results = wanted ? searchIcons(wanted, words) : null;
 
+	// Una ricerca nuova si legge dall'inizio: i nomi trovati stanno per primi, e
+	// da metà elenco restavano sopra il bordo. Di colpo: il contenuto è un altro.
+	const headerRef = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const scroller = headerRef.current?.parentElement;
+		if (scroller) scroller.scrollTop = 0;
+	}, [wanted]);
+
 	return (
 		<BottomSheetShell onClose={onClose} titleId={titleId} material="v2">
 			{/* Titolo, «Chiudi» e ricerca restano in cima mentre le icone scorrono.
@@ -111,8 +130,8 @@ function IconLibrary({
 			    `top-0` restava scoperta la fascia del margine (24 sul computer), e le
 			    icone ricomparivano sopra la ricerca. La testata si incolla al bordo
 			    vero, e da `lg:` il margine se lo porta dentro. */}
-			<div className="sticky -top-2 lg:-top-6 lg:-mt-6 lg:pt-6 z-10 shrink-0 bg-sheet -mx-5 px-5 lg:-mx-7 lg:px-7 pb-3">
-				<div className="flex items-center gap-1 shrink-0">
+			<div ref={headerRef} className="sticky -top-2 lg:-top-6 lg:-mt-6 lg:pt-6 z-10 shrink-0 bg-sheet -mx-5 px-5 lg:-mx-7 lg:px-7 pb-3">
+				<div data-sheet-title="" className="flex items-center gap-1 shrink-0">
 					<h2 id={titleId} className="flex-1 min-w-0 text-section">
 						{t.icons.title}
 					</h2>
