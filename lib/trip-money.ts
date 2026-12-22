@@ -55,7 +55,10 @@ export function tripDates(start: string, end: string | null, locale: Locale, tod
 		...(year ? { year: "numeric" as const } : {}),
 	});
 	const day = (iso: string) => new Date(`${iso}T12:00:00`);
-	return end && end !== start ? format.formatRange(day(start), day(end)) : format.format(day(start));
+	if (!end || end === start) return format.format(day(start));
+	// A mano e non con `formatRange()`: in italiano scrive «03–16 novembre», con lo zero.
+	const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+	return `${sameMonth ? `${Number(start.slice(8))}–` : `${format.format(day(start))} – `}${format.format(day(end))}`;
 }
 
 /** La valuta in una frase, al plurale: «Importo in euro», «Scrivi in dollari statunitensi». */
