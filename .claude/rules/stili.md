@@ -126,6 +126,9 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
 3. **`overflow-x-auto` ritaglia anche in verticale**: ombre e tendine `absolute`.
    - Una riga di chip scorre (`ChipRow`), con tendine `fixed` (`ChoiceMenu`).
    - In un carosello il padding va sulle pagine, non sul contenitore.
+   - Una testata `sticky` dentro `BottomSheetShell` si incolla con `-top-2
+     lg:-top-6`, non `top-0`, che conta dal bordo interno del padding. Perché:
+     ciò che scorre ricompariva sopra di lei (`issue-147-icone-libreria`).
 4. **`backdrop-filter` crea un contesto di impilamento**: nessuno z-index scritto
    dentro una card di vetro ne esce, e il livello lo alza il chiamante.
 5. **La scala degli z-index**: `BottomNav` 40, una card con la tendina aperta 60,

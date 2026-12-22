@@ -65,6 +65,12 @@ Aperta il 2026-11-03 usando l'app, fatta il 2026-12-22. Nessuna migration.
   suo tipo era l'ultimo della riga. `ChipRow` si apre sul chip scelto, anche per
   il tipo di un conto.
 
+- **Le icone ricomparivano sopra la ricerca** scorrendo la libreria (visto da
+  Jomar provandola, su computer e telefono). `sticky top-0` conta dal bordo
+  interno del margine del pannello, e quella fascia restava scoperta: 24 px da
+  `lg:`, 8 sotto. Le fotografie non la mostravano, perché nessuna era a metà
+  scorrimento. Ora tutta la testata, «Chiudi» compreso, sta a filo del pannello.
+
 ### Il peso, misurato
 
 JavaScript compresso (gzip) per pagina, `next build` prima e dopo:
@@ -85,7 +91,7 @@ icone usate, le farebbe comparire dopo le righe: scartata.
 
 - Unitari in `lib/icon-library.test.ts`: l'elenco degli id di prima, copiato a
   mano, dev'essere ancora valido per intero.
-- `tests/e2e/selettore-icone.spec.ts`, cinque scenari. Le sei controprove (c1-c6,
+- `tests/e2e/selettore-icone.spec.ts`, sei scenari. Le sette controprove (c1-c7,
   in cima al file) sono state eseguite, e ognuna fa cadere il suo.
 - Per provare un'action che fallisce si risponde 500, non si interrompe la
   richiesta: quando la rete cade Next la ripete da sé, e lo scenario passava
