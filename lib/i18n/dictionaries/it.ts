@@ -950,6 +950,7 @@ export const it = {
 			changeAmount: "Cambia importo",
 			/** Sotto la cifra, prima del trattino: da dove vengono gli importi proposti. */
 			likeLast: "come l'ultima spesa",
+			likeThis: "al cambio di questa spesa",
 			noRate: "Quanto ti è costata lo scrivi dopo",
 			writeIn: "Scrivi in {currency}",
 			whoPaid: "Chi ha pagato",
@@ -968,8 +969,12 @@ export const it = {
 			notePlaceholder: "Per esempio cena",
 			date: "Data",
 			homeAmount: "Importo in {currency}",
-			homeHintLast: "Dal cambio dell'ultima spesa. Puoi scrivere l'addebito vero.",
-			homeHintEmpty: "Quanto ti è stato addebitato. La prossima volta lo propongo io.",
+			homeHintLast: "Dal cambio dell'ultima spesa. Se è diverso, correggilo.",
+			homeHintThis: "Dal cambio di questa spesa. Se è diverso, correggilo.",
+			/** Ho pagato io; ha pagato un altro. `homeNext` segue l'una o l'altra. */
+			homeCharged: "Quanto ti è stato addebitato.",
+			homeWorth: "A quanto corrisponde.",
+			homeNext: "La prossima volta lo propongo io.",
 			save: "Salva spesa",
 			saveChanges: "Salva modifiche",
 			delete: "Elimina spesa",

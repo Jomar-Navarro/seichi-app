@@ -106,6 +106,10 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 					})),
 					home,
 				);
+	/** Il cambio proposto è quello della spesa che si sta correggendo, non dell'ultima. */
+	const ownRate =
+		expense !== null && expense.currency === currency && expense.account_id === (mine ? account.accountId : null);
+	const rateSource = ownRate ? t.trips.expense.likeThis : t.trips.expense.likeLast;
 	const chargedText = charged ?? (proposed === null ? "" : formatAmountInput(proposed, locale));
 	const chargedParsed = parseAmountInput(chargedText, locale, home);
 	const total =
@@ -179,6 +183,20 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 			notes: notes.trim() || null,
 		});
 
+	/** Sotto l'importo nella mia valuta: da dove viene, o cosa scriverci. */
+	const homeHint =
+		charged === null && proposed !== null
+			? ownRate
+				? t.trips.expense.homeHintThis
+				: t.trips.expense.homeHintLast
+			: [
+					mine ? t.trips.expense.homeCharged : t.trips.expense.homeWorth,
+					// Una spesa già salvata non ha una prossima volta da promettere.
+					expense ? "" : t.trips.expense.homeNext,
+				]
+					.join(" ")
+					.trim();
+
 	const each =
 		split === "uguali" && people.length > 1 && original !== null
 			? fill(t.trips.expense.each, {
@@ -213,7 +231,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 											(proposed !== null ? (
 												<>
 													<p className="text-body font-medium tabular-nums">{money(proposed)}</p>
-													<p className="text-note text-muted">{t.trips.expense.likeLast}</p>
+													<p className="text-note text-muted">{rateSource}</p>
 												</>
 											) : (
 												<p className="text-note text-muted">{t.trips.expense.noRate}</p>
@@ -266,7 +284,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 										{currency !== home && total !== null && (
 											<span className="text-note text-muted tabular-nums">
 												{money(total)}
-												{charged === null && ` · ${t.trips.expense.likeLast}`}
+												{charged === null && ` · ${rateSource}`}
 											</span>
 										)}
 									</button>
@@ -375,7 +393,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 											value={chargedText}
 											onChange={(e) => setCharged(e.target.value)}
 											leading={currencySymbol(home, locale)}
-											hint={charged === null && proposed !== null ? t.trips.expense.homeHintLast : t.trips.expense.homeHintEmpty}
+											hint={homeHint}
 											error={amountErrorMessage(chargedParsed, t, locale, home) ?? undefined}
 										/>
 									)}
