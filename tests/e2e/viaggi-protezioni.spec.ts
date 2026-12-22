@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
-import { field, newMovement } from "./support/app";
+import { choose, field, newMovement } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
-import { seedBasic, seedTrip } from "./support/seed";
+import { seedBasic, seedTrip, todayNoon } from "./support/seed";
 
 /**
  * Un viaggio non falsa il resto dell'app (#305): una cena da € 60,00 pagata da me per tre
@@ -101,4 +101,38 @@ test("con un viaggio aperto la valuta non cambia", async ({ page, account }) => 
 	await open(page, "/impostazioni");
 	await pick(/Dollaro|USD/);
 	await expect.poll(currency).toBe("USD");
+});
+
+/*
+ * La carta riporta la cena il giorno dopo: l'import la scriverebbe una seconda volta, perché
+ * i movimenti di un viaggio non hanno una `import_key`. Controprova, c6: `tripMovements`
+ * sempre vuoto in `analyzeImport()`, e il test cade sull'avviso.
+ */
+test("l'import avvisa sulle righe già registrate in un viaggio", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	const day = (ago: number) => todayNoon(ago).slice(0, 10);
+	const csv = [
+		"date,type,asset_class,name,amount,fee,tax,description,transaction_id,counterparty_name,counterparty_iban,payment_reference",
+		`${day(0)},CARD_TRANSACTION,,Izakaya,-60.000000,,,Card,e2e-cena,,,`,
+		`${day(0)},CARD_TRANSACTION,,Izakaya,-12.000000,,,Card,e2e-altro,,,`,
+	].join("\n");
+	await login(page, account);
+	await open(page, "/impostazioni/importa");
+	await page.locator('input[type="file"]').setInputFiles({ name: "estratto.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
+	await expect(page.getByText(/^Estratto Trade Republic/)).toBeVisible();
+
+	// Sul conto con cui non ho pagato non c'è niente da segnalare.
+	await choose(page, "Conto dell'estratto", "Revolut");
+	await page.getByRole("button", { name: "Continua" }).click();
+	await expect(page.getByText("2 movimenti trovati")).toBeVisible();
+	const warning = page.getByText("1 riga sembra già registrata in un viaggio: importandola conterebbe due volte.");
+	await expect(warning).toHaveCount(0);
+
+	await open(page, "/impostazioni/importa");
+	await page.locator('input[type="file"]').setInputFiles({ name: "estratto.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
+	await expect(page.getByText(/^Estratto Trade Republic/)).toBeVisible();
+	await choose(page, "Conto dell'estratto", "Conto principale");
+	await page.getByRole("button", { name: "Continua" }).click();
+	await expect(warning).toBeVisible();
 });
