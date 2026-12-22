@@ -143,3 +143,39 @@ test("eliminare dalla conferma toglie la riga, e non torna", async ({ page, acco
 	await expect(rule, "la ricorrenza eliminata non ricompare").toHaveCount(0);
 	expect(await account.rest<unknown[]>("GET", "recurring_rules?select=id")).toHaveLength(0);
 });
+
+/**
+ * ⚠️ Il difetto che custodisce (#147): Next riscrive la voce di cronologia
+ * corrente a ogni transizione del router, e il segno del pannello spariva.
+ * Aprendone uno sopra e chiudendolo, si chiudeva anche quello sotto. Succedeva
+ * da solo, aprendo il pannello appena caricata la pagina (3 giri su 12); qui la
+ * riscrittura la fa lo scenario, nello stesso modo.
+ *
+ * Controprova: togliere `remarkBelow()` da `useCloseOnBack`.
+ */
+test("chiudere il pannello sopra lascia quello sotto, anche se Next ha riscritto la sua voce", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	await page.getByRole("button", { name: "Nuova spesa" }).click();
+	const sheet = page.getByRole("dialog", { name: "Nuova categoria" });
+	await sheet.getByLabel("Nome").fill("Libri");
+	await page.evaluate(() => {
+		const next = { ...window.history.state };
+		delete next.seichiModal;
+		delete next.seichiDepth;
+		window.history.replaceState(next, "");
+	});
+
+	await sheet.getByRole("button", { name: "Tutte le icone" }).click();
+	const library = page.getByRole("dialog", { name: "Scegli un'icona" });
+	await library.getByRole("button", { name: "Chiudi" }).click();
+	await expect(library).toHaveCount(0);
+	// Il `popstate` arriva dopo: si aspetta che la voce della libreria sia tolta.
+	await expect.poll(() => page.evaluate(() => window.history.state?.seichiDepth ?? 0)).not.toBe(2);
+	await expect(sheet.getByLabel("Nome"), "ciò che era scritto resta").toHaveValue("Libri");
+
+	await back(page);
+	await expect(sheet).toHaveCount(0);
+	await expect(page).toHaveURL(/\/impostazioni\/categorie$/);
+});
