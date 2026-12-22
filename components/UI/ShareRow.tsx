@@ -38,6 +38,8 @@ interface ShareRowProps {
 	amount: ReactNode;
 	/** La parte, fra 0 e 1; `null` se non c'è un totale di cui esserlo: niente barra. */
 	share?: number | null;
+	/** Dove sta il limite sulla stessa scala di `share`, fra 0 e 1: una tacca (#312). */
+	mark?: number | null;
 	/** La didascalia: a sinistra la percentuale, a destra un altro fatto. */
 	caption?: string;
 	captionEnd?: string;
@@ -49,9 +51,11 @@ interface ShareRowProps {
 	 * nome e cifra allo scheletro, e loro fanno il viaggio. Solo con `href`.
 	 */
 	journey?: JourneyPreview;
+	/** Per una riga che si apre in un pannello (il limite di una categoria, #312), al posto di `href`. */
+	onClick?: () => void;
 }
 
-export default function ShareRow({ icon, tone, title, amount, share = null, caption, captionEnd, href, current = false, journey }: ShareRowProps) {
+export default function ShareRow({ icon, tone, title, amount, share = null, mark = null, caption, captionEnd, href, current = false, journey, onClick }: ShareRowProps) {
 	const content = (
 		<>
 			{icon && (
@@ -68,7 +72,15 @@ export default function ShareRow({ icon, tone, title, amount, share = null, capt
 						{amount}
 					</span>
 				</span>
-				{share !== null && <ProgressBar value={share} tone={tone} />}
+				{share !== null && (
+					<span className="relative block">
+						<ProgressBar value={share} tone={tone} />
+						{mark !== null && (
+							// Trattenuta dentro la barra: a fondo scala uscirebbe a destra.
+							<span aria-hidden className="absolute -top-1 w-0.5 h-3 rounded-full bg-foreground" style={{ left: `min(${mark * 100}%, 100% - 2px)` }} />
+						)}
+					</span>
+				)}
 				{(caption || captionEnd) && (
 					<span className="flex items-baseline justify-between gap-3 text-caption text-muted tabular-nums">
 						<span>{caption}</span>
@@ -82,6 +94,13 @@ export default function ShareRow({ icon, tone, title, amount, share = null, capt
 	const classes =
 		"flex items-center gap-3.5 px-5 py-4 text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
 
+	if (onClick) {
+		return (
+			<button type="button" onClick={onClick} className={`${classes} w-full text-left cursor-pointer hover:bg-selected active:bg-selected`}>
+				{content}
+			</button>
+		);
+	}
 	if (!href) return <div className={classes}>{content}</div>;
 	return (
 		<Link

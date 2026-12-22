@@ -5,8 +5,9 @@ import { isStorableAmount } from "@/lib/amount";
 import { requireUser } from "@/lib/auth";
 import { genericError } from "@/lib/errors";
 import { fill } from "@/lib/i18n/format";
-import { isStorableNotes, NOTES_MAX } from "@/lib/notes";
+import { isStorableNotes, NOTES_MAX, notesLength } from "@/lib/notes";
 import { isTripCurrency } from "@/lib/trip-money";
+import { TASK_PERSON_MAX, TASK_TITLE_MAX, type TripTask } from "@/lib/trips";
 
 /**
  * Le scritture dei viaggi (#305). Ogni regola sui soldi sta nelle funzioni del database
@@ -44,21 +45,22 @@ export interface TripInput {
 	currency: string;
 	/** Gli altri, nell'ordine in cui si leggono: io ci sono già. */
 	people: { id: string; name: string }[];
-	payAccountId: string | null;
-	/** Solo creando il viaggio: il conto nuovo da cui si paga. */
-	newAccount: { id: string; name: string } | null;
+	/** Quanto voglio spendere (#312); `null` = non lo dico. `id` è della riga, se nasce adesso. */
+	budget: { id: string; amount: number } | null;
 }
 
 export async function saveTrip(input: TripInput): Promise<Result> {
-	const { supabase, user, t } = await requireUser();
+	const { supabase, user, t, currency } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
 	const named = (name: string) => name.trim() !== "" && name.trim().length <= 50;
-	if (!named(input.name) || !input.people.every((p) => named(p.name)) || (input.newAccount && !named(input.newAccount.name))) {
-		return { error: t.trips.errors.nameRequired };
-	}
+	if (!named(input.name) || !input.people.every((p) => named(p.name))) return { error: t.trips.errors.nameRequired };
 	if (!isTripCurrency(input.currency)) return { error: t.trips.errors.saveFailed };
 	if (input.endDate && input.endDate < input.startDate) return { error: t.trips.errors.datesOrder };
+
+	if (input.budget && (!isStorableAmount(input.budget.amount, currency) || !(input.budget.amount > 0))) {
+		return { error: t.errors.amountInvalid };
+	}
 
 	const { error } = await supabase.rpc("save_trip", {
 		p_trip_id: input.id,
@@ -67,10 +69,28 @@ export async function saveTrip(input: TripInput): Promise<Result> {
 		p_end_date: input.endDate,
 		p_currency: input.currency,
 		p_people: input.people.map(({ id, name }) => ({ id, name })),
-		p_pay_account_id: input.payAccountId ?? undefined,
-		p_new_account: input.newAccount ? { ...input.newAccount, type: "corrente" } : undefined,
 	});
-	return error ? { error: tripError("viaggi: salvataggio", error, t) } : done();
+	if (error) return { error: tripError("viaggi: salvataggio", error, t) };
+
+	/*
+	 * Il budget va dopo: la sua riga vuole il viaggio. Se fallisce solo lui il viaggio c'è, e va
+	 * detto e mostrato: chi chiudesse il pannello credendolo perso ne farebbe un altro.
+	 */
+	const budget = input.budget
+		? await supabase.rpc("save_trip_plan_row", {
+				p_trip_id: input.id,
+				p_id: input.budget.id,
+				p_side: "soldi",
+				p_amount: input.budget.amount,
+				p_per_day: false,
+				p_category_id: null,
+				p_label: null,
+			})
+		: await supabase.from("budget_plan_rows").delete().eq("user_id", user.id).eq("trip_id", input.id).eq("side", "soldi");
+	const saved = done();
+	if (!budget.error) return saved;
+	genericError("viaggi: budget", budget.error, t);
+	return { error: t.trips.errors.budgetFailed };
 }
 
 export interface TripExpenseInput {
@@ -91,6 +111,11 @@ export interface TripExpenseInput {
 	toAccountId: string | null;
 	categoryId: string | null;
 	notes: string | null;
+	/**
+	 * L'id di un conto «Contanti» che ancora non c'è (#312): nasce qui, la prima volta che si
+	 * pagano o si ricevono contanti. Nessuno deve crearlo prima.
+	 */
+	newCashId: string | null;
 }
 
 export async function saveTripExpense(input: TripExpenseInput): Promise<Result> {
@@ -101,6 +126,17 @@ export async function saveTripExpense(input: TripExpenseInput): Promise<Result> 
 	}
 	if (!isTripCurrency(input.currency)) return { error: t.trips.errors.saveFailed };
 	if (!isStorableNotes(input.notes)) return { error: fill(t.errors.notesTooLong, { max: NOTES_MAX }) };
+
+	if (input.newCashId && (input.accountId === input.newCashId || input.toAccountId === input.newCashId)) {
+		// Un secondo tocco rimanda lo stesso id, e lo trova: ne nasce uno solo.
+		const created = await supabase
+			.from("accounts")
+			.upsert(
+				{ id: input.newCashId, user_id: user.id, name: t.accounts.types.contanti, type: "contanti", initial_balance: 0 },
+				{ onConflict: "id", ignoreDuplicates: true },
+			);
+		if (created.error) return { error: tripError("viaggio: conto dei contanti", created.error, t) };
+	}
 
 	const { error } = await supabase.rpc("save_trip_expense", {
 		p_expense_id: input.id,
@@ -141,4 +177,72 @@ export async function deleteTrip(id: string): Promise<Result> {
 	if (!user) return { error: t.errors.notAuthenticated };
 	const { error } = await supabase.rpc("delete_trip", { p_trip_id: id });
 	return error ? { error: tripError("viaggio: eliminazione", error, t) } : done();
+}
+
+export interface TripLimitInput {
+	id: string;
+	tripId: string;
+	categoryId: string;
+	amount: number;
+	perDay: boolean;
+}
+
+/** Il limite di una categoria nel viaggio (#312). */
+export async function saveTripLimit(input: TripLimitInput): Promise<Result> {
+	const { supabase, user, t, currency } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	if (!isStorableAmount(input.amount, currency) || !(input.amount > 0)) return { error: t.errors.amountInvalid };
+
+	const { error } = await supabase.rpc("save_trip_plan_row", {
+		p_trip_id: input.tripId,
+		p_id: input.id,
+		p_side: "voci",
+		p_amount: input.amount,
+		p_per_day: input.perDay,
+		p_category_id: input.categoryId,
+		p_label: null,
+	});
+	// Un altro dispositivo ne ha appena messo uno sulla stessa categoria.
+	if (error?.code === "23505") return { error: t.trips.limit.exists };
+	return error ? { error: tripError("viaggio: limite", error, t) } : done();
+}
+
+export async function deleteTripLimit(id: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.from("budget_plan_rows").delete().eq("user_id", user.id).eq("id", id).eq("side", "voci");
+	return error ? { error: tripError("viaggio: limite, eliminazione", error, t) } : done();
+}
+
+export type TripTaskInput = Omit<TripTask, "done"> & { tripId: string };
+
+/** Un promemoria nuovo, o corretto (#312). La spunta non passa di qui: `upsert` la lascia com'è. */
+export async function saveTripTask(input: TripTaskInput): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const title = input.title.trim();
+	const person = input.person?.trim() || null;
+	if (!title || notesLength(title) > TASK_TITLE_MAX) return { error: fill(t.trips.tasks.titleInvalid, { max: TASK_TITLE_MAX }) };
+	if (person && notesLength(person) > TASK_PERSON_MAX) return { error: fill(t.trips.tasks.titleInvalid, { max: TASK_PERSON_MAX }) };
+
+	const { error } = await supabase
+		.from("trip_tasks")
+		.upsert({ id: input.id, user_id: user.id, trip_id: input.tripId, kind: input.kind, title, person, due_date: input.due_date });
+	return error ? { error: tripError("viaggio: promemoria", error, t) } : done();
+}
+
+export async function setTripTaskDone(id: string, value: boolean): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { data, error } = await supabase.from("trip_tasks").update({ done: value }).eq("user_id", user.id).eq("id", id).select("id");
+	if (error) return { error: tripError("viaggio: spunta", error, t) };
+	// Zero righe non è un errore per il database: è stato tolto da un altro dispositivo.
+	return data.length === 0 ? { error: t.trips.errors.saveFailed } : done();
+}
+
+export async function deleteTripTask(id: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.from("trip_tasks").delete().eq("user_id", user.id).eq("id", id);
+	return error ? { error: tripError("viaggio: promemoria, eliminazione", error, t) } : done();
 }

@@ -38,7 +38,7 @@ export default function AccountsTrips({ trips, titleId }: { trips: TripSummary[]
 			) : (
 				<StoneGroup>
 					{open.length > 0 ? (
-						open.map((trip) => <TripRow key={trip.id} trip={trip} />)
+						open.map((trip) => <TripRow key={trip.id} trip={trip} show="position" />)
 					) : (
 						<CommandRow icon={<PlaneIcon size={22} strokeWidth={1.5} />} label={t.trips.none} trailing="page" href="/viaggi" />
 					)}

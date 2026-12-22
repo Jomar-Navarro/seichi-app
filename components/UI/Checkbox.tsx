@@ -7,7 +7,8 @@ import type { ReactNode } from "react";
  * La casella della v2 (D19): **un cerchio**, la stessa per scegliere
  * categorie, accettare un consenso e mostrare un requisito soddisfatto.
  *
- * Vuota è un anello deciso (`--line-strong`, 1,5) sul fondo dei campi; piena è
+ * Vuota è un anello deciso (`--text-muted`, 1,5) sul fondo dei campi: `--line-strong` sul
+ * chiaro stava sotto i 3:1 che servono a un comando (#312); piena è
  * nell'inchiostro principale con la spunta color carta. Mai verde: una spunta
  * verde direbbe «entrata» (v2 §6). Mai quadrata: un quadratino arrotondato
  * chiederebbe un quarto raggio (v2 §7).
@@ -24,7 +25,7 @@ export function CheckMark({ checked, size = "md" }: { checked: boolean; size?: "
 		<span
 			aria-hidden
 			className={`${box} shrink-0 rounded-full flex items-center justify-center ${
-				checked ? "bg-cta text-cta-text" : "bg-field shadow-[inset_0_0_0_1.5px_var(--line-strong)]"
+				checked ? "bg-cta text-cta-text" : "bg-field shadow-[inset_0_0_0_1.5px_var(--text-muted)]"
 			}`}
 		>
 			{checked && <Check size={size === "md" ? 14 : 10} strokeWidth={size === "md" ? 2.5 : 3} />}

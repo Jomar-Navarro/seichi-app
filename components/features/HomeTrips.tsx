@@ -31,17 +31,14 @@ export default function HomeTrips({ trips }: { trips: { id: string; name: string
 								<PlaneIcon size={22} strokeWidth={1.5} aria-hidden className="shrink-0 text-ao" />
 								<span className="flex-1 min-w-0 flex flex-col">
 									<span className="truncate text-body font-medium">{trip.name}</span>
-									<span className="truncate text-note text-muted tabular-nums">
-										{trip.balance === 0 ? (
-											t.trips.meEven
-										) : (
-											<>
-												{before}
-												<HideableAmount value={formatMoney(Math.abs(trip.balance), { locale, currency, decimals: 2 })} />
-												{after}
-											</>
-										)}
-									</span>
+									{/* Pari, o in viaggio senza compagnia, non c'è niente da dire. */}
+									{trip.balance !== 0 && (
+										<span className="truncate text-note text-muted tabular-nums">
+											{before}
+											<HideableAmount value={formatMoney(Math.abs(trip.balance), { locale, currency, decimals: 2 })} />
+											{after}
+										</span>
+									)}
 								</span>
 							</Link>
 							<Button variant="secondary" size="compact" href={newTripExpenseHref(trip.id)} className="shrink-0 whitespace-nowrap">

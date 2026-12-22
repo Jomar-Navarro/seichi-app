@@ -74,6 +74,23 @@ type TripPositionsView = Override<
 	}
 >;
 
+/** `budget_plan_rows_side_check`: il lato, e il tipo che quel lato ammette (`soldi` di un viaggio: NULL). */
+type BudgetPlanRowsTable = Override<
+	Tables["budget_plan_rows"],
+	{
+		Row: Override<
+			Tables["budget_plan_rows"]["Row"],
+			{ side: "soldi" | "voci"; type: "entrata" | "spesa" | "abbonamento" | "risparmio" | "investimento" | null }
+		>;
+	}
+>;
+
+/** `trip_tasks_kind_check`. */
+type TripTasksTable = Override<
+	Tables["trip_tasks"],
+	{ Row: Override<Tables["trip_tasks"]["Row"], { kind: "ricordare" | "regalo" }> }
+>;
+
 type SaveTripArgs = Functions["save_trip"]["Args"];
 type SaveTripExpenseArgs = Functions["save_trip_expense"]["Args"];
 
@@ -112,6 +129,11 @@ type AppFunctions = Override<
 				>;
 			}
 		>;
+		/** Una voce libera non ha categoria, una con la categoria non ha un nome suo. */
+		save_trip_plan_row: Override<
+			Functions["save_trip_plan_row"],
+			{ Args: Override<Functions["save_trip_plan_row"]["Args"], { p_category_id: string | null; p_label: string | null }> }
+		>;
 		/** Le righe di `budgets`: `category_id` NULL = il globale, `amount` NULL = la lapide. */
 		budgets_at: Override<
 			Functions["budgets_at"],
@@ -141,7 +163,10 @@ export type AppDatabase = Override<
 		public: Override<
 			Public,
 			{
-				Tables: Override<Tables, { accounts: AccountsTable; trip_expenses: TripExpensesTable }>;
+				Tables: Override<
+					Tables,
+					{ accounts: AccountsTable; trip_expenses: TripExpensesTable; budget_plan_rows: BudgetPlanRowsTable; trip_tasks: TripTasksTable }
+				>;
 				Views: Override<Views, { account_balances: AccountBalancesView; trip_positions: TripPositionsView }>;
 				Functions: AppFunctions;
 			}

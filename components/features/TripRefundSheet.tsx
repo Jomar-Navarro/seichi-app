@@ -13,7 +13,8 @@ import type { Payment, Trip, TripExpense } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 import { TripDateField, TripNoteField } from "./TripExpenseSheet";
-import { EntryFooter, TripAccountField, usePersonName, useTripAccount } from "./TripPieces";
+import { TripPayField, useTripPay } from "./TripPay";
+import { EntryFooter, usePersonName } from "./TripPieces";
 
 interface TripRefundSheetProps {
 	trip: Trip;
@@ -40,7 +41,7 @@ export default function TripRefundSheet({ trip, refund, onClose }: TripRefundShe
 	const [amount, setAmount] = useState(() => formatAmountInput(refund.amount, locale));
 	const [notes, setNotes] = useState(saved?.notes ?? "");
 	const [date, setDate] = useState(() => (saved ? new Date(dbInstant(saved.date)) : new Date()));
-	const account = useTripAccount(trip.pay_account_id, saved?.account_id ?? saved?.to_account_id ?? null);
+	const pay = useTripPay(trip, saved?.account_id ?? saved?.to_account_id ?? null, "card");
 	const mine = from === me || to === me;
 
 	const parsed = parseAmountInput(amount, locale, currency);
@@ -62,10 +63,11 @@ export default function TripRefundSheet({ trip, refund, onClose }: TripRefundShe
 			amount: value ?? 0,
 			split: null,
 			shares: [],
-			accountId: from === me ? account.accountId : null,
-			toAccountId: to === me ? account.accountId : null,
+			accountId: from === me ? pay.accountId : null,
+			toAccountId: to === me ? pay.accountId : null,
 			categoryId: null,
 			notes: notes.trim() || null,
+			newCashId: mine ? pay.newCashId : null,
 		});
 
 	return (
@@ -112,9 +114,10 @@ export default function TripRefundSheet({ trip, refund, onClose }: TripRefundShe
 									<AmountSummary amount={amount} currency={currency} symbol={symbol} />
 								</button>
 								{mine && (
-									<TripAccountField
-										label={from === me ? t.trips.refundForm.fromAccount : t.trips.refundForm.toAccount}
-										state={account}
+									<TripPayField
+										label={from === me ? t.trips.pay.howGiven : t.trips.pay.howReceived}
+										cardLabel={t.trips.pay.transfer}
+										pay={pay}
 									/>
 								)}
 								<TripDateField label={t.trips.expense.date} value={date} onChange={setDate} />
@@ -129,7 +132,7 @@ export default function TripRefundSheet({ trip, refund, onClose }: TripRefundShe
 						</StepBody>
 						<EntryFooter
 							editing={saved !== null}
-							valid={value !== null && (!mine || account.confirmed)}
+							valid={value !== null && (!mine || pay.confirmed)}
 							save={save}
 							remove={() => deleteTripExpense(id)}
 							labels={{

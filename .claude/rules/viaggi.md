@@ -8,14 +8,19 @@ paths:
   - "components/UI/StepSheet.tsx"
   - "lib/trips.ts"
   - "lib/trip-money.ts"
+  - "lib/plan.ts"
   - "supabase/migrations/*trips*.sql"
+  - "supabase/migrations/*budget_plans*.sql"
+  - "supabase/migrations/*trip_tasks*.sql"
   - "supabase/tests/viaggi.test.sql"
+  - "supabase/tests/piani.test.sql"
+  - "supabase/tests/promemoria.test.sql"
   - "tests/e2e/viaggi*.spec.ts"
 ---
 
 # Viaggi
 
-Storia: `docs/storia/fase-viaggi-nucleo` e `fase-viaggi-contanti`. Il contratto sui soldi è
+Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti` e `fase-viaggi-budget`. Il contratto sui soldi è
 `docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`.
 
 ## I soldi
@@ -42,7 +47,19 @@ Storia: `docs/storia/fase-viaggi-nucleo` e `fase-viaggi-contanti`. Il contratto 
    conto meno le spese pagate da lì. Il cambio non si chiede mai: è `original_amount /
    amount`. Perché: quello ufficiale non è ciò che si è pagato, e una copia divergerebbe.
 9. **Una voce letta per il suo cambio guarda `kind`**: il conto di una spesa è `account_id`,
-   quello che un `cambio` ha riempito è `to_account_id`.
+   quello che un `cambio` ha riempito è `to_account_id`. Possono essere lo stesso conto: euro
+   in contanti dati per yen in contanti.
+
+## Il budget
+
+1. **Lo speso di un viaggio è la mia parte** (`trip_positions.owed`), mai ciò che ho pagato.
+   Perché: i soldi anticipati per il gruppo tornano, e il budget è di una persona sola.
+2. **I calcoli stanno in `lib/plan.ts`** e nessun risultato si salva. «Al giorno» conta oggi
+   compreso e si arrotonda per difetto, o la somma dei giorni supera il budget.
+3. **Le barre delle categorie hanno una scala sola, in euro** (`spendingScale()`); il limite è
+   una tacca. Perché: con due scale, due spese uguali avevano barre diverse.
+4. **Budget e limiti si scrivono con `save_trip_plan_row()`**; i promemoria direttamente, con
+   la RLS. A viaggio chiuso li ferma `guard_closed_trip()`.
 
 ## Il resto dell'app
 
@@ -56,6 +73,9 @@ Storia: `docs/storia/fase-viaggi-nucleo` e `fase-viaggi-contanti`. Il contratto 
 
 ## Le schermate
 
+La pagina risponde prima di tutto a «quanto posso ancora spendere»: ciò che serve ogni tanto
+sta in un pannello o in fondo.
+
 1. **La direzione la dicono le parole** («Devi al gruppo», «Ti devono»): cifra neutra,
    in valore assoluto, senza segno.
 2. **La data di una voce passa da `sameDayInstant()`** scrivendo e da `dbInstant()`
@@ -63,3 +83,10 @@ Storia: `docs/storia/fase-viaggi-nucleo` e `fase-viaggi-contanti`. Il contratto 
    sono ancora ieri.
 3. **Un pannello aperto dall'indirizzo si monta dopo l'idratazione** (`useHydrated()`), o
    nasce `inert` e nessun tocco gli arriva. Vale per ogni parametro che apre un pannello.
+4. **Non si chiede un conto, si chiede «Carta» o «Contanti»** (`useTripPay()`). Il conto resta
+   scritto sotto, con «Cambia»; quello dei contanti nasce da solo. ⚠️ Cambiando modo si torna
+   al conto della voce, mai alla proposta. Perché: un tocco di troppo spostava la spesa.
+5. **Da soli (`people.length === 1`) il gruppo sparisce**, e ciò che dipende da lui va forzato,
+   non solo nascosto. Perché: una divisione rimasta sotto bloccava «Salva» in silenzio.
+6. **Ciò che si scrive di getto e il server rifiuta resta a schermo, tutto**, con «Riprova» e
+   gli stessi id (`TripTasks`).

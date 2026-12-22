@@ -12,15 +12,8 @@ import { useI18n } from "./I18nProvider";
 import TripRow from "./TripRow";
 import TripSheet from "./TripSheet";
 
-interface TripsPageClientProps {
-	trips: TripSummary[];
-	/** L'elenco accanto al viaggio, da 1280: il titolo scende a `h2`, gli id hanno un prefisso. */
-	rail?: boolean;
-	currentId?: string | null;
-}
-
 /** `/viaggi` (#305, scheda `viaggi.md` § 4): in corso sopra, chiusi sotto. */
-export default function TripsPageClient({ trips, rail = false, currentId = null }: TripsPageClientProps) {
+export default function TripsPageClient({ trips }: { trips: TripSummary[] }) {
 	const { t } = useI18n();
 	const [creating, setCreating] = useState(false);
 	const sections = [
@@ -32,7 +25,6 @@ export default function TripsPageClient({ trips, rail = false, currentId = null 
 		<div className="flex flex-col flex-1">
 			<PageHeader
 				title={t.trips.title}
-				as={rail ? "h2" : "h1"}
 				// Sul telefono Viaggi si apre da Conti; sul computer ha la sua voce.
 				backHref="/conti"
 				backPhoneOnly
@@ -56,13 +48,13 @@ export default function TripsPageClient({ trips, rail = false, currentId = null 
 				/>
 			)}
 			{sections.map((section, i) => {
-				const titleId = `${rail ? "elenco-" : ""}trips-${section.key}-title`;
+				const titleId = `trips-${section.key}-title`;
 				return (
 					<section key={section.key} aria-labelledby={titleId} className={i === 0 ? "mt-6" : "mt-8"}>
 						<SectionTitle id={titleId}>{section.title}</SectionTitle>
 						<StoneGroup>
 							{section.trips.map((trip) => (
-								<TripRow key={trip.id} trip={trip} current={trip.id === currentId} />
+								<TripRow key={trip.id} trip={trip} show="budget" />
 							))}
 						</StoneGroup>
 					</section>

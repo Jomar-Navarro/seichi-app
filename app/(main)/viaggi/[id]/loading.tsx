@@ -1,13 +1,11 @@
 import TripDetailSkeleton from "@/components/features/TripDetailSkeleton";
-import { SPLIT_COLUMN, SPLIT_PAGE } from "../../split-view";
+import { TRIP_PAGE } from "../page-frame";
 
-/** Lo scheletro di un viaggio: copre solo la pagina, e l'elenco accanto resta dov'è. */
+/** Lo scheletro di un viaggio. */
 export default function Loading() {
 	return (
-		<div className={SPLIT_PAGE}>
-			<div className={SPLIT_COLUMN}>
-				<TripDetailSkeleton />
-			</div>
+		<div className={TRIP_PAGE}>
+			<TripDetailSkeleton />
 		</div>
 	);
 }

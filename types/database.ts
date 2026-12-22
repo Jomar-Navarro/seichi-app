@@ -117,6 +117,131 @@ export type Database = {
 					}
 				];
 			};
+			"budget_plan_rows": {
+				Row: {
+					"amount": number;
+					"category_id": string | null;
+					"created_at": string;
+					"id": string;
+					"label": string;
+					"per_day": boolean;
+					"plan_id": string;
+					"position": number;
+					"side": string;
+					"trip_id": string | null;
+					"type": string | null;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"amount": number;
+					"category_id"?: string | null;
+					"created_at"?: string;
+					"id"?: string;
+					"label": string;
+					"per_day": boolean;
+					"plan_id": string;
+					"position": number;
+					"side": string;
+					"trip_id"?: string | null;
+					"type"?: string | null;
+					"user_id": string;
+				};
+				Update: {
+					"amount"?: number;
+					"category_id"?: string | null;
+					"created_at"?: string;
+					"id"?: string;
+					"label"?: string;
+					"per_day"?: boolean;
+					"plan_id"?: string;
+					"position"?: number;
+					"side"?: string;
+					"trip_id"?: string | null;
+					"type"?: string | null;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "budget_plan_rows_category_owner_fkey";
+						columns: [
+							"category_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "categories";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "budget_plan_rows_plan_owner_fkey";
+						columns: [
+							"plan_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "budget_plans";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					},
+					{
+						foreignKeyName: "budget_plan_rows_plan_trip_fkey";
+						columns: [
+							"plan_id",
+							"trip_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "budget_plans";
+						referencedColumns: [
+							"id",
+							"trip_id"
+						];
+					}
+				];
+			};
+			"budget_plans": {
+				Row: {
+					"created_at": string;
+					"id": string;
+					"month": string | null;
+					"trip_id": string | null;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"created_at"?: string;
+					"id"?: string;
+					"month"?: string | null;
+					"trip_id"?: string | null;
+					"user_id": string;
+				};
+				Update: {
+					"created_at"?: string;
+					"id"?: string;
+					"month"?: string | null;
+					"trip_id"?: string | null;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "budget_plans_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
 			"budgets": {
 				Row: {
 					"amount": number | null;
@@ -942,6 +1067,57 @@ export type Database = {
 					}
 				];
 			};
+			"trip_tasks": {
+				Row: {
+					"created_at": string;
+					"done": boolean;
+					"due_date": string | null;
+					"id": string;
+					"kind": string;
+					"person": string | null;
+					"title": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"created_at"?: string;
+					"done"?: boolean;
+					"due_date"?: string | null;
+					"id"?: string;
+					"kind": string;
+					"person"?: string | null;
+					"title": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				Update: {
+					"created_at"?: string;
+					"done"?: boolean;
+					"due_date"?: string | null;
+					"id"?: string;
+					"kind"?: string;
+					"person"?: string | null;
+					"title"?: string;
+					"trip_id"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_tasks_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
 			"trips": {
 				Row: {
 					"created_at": string;
@@ -1218,6 +1394,18 @@ export type Database = {
 					"p_shares"?: Json;
 					"p_split"?: string;
 					"p_to_account_id"?: string;
+					"p_trip_id": string;
+				};
+				Returns: undefined;
+			};
+			"save_trip_plan_row": {
+				Args: {
+					"p_amount": number;
+					"p_category_id": string;
+					"p_id": string;
+					"p_label": string;
+					"p_per_day": boolean;
+					"p_side": string;
 					"p_trip_id": string;
 				};
 				Returns: undefined;

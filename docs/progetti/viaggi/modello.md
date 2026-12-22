@@ -182,6 +182,26 @@ Le scelte che non si leggono dalle colonne:
   converte una volta sola, alla scrittura, e tiene l'importo d'origine. La regola
   in `CLAUDE.md` va aggiornata con questa eccezione.
 
+### Il budget (#312)
+
+`20261126_budget_plans.sql`. Un piano è di un viaggio oppure di un mese (Pianifica, #146).
+
+```sql
+budget_plans      id, user_id, month date null, trip_id null    -- uno solo dei due
+budget_plan_rows  id, plan_id, trip_id, user_id, side varchar(10),   -- soldi | voci
+                  type null, category_id null, label varchar(50),
+                  amount numeric(10,2) >= 0, per_day boolean, position
+```
+
+Nel viaggio il budget è l'unica riga `soldi`, un limite è una riga `voci` con la sua
+categoria. Lo speso non si salva: è la mia parte delle spese.
+
+- `restano = budget − mia parte`, anche delle spese pagate da altri o prima di partire.
+- `al giorno = restano ÷ giorni che mancano`, oggi compreso, per difetto. Prima di partire i
+  giorni sono tutti; senza una data di ritorno non si calcola.
+- Nel caso di prova, con 900,00 di budget: ne restano 640,00, e il 5 novembre sono 53,33 al
+  giorno per 12 giorni.
+
 ### Una sola porta per scrivere
 
 `save_trip_expense()` (`security invoker`, `search_path = ''`) scrive in una
@@ -247,7 +267,9 @@ parità decide l'ordine dei partecipanti, così l'elenco non cambia a ogni apert
 
 ## 8. Tappe e cose da fare
 
-Bozza per la #319: non toccano conti, posizioni né budget.
+Non toccano conti, posizioni né budget. Le cose da fare sono i **promemoria** della #312
+(`20261127_trip_tasks.sql`): da ricordare, con una data facoltativa, oppure regali, con la
+persona. Le tappe sono una bozza per la #319.
 
 ```sql
 trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
@@ -255,7 +277,8 @@ trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
                notes varchar(1000) null, created_at
                -- il punto sulla mappa (latitudine, longitudine) arriva con la #320
 
-trip_tasks     id, user_id, trip_id, title varchar(120), due_date null,
+trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
+               title varchar(120), person varchar(50) null, due_date date null,
                done boolean, created_at
 ```
 

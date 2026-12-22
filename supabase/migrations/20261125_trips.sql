@@ -42,6 +42,11 @@ begin
 	if not exists (select 1 from pg_constraint where conname = 'transactions_category_owner_fkey') then
 		raise exception 'STOP: manca la 20261118 (categories_owner_fkeys): questo file ne usa le chiavi composite.';
 	end if;
+	-- Il § 8 ridefinisce `delete_current_user()` senza i piani: rieseguito dopo, tornerebbe in
+	-- vigore una versione superata, e i piani se ne andrebbero solo per caso, in cascata.
+	if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'budget_plans') then
+		raise exception 'STOP: la 20261126 è già stata eseguita. Questo file ridefinisce delete_current_user() SENZA i piani. Su un database allineato non ha nulla da fare.';
+	end if;
 end $$;
 
 
