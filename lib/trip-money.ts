@@ -45,20 +45,21 @@ export function formatOriginal(value: number, currency: string, locale: Locale):
 /**
  * Le date di un viaggio: «3–16 novembre», «28 ottobre – 4 novembre»; senza ritorno la sola
  * partenza, e il «Dal» lo mette il chiamante. L'anno si scrive se non è quello di `today` (il giorno del
- * browser; `null` sul server, e allora si tace come per l'anno in corso).
+ * browser; `null` sul server, e allora si tace come per l'anno in corso), e una volta sola se è lo stesso.
  */
 export function tripDates(start: string, end: string | null, locale: Locale, today: string | null): string {
 	const year = today !== null && [start, end ?? start].some((d) => d.slice(0, 4) !== today.slice(0, 4));
-	const format = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
-		day: "numeric",
-		month: "long",
-		...(year ? { year: "numeric" as const } : {}),
-	});
-	const day = (iso: string) => new Date(`${iso}T12:00:00`);
-	if (!end || end === start) return format.format(day(start));
+	const write = (iso: string, withYear: boolean) =>
+		new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+			day: "numeric",
+			month: "long",
+			...(withYear ? { year: "numeric" as const } : {}),
+		}).format(new Date(`${iso}T12:00:00`));
+	if (!end || end === start) return write(start, year);
 	// A mano e non con `formatRange()`: in italiano scrive «03–16 novembre», con lo zero.
 	const sameMonth = start.slice(0, 7) === end.slice(0, 7);
-	return `${sameMonth ? `${Number(start.slice(8))}–` : `${format.format(day(start))} – `}${format.format(day(end))}`;
+	const from = sameMonth ? `${Number(start.slice(8))}–` : `${write(start, year && start.slice(0, 4) !== end.slice(0, 4))} – `;
+	return from + write(end, year);
 }
 
 /** La valuta in una frase, al plurale: «Importo in euro», «Scrivi in dollari statunitensi». */

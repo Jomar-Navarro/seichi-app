@@ -21,6 +21,11 @@ describe("tripDates", () => {
 		expect(tripDates("2026-10-28", "2026-11-04", "it", today)).toBe("28 ottobre – 4 novembre");
 	});
 
+	it("l'anno una volta sola, se non cambia lungo il viaggio", () => {
+		expect(tripDates("2027-10-28", "2027-11-04", "it", today)).toBe("28 ottobre – 4 novembre 2027");
+		expect(tripDates("2026-12-28", "2027-01-04", "it", today)).toBe("28 dicembre 2026 – 4 gennaio 2027");
+	});
+
 	it("senza ritorno, o in giornata, una data sola", () => {
 		expect(tripDates("2026-11-03", null, "it", today)).toBe("3 novembre");
 		expect(tripDates("2026-11-03", "2026-11-03", "it", today)).toBe("3 novembre");

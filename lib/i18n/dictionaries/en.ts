@@ -560,7 +560,7 @@ export const en: Dictionary = {
 		refund: "Repayment",
 		moreTitle: "More",
 		close: "Close the trip",
-		closeReady: "You are all even: expenses stay, and no more can be added",
+		closeReady: "All even. You can reopen it anytime",
 		closeMissing: "{amount} still to settle",
 		closedNote: "Trip closed: you can read it, not change it.",
 		reopen: "Reopen the trip",
