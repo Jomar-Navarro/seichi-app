@@ -307,17 +307,20 @@ export default function TripSheet({ trip, onClose }: TripSheetProps) {
 			)}
 
 			{trip && !confirming && (
-				<StoneGroup className="mt-6">
-					<CommandRow
-						icon={<Trash2 size={22} strokeWidth={1.5} />}
-						label={t.trips.form.delete}
-						subtitle={t.trips.form.deleteHint}
-						trailing="none"
-						tone="danger"
-						disabled={loading}
-						onClick={() => setConfirming(true)}
-					/>
-				</StoneGroup>
+				// Il `div`: figlio diretto del pannello, un gruppo che ritaglia si stringe a zero.
+				<div className="mt-6 shrink-0">
+					<StoneGroup>
+						<CommandRow
+							icon={<Trash2 size={22} strokeWidth={1.5} />}
+							label={t.trips.form.delete}
+							subtitle={t.trips.form.deleteHint}
+							trailing="none"
+							tone="danger"
+							disabled={loading}
+							onClick={() => setConfirming(true)}
+						/>
+					</StoneGroup>
+				</div>
 			)}
 		</BottomSheetShell>
 	);

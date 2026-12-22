@@ -27,6 +27,20 @@ export function InSheetLayer({ children }: { children: ReactNode }) {
 	return layer ? createPortal(children, layer) : children;
 }
 
+/**
+ * Se la pagina è già viva nel browser. Un pannello che nasce aperto dall'indirizzo
+ * (`?regola=`, `?spesa=`) si monta solo allora.
+ *
+ * ⚠️ Montato durante l'idratazione, sta ancora nella pagina: `useDialog` rende inerte tutto
+ * il resto, strato compreso, e subito dopo il pannello ci si sposta dentro. Si vedeva, e
+ * nessun tocco gli arrivava (#305).
+ */
+export function useHydrated(): boolean {
+	return useSyncExternalStore(subscribe, isTrue, isFalse);
+}
+const isTrue = () => true;
+const isFalse = () => false;
+
 /** Lo strato, e dopo di lui il posto delle copie che escono: nel layout di `(main)`. */
 export function SheetLayers() {
 	return (

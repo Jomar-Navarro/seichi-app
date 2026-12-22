@@ -9,15 +9,28 @@ import { WizardFooter } from "@/components/UI/StepSheet";
 import { optionsLoad, rowsOf, useAccountRows } from "@/components/UI/useClientRows";
 import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
 import { logClientError } from "@/lib/client-errors";
+import { fill } from "@/lib/i18n/format";
+import { tripDates } from "@/lib/trip-money";
 import type { TripPerson } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
+import { useClientToday } from "./useClientNow";
 
 /** Il nome di chi partecipa: «Tu» per me, che nel database non ho un nome. */
 export function usePersonName(people: readonly TripPerson[]) {
 	const { t } = useI18n();
 	const names = new Map(people.map((p) => [p.person_id, p.is_me ? t.trips.me : (p.name ?? "")]));
 	return (id: string | null) => (id ? (names.get(id) ?? "") : "");
+}
+
+/** Quando si va: «3–16 novembre», o «Dal 3 novembre» se il ritorno non si sa. */
+export function useTripDates() {
+	const { t, locale } = useI18n();
+	const today = useClientToday();
+	return (trip: { start_date: string; end_date: string | null }) => {
+		const dates = tripDates(trip.start_date, trip.end_date, locale, today);
+		return trip.end_date ? dates : fill(t.trips.since, { date: dates });
+	};
 }
 
 /**

@@ -871,6 +871,8 @@ export const it = {
 		loadError: "Non è stato possibile caricare i viaggi.",
 		tripLoadError: "Non è stato possibile caricare il viaggio.",
 		notFound: "Questo viaggio non c'è più.",
+		/** Le date, quando il ritorno non si sa ancora. */
+		since: "Dal {date}",
 		/** Dal conto collegato, in Conti e in home. */
 		seeAll: "Vedi tutti",
 		/** In Conti, quando non ce n'è uno aperto: la riga porta all'elenco. */

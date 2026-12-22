@@ -43,8 +43,8 @@ export function formatOriginal(value: number, currency: string, locale: Locale):
 }
 
 /**
- * Le date di un viaggio: «3–16 novembre», «28 ottobre – 4 novembre», «dal» solo se manca il
- * ritorno è del chiamante. L'anno si scrive se non è quello di `today` (il giorno del
+ * Le date di un viaggio: «3–16 novembre», «28 ottobre – 4 novembre»; senza ritorno la sola
+ * partenza, e il «Dal» lo mette il chiamante. L'anno si scrive se non è quello di `today` (il giorno del
  * browser; `null` sul server, e allora si tace come per l'anno in corso).
  */
 export function tripDates(start: string, end: string | null, locale: Locale, today: string | null): string {

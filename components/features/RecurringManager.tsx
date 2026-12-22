@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/components/UI/SheetLayer";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Pause, Play, Plus, Pencil } from "lucide-react";
@@ -48,6 +49,7 @@ export default function RecurringManager({
 	const [editing, setEditing] = useState<RecurringRule | null>(() =>
 		ruleFromParam(openRuleParam, rules),
 	);
+	const hydrated = useHydrated();
 	const [deleting, setDeleting] = useState(false);
 	const [busyId, setBusyId] = useState<string | null>(null);
 	// ⚠️ Gli errori ora si DICONO (#117). Prima un "riprendi" rifiutato — o
@@ -249,7 +251,7 @@ export default function RecurringManager({
 			{/* Montato solo quando c'è una regola: è il montaggio a dare al form uno
 			    stato pulito, letto dalla regola stessa. La `key` copre il passaggio
 			    da una regola all'altra senza chiudere in mezzo. */}
-			{editing && (
+			{hydrated && editing && (
 				<RecurringSheet key={editing.id} rule={editing} onClose={closeEditing} />
 			)}
 

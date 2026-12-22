@@ -228,7 +228,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 								</div>
 								<QuickAmounts
 									values={currencyDecimals(currency) === 0 ? QUICK_BIG : QUICK_SMALL}
-									label={(v) => formatNumber(v, locale, {})}
+									label={(v) => formatNumber(v, locale, { useGrouping: false })}
 									onPick={(v) => {
 										setAmount(String(v));
 										setCharged(null);

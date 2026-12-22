@@ -532,6 +532,7 @@ export const en: Dictionary = {
 		loadError: "Your trips could not be loaded.",
 		tripLoadError: "The trip could not be loaded.",
 		notFound: "This trip is no longer here.",
+		since: "From {date}",
 		seeAll: "See all",
 		none: "No ongoing trips",
 		owe: "You owe the group",

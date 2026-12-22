@@ -13,6 +13,7 @@ import { ListDay, ListRow, ListSheet } from "@/components/UI/List";
 import PageHeader from "@/components/UI/PageHeader";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { GlassCard, StoneGroup } from "@/components/UI/Surface";
+import { useHydrated } from "@/components/UI/SheetLayer";
 import TextAction from "@/components/UI/TextAction";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { useInkDrop } from "@/components/UI/useInkDrop";
@@ -20,12 +21,12 @@ import { logClientError } from "@/lib/client-errors";
 import { capitalize, fill, formatDate, formatMoney, plural, relativeDayLabel } from "@/lib/i18n/format";
 import { ArrowLeftRightIcon } from "@/lib/seichi-icons";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
-import { formatOriginal, tripDates } from "@/lib/trip-money";
+import { formatOriginal } from "@/lib/trip-money";
 import { EXPENSE_PARAM, NEW_EXPENSE, settleUp, type Payment, type Trip, type TripExpense } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
 import TripDelete from "./TripDelete";
 import TripExpenseSheet from "./TripExpenseSheet";
-import { usePersonName } from "./TripPieces";
+import { usePersonName, useTripDates } from "./TripPieces";
 import TripRefundSheet from "./TripRefundSheet";
 import TripSheet from "./TripSheet";
 import { useClientToday } from "./useClientNow";
@@ -52,7 +53,9 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 	const router = useRouter();
 	const today = useClientToday();
 	const name = usePersonName(trip.people);
+	const dates = useTripDates();
 	const [panel, setPanel] = useState<Panel | null>(() => initialPanel(trip, openExpense));
+	const hydrated = useHydrated();
 	const [busy, setBusy] = useState(false);
 	const [closeError, setCloseError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
@@ -115,12 +118,12 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 		return `${mine ? t.trips.paidByMe : fill(t.trips.paidBy, { name: name(e.payer_id) })} · ${shared}`;
 	};
 
-	const addExpense = (variant: "primary" | "secondary", className: string) => (
+	const addExpense = (variant: "primary" | "secondary") => (
 		<Button
 			variant={variant}
 			icon={<Plus size={20} strokeWidth={1.75} aria-hidden />}
 			onClick={() => setPanel({ kind: "expense", expense: null })}
-			className={`mt-6 w-full ${className}`}
+			className="w-full"
 		>
 			{t.trips.addExpense}
 		</Button>
@@ -142,7 +145,7 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 				}
 			/>
 			<p className="mt-1 text-note text-muted">
-				{tripDates(trip.start_date, trip.end_date, locale, today)} · {trip.people.map((p) => name(p.person_id)).join(", ")}
+				{dates(trip)} · {trip.people.map((p) => name(p.person_id)).join(", ")}
 			</p>
 			{trip.closed && <p className="mt-1 text-note text-muted">{t.trips.closedNote}</p>}
 
@@ -171,8 +174,8 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 						{!trip.closed && (
 							<>
 								{/* Sul computer il pieno è «Nuovo movimento», nella barra laterale. */}
-								{addExpense("primary", "lg:hidden")}
-								{addExpense("secondary", "hidden lg:inline-flex")}
+								<div className="mt-6 lg:hidden">{addExpense("primary")}</div>
+								<div className="mt-6 hidden lg:block">{addExpense("secondary")}</div>
 							</>
 						)}
 					</div>
@@ -284,9 +287,9 @@ export default function TripDetailClient({ trip, openExpense }: { trip: Trip; op
 				</div>
 			</div>
 
-			{panel?.kind === "trip" && <TripSheet trip={trip} onClose={closePanel} />}
-			{panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={panel.expense} onClose={closePanel} />}
-			{panel?.kind === "refund" && <TripRefundSheet trip={trip} refund={panel.refund} onClose={closePanel} />}
+			{hydrated && panel?.kind === "trip" && <TripSheet trip={trip} onClose={closePanel} />}
+			{hydrated && panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={panel.expense} onClose={closePanel} />}
+			{hydrated && panel?.kind === "refund" && <TripRefundSheet trip={trip} refund={panel.refund} onClose={closePanel} />}
 		</>
 	);
 }
