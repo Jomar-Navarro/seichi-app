@@ -76,7 +76,7 @@ export async function saveTrip(input: TripInput): Promise<Result> {
 export interface TripExpenseInput {
 	id: string;
 	tripId: string;
-	kind: "spesa" | "rimborso";
+	kind: "spesa" | "rimborso" | "cambio";
 	/** Un istante, come per i movimenti. */
 	date: string;
 	payerId: string;

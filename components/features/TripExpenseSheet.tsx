@@ -21,7 +21,7 @@ import { dbInstant, sameDayInstant } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
 import { currencyPlural, formatOriginal } from "@/lib/trip-money";
-import { divideExpense, proposeAmount, unassigned, type Trip, type TripExpense } from "@/lib/trips";
+import { cashFor, cashLeft, divideExpense, proposeAmount, unassigned, type Trip, type TripExpense } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 import { EntryFooter, TripAccountField, usePersonName, useTripAccount } from "./TripPieces";
@@ -87,29 +87,46 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	const amountProblem = amountErrorMessage(typed, t, locale, currency);
 
 	const mine = payerId === me;
+	const payingAccount = mine ? account.accountId : null;
 	/*
-	 * Correggendo una spesa il suo cambio viene prima di quello dell'ultima: è quello vero
-	 * di quel giorno.
+	 * Correggendo una spesa il suo cambio viene prima di ogni altro: è quello vero di quel
+	 * giorno, e un cambio di contanti registrato dopo non lo tocca.
 	 */
+	const ownRate = expense !== null && expense.currency === currency && expense.account_id === payingAccount;
+	/** I contanti senza questa spesa: correggendola si rimettono in tasca e si rispendono. */
+	const cash = cashLeft(trip.expenses.filter((e) => e.id !== expense?.id));
+	const pool = cash.find((c) => c.accountId === payingAccount && c.currency === currency);
+	const short = pool !== undefined && original !== null && original > pool.original;
 	const proposed =
 		original === null
 			? null
 			: proposeAmount(
 					original,
 					currency,
-					mine ? account.accountId : null,
-					[...(expense ? [expense] : []), ...spese].map((e) => ({
+					payingAccount,
+					[...(expense ? [expense] : []), ...trip.expenses.filter((e) => e.kind !== "rimborso")].map((e) => ({
 						currency: e.currency,
 						original: e.original_amount,
 						amount: e.amount,
-						accountId: e.account_id,
+						// Un cambio dà il prezzo ai contanti che ha riempito.
+						accountId: e.kind === "cambio" ? e.to_account_id : e.account_id,
 					})),
 					home,
+					ownRate ? [] : cash,
 				);
-	/** Il cambio proposto è quello della spesa che si sta correggendo, non dell'ultima. */
-	const ownRate =
-		expense !== null && expense.currency === currency && expense.account_id === (mine ? account.accountId : null);
-	const rateSource = ownRate ? t.trips.expense.likeThis : t.trips.expense.likeLast;
+	const fromCash = !ownRate && original !== null && cashFor(cash, original, currency, payingAccount) !== null;
+	const rateSource = ownRate
+		? t.trips.expense.likeThis
+		: fromCash
+			? t.trips.expense.likeCash
+			: short
+				? t.trips.expense.cashShort
+				: t.trips.expense.likeLast;
+	const cashHint = pool
+		? fill(short ? t.trips.expense.cashShortHint : t.trips.expense.cashLeft, {
+				amount: formatOriginal(Math.max(0, pool.original), currency, locale),
+			})
+		: undefined;
 	const chargedText = charged ?? (proposed === null ? "" : formatAmountInput(proposed, locale));
 	const chargedParsed = parseAmountInput(chargedText, locale, home);
 	const total =
@@ -141,10 +158,12 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 	};
 
 	/*
-	 * Le valute fra cui si passa con un tocco: quella del viaggio e la mia, e correggendo anche
-	 * quella con cui la spesa è nata. Non partono da `currency`: un tocco la farebbe sparire.
+	 * Le valute fra cui si passa con un tocco: quella del viaggio, quelle dei contanti che ho e
+	 * la mia, e correggendo anche quella con cui la spesa è nata. Non partono da `currency`: un
+	 * tocco la farebbe sparire.
 	 */
-	const currencies = [...new Set([expense?.currency ?? trip.currency, trip.currency, home])];
+	const held = cash.filter((c) => c.original > 0).map((c) => c.currency);
+	const currencies = [...new Set([expense?.currency ?? trip.currency, trip.currency, ...held, home])];
 	const other = currencies.length > 1 ? currencies[(currencies.indexOf(currency) + 1) % currencies.length] : null;
 	function switchCurrency(next: string) {
 		// La cifra resta se si può scrivere anche nell'altra: lo yen non ha i centesimi.
@@ -189,7 +208,9 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 		charged === null && proposed !== null
 			? ownRate
 				? t.trips.expense.homeHintThis
-				: t.trips.expense.homeHintLast
+				: fromCash
+					? t.trips.expense.homeHintCash
+					: t.trips.expense.homeHintLast
 			: [
 					mine ? t.trips.expense.homeCharged : t.trips.expense.homeWorth,
 					// Una spesa già salvata non ha una prossima volta da promettere.
@@ -310,7 +331,7 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 									</div>
 
 									{/* Solo quando sono i miei soldi a muoversi. */}
-									{mine && <TripAccountField label={t.trips.expense.account} state={account} />}
+									{mine && <TripAccountField label={t.trips.expense.account} state={account} hint={cashHint} />}
 
 									<div role="group" aria-labelledby={`${ids}-for`} className="flex flex-col gap-1">
 										<div className="flex items-baseline justify-between gap-3">

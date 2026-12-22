@@ -951,6 +951,10 @@ export const it = {
 			/** Sotto la cifra, prima del trattino: da dove vengono gli importi proposti. */
 			likeLast: "come l'ultima spesa",
 			likeThis: "al cambio di questa spesa",
+			likeCash: "dai tuoi contanti",
+			cashShort: "più dei contanti segnati",
+			cashLeft: "Restano {amount}.",
+			cashShortHint: "Restano {amount}: forse manca un cambio da segnare.",
 			noRate: "Quanto ti è costata lo scrivi dopo",
 			writeIn: "Scrivi in {currency}",
 			whoPaid: "Chi ha pagato",
@@ -972,6 +976,7 @@ export const it = {
 			date: "Data",
 			homeAmount: "Importo in {currency}",
 			homeHintLast: "Dal cambio dell'ultima spesa. Se è diverso, correggilo.",
+			homeHintCash: "Dai contanti rimasti. Se è diverso, correggilo.",
 			homeHintThis: "Dal cambio di questa spesa. Se è diverso, correggilo.",
 			/** Ho pagato io; ha pagato un altro. `homeNext` segue l'una o l'altra. */
 			homeCharged: "Quanto ti è stato addebitato.",
@@ -994,7 +999,34 @@ export const it = {
 			delete: "Elimina rimborso",
 		},
 
+		/** I contanti cambiati (#306): il cambio non si chiede, risulta dai due importi. */
+		cash: {
+			command: "Ho cambiato dei soldi",
+			commandHint: "In agenzia o a uno sportello",
+			newTitle: "Ho cambiato dei soldi",
+			editTitle: "Modifica cambio",
+			subtitle: "Scrivi i due importi della ricevuta.",
+			given: "Quanto hai dato",
+			givenHint: "Commissioni comprese.",
+			received: "Quanto hai ricevuto",
+			currency: "In che valuta",
+			where: "Dove stanno i contanti",
+			whereHint: "Paga da questo conto le spese in contanti.",
+			noAccount: "Non hai un conto di tipo contanti: conviene crearlo prima, da Conti.",
+			rate: "Il cambio vero",
+			rateHint: "Le spese pagate con questi contanti lo useranno.",
+			save: "Salva cambio",
+			delete: "Elimina cambio",
+			leftTitle: "Contanti rimasti",
+			/** Al posto del cambio, quando si è speso più di quanto si è segnato. */
+			overspent: "Forse manca un cambio da segnare",
+			/** Una riga fra le voci del viaggio. */
+			entry: "Soldi cambiati",
+		},
+
 		announce: {
+			cashSaved: "Cambio salvato.",
+			cashDeleted: "Cambio eliminato.",
 			tripSaved: "Viaggio salvato.",
 			tripDeleted: "Viaggio eliminato.",
 			tripClosed: "Viaggio chiuso.",

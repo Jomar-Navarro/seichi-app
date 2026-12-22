@@ -13,6 +13,7 @@ import { fill } from "@/lib/i18n/format";
 import { tripDates } from "@/lib/trip-money";
 import type { TripPerson } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
+import type { Account } from "@/types";
 import { useI18n } from "./I18nProvider";
 import { useClientToday } from "./useClientNow";
 
@@ -36,13 +37,18 @@ export function useTripDates() {
 /**
  * Il conto da cui si paga o in cui si riceve. Parte da quello proposto, se si può ancora
  * usare; se no dal primo attivo. `original` è quello già scritto sulla voce: resta anche se
- * nel frattempo è stato archiviato, o modificarla lo sposterebbe in silenzio.
+ * nel frattempo è stato archiviato, o modificarla lo sposterebbe in silenzio. `fallback` dice
+ * quale prendere quando il proposto non va, se non il primo attivo.
  */
-export function useTripAccount(proposed: string | null, original: string | null) {
+export function useTripAccount(
+	proposed: string | null,
+	original: string | null,
+	fallback: (rows: Account[]) => string | null = (rows) => rows.find((a) => !a.archived)?.id ?? null,
+) {
 	const [accountId, setAccountId] = useState<string | null>(original ?? proposed);
 	const accounts = useAccountRows((rows) => {
 		const usable = (id: string | null) => rows.some((a) => a.id === id && (!a.archived || a.id === original));
-		setAccountId((current) => (usable(current) ? current : (rows.find((a) => !a.archived)?.id ?? null)));
+		setAccountId((current) => (usable(current) ? current : fallback(rows)));
 	});
 	/*
 	 * ⚠️ Il conto proposto vale solo quando le righe lo confermano (#150): può essere stato
@@ -52,7 +58,7 @@ export function useTripAccount(proposed: string | null, original: string | null)
 	return { accountId, setAccountId, accounts, original, confirmed };
 }
 
-export function TripAccountField({ label, state }: { label: string; state: ReturnType<typeof useTripAccount> }) {
+export function TripAccountField({ label, state, hint }: { label: string; state: ReturnType<typeof useTripAccount>; hint?: string }) {
 	const { t } = useI18n();
 	return (
 		<SelectField
@@ -71,6 +77,7 @@ export function TripAccountField({ label, state }: { label: string; state: Retur
 			selected={state.accountId ?? ""}
 			onChange={state.setAccountId}
 			load={optionsLoad(state.accounts, t.accounts.loadError)}
+			hint={hint}
 		/>
 	);
 }
