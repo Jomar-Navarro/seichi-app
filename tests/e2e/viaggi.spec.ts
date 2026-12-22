@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { choose } from "./support/app";
+import { analisiFlow, choose, homeFlow } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
-import { seedBasic, seedTrip } from "./support/seed";
+import { seedBasic, seedTrip, todayNoon } from "./support/seed";
 
 /**
  * Le schermate di un viaggio (#305, scheda `docs/design/schede/viaggi.md`). I numeri sono
@@ -13,7 +14,10 @@ import { seedBasic, seedTrip } from "./support/seed";
  *   s2 · `valid` senza `shares !== null`: «importi diversi» cade sul bottone spento;
  *   s3 · `useOpenMovement()` che apre sempre `openEditModal`: cade «un movimento apre la sua spesa»;
  *   s4 · `closePanel()` che non toglie `?spesa=`: lo stesso test cade sull'indirizzo;
- *   s5 · il `redirect` tolto da `/conti/[id]`: cade «il conto collegato porta al viaggio».
+ *   s5 · il `redirect` tolto da `/conti/[id]`: cade «il conto collegato porta al viaggio»;
+ *   s6 · `confirmed` che è solo `accountId !== null`: cade «il conto archiviato»;
+ *   s7 · `TripSheet` senza `if (!mounted.current) return`: cade «chiuso mentre salva»;
+ *   s8 · le valute di `TripExpenseSheet` che partono da `currency`: cade «una terza valuta».
  */
 const glass = (page: Page, name: string) => page.getByRole("region", { name, exact: true }).filter({ visible: true });
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
@@ -92,8 +96,16 @@ test("importi diversi: finché la somma non torna non si salva", async ({ page, 
 	await page.getByRole("button", { name: /Cena di gruppo/ }).click();
 	const edit = sheet(page, "Modifica spesa");
 	await edit.getByRole("button", { name: "Importi diversi" }).click();
-	await edit.getByLabel("La parte di Tu").fill("2550");
 	await edit.getByLabel("La parte di Anna").fill("5100");
+	await edit.getByLabel("La parte di Marco").fill("5100");
+	// La somma torna, ma io ho la spunta e nessuna parte: si dice cosa manca.
+	await expect(edit.getByText("Scrivi la tua parte, o togli la spunta.")).toBeVisible();
+	await expect(edit.getByRole("button", { name: "Salva modifiche" })).toBeDisabled();
+	await edit.getByLabel("La tua parte").fill("2550,5");
+	await expect(edit.getByRole("alert")).toBeVisible();
+	await edit.getByLabel("La tua parte").fill("2550");
+	await expect(edit.getByRole("alert")).toHaveCount(0);
+	await edit.getByLabel("La parte di Marco").fill("");
 	await expect(edit.getByText("Mancano JPY 2550 da assegnare.")).toBeVisible();
 	await edit.getByLabel("La parte di Marco").fill("1550");
 	const save = edit.getByRole("button", { name: "Salva modifiche" });
@@ -218,4 +230,150 @@ test("sul computer il viaggio sta accanto all'elenco @desktop", async ({ page, a
 	await rail.getByRole("link", { name: /Giappone/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/viaggi/${trip}$`));
 	await expect(rail).toBeVisible();
+});
+
+test("il conto archiviato non si propone, e finché i conti non arrivano non si salva", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	await account.rest("PATCH", `accounts?id=eq.${s.accounts.principale}`, { archived: true });
+	await login(page, account);
+	await open(page, `/viaggi/${trip}`);
+
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route("**/rest/v1/accounts*", async (route) => {
+		await held;
+		await route.continue();
+	});
+	await addExpense(page).click();
+	const sheetNew = sheet(page, "Nuova spesa");
+	await page.keyboard.type("1700");
+	await sheetNew.getByRole("button", { name: "Continua" }).click();
+	// Non 10, che è già la proposta: riscriverla non sarebbe un importo mio.
+	await sheetNew.getByLabel("Importo in euro").fill("11");
+	const save = sheetNew.getByRole("button", { name: "Salva spesa" });
+	await expect(save, "il conto proposto non è ancora confermato").toBeDisabled();
+	release();
+	await expect(save).toBeEnabled();
+	await save.click();
+	await expect(sheetNew).toHaveCount(0);
+	const [saved] = await account.rest<{ account_id: string }[]>("GET", "trip_expenses?original_amount=eq.1700&select=account_id");
+	expect(saved.account_id).not.toBe(s.accounts.principale);
+});
+
+test("il pannello del viaggio chiuso mentre salva non chiude la spesa aperta dopo", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	await login(page, account);
+	await open(page, `/viaggi/${trip}`);
+	await page.getByRole("button", { name: "Modifica", exact: true }).click();
+	const edit = sheet(page, "Modifica viaggio");
+	await edit.getByLabel("Nome", { exact: true }).fill("Giappone d'autunno");
+
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route(`**/viaggi/${trip}*`, async (route) => {
+		if (route.request().method() === "POST") await held;
+		await route.continue();
+	});
+	await edit.getByRole("button", { name: "Salva modifiche" }).click();
+	await edit.getByRole("button", { name: "Chiudi", exact: true }).click();
+	await expect(edit).toHaveCount(0);
+	await addExpense(page).click();
+	const expense = sheet(page, "Nuova spesa");
+	await page.keyboard.type("1700");
+	const answered = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes(`/viaggi/${trip}`));
+	release();
+	await (await answered).finished();
+	// Il salvataggio è arrivato a schermo, e la spesa è ancora lì con il suo importo.
+	await expect(page.getByRole("heading", { level: 1, name: "Giappone d'autunno", includeHidden: true })).toHaveCount(1);
+	await expect(expense.getByText("€ 10,00")).toBeVisible();
+});
+
+test("correggendo una spesa in una terza valuta si torna sempre alla sua", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	const id = randomUUID();
+	await account.rest("POST", "rpc/save_trip_expense", {
+		p_expense_id: id,
+		p_trip_id: trip,
+		p_kind: "spesa",
+		p_date: todayNoon(),
+		p_payer_id: people[0],
+		p_original_amount: 120,
+		p_currency: "CNY",
+		p_amount: 15,
+		p_split: "uguali",
+		p_shares: people.map((person_id) => ({ person_id })),
+		p_account_id: s.accounts.principale,
+		p_category_id: s.cat("Ristoranti"),
+		p_notes: "Scalo",
+	});
+	await login(page, account);
+	await open(page, `/viaggi/${trip}?spesa=${id}`);
+	const edit = sheet(page, "Modifica spesa");
+	await edit.getByRole("button", { name: /Cambia importo/ }).click();
+	await edit.getByRole("button", { name: "Scrivi in yen giapponesi" }).click();
+	await edit.getByRole("button", { name: "Scrivi in euro" }).click();
+	await edit.getByRole("button", { name: "Scrivi in yuan cinesi" }).click();
+	// Il cambio proposto è quello di questa spesa, e lo dice.
+	await expect(edit.getByText("€ 15,00", { exact: true })).toBeVisible();
+	await expect(edit.getByText("al cambio di questa spesa", { exact: true })).toBeVisible();
+});
+
+/*
+ * Il «caso di prova» del modello (§ 2), con le cinque spese: le stesse cifre in quattro
+ * pagine. Due schermate non possono rispondere diversamente alla stessa domanda.
+ */
+test("il caso di prova dà le stesse cifre in home, Conti, Analisi e nel viaggio", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	// La cena c'è già: 60,00 pagata da me per tre.
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	const [me, anna, marco] = people;
+	const add = (notes: string, payer: string, original: number, currency: string, amount: number, who: string[]) =>
+		account.rest("POST", "rpc/save_trip_expense", {
+			p_expense_id: randomUUID(),
+			p_trip_id: trip,
+			p_kind: "spesa",
+			p_date: todayNoon(),
+			p_payer_id: payer,
+			p_original_amount: original,
+			p_currency: currency,
+			p_amount: amount,
+			p_split: "uguali",
+			p_shares: who.map((person_id) => ({ person_id })),
+			p_account_id: payer === me ? s.accounts.principale : null,
+			p_category_id: s.cat("Ristoranti"),
+			p_notes: notes,
+		});
+	await add("Alloggio", anna, 540, "EUR", 540, people);
+	await add("Treno", marco, 15300, "JPY", 90, people);
+	await add("Museo", me, 6800, "JPY", 40, [me, anna]);
+	await add("Pranzo", me, 1700, "JPY", 10, [me]);
+	await login(page, account);
+
+	await open(page, `/viaggi/${trip}`);
+	const text = flat(await page.locator("body").innerText());
+	expect(text).toContain("Speso dal gruppo € 740,00");
+	expect(text).toContain("La tua parte € 260,00");
+	expect(flat(await glass(page, "Devi al gruppo").innerText())).toContain("150");
+	await expect(page.getByRole("button", { name: /Tu → Anna/ })).toContainText("150,00");
+	await expect(page.getByRole("button", { name: /Marco → Anna/ })).toContainText("140,00");
+	await expect(page.getByRole("button", { name: /Pranzo/ })).toContainText("solo per te");
+	// In euro non c'è un importo d'origine da ripetere.
+	await expect(page.getByRole("button", { name: /Alloggio/ })).not.toContainText("EUR");
+
+	// Le uscite sono la mia parte: 260, non i 110 che ho pagato né i 740 del gruppo.
+	await open(page, "/?conto=");
+	expect(await homeFlow(page)).toBe(-260);
+	const home = (await page.getByRole("region", { name: "Saldo e flusso" }).innerText()).replace(/\s+/g, "");
+	expect(home, "1800 meno la mia parte").toContain("€1540,00");
+	await expect(page.getByRole("region", { name: "Viaggi" })).toContainText("Devi € 150,00");
+	await open(page, "/analisi?conto=");
+	expect(await analisiFlow(page)).toBe(-260);
+
+	await open(page, "/conti");
+	const conti = flat(await page.locator("body").innerText());
+	expect(conti, "dal conto sono usciti i 110 pagati").toMatch(/Conto principale € 1\.?390,00/);
+	expect(conti).toMatch(/Giappone .*€ 150,00 devi al gruppo/);
 });
