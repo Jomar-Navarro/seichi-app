@@ -133,17 +133,30 @@ test("un dito la ferma dov'è, e il mezzo non resta per strada", async ({ page, 
 	await expand(page);
 	await button(page, "Tokyo").click();
 	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+	// L'anello va con l'orologio del documento, che qui non si ferma: lo si tiene a metà viaggio, dove non si vede.
+	const ring = page.locator("[data-map-part=ring] > span");
+	const seen = () => ring.evaluate((el) => getComputedStyle(el).opacity);
+	await ring.evaluate((el) => {
+		const animate = el.animate.bind(el);
+		el.animate = (...how) => {
+			const animation = animate(...how);
+			animation.pause();
+			animation.currentTime = 800;
+			return animation;
+		};
+	});
 	await clock(page, 0);
 	await button(page, "Kyoto").evaluate((el: HTMLElement) => el.click());
 	await clock(page, 700);
 	await expect(traveler(page)).toHaveCount(1);
+	expect(await seen()).toBe("0");
 	const { width, height } = page.viewportSize()!;
 	await page.mouse.move(width / 2, height * 0.2);
 	await page.mouse.down();
 	await expect(traveler(page)).toHaveCount(0);
 	await expect(state(page)).toHaveAttribute("data-map-state", "still");
-	// L'anello, che durante il viaggio non si vede, è già sulla tappa d'arrivo.
-	expect(await page.locator("[data-map-part=ring] > span").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+	// Ciò che accompagnava il viaggio finisce con lui: l'anello è già sulla tappa d'arrivo.
+	expect(await seen()).toBe("1");
 	await page.mouse.up();
 	// La tappa scelta resta quella: si è fermato il viaggio, non la scelta.
 	await expect(button(page, "Kyoto")).toHaveAttribute("data-chosen", "");

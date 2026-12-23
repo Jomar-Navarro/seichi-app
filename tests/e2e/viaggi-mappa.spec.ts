@@ -40,7 +40,7 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   p27 · la trasparenza sul fondo intero invece che sulla tela: cade «si guasta a tutto schermo»;
  *   p28 · `choose()` dopo `dock()` in `TripMap`: cade «sul computer la mappa si usa», stringendo;
  *   p29 · il fuoco non ridato dopo «Riprova»: cade «una mappa che non risponde»;
- *   p30 · il fuoco non ridato chiudendo i tipi di mappa: cade «con la tastiera».
+ *   p30 · il fuoco non ridato chiudendo i tipi di mappa: cade «le foto mute».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
