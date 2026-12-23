@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import type { TestAccount } from "./support/accounts";
 import { choose, doubleTap } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
-import { seedBasic, todayNoon } from "./support/seed";
+import { seedBasic } from "./support/seed";
+import { day, seedStop as stop, seedStopsTrip as trip } from "./support/stops";
 
 /**
  * Le tappe di un viaggio (#319): dove si è oggi, le date proposte, ciò che esce dal viaggio,
@@ -27,27 +26,8 @@ import { seedBasic, todayNoon } from "./support/seed";
 test.use({ timezoneId: "UTC" });
 
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
-const day = (daysAgo: number) => todayNoon(daysAgo).slice(0, 10);
 const rows = (page: Page) => page.locator("ol > li > button");
 const brief = (page: Page) => page.getByRole("region", { name: "Tappe" });
-
-async function trip(a: TestAccount, pay: string, from: number, to: number) {
-	const id = randomUUID();
-	await a.rest("POST", "rpc/save_trip", {
-		p_trip_id: id,
-		p_name: "Giappone",
-		p_start_date: day(from),
-		p_end_date: day(to),
-		p_currency: "JPY",
-		p_people: [{ id: randomUUID(), name: "Anna" }],
-		p_pay_account_id: pay,
-	});
-	return id;
-}
-
-/** Una tappa scritta dal database: `from` e `to` sono giorni fa, quindi negativi nel futuro. */
-const stop = (a: TestAccount, tripId: string, place: string, from: number, to: number, rest: Record<string, string> = {}) =>
-	a.rest("POST", "trip_stops", { user_id: a.id, trip_id: tripId, place, start_date: day(from), end_date: day(to), ...rest });
 
 /** Il giorno, dal calendario del campo: si va avanti fino al suo mese. */
 async function pickDay(scope: Locator, label: string, iso: string) {
