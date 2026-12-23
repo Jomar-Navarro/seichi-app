@@ -87,15 +87,16 @@ Diverso dalle tavole:
 
 ### Trovato dalla revisione
 
-Due letture indipendenti, poi la mappa messa in difficoltà apposta: rete lenta, scheda grafica tolta,
-finestra che cambia misura.
+Tre letture indipendenti, l'ultima sulle correzioni delle prime due, e la mappa messa in difficoltà
+apposta: rete lenta, scheda grafica tolta, finestra che cambia misura.
 
 - **I numeri erano trasparenti finché la mappa non arrivava**, cioè nei secondi per cui esistono. Stanno
   nel contenitore della tela, e la trasparenza era sul contenitore. `toBeVisible()` li diceva visibili:
   gli scenari ora moltiplicano le opacità di tutti gli antenati.
 - **Senza più la scheda grafica** (iOS la toglie alle app in secondo piano) restava un mare vuoto con i
   numeri fermi. Ora li sposta la scena; quando la scheda torna si rifà la mappa di adesso, e non quella di
-  quando si è persa; se non torna entro 12 secondi è una mappa che non risponde.
+  quando si è persa; se non torna entro 12 secondi è una mappa che non risponde. I 12 secondi ripartono
+  tornando da un'altra app: scadevano in secondo piano, e si dava per guasta una mappa che stava tornando.
 - **Lo schermo intero si riapriva da solo** dopo aver allargato e ristretto la finestra, o tolto l'ultima
   tappa con un punto. Chi lo smontava non era chi lo aveva aperto, e lo stato diceva ancora «aperto».
 - **Un guasto a tutto schermo non offriva «Riprova»**, e sul computer le foto mute non si dicevano se il
@@ -104,13 +105,23 @@ finestra che cambia misura.
   cambiava niente. E due tocchi svelti su un numero ingrandivano la mappa altrove.
 - **Il numero di oggi passava sopra il pannello**: sta sopra gli altri, e la scena non era un contesto di
   impilamento.
+- **La mappa e il suo avviso si danno il cambio, e chi se ne va porta via il fuoco e la scelta.** Se
+  «Riprova» falliva ancora, o uscendo da uno schermo intero guasto, la tastiera ripartiva dall'inizio
+  della pagina; e dopo «Riprova» il numero scelto tornava piccolo. Il fuoco adesso passa a chi resta, con
+  una regola sola in `TripMap`.
 - **Un dito che fermava un volo lasciava l'anello invisibile**: le animazioni che lo accompagnano
   andavano avanti senza di lui. Ora finiscono con lui.
 - **La ricerca proponeva i posti della parola di prima**, mentre aspettava quelli nuovi; con una rete
   muta aspettava per sempre (ora 8 secondi, poi lo dice); e se la risposta arrivava col dito giù, al
-  rilascio sotto il dito c'era un altro posto.
+  rilascio sotto il dito c'era un altro posto. Una voce ora è il suo posto e non la sua riga, anche per
+  l'evidenza delle frecce.
 - **I tipi di posto si riconoscevano dall'inizio del codice**: `MT`, un monte, prendeva anche `MTRO`, una
   fermata. L'elenco adesso è esatto.
+
+**Le controprove hanno trovato ciò che le letture non avevano visto.** Una rottura che non faceva cadere
+niente era una riga superflua. Un'altra non cadeva perché l'animazione dell'anello, che va con l'orologio
+del documento, sotto carico finiva da sola prima del controllo. E due scenari che cadevano a caso avevano
+ragione: la tela nasceva sfumando via, e la riga evidenziata si perdeva all'arrivo della risposta.
 
 ### Collaudo
 

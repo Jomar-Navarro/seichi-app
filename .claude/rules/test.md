@@ -134,7 +134,8 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
      (`gesture()` in `foglio.spec.ts`), non con `page.mouse`: sotto carico fra
      due eventi passano più di 60 ms, e un colpo secco diventa un ripensamento.
      Ciò che dura un istante (chiudere e leggere la copia) sta in un solo
-     `evaluate`;
+     `evaluate`. Un `element.animate()` va con l'orologio del documento: chi
+     ferma `performance.now` fermi anche lui, o sotto carico finisce prima;
    - un'action che fallisce si prova con `route.fulfill({ status: 500 })`, non
      con `route.abort()`: quando la rete cade Next la ripete da sé, e l'errore
      non arriva mai (`issue-147-icone-libreria`);

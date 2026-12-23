@@ -124,7 +124,8 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 7. **Il fondo si accende e si spegne sulla sola tela** (`seen()`), mai sul suo contenitore: lì dentro
    stanno anche i numeri. Perché: sparivano per tutta l'attesa, e `toBeVisible()` non se ne accorge.
 8. **Il fondo può andarsene mentre lo si guarda** (iOS toglie la scheda grafica): tra `lost` e il
-   ritorno lo stile non si tocca, e i numeri li sposta la scena.
+   ritorno lo stile non si tocca, e i numeri li sposta la scena. Un'attesa riparte quando si torna
+   nell'app. Perché: in secondo piano il tempo passa e non arriva niente.
 
 ## Il resto dell'app
 
