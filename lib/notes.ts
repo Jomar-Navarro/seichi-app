@@ -31,9 +31,9 @@ export function notesLength(s: string): number {
  * Il testo tagliato al limite, per code point: non spezza mai una coppia di
  * surrogati a metà, che il database rifiuterebbe come UTF-8 non valido.
  */
-export function clampNotes(s: string): string {
+export function clampNotes(s: string, max = NOTES_MAX): string {
 	const points = [...s];
-	return points.length <= NOTES_MAX ? s : points.slice(0, NOTES_MAX).join("");
+	return points.length <= max ? s : points.slice(0, max).join("");
 }
 
 /** La nota si può scrivere così com'è: assente, o entro il limite. */
@@ -54,10 +54,12 @@ export function isStorableNotes(s: string | null | undefined): boolean {
  * suffisso comuni sono il testo che c'era, il resto è l'inserimento (un tasto,
  * un incolla, una sostituzione della selezione). Si tiene dell'inserimento
  * solo ciò che entra. Tutto per code point, come `notesLength`.
+ *
+ * `max` è il limite della colonna: di norma quello di un movimento, 1000 per una tappa (#319).
  */
-export function limitNotesInput(prev: string, next: string): string {
+export function limitNotesInput(prev: string, next: string, max = NOTES_MAX): string {
 	const n = [...next];
-	if (n.length <= NOTES_MAX) return next;
+	if (n.length <= max) return next;
 	const p = [...prev];
 	let start = 0;
 	while (start < p.length && start < n.length && p[start] === n[start]) start++;
@@ -73,6 +75,6 @@ export function limitNotesInput(prev: string, next: string): string {
 	const kept = n.length - inserted.length;
 	// Il testo che c'era supera già il limite (non dovrebbe: tutte le colonne
 	// ce l'hanno): si taglia la fine, l'unica scelta rimasta.
-	if (kept > NOTES_MAX) return clampNotes(next);
-	return [...n.slice(0, start), ...inserted.slice(0, NOTES_MAX - kept), ...n.slice(n.length - end)].join("");
+	if (kept > max) return clampNotes(next, max);
+	return [...n.slice(0, start), ...inserted.slice(0, max - kept), ...n.slice(n.length - end)].join("");
 }

@@ -258,7 +258,7 @@ peso, l'inchiostro segna ciò che è successo. Regole, misure e momenti stanno
 nella scheda `docs/design/schede/movimento.md` (Fase 29, #71).
 
 - **Si muove solo ciò che risponde a un gesto dell'utente.** Niente entra da solo
-  all'apertura di una pagina.
+  all'apertura di una pagina, tranne il cambio di città in un viaggio (D29).
 - **Di un numero girano solo le cifre che cambiano** per quel gesto (D27). Mai un
   conteggio che sale, mai all'apertura.
 - **I pannelli sono calmi** (D28): arrivano e si fermano, senza rimbalzo.
@@ -362,7 +362,7 @@ Approvati da Jomar insieme alla scheda (`docs/design/schede/impostazioni.md`).
 
 | | domanda | scelta | perché | scartate |
 |---|---|---|---|---|
-| **D17** | Cosa c'è in fondo a una riga di un elenco di comandi? | **«›» se apre una pagina, «⌄» se apre una tendina, niente se si usa sul posto** (un campo, dei chip, un comando immediato come «Esci») | Nello stesso gruppo convivono tre comportamenti, e il segno in fondo li distingue prima del tocco. Non contraddice v2 §14: là la «›» ripeteva ciò che una card tutta bottone diceva già; qui è l'unica differenza visibile fra due righe | La «›» su ogni riga, o su nessuna; la pastiglia «modifica» |
+| **D17** | Cosa c'è in fondo a una riga di un elenco di comandi? | **«›» se apre una pagina, «⌄» se apre una tendina, niente se si usa sul posto** (un campo, dei chip, un comando immediato come «Esci»); «↗» se porta fuori da Seichi (#319) | Nello stesso gruppo convivono tre comportamenti, e il segno in fondo li distingue prima del tocco. Non contraddice v2 §14: là la «›» ripeteva ciò che una card tutta bottone diceva già; qui è l'unica differenza visibile fra due righe | La «›» su ogni riga, o su nessuna; la pastiglia «modifica» |
 
 ### Dai mockup di «Dove l'app si presenta» (2026-12-03)
 
@@ -412,3 +412,13 @@ toccando il prototipo.
 |---|---|---|---|---|
 | **D27** | Un numero si può animare? | **Girano solo le cifre che cambiano** per un gesto dell'utente, dalla vecchia alla nuova. Un numero diverso (un altro periodo) o più lungo si scambia intero | Si vede quale cifra è cambiata, e le altre restano ferme da leggere. Cifra per cifra fra due numeri diversi si legge per un istante un importo mai esistito: da 12.677 a 1.973 passava «2.677» | «I numeri non si animano mai», la regola di prima, scritta contro i conteggi che salgono, che restano fuori; le cifre che cambiano di colpo |
 | **D28** | Che carattere hanno i pannelli? | **Calmo**: una molla senza rimbalzo | È un'app di denaro, aperta più volte al giorno: il rimbalzo diverte la prima volta e pesa alla cinquantesima | Vivo: il pannello passa di poco la posizione e torna |
+
+### Dal prototipo delle tappe e della mappa (2026-12-23)
+
+Scelti da Jomar toccando il prototipo. Le misure stanno in
+`docs/design/schede/viaggi-movimento.md`.
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D29** | Qualcosa può muoversi senza un gesto? | **Una cosa sola: il cambio di città**, il giorno in cui si arriva, una volta per tappa. Le parole sono già giuste, e un tocco la fa finire | Succede poche volte in un viaggio, e dice una cosa vera: oggi si dorme altrove | Solo toccando; ogni volta che si apre la pagina |
+| **D30** | La mappa è in 3D? | **Piatta all'apertura, sempre; il 3D dietro un bottone** | Piatta si legge meglio, scarica meno dati e consuma meno batteria. Il 3D si guarda per piacere, e lo chiede chi lo vuole | 3D di partenza; ricordare l'ultima scelta |

@@ -125,6 +125,9 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
      voce corrente a ogni transizione del router. Il segno si rimette prima di
      spingerne un'altra (`remarkBelow()`), o chiudendo un pannello si chiude
      anche quello sotto, con ciò che c'era scritto (#147).
+   - Chi chiude e naviga aspetta `whenModalEntryGone()`; chi passa a un altro
+     pannello `beforeNextPanel()`, che ferma anche i tocchi: il secondo di un
+     doppio tocco cadeva sulla pagina sotto e apriva un pannello di troppo (#319).
 
    Perché: #165 (`issue-165-dialog`), #214 (`issue-214-indietro`).
 5. **Una scelta fra poche voci in una riga delle impostazioni è `RowMenu`**

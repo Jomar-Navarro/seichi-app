@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import DangerButton from "./DangerButton";
 
 /**
  * Il bottone della v2 (`docs/design/zen-glass-v2.md` §8), in due varianti.
@@ -23,10 +24,9 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
  */
 
 /**
- * `danger`: pieno nell'accento aka, testo `--on-accent`. Esiste per un posto
- * solo, la conferma dell'eliminazione di un movimento (30d, scheda §5): è
- * l'unico bottone pieno rosso dell'app, perché eliminare un movimento non si
- * annulla (v2 §6). Altrove il rosso è un `CommandRow` con `tone="danger"`.
+ * `danger`: pieno nell'accento aka, testo `--on-accent`. Solo nella conferma di
+ * un'eliminazione (v2 §6), dentro `ConfirmActions`; il comando che la chiede è
+ * un `CommandRow` con `tone="danger"`. Appena comparso non prende tocchi: vedi `useArmed`.
  */
 type Variant = "primary" | "secondary" | "danger";
 type Size = "regular" | "compact";
@@ -73,11 +73,12 @@ export default function Button(props: ButtonProps) {
 		);
 	}
 
+	const Tag = variant === "danger" ? DangerButton : "button";
 	return (
-		<button {...buttonAttributes(props)} className={classes}>
+		<Tag {...buttonAttributes(props)} className={classes}>
 			{icon}
 			{children}
-		</button>
+		</Tag>
 	);
 }
 

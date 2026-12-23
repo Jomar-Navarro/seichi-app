@@ -24,6 +24,7 @@ numeri, e tappe e mappa vengono dopo i soldi.
 | la sotto-issue del pezzo | obiettivo, confini, criteri di accettazione | sempre |
 | [`modello.md`](modello.md) | come si muovono i soldi, lo schema, le invarianti, i punti del codice da toccare | per ogni pezzo che scrive codice |
 | [`docs/design/schede/viaggi.md`](../../design/schede/viaggi.md) | le schermate, le parole, i dati d'esempio, le tavole | per il mockup e per l'interfaccia |
+| [`docs/design/schede/viaggi-movimento.md`](../../design/schede/viaggi-movimento.md) | come si muovono tappe e mappa, il mezzo, il 3D: misure, codice di riferimento, trappole | per la #326 e la #320 |
 | [`ricerca.md`](ricerca.md) | perché le alternative sono state scartate, con le fonti | solo se una decisione si riapre |
 
 Questi file descrivono il progetto, non l'avanzamento. Se il codice di oggi

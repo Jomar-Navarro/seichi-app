@@ -5,6 +5,7 @@ import { useState } from "react";
 import { deleteTrip } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import Button from "@/components/UI/Button";
+import ConfirmActions from "@/components/UI/ConfirmActions";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { logClientError } from "@/lib/client-errors";
 import { fill, plural } from "@/lib/i18n/format";
@@ -61,14 +62,14 @@ export default function TripDelete({ trip, onCancel, onClose }: { trip: Trip; on
 					{error}
 				</p>
 			)}
-			<div className="flex gap-3">
+			<ConfirmActions>
 				<Button variant="secondary" onClick={onCancel} disabled={loading} className="flex-1">
 					{t.common.cancel}
 				</Button>
 				<Button variant="danger" onClick={handleDelete} disabled={loading} className="flex-1 whitespace-nowrap">
 					{loading ? t.common.deleting : t.trips.form.delete}
 				</Button>
-			</div>
+			</ConfirmActions>
 		</div>
 	);
 }

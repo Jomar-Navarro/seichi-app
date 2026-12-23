@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { analisiFlow, choose, homeFlow } from "./support/app";
+import { analisiFlow, choose, doubleTap, homeFlow } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic, seedTrip, todayNoon } from "./support/seed";
 
@@ -23,7 +23,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   s11 · `written.saved && fromCash` tolto da `TripExpenseSheet`: cade «una spesa spostata sui contanti»;
  *   s12 · `setMethod()` che va sempre alla proposta: cade «andare e tornare dai contanti»;
  *   s13 · `from.accountId !== to.accountId` fra le condizioni del cambio: cade «euro in contanti»;
- *   s14 · `split` che non guarda `alone`: cade «rimasti soli».
+ *   s14 · `split` che non guarda `alone`: cade «rimasti soli»;
+ *   s15 · `useArmed()` sempre vera: cade «chi ha delle spese», sul doppio tocco.
  */
 /** La riga della pagina che apre il pannello di gruppo, e quella dei contanti. */
 const group = (page: Page) => page.getByRole("button", { name: /^Con il gruppo/ });
@@ -220,8 +221,16 @@ test("chi ha delle spese non si toglie, e il viaggio si elimina con tutto", asyn
 	await edit.getByRole("button", { name: "Togli Anna" }).click();
 	await expect(edit.getByText("Chi ha già delle spese nel viaggio non si può togliere.")).toBeVisible();
 	await expect(edit.getByRole("button", { name: "Togli Anna" })).toBeVisible();
-	await edit.getByRole("button", { name: /Elimina viaggio/ }).click();
+	// Un doppio tocco non conferma, e non richiude la domanda: a destra il secondo cade sul
+	// bottone rosso, a sinistra su «Annulla».
+	const remove = edit.getByRole("button", { name: /Elimina viaggio/ });
+	const cancel = edit.getByRole("button", { name: "Annulla" });
+	await doubleTap(page, remove, 0.2, cancel);
 	await expect(edit.getByText(/Va via 1 voce del viaggio/)).toBeVisible();
+	await cancel.click();
+	await doubleTap(page, remove, 0.7, edit.getByRole("button", { name: "Elimina viaggio", exact: true }));
+	await expect(cancel).toBeEnabled();
+	expect(await account.rest("GET", "trips?select=id"), "nessuno ha ancora confermato").toHaveLength(1);
 	await edit.getByRole("button", { name: "Elimina viaggio" }).click();
 	await expect(page).toHaveURL(/\/viaggi$/);
 	await expect(page.getByText("Ancora nessun viaggio")).toBeVisible();

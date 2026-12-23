@@ -1121,6 +1121,56 @@ export const it = {
 			notSaved: "Non salvati: {titles}",
 		},
 
+		/** Le tappe (#319): dove si è, da quando a quando, dove si dorme. */
+		stops: {
+			title: "Tappe",
+			seeAll: "Vedi tutte e {n}",
+			seeFew: "Vedi le tappe",
+			/** Davanti all'alloggio, nella pagina del viaggio: la tappa di oggi e la prossima. */
+			today: "Oggi",
+			next: "Poi",
+			noLodging: "Alloggio da decidere",
+			start: "Aggiungi le tappe",
+			startHint: "Dove vai, da quando a quando",
+			emptyTitle: "Dove si va?",
+			emptyDescription: "Scrivi i posti e i giorni: li ritrovi in ordine.",
+			addFirst: "Aggiungi la prima tappa",
+			add: "Aggiungi una tappa",
+			none: "Nessuna tappa.",
+			night: "notte {n} di {total}",
+			nights: { one: "{n} notte", other: "{n} notti" },
+			dayTrip: "in giornata",
+			/** L'ultimo giorno in una tappa, quando non se ne dorme un'altra. */
+			leaving: "si parte oggi",
+			before: { one: "Comincia {n} giorno prima del viaggio", other: "Comincia {n} giorni prima del viaggio" },
+			after: { one: "Finisce {n} giorno dopo il viaggio", other: "Finisce {n} giorni dopo il viaggio" },
+			newTitle: "Nuova tappa",
+			editTitle: "Modifica tappa",
+			place: "Dove",
+			placeHint: "Per esempio Kyoto",
+			lodging: "Dove dormi",
+			arrival: "Come ci arrivi",
+			notes: "Note",
+			optional: "Facoltativo",
+			pickDate: "Scegli il giorno",
+			/** Sotto le date di una tappa nuova: da dove vengono. */
+			proposedTrip: "Proposte: le date del viaggio.",
+			proposedAfter: "Proposte: dalla fine di {place} alla fine del viaggio.",
+			proposedFree: "Proposte: i primi giorni ancora senza una tappa.",
+			covered: "Ogni giorno del viaggio ha già una tappa: scegli tu le date.",
+			maps: "Apri in Google Maps",
+			expense: "Registra la spesa dell'alloggio",
+			expenseHint: "Si apre con nome e data già scritti",
+			save: "Salva tappa",
+			delete: "Elimina tappa",
+			deleteHint: "Le spese del viaggio restano",
+			placeInvalid: "Scrivi dove, al massimo {max} caratteri.",
+			tooLong: "Al massimo {max} caratteri.",
+			datesOrder: "La fine viene prima dell'inizio",
+			saved: "Tappa salvata.",
+			deleted: "Tappa eliminata.",
+		},
+
 		/** Con cosa si è pagato (#312): il conto c'è già, e si vede solo per cambiarlo. */
 		pay: {
 			how: "Con cosa hai pagato",
@@ -2806,6 +2856,7 @@ export const it = {
 					budget_plan_rows:
 						"data/budget_plan_rows.json — le cifre di ogni piano: side «soldi» è quanto si vuole spendere, «voci» è il limite di una categoria, al giorno se per_day è vero.",
 					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali da portare.",
+					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, come ci si arriva e note.",
 				},
 				notesHeading: "Come leggere i numeri",
 				notes: {

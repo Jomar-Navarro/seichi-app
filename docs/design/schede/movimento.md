@@ -55,7 +55,8 @@ scossa del PIN, `scrollBehavior()`, le regole di movimento ridotto (#153).
 ## 3. Le regole
 
 1. **Si muove solo ciò che risponde a un gesto** (v2 §12, confermata). Niente
-   entra da solo all'apertura della pagina.
+   entra da solo all'apertura della pagina. Una sola eccezione, il cambio di città
+   in un viaggio (D29, `viaggi-movimento.md`).
 2. **Più il gesto è frequente, meno si muove.** Cambiare pagina si fa venti
    volte al giorno e dura un soffio; un obiettivo si raggiunge due volte l'anno
    e può prendersi un secondo.
@@ -358,6 +359,7 @@ decide la v2.
 
 ## 12. Fuori da questa scheda
 
+- Le tappe, la mappa e il 3D dei viaggi: `viaggi-movimento.md`.
 - L'annulla dopo un'eliminazione (#164) e la sua barra.
 - Le scorciatoie da tastiera, l'altro punto aperto della #172.
 - Vibrazione: su iOS una web app non può chiederla.

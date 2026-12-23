@@ -1,0 +1,190 @@
+# Scheda — Le tappe e la mappa, in movimento
+
+> #326 (le tappe) e #320 (la mappa e il 3D), parte di #303. Completa `viaggi.md`; le regole
+> generali sono in `movimento.md`, che qui ha un'eccezione (D29 nella v2).
+> **Il prototipo «Le tappe, in movimento», su Claude, è approvato da Jomar il 2026-12-23**: undici
+> momenti, col rallentatore e il movimento ridotto. Il § 1 dice cosa ha scelto; le misure vengono
+> dal sorgente del prototipo, e i dettagli che lì non si vedono sono proposte di questa scheda.
+> Non è mai stato provato su un telefono vero.
+> Il viaggio del prototipo: Tokyo, Kyoto, Osaka; per il cambio di paese Tokyo, Kyoto,
+> Fukuoka, Seul.
+
+---
+
+## 1. Cosa ha deciso Jomar
+
+| domanda | risposta |
+|---|---|
+| Come si muovono le tappe | i momenti del § 3, tutti |
+| Il cambio di città o di paese | con un **treno** o un **aereo** che fa la strada, soprattutto da una tappa all'altra sulla mappa |
+| Può partire da solo? | **sì, una volta**, il giorno in cui si arriva |
+| Il 3D | sì, **dietro un bottone «3D»**: la mappa si apre sempre piatta |
+
+## 2. Il mezzo
+
+Si sceglie in **«Come ci arrivi»**, sopra il testo libero: sei comandi tondi da 44 px, solo
+icona. Quello scelto si allarga e mostra il nome; ritoccarlo lo toglie.
+
+| valore | si legge | icona Lucide |
+|---|---|---|
+| `treno` | In treno | `train-front` |
+| `aereo` | In aereo | `plane` |
+| `autobus` | In autobus | `bus` |
+| `auto` | In auto | `car` |
+| `traghetto` | In traghetto | `ship` |
+| `piedi` | A piedi | `footprints` |
+| NULL | niente | nessuna |
+
+- **Non si indovina.** Dal testo libero il mezzo non si ricava, e senza la mappa Seichi non sa se
+  si cambia paese. NULL vuol dire «non detto».
+- **Nell'elenco** l'icona sta sulla strada di punti fra due tappe, che le lascia un vuoto di 24 px.
+  Accanto, mezzo e testo: «In treno · la mattina». Solo il mezzo: «In treno». Solo il testo: «La
+  mattina», e la strada resta intera.
+- **Nel database** è una colonna di `trip_stops` (`modello.md`, § 8).
+
+## 3. Le tappe (#326)
+
+Le curve: **E** è quella di chi entra, `cubic-bezier(.23, 1, .32, 1)`; **D** di ciò che si disegna,
+`cubic-bezier(.65, 0, .35, 1)`; **V** di chi viaggia, `cubic-bezier(.5, 0, .4, 1)`, nuova. I tempi
+sono in millisecondi.
+
+### Una tappa nuova
+
+Il foglio scende, e 200 dopo:
+
+1. le tappe sotto fanno posto, 440 E, e la cifra del loro numero gira, 420 E;
+2. la strada scende fino alla nuova, 420 D, dopo 180; icona e testo compaiono a 280;
+3. il pennello chiude il cerchio del numero, 520 D, dopo 480; il testo entra a 620;
+4. la goccia si allarga dal numero, a 820.
+
+### Dal viaggio alle tappe
+
+I numeri e i nomi delle due tappe già visibili vanno al loro posto, 460 E; il resto prende corpo in
+260-280; fra le due scende la strada, 380 D, dopo 220. Al ritorno 380 E.
+
+### Cambiano le date
+
+Le tappe si scambiano di posto, 440 E, i numeri girano, 420 E, e la strada si ridisegna, 380 D,
+dopo 240.
+
+### Si cambia città
+
+1. L'inchiostro lascia il numero di ieri: si stringe a 0,36 in 240.
+2. Dopo 200 il mezzo esce da quel numero, percorre la strada e rientra nel numero di oggi: 1150 V,
+   1500 in aereo.
+3. A 0,88 della corsa il numero di oggi si riempie, 420 E, e la goccia si allarga. Se si aspetta la
+   fine, per un attimo non c'è né il mezzo né il pieno.
+
+**Il mezzo nell'elenco.** Un disco d'inchiostro di 30 px con l'icona; esce crescendo da 0,35 nel
+primo 10% e rientra nell'ultimo 5%. L'icona ferma sulla strada si spegne finché dura. L'**aereo**
+non ha il disco: è la sagoma piena, girata nel senso della rotta, che si alza di 9 px a metà corsa
+mentre l'ombra scende di altrettanto. Senza mezzo corre una goccia di 10 px.
+
+**Quando parte da sola** (D29; Jomar ha scelto «una volta, il giorno in cui si arriva», il resto è
+proposto qui):
+
+- aprendo le tappe, se oggi è il **primo giorno** della tappa di oggi e ce n'è una prima di lei;
+- **una volta** per tappa e per telefono. Chi apre l'app il giorno dopo non la vede;
+- le parole sono già quelle di oggi: aspetta solo il pieno del numero. L'indirizzo dove si dorme
+  non attende un'animazione;
+- un tocco qualunque la fa finire subito.
+
+## 4. La mappa (#320)
+
+- **Si apre** crescendo dal suo riquadro, 520 E, senza che i punti saltino; torna in 400.
+- **Fra due tappe vicine** il mezzo fa la strada e la mappa lo segue: 1500 V, 2000 in aereo. Lo zoom
+  cala a metà, poco in treno (0,16) e molto in aereo (0,62). L'anello si apre alla partenza e si
+  chiude sull'arrivo, dal 76%. Vale anche tornando indietro.
+- **Fra due tappe lontane** nessun mezzo: la mappa vola, 620-760 E, e l'anello scivola.
+- **Tutto l'itinerario**: il mezzo disegna la strada una tappa alla volta, 560-900 a tratta e 1300
+  in aereo, con 90 di pausa; ogni numero risponde quando lo raggiunge.
+- **La tratta in aereo** è un arco più curvo delle altre: 0,42 della distanza, contro 0,16.
+- **Un tocco a metà** riparte da dove si trova la mappa.
+
+## 5. Il 3D (#320)
+
+Un bottone «3D» sulla mappa a tutto schermo. Spento all'apertura, ogni volta (D30).
+
+### Cosa si vede
+
+- **Dal mondo al viaggio**: il globo gira e si avvicina, 3600; poi la strada si disegna, 520 a
+  tratta e 900 in aereo.
+- **In treno**: la mappa si inclina, 1000, e segue un trenino di tre carrozze che escono dal numero
+  e ci rientrano, 4200. All'arrivo si raddrizza un po', 900.
+- **In aereo**: un aereo di carta si alza, vira e atterra, 3600. L'ombra resta a terra, legata a lui
+  da un filo di punti.
+
+Il dito trascina, gira e inclina la mappa. Un tocco a metà riparte da dove si è.
+
+### L'inquadratura
+
+| | treno | aereo |
+|---|---|---|
+| inclinazione in viaggio | 64° | 60° |
+| inclinazione all'arrivo | 48° | 48° |
+| sguardo rispetto alla rotta | +58°, che cala di 26° | +48°, che cala di 26° |
+| zoom ai capi, e a metà | 7,5 → 7,25 | 6 → 5,35 |
+| quota massima | a terra | 0,34 della distanza, esagerata apposta |
+
+Il rilievo è alzato di 3 volte: con le altezze vere, a questa distanza, il Fuji non si vede.
+
+### Con cosa è fatto
+
+- **Globo, inclinazione e rilievo sono di MapLibre**, la libreria già scelta. Nessuna dipendenza in
+  più. Le quote vengono da Mapterhorn, già scelto anche lui.
+- **I due mezzi e la strada** stanno su una tela 2D sopra la mappa: poche facce piane, ordinate per
+  profondità e schiarite secondo una luce fissa. Niente motore 3D, niente modelli da scaricare.
+- Sul chiaro le facce hanno un contorno sottile: carta chiara su terra chiara si perde.
+
+Il codice del prototipo è il file `mondo.js` dell'artifact. È un riferimento, non codice da
+incollare: non ha tipi, dizionari né test.
+
+### Trappole già pagate
+
+- **I numeri si spostano nello stesso fotogramma della strada**, dentro `render`. Con i `Marker` di
+  MapLibre restavano un fotogramma indietro, e la strada si staccava da loro.
+- **`map.transform` non esiste più** nella 6: ciò che sta dietro il globo si calcola (oltre 72° dal
+  centro della vista).
+- **`setStyle()` toglie il rilievo**: al cambio di tema si rimette, dopo `styledata`.
+- **La camera la muove un orologio nostro** con `jumpTo()` a ogni fotogramma, non `flyTo()`: è ciò
+  che permette di fermarsi a metà e di ripartire da lì.
+- **I punti della strada saltano i numeri** (18 px intorno), o ci passano sopra.
+- **Il worker è un file a parte** (`setWorkerUrl()`): da servire dalla stessa origine, e da tenere
+  fuori dalla cache di chi non apre la mappa.
+- **Senza scheda grafica** (Playwright) un fotogramma dura centinaia di millisecondi: per
+  fotografare un momento il tempo lo dà la prova, o le foto cadono a caso. E il disegno carica la
+  macchina abbastanza da far cadere altri test.
+- **`filter` sulla tela** sfoca l'ombra: su Safari è da verificare. Senza, l'ombra è netta.
+
+### Da misurare prima di dire che è fatto
+
+- fluidità su un iPhone e un Android veri, con la batteria a metà;
+- quanto scarica il rilievo: nel prototipo 1,8 MB per Giappone e Corea, con le quote arrotondate;
+  quelle di Mapterhorn pesano di più;
+- cosa succede senza WebGL: il bottone non si offre, e la mappa piatta resta.
+
+## 6. Movimento ridotto
+
+| cosa | con movimento ridotto |
+|---|---|
+| tappa nuova, date, ingresso | dissolvenza |
+| cambio di città | il numero giusto è già pieno: nessun mezzo |
+| mappa, da una tappa all'altra | la mappa cambia di colpo, e sfuma |
+| 3D | il bottone c'è: la mappa si inclina di colpo, nessun viaggio e nessun globo che gira |
+
+`flyTo()` e `easeTo()` non usano mai `essential`, che scavalca la preferenza.
+
+## 7. In che ordine
+
+1. **Il mezzo e le tappe in movimento** (#326), dopo la PR delle tappe: migration, modulo, elenco,
+   archivio, poi i momenti del § 3. Si riusano `ink-motion`, `useInkDrop`, `journey-motion`,
+   `seal-motion` e `useRollingDigits`.
+2. **La mappa piatta** (#320), con i momenti del § 4.
+3. **Il 3D** (#320), in una PR sua: la mappa piatta dev'essere già un prodotto finito.
+
+## 8. Da chiedere a Jomar, quando ci si arriva
+
+- **Il globo parte toccando «Mostra tutte le tappe» con il 3D acceso.** Nel prototipo è un momento a
+  sé: dove metterlo nell'app è una proposta.
+- **«Come ti sposti» può partire dal mezzo della tappa** (treno e autobus → Mezzi, auto → Auto, a
+  piedi → A piedi). È una proposta, non nel prototipo.

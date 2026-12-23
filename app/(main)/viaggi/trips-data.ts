@@ -65,7 +65,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 	// Un id scritto male nell'indirizzo è un viaggio che non c'è, non un guasto del database.
 	if (!isUuid(id)) return { data: null };
 
-	const [trip, account, people, expenses, plan, tasks] = await Promise.all([
+	const [trip, account, people, expenses, plan, tasks, stops] = await Promise.all([
 		supabase
 			.from("trips")
 			.select("id, name, start_date, end_date, currency, pay_account_id")
@@ -110,9 +110,25 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 			.eq("trip_id", id)
 			.order("created_at")
 			.order("id"),
+		// L'ordine è il numero della tappa: con le stesse date conta chi è stata scritta prima.
+		supabase
+			.from("trip_stops")
+			.select("id, place, start_date, end_date, lodging, arrival, notes")
+			.eq("user_id", user.id)
+			.eq("trip_id", id)
+			.order("start_date")
+			.order("end_date")
+			.order("created_at")
+			.order("id"),
 	]);
 	const failed =
-		trip.error ?? account.error ?? people.error ?? (expenses.error ? { message: expenses.error } : null) ?? plan.error ?? tasks.error;
+		trip.error ??
+		account.error ??
+		people.error ??
+		(expenses.error ? { message: expenses.error } : null) ??
+		plan.error ??
+		tasks.error ??
+		stops.error;
 	if (failed) return { error: genericError("viaggio", failed, t) };
 	if (!trip.data || !account.data) return { data: null };
 
@@ -130,6 +146,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 				side === "voci" && category_id !== null ? [{ ...row, category_id }] : [],
 			),
 			tasks: tasks.data ?? [],
+			stops: stops.data ?? [],
 		},
 	};
 });

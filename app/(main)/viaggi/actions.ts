@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { isStorableAmount } from "@/lib/amount";
 import { requireUser } from "@/lib/auth";
+import { isISODate } from "@/lib/dates";
 import { genericError } from "@/lib/errors";
 import { fill } from "@/lib/i18n/format";
 import { isStorableNotes, NOTES_MAX, notesLength } from "@/lib/notes";
 import { isTripCurrency } from "@/lib/trip-money";
+import { STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
 import { TASK_PERSON_MAX, TASK_TITLE_MAX, type TripTask } from "@/lib/trips";
 
 /**
@@ -245,4 +247,46 @@ export async function deleteTripTask(id: string): Promise<Result> {
 	if (!user) return { error: t.errors.notAuthenticated };
 	const { error } = await supabase.from("trip_tasks").delete().eq("user_id", user.id).eq("id", id);
 	return error ? { error: tripError("viaggio: promemoria, eliminazione", error, t) } : done();
+}
+
+export type TripStopInput = TripStop & { tripId: string };
+
+/**
+ * Una tappa nuova, o corretta (#319). Una data fuori dal viaggio si accetta: la pagina la
+ * segnala. Non scrive niente che riguardi i soldi.
+ */
+export async function saveTripStop(input: TripStopInput): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const place = input.place.trim();
+	const lodging = input.lodging?.trim() || null;
+	const arrival = input.arrival?.trim() || null;
+	const notes = input.notes?.trim() || null;
+	if (!place || notesLength(place) > STOP_PLACE_MAX) return { error: fill(t.trips.stops.placeInvalid, { max: STOP_PLACE_MAX }) };
+	if ([lodging, arrival].some((text) => text !== null && notesLength(text) > STOP_TEXT_MAX)) {
+		return { error: fill(t.trips.stops.tooLong, { max: STOP_TEXT_MAX }) };
+	}
+	if (notes !== null && notesLength(notes) > STOP_NOTES_MAX) return { error: fill(t.trips.stops.tooLong, { max: STOP_NOTES_MAX }) };
+	if (!isISODate(input.start_date) || !isISODate(input.end_date)) return { error: t.trips.errors.saveFailed };
+	if (input.end_date < input.start_date) return { error: t.trips.stops.datesOrder };
+
+	const { error } = await supabase.from("trip_stops").upsert({
+		id: input.id,
+		user_id: user.id,
+		trip_id: input.tripId,
+		place,
+		start_date: input.start_date,
+		end_date: input.end_date,
+		lodging,
+		arrival,
+		notes,
+	});
+	return error ? { error: tripError("viaggio: tappa", error, t) } : done();
+}
+
+export async function deleteTripStop(id: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.from("trip_stops").delete().eq("user_id", user.id).eq("id", id);
+	return error ? { error: tripError("viaggio: tappa, eliminazione", error, t) } : done();
 }

@@ -71,6 +71,14 @@ export function daysBetweenISO(from: string, to: string): number {
 	return Math.round((utc(to) - utc(from)) / 86_400_000);
 }
 
+/** `iso` più `days` giorni di calendario. */
+export function addDaysISO(iso: string, days: number): string {
+	// A mezzogiorno UTC: nessun cambio dell'ora sposta il giorno.
+	const date = new Date(`${iso}T12:00:00Z`);
+	date.setUTCDate(date.getUTCDate() + days);
+	return date.toISOString().slice(0, 10);
+}
+
 /**
  * Fotografia dell'orologio del CLIENT, da passare alle server action.
  *

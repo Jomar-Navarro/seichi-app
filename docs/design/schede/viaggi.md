@@ -14,6 +14,10 @@
 > **La pagina del viaggio è stata rifatta con la #312**, su otto tavole nuove approvate da
 > Jomar il 2026-12-22: i §§ 1, 2 e 4 e il budget descrivono quelle. Le tavole 1, 2, 7, 11 e
 > 13-17 del § 8 sono superate.
+> **Tappe e mappa hanno le loro tavole**, approvate da Jomar il 2026-12-23 con l'ingresso
+> **B** (la sezione nella pagina del viaggio): le 20-24 del § 8 sono superate.
+> **Come si muovono**, il mezzo fra due tappe e il 3D: `viaggi-movimento.md`, dal prototipo
+> approvato lo stesso giorno.
 
 ---
 
@@ -38,6 +42,8 @@ Una pagina sola, dall'alto in basso:
 - **Contanti** e **Con il gruppo**, una riga l'uno. La prima dice quanti ne restano e segna un
   cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare»). Da soli non c'è.
 - **Aggiungi spesa**, l'unico bottone pieno.
+- **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Senza
+  tappe una riga, «Aggiungi le tappe».
 - **Le tue spese**: una colonna per giorno, con la linea di quanto si può spendere al giorno;
   sotto, le categorie su una scala sola, e il limite come tacca. Se non c'è un'altra
   cifra con cui confrontarla la barra non c'è: sarebbe sempre piena. Toccare una categoria apre il
@@ -101,20 +107,32 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 «Da ricordare» e «Regali da portare». Si scrive e si preme Invio, uno dopo l'altro; toccando
 una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato.
 
-### Tappe e mappa (#319, #320)
+### Le tappe (#319)
 
-- **La mappa** in cima, con le tappe numerate; l'attribuzione resta visibile. Senza
-  mappa la pagina comincia dall'elenco e non manca niente.
+- **L'elenco**, in ordine di data: il numero, il posto, le date, dove si dorme, quante notti;
+  fra l'una e l'altra una fila di punti e come ci si arriva. Quella di oggi ha il numero pieno
+  e dice «notte 3 di 5».
+- **Il mezzo** (#326): in «Come ci arrivi» si sceglie treno, aereo, autobus, auto, traghetto, a
+  piedi, o niente; la sua icona sta sulla fila di punti.
+- **Fuori dal viaggio si segnala**, sotto la tappa: «Finisce 2 giorni dopo il viaggio». Neutro,
+  con l'icona: non è un errore.
+- **Una tappa** è un pannello che si legge: «Apri in Google Maps», dove si dorme, come ci si
+  arriva, le note, e «Registra la spesa dell'alloggio», che apre la spesa con nome e data già
+  scritti. «Modifica» la rende da scrivere.
+- **Una tappa nuova** ha le date già proposte, e una frase che dice da dove vengono.
+- **Vuoto**: «Dove si va?», e «Aggiungi la prima tappa».
+
+### La mappa (#320)
+
+- **In cima alla pagina delle tappe**, con i numeri; l'attribuzione resta visibile. Senza mappa
+  la pagina comincia dall'elenco e non manca niente.
 - **A tutto schermo** la mappa ha due scelte, come Google Maps, e sono distinte:
   - **Tipo di mappa**, dal bottone dei livelli: Mappa, Satellite, Rilievo, Trasporti.
     Resta quello scelto, anche la volta dopo.
   - **Come ti sposti**, toccando una tappa: Mezzi, Auto, A piedi, dalla tappa
     precedente. «Indicazioni in Google Maps» apre il percorso là: Seichi non calcola
     strade né orari.
-- **Le tappe**: numero, posto, date, dove si dorme, come ci si arriva. Quella di
-  oggi ha il numero pieno.
-- **Una tappa** è un pannello: «Apri in Google Maps» e «Registra la spesa dell'alloggio»,
-  che apre la spesa con nome e data già scritti.
+- **Un bottone «3D»** la inclina, col rilievo. Spento a ogni apertura (D30).
 
 ## 4. L'elenco, e gli ingressi
 

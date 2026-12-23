@@ -16,6 +16,7 @@ import Field from "@/components/UI/Field";
 import { AmountSummary } from "@/components/UI/AmountPad";
 import { WizardFooter } from "@/components/UI/StepSheet";
 import Button from "@/components/UI/Button";
+import ConfirmActions from "@/components/UI/ConfirmActions";
 import SaveButton, { SAVE_CHECK_MS, type SaveStage } from "@/components/UI/SaveButton";
 import TextAction from "@/components/UI/TextAction";
 import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
@@ -935,14 +936,14 @@ export default function TransactionForm({
 						La conferma, nello stesso posto (scheda §5): «Annulla» secondario e
 						«Elimina movimento» pieno aka, l'unico bottone pieno rosso dell'app.
 					*/
-					<div className="flex gap-3">
+					<ConfirmActions>
 						<Button variant="secondary" onClick={() => setIsDeleteConfirm(false)} className="flex-1 whitespace-nowrap">
 							{t.common.cancel}
 						</Button>
 						<Button variant="danger" onClick={handleDelete} disabled={isSaving} className="flex-1 whitespace-nowrap">
 							{isSaving ? t.common.deleting : t.transactions.form.delete}
 						</Button>
-					</div>
+					</ConfirmActions>
 				) : isEditing ? (
 					/*
 						«Elimina» è un'azione di testo nell'inchiostro aka, a sinistra

@@ -13,6 +13,7 @@ import {
 import { useI18n } from "./I18nProvider";
 import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
+import ConfirmActions from "@/components/UI/ConfirmActions";
 import Chip, { ChipRow } from "@/components/UI/Chip";
 import Field from "@/components/UI/Field";
 import CommandRow from "@/components/UI/CommandRow";
@@ -422,7 +423,7 @@ export default function AccountSheet({ account, canArchive, onClose, afterArchiv
 							{confirming === "archive" ? t.accounts.archiveBody : t.accounts.deleteBody}
 						</p>
 					</div>
-					<div className="flex gap-3">
+					<ConfirmActions>
 						<Button variant="secondary" onClick={() => setConfirming(null)} disabled={loading} className="flex-1">
 							{t.common.cancel}
 						</Button>
@@ -436,7 +437,7 @@ export default function AccountSheet({ account, canArchive, onClose, afterArchiv
 								{t.accounts.delete}
 							</Button>
 						)}
-					</div>
+					</ConfirmActions>
 				</div>
 			) : (
 				<div className="mt-6 flex flex-col gap-3">
