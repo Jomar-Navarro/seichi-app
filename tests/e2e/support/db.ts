@@ -11,6 +11,10 @@ import { localSupabase } from "./env";
  * macchina. `localSupabase()` in testa ripete comunque la difesa di
  * `assertLocal()`, come ogni chiamata dei test al database (test.md, regola 1).
  *
+ * ⚠️ `supabase_admin` e non `postgres`: per `postgres` il Supabase locale (`supautils`) blocca
+ * tutte le tabelle di `auth` a ogni `drop trigger` o `drop policy`, anche su una nostra, e andava
+ * in stallo («deadlock detected») con gli altri worker che registrano i loro account.
+ *
  * ⚠️ Il database è condiviso da tutti i worker: ciò che si crea qui deve
  * toccare solo i dati del test che lo crea, e va tolto in un `finally`.
  */
@@ -18,7 +22,8 @@ const CONTAINER = "supabase_db_seichi-app";
 
 export function localSql(sql: string) {
 	localSupabase();
-	execFileSync("docker", ["exec", "-i", CONTAINER, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-q"], {
+	const psql = ["psql", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q"];
+	execFileSync("docker", ["exec", "-i", "-e", "PGPASSWORD=postgres", CONTAINER, ...psql], {
 		input: sql,
 		stdio: ["pipe", "pipe", "pipe"],
 	});
