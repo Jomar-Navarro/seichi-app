@@ -60,9 +60,12 @@ const MAP_LIBRARY = "maplibregl-canvas";
 const MAP_ADDRESSES = /\/maplibre-gl[\w-]*\./;
 const MAP_MEDIA = ["maplibre-gl*", "{mappa,satellite,rilievo,trasporti}*.webp"];
 
-/** I file della mappa, come percorsi relativi al progetto. */
+/**
+ * I file della mappa, come percorsi relativi al progetto. Si cercano in tutto `static/`: su Vercel chunk e
+ * media stanno in `static/immutable/`, altrove no.
+ */
 export function mapFiles(projectDir, dist) {
-	const chunks = globSync(`${dist}static/chunks/**/*.js`, { cwd: projectDir }).map((file) => ({
+	const chunks = globSync(`${dist}static/**/*.js`, { cwd: projectDir }).map((file) => ({
 		file: file.split(path.sep).join("/"),
 		code: readFileSync(path.join(projectDir, file), "utf8"),
 	}));
@@ -70,7 +73,7 @@ export function mapFiles(projectDir, dist) {
 		throw new Error("build-sw: la libreria della mappa non si riconosce più fra i chunk: finirebbe nel precache.");
 	}
 	const ours = chunks.filter(({ code }) => code.includes(MAP_LIBRARY) || MAP_ADDRESSES.test(code)).map(({ file }) => file);
-	return [...ours, ...MAP_MEDIA.map((name) => `${dist}static/media/${name}`)];
+	return [...ours, ...MAP_MEDIA.map((name) => `${dist}static/**/${name}`)];
 }
 
 /**
