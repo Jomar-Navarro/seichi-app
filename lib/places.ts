@@ -30,9 +30,11 @@ export interface Place {
 
 /**
  * Città, isole, paesi, regioni, parchi, monti, laghi: ciò in cui si fa tappa. I codici sono quelli
- * di GeoNames; fuori restano gli edifici, le fermate e gli aeroporti, omonimi della città.
+ * di GeoNames (`featureCodes_en.txt`), per intero: con il solo inizio `MT` prendeva anche `MTRO`, una
+ * fermata, e `PPL` anche `PPLW`, una città distrutta. Fuori restano gli omonimi della città: edifici,
+ * fermate, aeroporti.
  */
-const STOPPABLE = /^(PPL|ISL|PCL|ADM|PRK|RGN|MT|PK|VLC|LK|BCH|VAL|PEN|CAPE|RESN|OAS)/;
+const STOPPABLE = /^(PPL([AFGLRSX]|A[2-5]|CD?)?|PCL([DFIS]|IX)?|ADM[1-5D]|ISL(S|ET|F|T)?|PRK|RGNL?|RES[NW]|MTS?|PKS?|VLC|LKS?|BCHS?|VALS?|PEN|CAPE|OAS)$/;
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
 const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
@@ -63,6 +65,10 @@ export function readPlaces(body: unknown): Place[] {
 	}
 	return places.slice(0, PLACES_MAX);
 }
+
+const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Se un posto trovato prima va ancora bene per le parole di adesso: «Kyoto» per «Kyot», non per «Os». */
+export const stillFits = (place: Place, query: string) => plain(place.name).startsWith(plain(query.trim()));
 
 /** Lancia se il servizio non risponde: «nessun posto» e «non risponde» sono due messaggi diversi. */
 export async function searchPlaces(query: string, locale: Locale, signal: AbortSignal): Promise<Place[]> {

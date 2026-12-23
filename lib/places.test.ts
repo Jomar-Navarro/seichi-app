@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { countryName, PLACES_MAX, readPlaces, searchPlaces } from "./places";
+import { countryName, PLACES_MAX, readPlaces, searchPlaces, stillFits } from "./places";
 
 /* Le risposte sono quelle vere di Open-Meteo del 2026-12-23, accorciate. */
 const row = (name: string, feature_code: string, admin1: string | null, country_code: string, latitude = 35.02107, longitude = 135.75385) => ({
@@ -38,6 +38,19 @@ describe("i posti trovati", () => {
 			row("Hakone Yama", "MTS", null, "JP"),
 		];
 		expect(readPlaces({ results }).map((p) => p.name)).toEqual(["Bali", "Hakone Yama"]);
+	});
+
+	it("un codice si legge per intero: la metropolitana non è un monte, e una città distrutta non è una città", () => {
+		const kept = (codes: string[]) => codes.filter((code) => readPlaces({ results: [row("x", code, null, "JP")] }).length === 1);
+		const stops = ["PPL", "PPLA", "PPLA2", "PPLC", "PPLX", "ADM1", "ADMD", "PCLI", "ISL", "ISLS", "PRK", "RGN", "RESN", "MT", "MTS", "PK", "VLC", "LK", "BCH", "VAL", "PEN", "CAPE", "OAS"];
+		expect(kept(stops)).toEqual(stops);
+		expect(kept(["MTRO", "ADMF", "ADM1H", "PKLT", "PRKGT", "PRKHQ", "PPLQ", "PPLW", "PPLH", "PCLH", "RSTN", "AIRP", ""])).toEqual([]);
+	});
+
+	it("mentre si aspetta restano solo i posti che vanno ancora bene", () => {
+		const [osaka] = readPlaces({ results: [row("Ōsaka", "PPLA", null, "JP")] });
+		expect(["", "o", "Osa ", "ŌSAKA"].map((query) => stillFits(osaka, query))).toEqual([true, true, true, true]);
+		expect(["Os a", "Osakaa", "Nara"].map((query) => stillFits(osaka, query))).toEqual([false, false, false]);
 	});
 
 	it("lo stesso posto due volte è una riga sola, due omonimi restano due", () => {
