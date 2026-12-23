@@ -74,6 +74,18 @@ Sei casi, tutti corretti con il loro scenario:
 - salvato il viaggio ma non il budget, l'errore faceva credere perso anche il viaggio: rifarlo
   ne creava due.
 
+### I ritocchi del giorno dopo
+
+Guardando la pagina con dati veri:
+
+- **Una categoria sola aveva la barra piena**, e sembrava un limite raggiunto. La più alta
+  riempie sempre la scala: senza un'altra riga o un tetto con cui confrontarla, la barra non
+  dice niente, quindi non c'è. Vale anche per un limite al giorno senza data di ritorno, che
+  non ha un totale.
+- **«Siete pari: si può chiudere» prima di partire** era vero e inutile. «Chiudi il viaggio»
+  compare dal giorno della partenza. Di conseguenza la frase che rifiuta di cambiare valuta
+  («Chiudi prima il viaggio») mandava a un comando assente: ora dice anche di eliminarlo.
+
 ### Resta fuori
 
 - Gli avvisi quando ci si avvicina a un limite: cambia solo il colore della barra.
