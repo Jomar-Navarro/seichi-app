@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import Field from "@/components/UI/Field";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import { fill, plural } from "@/lib/i18n/format";
-import { countryName, PLACE_QUERY_MIN, PLACE_WAIT_MS, searchPlaces, type Place } from "@/lib/places";
+import { logClientError } from "@/lib/client-errors";
+import { countryName, PLACE_QUERY_MIN, PLACE_WAIT_MS, searchPlaces, stillFits, type Place } from "@/lib/places";
 import type { TripStop } from "@/lib/trip-stops";
 import { useI18n } from "./I18nProvider";
 
@@ -38,17 +39,26 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 	const query = value.place.trim();
 	const searching = open && query.length >= PLACE_QUERY_MIN && !error;
 	const answered = found?.query === query;
-	const places = searching ? (found?.places ?? []) : [];
+	// Finché non arriva la risposta nuova resta ciò che va ancora bene: la lista non lampeggia a ogni
+	// lettera, e sotto il dito non c'è un posto di una ricerca diversa.
+	const places = !searching || !found ? [] : answered ? found.places : found.places.filter((place) => stillFits(place, query));
 
 	useEffect(() => {
 		if (!searching || answered) return;
 		const request = new AbortController();
 		const timer = setTimeout(() => {
+			const answer = (places: Place[], failed: boolean) => {
+				setFound({ query, places, failed });
+				// La riga evidenziata è di prima: al suo posto adesso può esserci altro.
+				setActive(-1);
+			};
 			searchPlaces(query, locale, request.signal)
-				.then((result) => setFound({ query, places: result, failed: false }))
-				.catch(() => {
+				.then((result) => answer(result, false))
+				.catch((error: unknown) => {
 					// Superata da altre lettere, o davvero muta: la seconda si dice, e il testo resta buono.
-					if (!request.signal.aborted) setFound({ query, places: [], failed: true });
+					if (request.signal.aborted) return;
+					logClientError("[posti]", error);
+					answer([], true);
 				});
 		}, PLACE_WAIT_MS);
 		return () => {
@@ -60,6 +70,8 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 	const close = () => {
 		setOpen(false);
 		setActive(-1);
+		// Una ricerca andata male si rifà tornando nel campo, senza dover cambiare le parole.
+		setFound((last) => (last?.failed ? null : last));
 	};
 	useDismissLayer(searching, close);
 
@@ -69,7 +81,8 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 	useEffect(() => {
 		if (!searching) return;
 		const down = () => {
-			press.current = "down";
+			// Un trascinamento può finire senza `mouseup`: chi doveva chiudere chiude al clic dopo.
+			if (press.current !== "left") press.current = "down";
 		};
 		// Il clic segue `mouseup` nello stesso compito.
 		const up = () =>
@@ -77,6 +90,7 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 				if (press.current === "left") {
 					setOpen(false);
 					setActive(-1);
+					setFound((last) => (last?.failed ? null : last));
 				}
 				press.current = "up";
 			});
@@ -91,13 +105,15 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 
 	const pick = (index: number) => {
 		const place = places[index];
-		if (place) onChange({ place: place.name, latitude: place.latitude, longitude: place.longitude, country: place.country });
+		// L'ultima voce sono le parole e basta: anche il punto di prima se ne va.
+		onChange(place ? { place: place.name, latitude: place.latitude, longitude: place.longitude, country: place.country } : { place: value.place, latitude: null, longitude: null, country: null });
 		close();
 	};
 	/** I posti, e in fondo le parole così come sono. */
 	const options = searching ? places.length + 1 : 0;
 	const onKeyDown = (event: KeyboardEvent) => {
-		if (event.nativeEvent.isComposing) return;
+		// 229: Safari manda l'Invio che conferma i caratteri giapponesi e cinesi quando la composizione è già finita.
+		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
 			if (options === 0) setOpen(true);
