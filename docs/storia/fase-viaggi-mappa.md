@@ -42,7 +42,7 @@ ogni richiesta. A Google Maps si va solo toccando un comando.
   i temi. Si spostano nell'evento che la libreria manda quando ha disegnato: con i suoi `Marker`
   restavano un fotogramma indietro.
 - **MapLibre sta dietro un'interfaccia piccola** (`lib/map-gl.ts`), scaricata solo aprendo una mappa. I
-  271 KB compressi, più i 142 del worker, non stanno in nessun'altra pagina.
+  255 KB compressi, più i 142 del worker, non stanno in nessun'altra pagina.
 - **La camera la muove un orologio nostro**, non `flyTo()`: è ciò che permette di fermarsi a metà. È
   l'eccezione alla regola sui cicli `requestAnimationFrame`: la camera di una mappa non è un `transform`.
 - **Il foglio di stile della libreria non si carica**: sono 70 KB di comandi che qui non ci sono.
@@ -57,10 +57,13 @@ ogni richiesta. A Google Maps si va solo toccando un comando.
   piedi.
 - **Sul computer l'elenco sceglie sulla mappa** invece di aprire il pannello, che si apre dalla mappa:
   accanto a una mappa si vuole vedere dov'è.
+- **Ogni tratta passa dalla parte più corta del mondo**: Tokyo → Los Angeles attraversa il Pacifico. Un
+  giro completo finisce un mondo più in là, e la città di partenza si vede due volte.
 
 Diverso dalle tavole:
 
-- il pannello in basso non ha la maniglia, perché non si trascina;
+- il pannello in basso non ha la maniglia, perché non si trascina; e da 640 px di larghezza (un tablet,
+  un telefono steso) è un riquadro in un angolo, o coprirebbe quasi tutta la mappa;
 - «Nessuna tappa è sulla mappa», con come fare: è lo stato di chi ha scritto le tappe prima della mappa;
 - «Sulla mappa: Giappone.» invece di «In Giappone», che per altri paesi vorrebbe un'altra preposizione;
 - sotto «Trasporti», «Avvicinati per vedere le linee»: a misura di viaggio quei dati non ci sono, e la
@@ -82,6 +85,33 @@ Diverso dalle tavole:
 - `next-env.d.ts` nasce con la build ed è fuori da git: le immagini importate non avevano un tipo in
   CI, che controlla i tipi prima. Da qui `types/images.d.ts`.
 
+### Trovato dalla revisione
+
+Due letture indipendenti, poi la mappa messa in difficoltà apposta: rete lenta, scheda grafica tolta,
+finestra che cambia misura.
+
+- **I numeri erano trasparenti finché la mappa non arrivava**, cioè nei secondi per cui esistono. Stanno
+  nel contenitore della tela, e la trasparenza era sul contenitore. `toBeVisible()` li diceva visibili:
+  gli scenari ora moltiplicano le opacità di tutti gli antenati.
+- **Senza più la scheda grafica** (iOS la toglie alle app in secondo piano) restava un mare vuoto con i
+  numeri fermi. Ora li sposta la scena; quando la scheda torna si rifà la mappa di adesso, e non quella di
+  quando si è persa; se non torna entro 12 secondi è una mappa che non risponde.
+- **Lo schermo intero si riapriva da solo** dopo aver allargato e ristretto la finestra, o tolto l'ultima
+  tappa con un punto. Chi lo smontava non era chi lo aveva aperto, e lo stato diceva ancora «aperto».
+- **Un guasto a tutto schermo non offriva «Riprova»**, e sul computer le foto mute non si dicevano se il
+  pannello dei tipi era chiuso.
+- **La tappa già scelta non si ritrovava** dopo aver trascinato la mappa: sceglierla di nuovo non
+  cambiava niente. E due tocchi svelti su un numero ingrandivano la mappa altrove.
+- **Il numero di oggi passava sopra il pannello**: sta sopra gli altri, e la scena non era un contesto di
+  impilamento.
+- **Un dito che fermava un volo lasciava l'anello invisibile**: le animazioni che lo accompagnano
+  andavano avanti senza di lui. Ora finiscono con lui.
+- **La ricerca proponeva i posti della parola di prima**, mentre aspettava quelli nuovi; con una rete
+  muta aspettava per sempre (ora 8 secondi, poi lo dice); e se la risposta arrivava col dito giù, al
+  rilascio sotto il dito c'era un altro posto.
+- **I tipi di posto si riconoscevano dall'inizio del codice**: `MT`, un monte, prendeva anche `MTRO`, una
+  fermata. L'elenco adesso è esatto.
+
 ### Collaudo
 
 - `lib/trip-map.test.ts` (proiezione, inquadrature, percorsi, nomi), `lib/places.test.ts`,
@@ -90,4 +120,7 @@ Diverso dalle tavole:
 - `tests/e2e/viaggi-mappa.spec.ts` e `viaggi-mappa-movimento.spec.ts`, con le controprove in testa.
 - **I servizi esterni sono finti per tutta la suite** (`support/maps.ts`), con riquadri vuoti: una prova
   non deve dipendere dalla rete né pesare su server gratuiti di altri. Che le mappe vere si vedano si
-  controlla guardando: telefono a 375 e 414, computer a 1280, 1440 e 2560, nei due temi e nelle due lingue.
+  controlla guardando: telefono a 375 e 414, steso, tablet a 810 e 1024, computer a 1280, 1440 e 2560, nei
+  due temi e nelle due lingue.
+- **«Riprova» riscarica davvero la libreria**: Turbopack ritenta da sé una volta un pezzo che manca, poi se
+  lo dimentica. Uno scenario che fa fallire lo scaricamento aspetta due rifiuti per pezzo prima di toccare.

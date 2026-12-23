@@ -106,7 +106,8 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    - un'assenza è vera anche un istante prima: aspetta la schermata finale;
    - `toBeVisible()` guarda il DOM, non lo schermo: un avviso che l'utente deve
      leggere si controlla anche con `toBeInViewport()` (l'avviso del tetto
-     dell'archivio era «visibile» sotto la BottomNav, `issue-162-archivio`);
+     dell'archivio era «visibile» sotto la BottomNav, `issue-162-archivio`), e
+     un antenato trasparente moltiplicando le opacità (`fase-viaggi-mappa`);
    - nelle fixture il parametro si chiama `provide`, non `use`;
    - dopo un aggiornamento di Playwright, `npx playwright install chromium
      firefox` (la CI aggiunge `--with-deps`, che porta le librerie di sistema
@@ -145,8 +146,9 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    `salute-job.spec.ts` (scenario seriale). Le variabili le passa `e2e.mjs
    serve`, i valori stanno in `scripts/e2e-local.mjs`.
    - Mappe e ricerca dei posti le finge `support/maps.ts`, in ogni scenario:
-     `maps.asked` dice che cosa è uscito, `maps.down` chi non risponde. Un file
-     che guarda la mappa vuole `launchOptions: SOFTWARE_WEBGL`, o in CI non c'è.
+     `maps.asked` dice che cosa è uscito, `maps.down` chi non risponde,
+     `maps.hold` una rete lenta. Un file che guarda la mappa vuole
+     `launchOptions: SOFTWARE_WEBGL`, o in CI non c'è.
    - Uno scenario cerca nel file il PROPRIO marcatore: gli altri, in
      parallelo, riferiscono errori loro. Un marcatore passa dalla ripulitura:
      niente cifre isolate né testo tra virgolette.

@@ -129,6 +129,8 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
   serve a qualcosa.
 - **Sul telefono** la card è una figura, e toccandola si apre a tutto schermo. **Sul computer** la
   mappa sta accanto all'elenco e si usa lì: una riga dell'elenco sceglie la tappa sulla mappa.
+- **Da 640 px in su**, e su un telefono steso, il pannello è un riquadro in un angolo: le tappe stanno
+  sopra o di fianco, dove c'è più posto.
 - **«Dove»** propone i posti mentre si scrive, col paese. In fondo c'è sempre «Usa «…» così com'è»:
   la tappa resta nell'elenco e non sulla mappa. L'elenco lo dice solo se le altre sulla mappa ci sono.
 - **A tutto schermo** la mappa ha due scelte, come Google Maps, e sono distinte:

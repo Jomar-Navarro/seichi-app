@@ -109,7 +109,7 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 ## La mappa
 
 1. **`maplibre-gl` lo importa solo `lib/map-gl.ts`, e quel file si carica solo con `loadMapGl()`.**
-   Perché: un `import` normale porta 270 KB in ogni pagina. Numeri, strada e movimento sono nostri
+   Perché: un `import` normale porta 255 KB in ogni pagina. Numeri, strada e movimento sono nostri
    (`trip-map-stage.ts`): niente `Marker`, `Popup` né `flyTo()`.
 2. ⚠️ **Verso i servizi escono solo i riquadri della zona e il testo di «Dove»**: mai il nome del
    viaggio, le date, le persone, l'alloggio, un importo. Una richiesta nuova entra nello scenario
@@ -121,6 +121,10 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 5. **L'attribuzione si vede sempre** (`MapCredits`, e sotto i posti trovati): è la condizione per usare
    i servizi. Quello della ricerca è gratuito solo per un uso non commerciale.
 6. **Ciò che si scrive sopra la mappa porta `data-map-over`**, o un nome gli finisce sotto.
+7. **Il fondo si accende e si spegne sulla sola tela** (`seen()`), mai sul suo contenitore: lì dentro
+   stanno anche i numeri. Perché: sparivano per tutta l'attesa, e `toBeVisible()` non se ne accorge.
+8. **Il fondo può andarsene mentre lo si guarda** (iOS toglie la scheda grafica): tra `lost` e il
+   ritorno lo stile non si tocca, e i numeri li sposta la scena.
 
 ## Il resto dell'app
 
