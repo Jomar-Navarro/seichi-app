@@ -242,6 +242,15 @@ function playEntry(root: HTMLElement, from: Places, elapsed: number): Scene {
 		else for (const el of [...partsOf(row, "when"), ...partsOf(row, "detail")]) fade(el, 140);
 	}
 	fade(partOf(root, "add"), 300, 300);
+	// La mappa sale al suo posto, accanto o sopra l'elenco (#320).
+	s.play(
+		document.querySelector("[data-trip-map]"),
+		[
+			{ opacity: 0, transform: "translateY(14px)" },
+			{ opacity: 1, transform: "none" },
+		],
+		{ duration: 420, delay: 40, easing: EASE_OUT },
+	);
 	return s;
 }
 
