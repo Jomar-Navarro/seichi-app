@@ -318,7 +318,7 @@ test("se si guasta a tutto schermo lo dice lì, anche con una tappa scelta; e pr
 test("chi va con la tastiera non perde il posto: la mappa arriva, si guasta, si riprova", async ({ page, account, maps }) => {
 	const id = await japan(account);
 	const [library, slow] = [gate(), gate()];
-	await page.route("**/_next/static/chunks/*.js", async (route) => {
+	await page.route("**/_next/static/**/*.js", async (route) => {
 		const response = await route.fetch();
 		const body = await response.text();
 		if (MAP_CODE.test(body)) await library.closed;
@@ -469,7 +469,7 @@ test("la libreria che non si scarica: lo stesso avviso, e «Riprova» la riscari
 	const id = await japan(account);
 	const refused = new Map<string, number>();
 	let broken = true;
-	await page.route("**/_next/static/chunks/*.js", async (route) => {
+	await page.route("**/_next/static/**/*.js", async (route) => {
 		if (!broken) return route.continue();
 		const response = await route.fetch();
 		const body = await response.text();

@@ -36,6 +36,8 @@ import {
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const MODE = process.argv[2];
 const SIGNING_KEYS = `${ROOT}supabase/signing_keys.json`;
+/** I file statici dove li mette Vercel: il perché sta lì dentro. */
+const ADAPTER = `${ROOT}scripts/e2e-adapter.mjs`;
 
 /*
  * I servizi che l'app non usa restano spenti in `config.toml` (realtime, edge
@@ -96,6 +98,7 @@ function build() {
 		NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: s.publishableKey,
 		NEXT_PUBLIC_SITE_URL: E2E_BASE_URL,
 		NEXT_TELEMETRY_DISABLED: "1",
+		NEXT_ADAPTER_PATH: ADAPTER,
 	};
 	// Le variabili del processo battono `.env.local`: è così che questa build
 	// non vede le chiavi di produzione pur avendole accanto.
@@ -128,6 +131,7 @@ function serve() {
 			NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: s.publishableKey,
 			NEXT_PUBLIC_SITE_URL: E2E_BASE_URL,
 			NEXT_TELEMETRY_DISABLED: "1",
+			NEXT_ADAPTER_PATH: ADAPTER,
 			// Il server in UTC come su Vercel e in CI: in ora italiana, i difetti
 			// di chi confonde il suo giorno con quello del browser non si vedono.
 			TZ: "UTC",
