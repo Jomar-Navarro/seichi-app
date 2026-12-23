@@ -118,7 +118,7 @@ export function localMidnightInstant(isoDate: string, tzOffsetMinutes: number): 
  *
  * Senza fuso si legge come UTC, cioè come la legge il database: le query
  * confrontano la colonna con confini `timestamptz` nella sessione di Supabase,
- * che è in UTC (debito dichiarato in CLAUDE.md, schema di `transactions`).
+ * che è in UTC (debito dichiarato in `.claude/rules/schema.md`).
  */
 export function dbInstant(value: string): number {
 	return Date.parse(/(?:Z|[+-]\d\d:?\d\d)$/i.test(value) ? value : `${value}Z`);

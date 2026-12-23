@@ -171,3 +171,26 @@ Seguire questo ordine, non saltare fasi:
     Motivazioni e decisioni in "Fase 28" e "Fase 28e" sotto.
 29. Animazioni: transizioni morbide, micro-interazioni
 
+## Lo «Stato» di CLAUDE.md, al 2026-12-23
+
+L'ultima versione, spostata qui alla lettera quando CLAUDE.md è sceso sotto le 200 righe.
+Da allora lo stato è solo la board del progetto su GitHub.
+
+- **Fatto**: fasi 1-29, eccetto 24c (la 29 nei sei pezzi #279-#284); della 30 i pezzi 30a-30g
+  (#241-#247), la 30h (Obiettivi), la 30i (Investimenti), la 30j (Analisi) e il
+  computer (#261): ogni schermata è sulla v2; le issue fino alla #163, e #165, #171,
+  #147, #173, #175, #211, #214, #217, #220, #222, #233, #251, #260,
+  #263.
+- **In produzione e sorvegliata** (#160): il job notturno da healthchecks.io,
+  gli errori da Sentry. Un'email di uno dei due è un guasto vero.
+- **Aperte**:
+  - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
+  - #303, Viaggi: fatti il nucleo (#305), i contanti (#306), la pagina col budget (#312), le tappe
+    (#319) e il loro movimento (#326); poi la mappa col 3D (#320): mockup e prototipo già
+    approvati. Da `docs/progetti/viaggi/README.md`;
+  - #146, Pianifica: le tabelle ci sono già (`budget_plans`), manca la pagina del mese;
+  - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
+    della #160;
+  - #40, i debiti prima di aprire le registrazioni: SMTP, *Confirm email* e la
+    riautenticazione degli account solo-OAuth.
+- La lista viva è la board del progetto su GitHub.

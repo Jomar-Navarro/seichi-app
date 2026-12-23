@@ -106,9 +106,9 @@ un'affermazione, il diff e i test sono la prova.
   `npm run build`, `npm run audit:tokens` e la suite e2e sono verdi.
 - L'app è stata guardata davvero (skill `collauda-app`), in italiano, nei due
   temi, a larghezza di telefono: build verde non vuol dire numeri giusti.
-- La storia sta in `docs/storia/fase-viaggi-<pezzo>.md`, con la riga nella tabella
-  di `CLAUDE.md`. Dal primo codice le regole durature stanno in
-  `.claude/rules/viaggi.md`, e il glossario di `CLAUDE.md` ha le parole nuove.
+- La storia sta in `docs/storia/fase-viaggi-<pezzo>.md`, con la riga nell'indice
+  (`docs/storia/README.md`). Le regole durature e le parole nuove stanno in
+  `.claude/rules/viaggi.md`.
 - La PR dice l'ordine fra migration e deploy, e cosa resta da provare sul telefono.
 
 A Jomar riporta l'esito, ciò che non hai potuto provare e la decisione che gli

@@ -30,6 +30,17 @@ Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-b
 `fase-viaggi-tappe` e `fase-viaggi-movimento`. Il contratto sui soldi è
 `docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`.
 
+## Le parole
+
+Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
+
+| parola | significa | dove si calcola |
+|---|---|---|
+| **Posizione** | sopra zero mi devono, sotto zero devo io. A schermo solo parole, «Ti devono», «Devi al gruppo»; mai «saldo» | `account_balances`, `trip_positions` |
+| **La tua parte** | la mia quota delle spese del gruppo: l'unica che entra in Spese. L'importo intero è «Speso in tutto» | `save_trip_expense()` |
+| **Puoi ancora spendere** | il mio budget − la mia parte, anche di ciò che hanno pagato altri. Mai «Disponibile», che è del mese | `allowance()` in `lib/plan.ts` |
+| **Limite** | il tetto facoltativo di una categoria, in tutto o al giorno. Non è un `budget` dell'app | `save_trip_plan_row()` |
+
 ## I soldi
 
 1. **La mia posizione è il saldo del conto collegato** (`accounts.trip_id`), quella

@@ -1,0 +1,42 @@
+# La storia di Seichi, per area
+
+Prima di cambiare un'area, leggi i suoi file: decisioni prese con Jomar, alternative
+scartate, difetti trovati e come sono stati collaudati. Le regole che ne discendono
+stanno in `CLAUDE.md` e in `.claude/rules/`.
+
+I commenti del codice e delle migration citano ancora «CLAUDE.md, Fase N» o «sezione Auth
+Flow»: quei titoli sono rimasti identici in questi file, quindi li trovi con
+`grep -rn "<titolo>" docs/storia`.
+
+Un file nuovo si chiama `fase-NN-…md` o `issue-NNN-…md`, comincia con le stesse righe
+d'intestazione degli altri, e ha la sua riga qui sotto.
+
+| area | file |
+|---|---|
+| database, migration, schema | `schema-annotato`, `issue-043-ricostruzione-schema`, `issue-123-database-integrita`, `issue-154-anon`, `issue-157-supabase-cli`, `issue-158-categorie-proprietario` |
+| job notturno, ricorrenti, notifiche | `issue-047-job-giornaliero`, `fase-17-budget-notifiche`, `issue-117-ricorrenti-obiettivi`, `issue-173-ricorrenti-esito`, `issue-160-osservabilita` |
+| budget e disponibile | `fase-17-budget-notifiche`, `fase-24a-disponibile` |
+| conti, saldi, trasferimenti, conto ricordato | `fase-20a-conti`, `fase-20b-trasferimenti`, `issue-112-conto-guardato`, `issue-217-conto-durante-scheletro`, `issue-062-conti-swipe`, `issue-175-collaudi-conti`, `fase-30e-conti` |
+| obiettivi | `fase-30h-obiettivi`, `issue-117-ricorrenti-obiettivi`, `issue-121-numeri` |
+| movimenti: lista, form, importi | `issue-009-lista-movimenti`, `issue-148-movimenti`, `issue-150-form-tre-stati`, `issue-122-form-movimento`, `issue-119-importi`, `issue-220-note-lunghe`, `issue-222-ricorrenza-dal-movimento`, `fase-30c-movimenti`, `fase-30d-pannello` |
+| home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home`, `fase-30j-analisi` |
+| import ed export | `fase-21-import`, `issue-118-import`, `fase-23-export-report`, `issue-162-archivio` |
+| icone di categorie e obiettivi | `issue-147-icone-libreria` |
+| investimenti | `fase-30i-investimenti`, `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie` |
+| ricevute, avatar, Storage | `fase-22-ricevute`, `issue-120-ricevute-orfane`, `fase-16-storage` |
+| coach | `fase-24a-disponibile`, `fase-24b-coach`, `fase-24c-chat-progetto` |
+| tema, stili, accessibilità | `zen-glass-origine` (la filosofia e il prompt originale), `fase-30a-fondamenta` (token e pezzi della v2), `fase-30b-home` (la home, le barre di navigazione), `fase-18-tema`, `issue-081-firefox-bordi`, `issue-126-contrasto`, `issue-153-movimento-ridotto`, `issue-165-dialog`, `issue-214-indietro`, `fase-30f-impostazioni` (Impostazioni) |
+| lingua e valuta | `fase-19-lingua`, `issue-171-valuta`, `fase-30f-impostazioni` |
+| accesso, onboarding, sessione | `auth-flusso`, `issue-294-onboarding-a-meta`, `costo-richieste-supabase`, `fase-30g-presentazione` (le pagine di accesso e l'onboarding sul modello) |
+| errori e letture fallite | `issue-124-errori`, `issue-160-osservabilita` |
+| PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
+| blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
+| movimento, animazioni | `fase-29a-risposta-al-tocco`, `fase-29b-il-foglio` (i pannelli), `fase-29c-il-movimento-nuovo` (importo, Salva, goccia, cifre), `fase-29d-dalla-riga-al-dettaglio` (il viaggio, gli scheletri del dettaglio), `fase-29e-le-tendine-e-analisi` (le tendine, le colonne, il fondo dei chip), `fase-29f-i-momenti-rari` (l'ensō dell'obiettivo, lo sblocco, il tema), `issue-153-movimento-ridotto` |
+| viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget` (la pagina rifatta, promemoria), `fase-viaggi-tappe`, `fase-viaggi-movimento` (il mezzo, le tappe che si muovono) |
+| telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
+| prestazioni, regione | `costo-richieste-supabase` |
+| dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
+| limiti di frequenza | `issue-161-limiti` |
+| primi passi, la card in home | `issue-163-primi-passi`, `issue-294-onboarding-a-meta` (l'invito) |
+| documentazione, README, memoria del progetto | `issue-159-documentazione` |
+| l'ordine delle fasi com'era | `ordine-delle-fasi` |
