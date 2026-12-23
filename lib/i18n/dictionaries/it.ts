@@ -1165,7 +1165,7 @@ export const it = {
 			movementLocked: "Questo movimento fa parte di un viaggio: si cambia dalla spesa del viaggio.",
 			/** Rinominare, archiviare o eliminare il conto collegato da Conti. */
 			accountManaged: "Questo conto lo gestisce il suo viaggio: si cambia da lì.",
-			currencyLocked: "Con un viaggio aperto la valuta non si può cambiare: le sue spese sono già convertite in quella di adesso. Chiudi prima il viaggio.",
+			currencyLocked: "Con un viaggio aperto la valuta non si può cambiare: le sue spese sono già convertite in quella di adesso. Chiudi prima il viaggio: si può dal giorno della partenza.",
 			/** Riaprire un viaggio nato con un'altra valuta del profilo: i suoi importi sono in quella. */
 			otherCurrency: "Hai cambiato valuta da quando esiste questo viaggio: per riaprirlo, rimetti quella di prima in Impostazioni.",
 			noReceipts: "A un movimento di viaggio non si allegano ricevute.",

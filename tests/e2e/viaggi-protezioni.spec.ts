@@ -90,7 +90,10 @@ test("con un viaggio aperto la valuta non cambia", async ({ page, account }) => 
 	await login(page, account);
 	await open(page, "/impostazioni");
 	await pick(/Dollaro|USD/);
-	await expect(page.getByText(/Con un viaggio aperto la valuta non si può cambiare/)).toBeVisible();
+	const refused = page.getByText(/Con un viaggio aperto la valuta non si può cambiare/);
+	await expect(refused).toBeVisible();
+	// Prima della partenza «Chiudi il viaggio» non c'è: la frase dice da quando.
+	await expect(refused).toContainText("si può dal giorno della partenza");
 	expect(await currency()).toBe("EUR");
 
 	// Il gemello: chiuso il viaggio, si può.

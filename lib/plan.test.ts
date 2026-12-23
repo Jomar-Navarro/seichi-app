@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowance, daysToGo, limitTotal, myPart, spendingByCategory, spendingByDay, spendingScale, tripLength, type TripLimit } from "./plan";
+import { allowance, daysToGo, hasComparison, limitTotal, myPart, spendingByCategory, spendingByDay, spendingScale, tripLength, type TripLimit } from "./plan";
 
 /*
  * Il «caso di prova» di `docs/progetti/viaggi/modello.md`: la mia parte è 260,00 su un budget
@@ -102,6 +102,16 @@ describe("per categoria", () => {
 		// Senza ritorno un limite al giorno non ha un totale: non allarga la scala.
 		expect(spendingScale(spendingByCategory(caso, ME, [limite("1", "cibo", 25, true)]), null)).toBe(180);
 		expect(spendingScale([], 14)).toBe(0);
+	});
+	it("le barre si confrontano da due righe che contano nella scala", () => {
+		const una = [spesa("2026-11-03", 20)];
+		const rows = (limits: TripLimit[]) => spendingByCategory(una, ME, limits);
+		expect(hasComparison(rows([]), 14)).toBe(false);
+		expect(hasComparison(spendingByCategory(caso, ME, []), 14)).toBe(true);
+		// Un limite altrove è una cifra da confrontare solo se ha un totale.
+		expect(hasComparison(rows([limite("1", "treno", 10, true)]), 14)).toBe(true);
+		expect(hasComparison(rows([limite("1", "treno", 10, true)]), null)).toBe(false);
+		expect(hasComparison(rows([limite("1", "treno", 10)]), null)).toBe(true);
 	});
 });
 

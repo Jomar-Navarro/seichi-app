@@ -109,6 +109,14 @@ export function spendingScale(rows: readonly CategorySpending[], length: number 
 	return Math.max(0, ...rows.flatMap((r) => [r.spent, (r.limit && limitTotal(r.limit, length)) ?? 0]));
 }
 
+/**
+ * Se c'è qualcosa da confrontare: almeno due righe che contano nella scala. Una sola la riempie
+ * sempre, e sembrerebbe un limite raggiunto. Un limite senza un totale e senza spese non conta.
+ */
+export function hasComparison(rows: readonly CategorySpending[], length: number | null): boolean {
+	return rows.filter((r) => r.spent > 0 || (r.limit !== null && limitTotal(r.limit, length) !== null)).length > 1;
+}
+
 export interface SpendingColumn {
 	/** Il primo giorno della colonna, e l'ultimo: lo stesso, se è un giorno solo. */
 	from: string;

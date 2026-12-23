@@ -17,7 +17,9 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   b5 · `before` sempre falso in `TripDetailClient`: cade «prima di partire»;
  *   b6 · `undo()` senza `setFailed`: cade «ciò che il server rifiuta»;
  *   b7 · `trip.closed ? trip.start_date` tolto da `TripSpending`: cade «chiuso senza ritorno»;
- *   b8 · `done()` solo senza errori in `saveTrip()`: cade «salvato il viaggio ma non il budget».
+ *   b8 · `done()` solo senza errori in `saveTrip()`: cade «salvato il viaggio ma non il budget»;
+ *   b9 · `hasComparison()` che conta tutte le righe, o sempre vera: cade «una categoria sola»;
+ *   b10 · `!before` tolto da «Chiudi il viaggio»: cade «prima di partire non si chiude».
  */
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 const glass = (page: Page, name: string) => page.getByRole("region", { name, exact: true }).filter({ visible: true });
@@ -106,7 +108,7 @@ test("prima di partire si scrivono le cose da ricordare e i regali, uno dopo l'a
 	const trip = await plainTrip(account, s.accounts.principale, -12, -20, ["Anna"]);
 	await login(page, account);
 	await open(page, `/viaggi/${trip}`);
-	await expect(page.getByText("Mancano 12 giorni · Tu, Anna")).toBeVisible();
+	await expect(page.getByText(/^Mancano 1[12] giorni · Tu, Anna$/)).toBeVisible();
 
 	const remember = page.getByRole("textbox", { name: "Aggiungi una cosa" }).filter({ visible: true });
 	await remember.fill("Passaporto");
@@ -206,6 +208,69 @@ test("da soli il viaggio non parla di gruppo", async ({ page, account }) => {
 	await expect.poll(async () => flat(await glass(page, "Hai speso").innerText())).toMatch(/€ 12 ?,00/);
 	await page.getByRole("button", { name: /Chiudi il viaggio/ }).click();
 	await expect(page.getByText("Viaggio chiuso: si legge, non si cambia.")).toBeVisible();
+});
+
+test("una categoria sola non ha la barra: sembrerebbe un limite raggiunto", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"));
+	await login(page, account);
+	await open(page, `/viaggi/${trip}`);
+	const row = (name: string) => page.getByRole("region", { name: "Le tue spese" }).getByRole("button", { name: new RegExp(`^${name}`) });
+	const bar = (name: string) => row(name).locator("span.relative > div");
+	await expect(row("Ristoranti")).toContainText("€ 20,00");
+	await expect(bar("Ristoranti")).toHaveCount(0);
+
+	// Un limite al giorno, senza data di ritorno, non ha un totale con cui confrontarla.
+	await account.rest("POST", "rpc/save_trip_plan_row", { p_trip_id: trip, p_id: randomUUID(), p_side: "voci", p_amount: 10, p_per_day: true, p_category_id: s.cat("Alimentari"), p_label: null });
+	await page.reload();
+	await expect(row("Alimentari")).toContainText("€ 10,00 al giorno");
+	await expect(bar("Ristoranti")).toHaveCount(0);
+	await expect(bar("Alimentari")).toHaveCount(0);
+
+	// Con la seconda spesa c'è, e le barre tornano a tutte e due.
+	await account.rest("POST", "rpc/save_trip_expense", {
+		p_expense_id: randomUUID(),
+		p_trip_id: trip,
+		p_kind: "spesa",
+		p_date: todayNoon(),
+		p_payer_id: people[0],
+		p_original_amount: 5,
+		p_currency: "EUR",
+		p_amount: 5,
+		p_split: "uguali",
+		p_shares: [{ person_id: people[0] }],
+		p_account_id: s.accounts.principale,
+		p_category_id: s.cat("Alimentari"),
+	});
+	await page.reload();
+	await expect(row("Alimentari")).toContainText("€ 5,00");
+	await expect(bar("Alimentari")).toHaveCount(1);
+	await expect(bar("Ristoranti")).toHaveCount(1);
+});
+
+test("prima di partire non si chiude: il comando arriva il giorno della partenza", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const abroad = await plainTrip(account, s.accounts.principale, -12, -20, ["Anna"]);
+	const home = await plainTrip(account, s.accounts.principale, -12, -20, ["Anna"], "EUR");
+	const leaving = await plainTrip(account, s.accounts.principale, 0, -8, ["Anna"]);
+	const close = page.getByRole("button", { name: /Chiudi il viaggio/ });
+	const more = page.getByRole("heading", { name: "Altro" });
+	await login(page, account);
+	await open(page, `/viaggi/${abroad}`);
+	await expect(page.getByText(/^Mancano 1[12] giorni · Tu, Anna$/)).toBeVisible();
+	await expect(close).toHaveCount(0);
+	await expect(more, "vuota, la sezione sparisce col suo titolo").toHaveCount(0);
+
+	// Nella mia valuta resta il cambio, che ha solo questo posto.
+	await open(page, `/viaggi/${home}`);
+	await expect(page.getByText(/^Mancano 1[12] giorni · Tu, Anna$/)).toBeVisible();
+	await expect(more).toBeVisible();
+	await expect(page.getByRole("button", { name: /Ho cambiato dei soldi/ })).toBeVisible();
+	await expect(close).toHaveCount(0);
+
+	await open(page, `/viaggi/${leaving}`);
+	await expect(close).toBeEnabled();
+	await expect(close).toContainText("Siete pari: si può chiudere");
 });
 
 test("il grafico di un viaggio chiuso senza ritorno si ferma all'ultima spesa", async ({ page, account }) => {

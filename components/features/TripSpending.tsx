@@ -7,7 +7,7 @@ import ShareRow from "@/components/UI/ShareRow";
 import TextAction from "@/components/UI/TextAction";
 import { budgetStatus, budgetTone } from "@/lib/budget";
 import { fill, formatMoney } from "@/lib/i18n/format";
-import { allowance, daysToGo, limitTotal, spendingByCategory, spendingScale, spendingByDay, tripLength, type CategorySpending } from "@/lib/plan";
+import { allowance, daysToGo, hasComparison, limitTotal, spendingByCategory, spendingScale, spendingByDay, tripLength, type CategorySpending } from "@/lib/plan";
 import type { Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
 import TripDaysChart from "./TripDaysChart";
@@ -48,9 +48,11 @@ export default function TripSpending({ trip, onLimit }: { trip: Trip; onLimit: (
 
 	function describe({ spent, limit }: CategorySpending) {
 		const share = scale > 0 ? spent / scale : 0;
-		if (!limit) return { share, tone: "kiri" as const };
+		// Senza un tetto suo, la barra dice qualcosa solo accanto a un'altra.
+		const compared = hasComparison(rows, length) ? share : null;
+		if (!limit) return { share: compared, tone: "kiri" as const };
 		const total = limitTotal(limit, length);
-		if (total === null) return { share, tone: "kiri" as const, caption: fill(t.trips.limit.each, { amount: money(limit.amount) }) };
+		if (total === null) return { share: compared, tone: "kiri" as const, caption: fill(t.trips.limit.each, { amount: money(limit.amount) }) };
 		const { left, perDay } = allowance(total, spent, days, currency);
 		return {
 			share,
