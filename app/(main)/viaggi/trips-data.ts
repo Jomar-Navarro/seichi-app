@@ -113,7 +113,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 		// L'ordine è il numero della tappa: con le stesse date conta chi è stata scritta prima.
 		supabase
 			.from("trip_stops")
-			.select("id, place, start_date, end_date, lodging, arrival_mode, arrival, notes")
+			.select("id, place, start_date, end_date, lodging, arrival_mode, arrival, notes, latitude, longitude, country")
 			.eq("user_id", user.id)
 			.eq("trip_id", id)
 			.order("start_date")

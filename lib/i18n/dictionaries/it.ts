@@ -2862,7 +2862,7 @@ export const it = {
 					budget_plan_rows:
 						"data/budget_plan_rows.json — le cifre di ogni piano: side «soldi» è quanto si vuole spendere, «voci» è il limite di una categoria, al giorno se per_day è vero.",
 					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali da portare.",
-					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, e note.",
+					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, note, e il punto sulla mappa col suo paese, per quelle scelte dalla ricerca.",
 				},
 				notesHeading: "Come leggere i numeri",
 				notes: {
