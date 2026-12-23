@@ -1067,6 +1067,60 @@ export type Database = {
 					}
 				];
 			};
+			"trip_stops": {
+				Row: {
+					"arrival": string | null;
+					"created_at": string;
+					"end_date": string;
+					"id": string;
+					"lodging": string | null;
+					"notes": string | null;
+					"place": string;
+					"start_date": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"arrival"?: string | null;
+					"created_at"?: string;
+					"end_date": string;
+					"id"?: string;
+					"lodging"?: string | null;
+					"notes"?: string | null;
+					"place": string;
+					"start_date": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				Update: {
+					"arrival"?: string | null;
+					"created_at"?: string;
+					"end_date"?: string;
+					"id"?: string;
+					"lodging"?: string | null;
+					"notes"?: string | null;
+					"place"?: string;
+					"start_date"?: string;
+					"trip_id"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_stops_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
 			"trip_tasks": {
 				Row: {
 					"created_at": string;
