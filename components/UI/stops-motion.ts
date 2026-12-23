@@ -242,9 +242,10 @@ function playEntry(root: HTMLElement, from: Places, elapsed: number): Scene {
 		else for (const el of [...partsOf(row, "when"), ...partsOf(row, "detail")]) fade(el, 140);
 	}
 	fade(partOf(root, "add"), 300, 300);
-	// La mappa sale al suo posto, accanto o sopra l'elenco (#320).
+	// La mappa sale al suo posto, accanto o sopra l'elenco (#320). Solo quella che si vede: Next può
+	// tenere montata, nascosta, la pagina delle tappe di prima.
 	s.play(
-		document.querySelector("[data-trip-map]"),
+		Array.from(document.querySelectorAll("[data-trip-map]")).find((el) => el.getClientRects().length > 0) ?? null,
 		[
 			{ opacity: 0, transform: "translateY(14px)" },
 			{ opacity: 1, transform: "none" },
