@@ -38,6 +38,7 @@ const SAME_IN_BOTH = new Set<string>([
 	"meta.title",
 	// Parole che l'italiano usa così come sono.
 	"nav.home",
+	"trips.stops.map.kinds.satellite",
 	"auth.signIn.email",
 	"auth.signIn.password",
 	"account.email.password",
