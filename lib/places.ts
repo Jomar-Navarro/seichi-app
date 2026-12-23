@@ -18,6 +18,8 @@ export const PLACES_MAX = 4;
 export const PLACE_QUERY_MIN = 2;
 /** Una mano svelta scrive una lettera ogni 150 ms: si aspetta che si fermi. */
 export const PLACE_WAIT_MS = 300;
+/** Quanto si aspetta la risposta prima di dire che la ricerca non risponde. */
+const PATIENCE_MS = 8_000;
 
 export interface Place {
 	name: string;
@@ -70,12 +72,18 @@ const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").t
 /** Se un posto trovato prima va ancora bene per le parole di adesso: «Kyoto» per «Kyot», non per «Os». */
 export const stillFits = (place: Place, query: string) => plain(place.name).startsWith(plain(query.trim()));
 
-/** Lancia se il servizio non risponde: «nessun posto» e «non risponde» sono due messaggi diversi. */
-export async function searchPlaces(query: string, locale: Locale, signal: AbortSignal): Promise<Place[]> {
+async function askPlaces(query: string, locale: Locale, signal: AbortSignal): Promise<Place[]> {
 	const params = new URLSearchParams({ name: query.trim(), count: String(ASKED), language: locale, format: "json" });
 	const response = await fetch(`${SEARCH}?${params}`, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
 	if (!response.ok) throw new Error(`ricerca dei posti: ${response.status}`);
 	return readPlaces(await response.json());
+}
+
+/** Lancia se il servizio non risponde: «nessun posto» e «non risponde» sono due messaggi diversi. */
+export function searchPlaces(query: string, locale: Locale, signal: AbortSignal): Promise<Place[]> {
+	// Con una rete che non cade ma non arriva, il browser aspetterebbe minuti.
+	const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("ricerca dei posti: nessuna risposta in tempo")), PATIENCE_MS));
+	return Promise.race([askPlaces(query, locale, signal), late]);
 }
 
 /** Il nome di un paese dalla sua sigla, nella lingua di chi legge. */

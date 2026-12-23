@@ -93,6 +93,15 @@ describe("la richiesta", () => {
 		vi.stubGlobal("fetch", async () => new Response("", { status: 429 }));
 		await expect(searchPlaces("Kyoto", "it", new AbortController().signal)).rejects.toThrow("429");
 	});
+
+	it("un servizio che non arriva mai lancia anche lui, dopo un po'", async () => {
+		vi.useFakeTimers();
+		vi.stubGlobal("fetch", () => new Promise(() => {}));
+		const asked = expect(searchPlaces("Kyoto", "it", new AbortController().signal)).rejects.toThrow("in tempo");
+		await vi.advanceTimersByTimeAsync(8_000);
+		await asked;
+		vi.useRealTimers();
+	});
 });
 
 describe("il nome di un paese", () => {

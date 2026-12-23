@@ -135,9 +135,11 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 					? fill(words.onMap, { country })
 					: words.onMapPlain;
 	const optionId = (index: number) => `${ids}-${index}`;
-	const row = (index: number, icon: ReactNode, name: string, detail: string) => (
+	// `key` è il posto e non la riga: se la risposta arriva col dito giù, al rilascio lì sotto c'è altro
+	// e il tocco non sceglie niente. Con la riga sceglierebbe ciò che ne ha preso il posto.
+	const row = (index: number, key: string, icon: ReactNode, name: string, detail: string) => (
 		<li
-			key={index}
+			key={key}
 			id={optionId(index)}
 			role="option"
 			aria-selected={index === active}
@@ -196,9 +198,15 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 					)}
 					<ul id={`${ids}-list`} role="listbox" aria-label={t.trips.stops.place}>
 						{places.map((place, i) =>
-							row(i, <MapPin size={20} strokeWidth={1.5} />, place.name, [place.region, countryName(place.country, locale)].filter(Boolean).join(", ")),
+							row(
+								i,
+								`${place.name} ${place.latitude} ${place.longitude}`,
+								<MapPin size={20} strokeWidth={1.5} />,
+								place.name,
+								[place.region, countryName(place.country, locale)].filter(Boolean).join(", "),
+							),
 						)}
-						{row(places.length, <TextAlignStart size={20} strokeWidth={1.5} />, fill(words.asIs, { text: query }), words.asIsHint)}
+						{row(places.length, "così", <TextAlignStart size={20} strokeWidth={1.5} />, fill(words.asIs, { text: query }), words.asIsHint)}
 					</ul>
 					<p className="px-4 py-2 border-t border-line text-caption font-normal text-muted">
 						<Credit text={words.source} />
