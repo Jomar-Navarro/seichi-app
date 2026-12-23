@@ -1,7 +1,7 @@
 # Scheda — Le tappe e la mappa, in movimento
 
 > #326 (le tappe) e #320 (la mappa e il 3D), parte di #303. Completa `viaggi.md`; le regole
-> generali sono in `movimento.md`, che qui ha due eccezioni (D29 e D30 nella v2).
+> generali sono in `movimento.md`, che qui ha un'eccezione (D29 nella v2).
 > **Il prototipo «Le tappe, in movimento», su Claude, è approvato da Jomar il 2026-12-23**: undici
 > momenti, col rallentatore e il movimento ridotto. Il § 1 dice cosa ha scelto; le misure vengono
 > dal sorgente del prototipo, e i dettagli che lì non si vedono sono proposte di questa scheda.
