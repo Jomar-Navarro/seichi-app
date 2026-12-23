@@ -143,8 +143,8 @@ const MAPS = "https://www.google.com/maps";
 
 /**
  * Il posto in Google Maps, con il link documentato che non chiede chiavi né un account
- * (developers.google.com/maps/documentation/urls). Esce solo il nome del posto, e solo quando
- * si tocca il comando.
+ * (developers.google.com/maps/documentation/urls). Esce solo il nome del posto, con il paese se si
+ * sa, e solo quando si tocca il comando.
  */
 export function mapsHref(place: string): string {
 	return `${MAPS}/search/?${new URLSearchParams({ api: "1", query: place })}`;
