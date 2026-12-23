@@ -28,13 +28,18 @@ import { useEffect, useRef } from "react";
  * voce — anche le conferme e il visore, che prima non ne avevano.
  *
  * ⚠️ Due strade di chiusura:
- * - DAL GESTO (popstate) → la voce è già stata consumata dal browser: lo
- *   smontaggio non deve toglierne un'altra (`popped`).
+ * - DAL GESTO (popstate) → la voce l'ha già consumata il browser, e il pannello
+ *   esce subito dalla pila.
  * - DAL CODICE (X, sfondo, Esc, salvataggio) → il pannello si smonta e la sua
  *   voce resta appesa in cima: va tolta, o il prossimo Indietro la
  *   consumerebbe senza effetto visibile. Le voci si tolgono in UN colpo solo
  *   (`history.go(-n)`) in un microtask: chiudendo il wizard col visore aperto
  *   si smontano due pannelli, e due `back()` di fila non sono affidabili.
+ *
+ * A ogni smontaggio si riconta, anche dopo un gesto: la cronologia deve avere la
+ * profondità del pannello più in alto. Un pannello può andarsene da sotto un
+ * altro (la mappa a tutto schermo, girando un tablet: #320), e la voce che lascia
+ * in mezzo si può togliere solo quando quella sopra non c'è più.
  *
  * ⚠️⚠️ Il doppio montaggio di React in sviluppo (mount → cleanup → mount,
  * sulla STESSA istanza). Il secondo giro trova la voce del primo già in
@@ -48,7 +53,7 @@ import { useEffect, useRef } from "react";
  * adesso, non dati dell'utente.
  */
 
-type Entry = { depth: number; close: () => void; popped: boolean };
+type Entry = { depth: number; close: () => void };
 
 /** I pannelli aperti con la loro voce, dal più basso al più alto. */
 const open: Entry[] = [];
@@ -72,10 +77,7 @@ function onPopState() {
 	const now = historyDepth();
 	// Dall'alto: un Indietro chiude il pannello in cima, e solo lui. Un salto
 	// di più voci (il menu lungo del pulsante Indietro) li chiude tutti.
-	for (let i = open.length - 1; i >= 0 && open[i].depth > now; i--) {
-		open[i].popped = true;
-		open[i].close();
-	}
+	while (wantedDepth() > now) open.pop()?.close();
 }
 
 /**
@@ -94,7 +96,7 @@ function remarkBelow() {
 	window.history.replaceState({ ...window.history.state, seichiModal: true, seichiDepth: below }, "");
 }
 
-/** Toglie, in un colpo solo, le voci dei pannelli chiusi dal codice. */
+/** Toglie, in un colpo solo, le voci in cima che non hanno più un pannello. */
 function scheduleSync() {
 	if (syncQueued) return;
 	syncQueued = true;
@@ -118,7 +120,6 @@ export function useCloseOnBack(onClose: () => void) {
 		const entry: Entry = {
 			depth: wantedDepth() + 1,
 			close: () => onCloseRef.current(),
-			popped: false,
 		};
 		remarkBelow();
 		open.push(entry);
@@ -135,8 +136,7 @@ export function useCloseOnBack(onClose: () => void) {
 			const i = open.lastIndexOf(entry);
 			if (i !== -1) open.splice(i, 1);
 			if (open.length === 0) window.removeEventListener("popstate", onPopState);
-			// Chiuso dal gesto: la voce l'ha già consumata il browser.
-			if (!entry.popped) scheduleSync();
+			scheduleSync();
 		};
 		// Montaggio == apertura, smontaggio == chiusura (CLAUDE.md, «I pannelli
 		// si montano e si smontano»): una volta sola per pannello.

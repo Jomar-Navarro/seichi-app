@@ -129,6 +129,8 @@ test("al tocco l'elenco c'è già, i numeri vengono dalla pagina del viaggio e n
 	await record(page);
 	await login(page, account);
 	await open(page, `/viaggi/${id}`);
+	// Lo scheletro si scarica prima del tocco: toccando subito, resterebbe dietro la risposta trattenuta.
+	await page.waitForLoadState("networkidle");
 
 	let release!: () => void;
 	const gate = new Promise<void>((r) => (release = r));

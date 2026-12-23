@@ -46,7 +46,11 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   p33 · `setFound(unlessFailed)` tolto da `onChange`: cade «la ricerca che non risponde», con le stesse parole;
  *   p34 · `visibilitychange` non ascoltato in `map-gl.ts`: cade «una mappa che non arriva»;
  *   p35 · `setActive(null)` quando arriva la risposta: cade «un posto si sceglie», sull'evidenza;
- *   p36 · la transizione della tela accesa da quando nasce: cade «si guasta a tutto schermo».
+ *   p36 · la transizione della tela accesa da quando nasce: cade «si guasta a tutto schermo»;
+ *   p37 · `overflow-hidden` sullo schermo intero al posto di `clip`: cade «molto più a sud»;
+ *   p38 · `canDrawMap()` non chiesto dallo scheletro (`TripMap`): cade «senza WebGL»;
+ *   p39 · dopo un gesto la cronologia non si riconta (`useCloseOnBack`): cade «girando un tablet»;
+ *   p40 · `visibilitychange` non ascoltato in `TripPlaceField`: cade «tornando da un'altra app la ricerca si rifà».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -58,6 +62,17 @@ const still = (page: Page) => expect(page.locator("[data-map-state]")).toHaveAtt
 const opener = (page: Page) => page.getByRole("button", { name: "Apri la mappa a tutto schermo" });
 /** I pezzi della build che portano la libreria della mappa, o che sanno dove sta. */
 const MAP_CODE = /maplibregl-canvas|maplibre-gl-worker/;
+/** Quali di quei pezzi sono stati chiesti fin qui. Aspetta le risposte di tutto ciò che è partito. */
+function watchLibrary(page: Page) {
+	const asked: Promise<string | null>[] = [];
+	page.on("request", (request) => {
+		const url = request.url();
+		if (!url.includes("/_next/static/")) return;
+		const body = request.response().then((response) => response?.text());
+		asked.push(body.then((text) => (url.includes("maplibre") || MAP_CODE.test(text ?? "") ? url : null)).catch(() => null));
+	});
+	return async () => (await Promise.all(asked)).filter((url) => url !== null);
+}
 /** Dove sta il numero di una tappa, a schermo. */
 async function pin(page: Page, place: string) {
 	const box = (await page.locator(`[data-map-stop][aria-label*="${place}"] [data-map-part=disc]`).boundingBox())!;
@@ -221,6 +236,30 @@ test("con la tastiera: un numero fuori schermo si porta in vista, Esc chiude una
 	await expect(full(page)).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(full(page)).toHaveCount(0);
+});
+
+test("un numero molto più a sud si porta in vista senza far scorrere la schermata", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
+	await seedStop(account, id, "Kyoto", 2, -3, POINT.kyoto);
+	await seedStop(account, id, "Naha", -3, -8, { latitude: 26.2125, longitude: 127.68111, country: "JP" });
+	await openStops(page, account, id);
+	await ready(page);
+	await opener(page).click();
+	await full(page).getByRole("button", { name: "Tappa 1, Kyoto, oggi" }).click();
+	await still(page);
+	const back = full(page).getByRole("button", { name: "Torna alle tappe" });
+	const before = await back.boundingBox();
+	const naha = full(page).getByRole("button", { name: "Tappa 2, Naha" });
+	expect((await pin(page, "Naha")).y).toBeGreaterThan(page.viewportSize()!.height);
+	// Un lettore di schermo porta in vista ciò che legge, senza dargli il fuoco: scorre ogni contenitore che può.
+	await naha.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
+	expect(await back.boundingBox()).toEqual(before);
+	// Con la tastiera ci si sposta la mappa.
+	await page.keyboard.press("Tab");
+	await expect(naha).toBeFocused();
+	await expect.poll(async () => (await pin(page, "Naha")).y).toBeLessThan(page.viewportSize()!.height / 2);
+	expect(await back.boundingBox()).toEqual(before);
 });
 
 test("il tipo di mappa resta scelto, e le foto che non rispondono lasciano la mappa semplice", async ({ page, account, maps }) => {
@@ -441,6 +480,30 @@ test("lo schermo intero finisce anche da solo, e non si riapre: la finestra si a
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("girando un tablet con una tappa aperta sopra la mappa, Indietro chiude la tappa e poi lascia la pagina", async ({ page, account }) => {
+	await page.setViewportSize({ width: 1024, height: 1366 });
+	const id = await japan(account);
+	await openStops(page, account, id);
+	await ready(page);
+	await opener(page).click();
+	await full(page).getByRole("button", { name: "Tappa 2, Kyoto" }).click();
+	await full(page).getByRole("button", { name: /^2 Kyoto/ }).click();
+	const stop = page.getByRole("dialog", { name: "Kyoto", exact: true });
+	await expect(stop).toBeVisible();
+	// Di traverso la mappa si usa accanto all'elenco: lo schermo intero se ne va da sotto la tappa.
+	await page.setViewportSize({ width: 1366, height: 1024 });
+	await expect(full(page)).toHaveCount(0);
+	await expect(stop).toBeVisible();
+	const back = () => page.evaluate(() => window.history.back());
+	await back();
+	await expect(stop).toHaveCount(0);
+	await expect(page).toHaveURL(/\/tappe$/);
+	// La voce dello schermo intero era rimasta in mezzo, e un Indietro andava a vuoto.
+	await expect.poll(() => page.evaluate(() => window.history.state?.seichiDepth ?? 0)).toBe(0);
+	await back();
+	await expect(page).not.toHaveURL(/\/tappe$/);
+});
+
 test("un viaggio largo mezzo mondo sta nella card, e quando arriva la mappa i numeri non si spostano", async ({ page, account, maps }) => {
 	const s = await seedBasic(account);
 	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
@@ -486,8 +549,9 @@ test("la libreria che non si scarica: lo stesso avviso, e «Riprova» la riscari
 	await ready(page);
 });
 
-test("senza WebGL la mappa non si promette, e non si scarica niente", async ({ page, account, maps }) => {
+test("senza WebGL la mappa non si scarica, nemmeno dallo scheletro, e la pagina lo dice", async ({ page, account, maps }) => {
 	const id = await japan(account);
+	const library = watchLibrary(page);
 	await page.addInitScript(() => {
 		const real = HTMLCanvasElement.prototype.getContext;
 		HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
@@ -496,10 +560,28 @@ test("senza WebGL la mappa non si promette, e non si scarica niente", async ({ p
 	});
 	const workers: string[] = [];
 	page.on("worker", (worker) => workers.push(worker.url()));
-	await openStops(page, account, id);
+	await login(page, account);
+	await open(page, `/viaggi/${id}`);
+	// Lo scheletro si scarica prima del tocco, insieme alla pagina del viaggio.
+	await page.waitForLoadState("networkidle");
+	// Prepara la mappa che sta per arrivare: la pagina vera aspetta, così fa in tempo a chiederla.
+	const arrival = gate();
+	await page.route(
+		(url) => url.pathname === `/viaggi/${id}/tappe`,
+		async (route) => {
+			const headers = route.request().headers();
+			if (headers["rsc"] === "1" && !headers["next-router-prefetch"]) await arrival.closed;
+			await route.continue();
+		},
+	);
+	await page.getByRole("region", { name: "Tappe" }).getByRole("link", { name: /Kyoto/ }).click();
+	await expect(page.locator("[data-skeleton=tappe]")).toBeAttached();
+	await expect(page.locator("[data-map-stop]")).toHaveCount(3);
+	arrival.open();
 	await expect(page.getByText("Qui la mappa non si vede")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(0);
 	await expect(rows(page)).toHaveCount(3);
+	expect(await library()).toEqual([]);
 	expect(maps.asked).toHaveLength(0);
 	expect(workers.filter((url) => url.includes("maplibre"))).toHaveLength(0);
 });
@@ -661,18 +743,50 @@ test("la ricerca che non risponde non ferma chi scrive", async ({ page, account,
 	await expect(card(page)).toHaveCount(0);
 });
 
+test("tornando da un'altra app la ricerca si rifà: quella rimasta a metà, e quella che non aveva risposto", async ({ page, account, maps }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
+	const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+	const never = gate();
+	maps.places = [KYOTO];
+	maps.hold = never.closed;
+	await openStops(page, account, id);
+	await page.getByRole("button", { name: "Aggiungi la prima tappa" }).click();
+	await place(page).fill("Kyoto");
+	await expect.poll(() => maps.asked.length).toBe(1);
+	maps.hold = null;
+	await comeBack();
+	await expect(page.getByRole("option").first()).toHaveText(/^KyotoGiappone$/);
+	never.open();
+
+	maps.down.add("search");
+	await place(page).fill("Kyoto est");
+	const mute = page.getByRole("dialog").getByText("La ricerca non risponde").first();
+	await expect(mute).toBeVisible();
+	maps.down.delete("search");
+	await comeBack();
+	await expect(page.getByRole("option").first()).toHaveText(/^KyotoGiappone$/);
+	await expect(mute).toHaveCount(0);
+});
+
 test("che cosa esce verso i servizi: la zona e il testo cercato, mai il viaggio, le date, le persone o da dove si viene", async ({ page, account, maps }) => {
 	const id = await japan(account);
 	maps.places = [KYOTO];
 	await openStops(page, account, id);
 	await ready(page);
+	await opener(page).click();
+	await full(page).getByRole("button", { name: "Tipo di mappa" }).click();
+	await full(page).getByRole("button", { name: "Satellite" }).click();
+	await expect.poll(() => maps.asked.filter((a) => a.url.endsWith(".webp")).length).toBeGreaterThan(0);
+	await page.goBack();
+	await expect(full(page)).toHaveCount(0);
 	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
 	await page.getByRole("dialog").getByRole("textbox", { name: "Dove dormi" }).fill("Ryokan segreto");
 	await place(page).pressSequentially("Nara");
 	await expect(page.getByRole("option").filter({ hasText: "Kyoto" })).toBeVisible();
 
 	const services = new Set(maps.asked.map((a) => a.service));
-	expect([...services].sort()).toEqual(["base", "search"]);
+	expect([...services].sort()).toEqual(["base", "photos", "search"]);
 	const searches = maps.asked.filter((a) => a.service === "search").map((a) => new URL(a.url));
 	for (const url of searches) {
 		expect([...url.searchParams.keys()].sort()).toEqual(["count", "format", "language", "name"]);
@@ -681,7 +795,8 @@ test("che cosa esce verso i servizi: la zona e il testo cercato, mai il viaggio,
 	for (const { url, headers } of maps.asked) {
 		const said = decodeURIComponent(url);
 		for (const secret of ["Giappone", "Anna", "Tokyo", "Osaka", "Ueno", "Ryokan", day(2), day(-3), id]) expect(said).not.toContain(secret);
-		expect(headers.referer ?? "").toBe("");
+		// Le foto le chiede un'immagine, che non prende `referrerPolicy` e porta il dominio: come `Origin`, mai la pagina.
+		expect(headers.referer ?? "").toBe(url.endsWith(".webp") ? `${new URL(page.url()).origin}/` : "");
 	}
 });
 
@@ -870,20 +985,15 @@ test.describe("con l'app ingrandita", () => {
 
 test("chi non apre una mappa non la scarica", async ({ page, account, maps }) => {
 	const id = await japan(account);
-	const heavy: string[] = [];
-	page.on("response", async (response) => {
-		if (!response.url().includes("/_next/static/")) return;
-		const body = await response.text().catch(() => "");
-		if (response.url().includes("maplibre") || MAP_CODE.test(body)) heavy.push(response.url());
-	});
+	const library = watchLibrary(page);
 	await login(page, account);
 	await open(page, "/");
 	await open(page, `/viaggi/${id}`);
 	await page.waitForLoadState("networkidle");
-	expect(heavy).toEqual([]);
+	expect(await library()).toEqual([]);
 	expect(maps.asked).toHaveLength(0);
 	// Il gemello in cui succede: la stessa sonda, sulla pagina con la mappa.
 	await open(page, `/viaggi/${id}/tappe`);
 	await ready(page);
-	await expect.poll(() => heavy.length).toBeGreaterThan(0);
+	expect((await library()).length).toBeGreaterThan(0);
 });

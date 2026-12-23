@@ -121,6 +121,9 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
      pannello, con la sua profondità, così Indietro chiude il pannello in cima
      e solo lui, anche annidato. Mai una chiamata a parte, che spingerebbe una
      seconda voce per lo stesso pannello.
+   - La cronologia si riconta a ogni chiusura, anche dal gesto. Perché: un
+     pannello che se ne va da sotto un altro (la mappa a tutto schermo, girando
+     un tablet) lascia la sua voce in mezzo, e un Indietro andava a vuoto (#320).
    - ⚠️ Ciò che si scrive in `history.state` non è al sicuro: Next riscrive la
      voce corrente a ogni transizione del router. Il segno si rimette prima di
      spingerne un'altra (`remarkBelow()`), o chiudendo un pannello si chiude

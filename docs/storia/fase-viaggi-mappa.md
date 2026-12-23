@@ -29,8 +29,9 @@ approvato il 2026-12-23.
 
 Ai server delle mappe si chiedono riquadri: vedono la zona che si guarda e l'indirizzo IP. A
 Open-Meteo arriva il testo del campo «Dove», mentre lo si scrive. Mai il nome del viaggio, le date,
-le persone, l'alloggio o un importo; niente cookie, niente `referer`. Lo prova uno scenario che legge
-ogni richiesta. A Google Maps si va solo toccando un comando.
+le persone, l'alloggio o un importo; niente cookie, e mai l'indirizzo della pagina. Le foto satellitari le
+chiede un'immagine, che porta il dominio di Seichi: lo stesso che un browser manda già come `Origin`. Lo
+prova uno scenario che legge ogni richiesta. A Google Maps si va solo toccando un comando.
 
 ### Le decisioni sul codice
 
@@ -50,7 +51,8 @@ ogni richiesta. A Google Maps si va solo toccando un comando.
   e che offline non serve: i riquadri vengono dalla rete. `build-sw.mjs` la riconosce da ciò che
   contiene e ferma la build se non la trova più; l'audit ha un tetto per voce, che vale per la prossima
   cosa pesante.
-- **Senza WebGL non si promette niente**: si chiede prima di scaricare, e l'avviso non ha «Riprova».
+- **Senza WebGL non si scarica niente**: lo si chiede prima, anche nello scheletro, e l'avviso non ha
+  «Riprova».
 - **Il tipo di mappa resta sul dispositivo** (`localStorage`), come si fa con una preferenza che non
   riguarda i soldi. Se le foto o il rilievo non rispondono resta la mappa semplice, e lo dice.
 - **«Come ti sposti» parte dal mezzo della tappa**: treno e autobus → Mezzi, auto → Auto, a piedi → A
@@ -131,6 +133,29 @@ chiede l'adattatore di Vercel, e la ricerca guardava in `static/chunks/`. Il con
 mestiere: senza, un megabyte di mappa sarebbe finito su ogni telefono. Ma nessuna prova poteva vederlo,
 perché nessuna costruiva l'app come in produzione. Ora la build dei test usa un adattatore che accende la
 stessa opzione (`scripts/e2e-adapter.mjs`), e la suite intera gira su quella disposizione.
+
+### Trovato dopo il rilascio
+
+Provando la mappa in produzione:
+
+- **Con la tastiera, un numero molto più a sud faceva sparire i comandi.** Il contenitore dello schermo
+  intero era `overflow: hidden`, che per il browser scorre ancora, e sotto il pannello c'è una coda alta
+  una schermata, il fondo che ne copre il movimento: portare in vista il numero scopriva quella. È il
+  difetto già corretto nella scena, rimasto nel contenitore che la tiene. Ora è `clip` anche lui.
+- **«Niente `referer`» non era vero per le foto**: la libreria le chiede con un'immagine, che non prende
+  `referrerPolicy`. Usciva il solo dominio, ma lo scenario guardava la mappa semplice e diceva di no per
+  tutte. Ora sceglie anche Satellite.
+
+Da una lettura indipendente di ciò che nessuno aveva ancora riletto:
+
+- **Senza WebGL lo scheletro scaricava la libreria lo stesso**: a chiedersi se serve era solo la
+  pagina. Lo scenario apriva le tappe dal loro indirizzo, e lo scheletro con la mappa si vede solo
+  arrivando dal viaggio.
+- **Un Indietro andava a vuoto**, girando un tablet con una tappa aperta sopra la mappa: lo schermo intero
+  se ne va da sotto, e la sua voce nella cronologia resta in mezzo. Si può togliere solo quando quella
+  sopra non c'è più, e dopo un gesto `useCloseOnBack` non guardava. Ora riconta a ogni chiusura.
+- **Tornando da un'altra app la ricerca poteva dare la colpa alla rete**: in secondo piano il tempo passa e
+  non arriva niente. Era già corretto nella mappa e non nella ricerca, che adesso si rifà da sola.
 
 ### Collaudo
 

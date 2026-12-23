@@ -44,6 +44,8 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 	const [open, setOpen] = useState(false);
 	const [active, setActive] = useState<string | null>(null);
 	const [found, setFound] = useState<Found | null>(null);
+	/** Quante volte si è tornati nell'app con la ricerca aperta. */
+	const [returns, setReturns] = useState(0);
 
 	const query = value.place.trim();
 	const searching = open && query.length >= PLACE_QUERY_MIN && !error;
@@ -72,7 +74,19 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 			clearTimeout(timer);
 			request.abort();
 		};
-	}, [searching, answered, query, locale]);
+	}, [searching, answered, query, locale, returns]);
+
+	// In secondo piano una richiesta muore, o scade senza che la rete c'entri: tornando si rifà.
+	useEffect(() => {
+		if (!searching) return;
+		const back = () => {
+			if (document.hidden) return;
+			setFound(unlessFailed);
+			setReturns((n) => n + 1);
+		};
+		document.addEventListener("visibilitychange", back);
+		return () => document.removeEventListener("visibilitychange", back);
+	}, [searching]);
 
 	const close = () => {
 		setOpen(false);

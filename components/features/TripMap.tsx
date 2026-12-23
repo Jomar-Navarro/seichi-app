@@ -11,7 +11,7 @@ import { useWide } from "@/components/UI/WideOnly";
 import { layoutPlace, layoutRect } from "@/lib/app-zoom";
 import { fill, plural } from "@/lib/i18n/format";
 import { INK_DROP_TTL_MS } from "@/lib/ink-drop";
-import { loadMapGl } from "@/lib/map-gl-loader";
+import { canDrawMap, loadMapGl } from "@/lib/map-gl-loader";
 import { MAP_KINDS, type MapKind, type MapLook } from "@/lib/map-style";
 import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 import { hasPoint, tripRoute, type Inset } from "@/lib/trip-map";
@@ -200,7 +200,7 @@ export default function TripMap({
 	});
 	useEffect(() => {
 		// Se non arriva lo dirà la pagina vera, che la chiede di nuovo.
-		if (still) loadMapGl().catch(() => {});
+		if (still && canDrawMap()) loadMapGl().catch(() => {});
 	}, [still]);
 
 	/** Cresce a ogni «Mostra tutte le tappe». */
@@ -442,7 +442,7 @@ function FullMap({
 	return (
 		<InSheetLayer>
 			<div ref={rootRef} className="fixed inset-0 z-50">
-				<div ref={shell} className="absolute inset-0 isolate overflow-hidden bg-map-sea">
+				<div ref={shell} className="absolute inset-0 isolate overflow-clip bg-map-sea">
 					<div {...dialogProps} className="absolute inset-0 outline-none">
 						<MapRound
 							label={back}
