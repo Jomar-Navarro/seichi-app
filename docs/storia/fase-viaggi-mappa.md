@@ -29,8 +29,9 @@ approvato il 2026-12-23.
 
 Ai server delle mappe si chiedono riquadri: vedono la zona che si guarda e l'indirizzo IP. A
 Open-Meteo arriva il testo del campo «Dove», mentre lo si scrive. Mai il nome del viaggio, le date,
-le persone, l'alloggio o un importo; niente cookie, niente `referer`. Lo prova uno scenario che legge
-ogni richiesta. A Google Maps si va solo toccando un comando.
+le persone, l'alloggio o un importo; niente cookie, e mai l'indirizzo della pagina. Le foto satellitari le
+chiede un'immagine, che porta il dominio di Seichi: lo stesso che un browser manda già come `Origin`. Lo
+prova uno scenario che legge ogni richiesta. A Google Maps si va solo toccando un comando.
 
 ### Le decisioni sul codice
 
@@ -131,6 +132,16 @@ chiede l'adattatore di Vercel, e la ricerca guardava in `static/chunks/`. Il con
 mestiere: senza, un megabyte di mappa sarebbe finito su ogni telefono. Ma nessuna prova poteva vederlo,
 perché nessuna costruiva l'app come in produzione. Ora la build dei test usa un adattatore che accende la
 stessa opzione (`scripts/e2e-adapter.mjs`), e la suite intera gira su quella disposizione.
+
+### Trovato in produzione
+
+- **Con la tastiera, un numero molto più a sud faceva sparire i comandi.** Il contenitore dello schermo
+  intero era `overflow: hidden`, che per il browser scorre ancora, e sotto il pannello c'è una coda alta
+  una schermata, il fondo che ne copre il movimento: portare in vista il numero scopriva quella. È il
+  difetto già corretto nella scena, rimasto nel contenitore che la tiene. Ora è `clip` anche lui.
+- **«Niente `referer`» non era vero per le foto**: la libreria le chiede con un'immagine, che non prende
+  `referrerPolicy`. Usciva il solo dominio, ma lo scenario guardava la mappa semplice e diceva di no per
+  tutte. Ora sceglie anche Satellite.
 
 ### Collaudo
 
