@@ -39,6 +39,10 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
 3. ⚠️ **Nessuna pagina applicativa in cache**: ogni pagina è dinamica e porta
    dati finanziari.
    - Il precache contiene solo `/_next/static/**`, icone, splash e `/~offline`.
+   - Fuori resta la mappa delle tappe (`mapFiles()` in `build-sw.mjs`), e
+     l'audit rifiuta ogni voce oltre i 600 KB. Perché: ogni telefono la
+     riscaricherebbe a ogni versione, e offline una mappa non c'è. Una cosa
+     pesante che serve a una pagina sola si esclude allo stesso modo.
    - `runtimeCaching` ha una rotta sola, `NetworkOnly` sui documenti, che esiste
      per agganciare il fallback offline: i `fallbacks` da soli non scattano.
    - Niente `defaultCache`.

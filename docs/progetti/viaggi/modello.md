@@ -270,14 +270,16 @@ parità decide l'ordine dei partecipanti, così l'elenco non cambia a ogni apert
 Non toccano conti, posizioni né budget. Le cose da fare sono i **promemoria** della #312
 (`20261127_trip_tasks.sql`): da ricordare, con una data facoltativa, oppure regali, con la
 persona. Le tappe sono della #319 (`20261128_trip_stops.sql`), il mezzo della #326
-(`20261129_trip_stop_mode.sql`).
+(`20261129_trip_stop_mode.sql`), il punto sulla mappa della #320
+(`20261130_trip_stop_point.sql`).
 
 ```sql
 trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
                lodging varchar(120) null,
                arrival_mode varchar(10) null,  -- treno | aereo | autobus | auto | traghetto | piedi
-               arrival varchar(120) null, notes varchar(1000) null, created_at
-               -- il punto sulla mappa (latitudine, longitudine) arriva con la #320
+               arrival varchar(120) null, notes varchar(1000) null, created_at,
+               latitude numeric(7,5) null, longitude numeric(8,5) null,  -- insieme o nessuno
+               country varchar(2) null  -- la sigla del paese del punto
 
 trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
                title varchar(120), person varchar(50) null, due_date date null,
@@ -289,5 +291,8 @@ trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
   prima.
 - **Il mezzo** (`arrival_mode`, #326) ha un `check`; NULL = non detto, mai un default. Il testo libero
   `arrival` resta accanto. I valori stanno anche in `STOP_MODES` e nel LEGGIMI dell'archivio.
+- **Il punto** (#320) lo sceglie chi scrive la tappa, dai posti trovati. NULL = non è sulla mappa, e
+  la migration non prova a indovinare quelli delle tappe che ci sono già: un nome da solo non dice
+  quale. Mezzo punto lo rifiutano un `check` e `isStorablePoint()`.
 - «Registra la spesa» compila il pannello e basta. Tappa e spesa non si legano: due
   righe collegate chiederebbero cosa succede all'una quando si elimina l'altra.

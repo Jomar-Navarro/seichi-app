@@ -1,0 +1,93 @@
+# Viaggi, la mappa delle tappe — #320
+
+> Storia del progetto. Le regole che ne discendono stanno in `CLAUDE.md` e in `.claude/rules/`; qui c'è il perché.
+> Date e stati («da fare», «non ancora», «oggi») sono quelli del giorno in cui furono scritti: la verità di adesso è nel codice e nelle regole.
+
+La mappa piatta. Il 3D è un pezzo suo, dopo. Il progetto e le misure sono in
+`docs/design/schede/viaggi.md` § 3 e `docs/design/schede/viaggi-movimento.md` § 4, dal prototipo
+approvato il 2026-12-23.
+
+### Da dove viene la mappa
+
+| pezzo | chi | condizioni lette il 2026-12-23 |
+|---|---|---|
+| libreria | MapLibre GL JS | BSD, nessun account |
+| strade, nomi, ferrovie | OpenFreeMap (dati OpenStreetMap, schema OpenMapTiles) | senza chiave né tetto; attribuzione obbligatoria; nessuna garanzia |
+| foto e rilievo | Mapterhorn | senza chiave; attribuzione |
+| cercare un posto | Open-Meteo Geocoding (dati GeoNames) | senza chiave; 10.000 richieste al giorno; solo uso non commerciale (un'app privata senza abbonamenti né pubblicità lo è); attribuzione; registri per 90 giorni |
+
+- **Open-Meteo al posto di Photon**, che era nel progetto. Photon non parla italiano («Parigi» e
+  «Seul» non davano la città), e dopo una quindicina di richieste ha cominciato a rispondere 503.
+  Il limite di Open-Meteo: non conosce le regioni («Sardegna»). Si scrive lo stesso, e la tappa resta
+  nell'elenco; oppure si sceglie una città.
+- **Il punto si sceglie, non si indovina.** Il nome da solo non basta: «Osaka» è anche un paese della
+  Virginia. Per questo le tappe che c'erano già non ne hanno uno, e l'elenco lo dice.
+- **Restano buone le parole e basta** («Casa di Anna»): la tappa sta nell'elenco e non sulla mappa.
+  Cambiare il testo di un posto scelto toglie il punto, o resterebbe quello di prima.
+
+### Cosa esce da Seichi
+
+Ai server delle mappe si chiedono riquadri: vedono la zona che si guarda e l'indirizzo IP. A
+Open-Meteo arriva il testo del campo «Dove», mentre lo si scrive. Mai il nome del viaggio, le date,
+le persone, l'alloggio o un importo; niente cookie, niente `referer`. Lo prova uno scenario che legge
+ogni richiesta. A Google Maps si va solo toccando un comando.
+
+### Le decisioni sul codice
+
+- **La mappa è una sola** e cambia posto (`TripMapStage`): passa dalla card allo schermo intero con il
+  suo fondo già disegnato. Con due mappe, aprendola, si sarebbe vista ricaricare; e iOS concede pochi
+  contesti WebGL.
+- **I numeri, la strada e i nomi li disegna Seichi**, sopra il fondo. Compaiono prima della mappa,
+  restano se la mappa non arriva, sono bottoni veri per la tastiera e i lettori di schermo, e seguono
+  i temi. Si spostano nell'evento che la libreria manda quando ha disegnato: con i suoi `Marker`
+  restavano un fotogramma indietro.
+- **MapLibre sta dietro un'interfaccia piccola** (`lib/map-gl.ts`), scaricata solo aprendo una mappa. I
+  271 KB compressi, più i 142 del worker, non stanno in nessun'altra pagina.
+- **La camera la muove un orologio nostro**, non `flyTo()`: è ciò che permette di fermarsi a metà. È
+  l'eccezione alla regola sui cicli `requestAnimationFrame`: la camera di una mappa non è un `transform`.
+- **Il foglio di stile della libreria non si carica**: sono 70 KB di comandi che qui non ci sono.
+- **Fuori dal precache della PWA.** Un megabyte che ogni telefono avrebbe riscaricato a ogni versione,
+  e che offline non serve: i riquadri vengono dalla rete. `build-sw.mjs` la riconosce da ciò che
+  contiene e ferma la build se non la trova più; l'audit ha un tetto per voce, che vale per la prossima
+  cosa pesante.
+- **Senza WebGL non si promette niente**: si chiede prima di scaricare, e l'avviso non ha «Riprova».
+- **Il tipo di mappa resta sul dispositivo** (`localStorage`), come si fa con una preferenza che non
+  riguarda i soldi. Se le foto o il rilievo non rispondono resta la mappa semplice, e lo dice.
+- **«Come ti sposti» parte dal mezzo della tappa**: treno e autobus → Mezzi, auto → Auto, a piedi → A
+  piedi.
+- **Sul computer l'elenco sceglie sulla mappa** invece di aprire il pannello, che si apre dalla mappa:
+  accanto a una mappa si vuole vedere dov'è.
+
+Diverso dalle tavole:
+
+- il pannello in basso non ha la maniglia, perché non si trascina;
+- «Nessuna tappa è sulla mappa», con come fare: è lo stato di chi ha scritto le tappe prima della mappa;
+- «Sulla mappa: Giappone.» invece di «In Giappone», che per altri paesi vorrebbe un'altra preposizione;
+- sotto «Trasporti», «Avvicinati per vedere le linee»: a misura di viaggio quei dati non ci sono, e la
+  mappa è uguale a quella semplice.
+
+### Trovato collaudando
+
+- **Il primo tocco dopo la ricerca andava a vuoto.** Con i posti aperti sotto «Dove», toccando «Dal»
+  l'elenco si chiudeva quando il campo perdeva il fuoco, cioè prima che il tocco arrivasse: la pagina
+  saliva e sotto il dito c'era altro. L'elenco ora si chiude dopo il clic. L'ha trovato uno scenario
+  delle tappe, che c'era già.
+- **I nomi della mappa finivano sotto i numeri**, solo alla prima apertura. Lo spazio dei numeri è
+  un'immagine trasparente che la libreria chiede quando le serve; data con l'evento
+  `styleimagemissing` arriva quando il riquadro è già composto. Va data con
+  `setMissingStyleImageResolver()`.
+- **Un numero fuori schermo che riceve il fuoco faceva scorrere la mappa dentro sé stessa**: `overflow:
+  hidden` è ancora un contenitore che scorre, `clip` no. E la mappa ora ci si sposta.
+- **Le parole tenui sul fondo di una voce scelta** stavano a 4,37:1 sul chiaro e a 3,7 sulla voce attiva.
+- `next-env.d.ts` nasce con la build ed è fuori da git: le immagini importate non avevano un tipo in
+  CI, che controlla i tipi prima. Da qui `types/images.d.ts`.
+
+### Collaudo
+
+- `lib/trip-map.test.ts` (proiezione, inquadrature, percorsi, nomi), `lib/places.test.ts`,
+  `lib/map-style.test.ts`, che passa lo stile al validatore della libreria.
+- `supabase/tests/tappe.test.sql`: mezzo punto, punti fuori scala, paese senza punto.
+- `tests/e2e/viaggi-mappa.spec.ts` e `viaggi-mappa-movimento.spec.ts`, con le controprove in testa.
+- **I servizi esterni sono finti per tutta la suite** (`support/maps.ts`), con riquadri vuoti: una prova
+  non deve dipendere dalla rete né pesare su server gratuiti di altri. Che le mappe vere si vedano si
+  controlla guardando: telefono a 375 e 414, computer a 1280, 1440 e 2560, nei due temi e nelle due lingue.

@@ -73,7 +73,8 @@ budget_plan_rows id, plan_id, trip_id, user_id, side (soldi = il budget | voci =
                  category_id, label, amount, per_day, position
 trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, due_date, done
 trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival_mode (il mezzo;
-                 NULL = non detto), arrival, notes: l'ordine è quello delle date, non c'è una position
+                 NULL = non detto), arrival, notes, latitude + longitude (insieme o NULL = non è
+                 sulla mappa), country: l'ordine è quello delle date, non c'è una position
 rate_events      id, user_id, action (receipt|import|export|avatar|archive) — RLS, zero policy:
                  la scrive solo consume_rate_limit()
 ```

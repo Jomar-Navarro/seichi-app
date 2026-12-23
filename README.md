@@ -8,7 +8,8 @@ In produzione su <https://seichi-app.vercel.app>. Le registrazioni non sono
 ancora aperte al pubblico (#40).
 
 **Stack**: Next.js 16 (App Router, Turbopack), TypeScript, Tailwind CSS v4,
-Supabase (Postgres, Auth, Storage), Zustand, Recharts, Serwist per la PWA.
+Supabase (Postgres, Auth, Storage), Zustand, Recharts, MapLibre per la mappa delle
+tappe, Serwist per la PWA.
 Deploy su Vercel.
 
 ## Requisiti

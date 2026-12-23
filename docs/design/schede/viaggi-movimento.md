@@ -194,5 +194,3 @@ incollare: non ha tipi, dizionari né test.
 
 - **Il globo parte toccando «Mostra tutte le tappe» con il 3D acceso.** Nel prototipo è un momento a
   sé: dove metterlo nell'app è una proposta.
-- **«Come ti sposti» può partire dal mezzo della tappa** (treno e autobus → Mezzi, auto → Auto, a
-  piedi → A piedi). È una proposta, non nel prototipo.

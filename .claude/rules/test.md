@@ -144,6 +144,9 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    `.next/e2e-sentry.jsonl`; healthchecks sulla 3299, lo accende
    `salute-job.spec.ts` (scenario seriale). Le variabili le passa `e2e.mjs
    serve`, i valori stanno in `scripts/e2e-local.mjs`.
+   - Mappe e ricerca dei posti le finge `support/maps.ts`, in ogni scenario:
+     `maps.asked` dice che cosa è uscito, `maps.down` chi non risponde. Un file
+     che guarda la mappa vuole `launchOptions: SOFTWARE_WEBGL`, o in CI non c'è.
    - Uno scenario cerca nel file il PROPRIO marcatore: gli altri, in
      parallelo, riferiscono errori loro. Un marcatore passa dalla ripulitura:
      niente cifre isolate né testo tra virgolette.
