@@ -8,7 +8,7 @@ import { genericError } from "@/lib/errors";
 import { fill } from "@/lib/i18n/format";
 import { isStorableNotes, NOTES_MAX, notesLength } from "@/lib/notes";
 import { isTripCurrency } from "@/lib/trip-money";
-import { STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
+import { STOP_MODES, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
 import { TASK_PERSON_MAX, TASK_TITLE_MAX, type TripTask } from "@/lib/trips";
 
 /**
@@ -269,6 +269,7 @@ export async function saveTripStop(input: TripStopInput): Promise<Result> {
 	if (notes !== null && notesLength(notes) > STOP_NOTES_MAX) return { error: fill(t.trips.stops.tooLong, { max: STOP_NOTES_MAX }) };
 	if (!isISODate(input.start_date) || !isISODate(input.end_date)) return { error: t.trips.errors.saveFailed };
 	if (input.end_date < input.start_date) return { error: t.trips.stops.datesOrder };
+	if (input.arrival_mode !== null && !STOP_MODES.includes(input.arrival_mode)) return { error: t.trips.errors.saveFailed };
 
 	const { error } = await supabase.from("trip_stops").upsert({
 		id: input.id,
@@ -278,6 +279,7 @@ export async function saveTripStop(input: TripStopInput): Promise<Result> {
 		start_date: input.start_date,
 		end_date: input.end_date,
 		lodging,
+		arrival_mode: input.arrival_mode,
 		arrival,
 		notes,
 	});

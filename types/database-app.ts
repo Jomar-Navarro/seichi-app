@@ -22,6 +22,7 @@
  * riletta qui: il generatore aggiorna `database.ts`, questo file no.
  */
 import type { Database } from "./database";
+import type { StopMode } from "@/lib/trip-stops";
 import type { AccountTypeId } from "./index";
 
 /** `T` con i campi di `U` sostituiti; un campo che `T` non ha è un errore. */
@@ -89,6 +90,12 @@ type BudgetPlanRowsTable = Override<
 type TripTasksTable = Override<
 	Tables["trip_tasks"],
 	{ Row: Override<Tables["trip_tasks"]["Row"], { kind: "ricordare" | "regalo" }> }
+>;
+
+/** `trip_stops_arrival_mode_check`, con NULL: il mezzo non detto (#326). */
+type TripStopsTable = Override<
+	Tables["trip_stops"],
+	{ Row: Override<Tables["trip_stops"]["Row"], { arrival_mode: StopMode | null }> }
 >;
 
 type SaveTripArgs = Functions["save_trip"]["Args"];
@@ -165,7 +172,7 @@ export type AppDatabase = Override<
 			{
 				Tables: Override<
 					Tables,
-					{ accounts: AccountsTable; trip_expenses: TripExpensesTable; budget_plan_rows: BudgetPlanRowsTable; trip_tasks: TripTasksTable }
+					{ accounts: AccountsTable; trip_expenses: TripExpensesTable; budget_plan_rows: BudgetPlanRowsTable; trip_tasks: TripTasksTable; trip_stops: TripStopsTable }
 				>;
 				Views: Override<Views, { account_balances: AccountBalancesView; trip_positions: TripPositionsView }>;
 				Functions: AppFunctions;

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { Transaction } from "@/types";
 import type { InkDrop } from "@/lib/ink-drop";
 import type { JourneyPreview } from "@/lib/journey";
+import type { Trip } from "@/lib/trips";
 
 interface UIStore {
 	isTransactionModalOpen: boolean;
@@ -27,6 +28,8 @@ interface UIStore {
 	 * mentre si carica non gli toglie il nome.
 	 */
 	journeyPreview: JourneyPreview | null;
+	/** Il viaggio da cui si aprono le tappe (#326): il loro scheletro ha già l'elenco. Vive come `journeyPreview`. */
+	tripPreview: Trip | null;
 	/**
 	 * Un SOTTO-flusso a schermo intero è attivo dentro una pagina di `(main)`
 	 * — oggi solo il wizard PIN (Fase 26a), che il design vuole senza barra
@@ -69,6 +72,8 @@ interface UIStore {
 	setJourneyPreview: (preview: JourneyPreview) => void;
 	/** Toglie l'anteprima, se è ancora quella di `id`: la sua pagina è arrivata. */
 	consumeJourneyPreview: (id: string) => void;
+	setTripPreview: (trip: Trip) => void;
+	consumeTripPreview: (id: string) => void;
 	setFullScreenActive: (active: boolean) => void;
 	/**
 	 * Dichiara il conto guardato e restituisce la funzione che ritira la
@@ -125,6 +130,7 @@ export const useUIStore = create<UIStore>((set, get) => {
 		transactionSavedAt: 0,
 		inkDrop: null,
 		journeyPreview: null,
+		tripPreview: null,
 		fullScreenActive: false,
 		viewedAccountId: null,
 		announcement: null,
@@ -167,6 +173,13 @@ export const useUIStore = create<UIStore>((set, get) => {
 			}, JOURNEY_PREVIEW_MS);
 		},
 		consumeJourneyPreview: (id) => set((s) => (s.journeyPreview?.id === id ? { journeyPreview: null } : s)),
+		setTripPreview: (trip) => {
+			set({ tripPreview: trip });
+			setTimeout(() => {
+				if (get().tripPreview === trip) set({ tripPreview: null });
+			}, JOURNEY_PREVIEW_MS);
+		},
+		consumeTripPreview: (id) => set((s) => (s.tripPreview?.id === id ? { tripPreview: null } : s)),
 		setFullScreenActive: (active) => set({ fullScreenActive: active }),
 		/*
 		 * Dopo qualche secondo la frase si toglie: lasciata lì, chi rilegge la

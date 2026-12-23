@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import type { TestAccount } from "./support/accounts";
 import { choose, doubleTap } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
-import { seedBasic, todayNoon } from "./support/seed";
+import { seedBasic } from "./support/seed";
+import { day, seedStop as stop, seedStopsTrip as trip } from "./support/stops";
 
 /**
  * Le tappe di un viaggio (#319): dove si è oggi, le date proposte, ciò che esce dal viaggio,
@@ -19,34 +18,16 @@ import { seedBasic, todayNoon } from "./support/seed";
  *   t7 · `focusOnMount` ignorato: cade «cambiando le date», sul fuoco;
  *   t8 · `useArmed()` sempre vera: cade «la spesa dell'alloggio», sul doppio tocco;
  *   t9 · `stopTap()` che non ferma niente (`useCloseOnBack.ts`): cade «la spesa dell'alloggio»,
- *        con due pannelli aperti.
+ *        con due pannelli aperti;
+ *   t10 · `arrival_mode` tolto da `saveTripStop`: cade «il mezzo si sceglie».
  */
 // Il browser in UTC, come il server e il database: con quello a Roma, fra le 23 e mezzanotte
 // «notte 3 di 5» sarebbe già la quarta (`test.md`).
 test.use({ timezoneId: "UTC" });
 
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
-const day = (daysAgo: number) => todayNoon(daysAgo).slice(0, 10);
 const rows = (page: Page) => page.locator("ol > li > button");
 const brief = (page: Page) => page.getByRole("region", { name: "Tappe" });
-
-async function trip(a: TestAccount, pay: string, from: number, to: number) {
-	const id = randomUUID();
-	await a.rest("POST", "rpc/save_trip", {
-		p_trip_id: id,
-		p_name: "Giappone",
-		p_start_date: day(from),
-		p_end_date: day(to),
-		p_currency: "JPY",
-		p_people: [{ id: randomUUID(), name: "Anna" }],
-		p_pay_account_id: pay,
-	});
-	return id;
-}
-
-/** Una tappa scritta dal database: `from` e `to` sono giorni fa, quindi negativi nel futuro. */
-const stop = (a: TestAccount, tripId: string, place: string, from: number, to: number, rest: Record<string, string> = {}) =>
-	a.rest("POST", "trip_stops", { user_id: a.id, trip_id: tripId, place, start_date: day(from), end_date: day(to), ...rest });
 
 /** Il giorno, dal calendario del campo: si va avanti fino al suo mese. */
 async function pickDay(scope: Locator, label: string, iso: string) {
@@ -243,6 +224,48 @@ test("la spesa dell'alloggio si apre già compilata, e resta quando la tappa se 
 	await expect(edit).toHaveCount(0);
 	await expect(page.getByRole("heading", { name: "Dove si va?" })).toBeVisible();
 	expect(await account.rest<unknown[]>("GET", "trip_expenses?select=id")).toHaveLength(1);
+});
+
+test("il mezzo si sceglie, si cambia e si toglie", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const id = await trip(account, s.accounts.principale, 2, -11);
+	await stop(account, id, "Tokyo", 2, -3);
+	await stop(account, id, "Kyoto", -3, -8);
+	await login(page, account);
+	await open(page, `/viaggi/${id}/tappe`);
+	const road = page.locator("ol > li").nth(1).getByRole("paragraph");
+	const saved = async () => (await account.rest<{ arrival_mode: string | null }[]>("GET", "trip_stops?place=eq.Kyoto&select=arrival_mode"))[0].arrival_mode;
+	const edit = sheet(page, "Modifica tappa");
+	const change = async (mode: string, text?: string) => {
+		await rows(page).nth(1).click();
+		await sheet(page, "Kyoto").getByRole("button", { name: "Modifica" }).click();
+		await edit.getByRole("group", { name: "Mezzo" }).getByRole("button", { name: mode, exact: true }).click();
+		if (text !== undefined) await edit.getByLabel("Come ci arrivi").fill(text);
+		await edit.getByRole("button", { name: "Salva tappa" }).click();
+		await expect(edit).toHaveCount(0);
+	};
+	await expect(road, "non detto, non si dice").toHaveCount(0);
+
+	await change("Treno");
+	await expect(road).toHaveText("In treno");
+	await page.reload();
+	await expect(road).toHaveText("In treno");
+	expect(await saved()).toBe("treno");
+
+	await change("Aereo", "un'ora e mezza");
+	await expect(road).toHaveText("In aereo · un'ora e mezza");
+	expect(await saved()).toBe("aereo");
+	await rows(page).nth(1).click();
+	await expect(sheet(page, "Kyoto").getByText("In aereo · un'ora e mezza")).toBeVisible();
+	await sheet(page, "Kyoto").getByRole("button", { name: "Modifica" }).click();
+	await expect(edit.getByRole("button", { name: "Aereo", exact: true })).toHaveAttribute("aria-pressed", "true");
+	await edit.getByRole("button", { name: "Chiudi" }).click();
+	await expect(edit).toHaveCount(0);
+
+	// Toccato di nuovo si toglie, e ciò che si era scritto resta.
+	await change("Aereo");
+	await expect(road).toHaveText("un'ora e mezza");
+	expect(await saved()).toBeNull();
 });
 
 test("a viaggio chiuso le tappe si leggono soltanto", async ({ page, account }) => {

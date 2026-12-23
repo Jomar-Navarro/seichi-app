@@ -1,7 +1,7 @@
 -- Le tappe di un viaggio (#319): chi le scrive, cosa ammettono, un viaggio chiuso, i soldi fermi.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(33);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -47,6 +47,19 @@ select pg_temp.vincolo($$ select pg_temp.tappa(12, 1, 'x', '2026-11-04', '2026-1
 select pg_temp.vincolo($$ select pg_temp.tappa(13, 1, 'x', '2026-11-03', '2026-11-04', ' ') $$, 'lodging', 'un alloggio vuoto');
 select pg_temp.vincolo($$ select pg_temp.tappa(14, 1, 'x', '2026-11-03', '2026-11-04', null, ' ') $$, 'arrival', 'un arrivo vuoto');
 select pg_temp.vincolo($$ select pg_temp.tappa(15, 1, 'x', '2026-11-03', '2026-11-04', null, null, ' ') $$, 'notes', 'una nota vuota');
+
+-- Il mezzo (#326): non detto, uno dell'elenco, o niente
+select is((select arrival_mode from public.trip_stops where id = pg_temp.id('e000', 2)), null, 'senza dirlo, il mezzo non c''è');
+with nuove as (
+	insert into public.trip_stops (user_id, trip_id, place, start_date, end_date, arrival_mode)
+	select auth.uid(), pg_temp.id('d000', 1), 'mezzo', '2026-11-03', '2026-11-04', m
+	from unnest(array['treno', 'aereo', 'autobus', 'auto', 'traghetto', 'piedi']) m
+	returning 1
+) select is((select count(*)::int from nuove), 6, 'i sei mezzi');
+delete from public.trip_stops where place = 'mezzo';
+select results_eq($$ update public.trip_stops set arrival_mode = 'traghetto' where id = pg_temp.id('e000', 2) returning arrival_mode::text, arrival::text $$,
+	$$ values ('traghetto', 'In treno') $$, 'il testo accanto resta quello scritto');
+select pg_temp.vincolo($$ update public.trip_stops set arrival_mode = 'astronave' where id = pg_temp.id('e000', 2) $$, 'arrival_mode', 'un mezzo che non c''è');
 
 -- Accorciare il viaggio non tocca le tappe
 select lives_ok($$ select public.save_trip(pg_temp.id('d000', 1), 'Viaggio 1', '2026-11-05', '2026-11-09', 'JPY', '[]'::jsonb) $$, 'il viaggio si accorcia');

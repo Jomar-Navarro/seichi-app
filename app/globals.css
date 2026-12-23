@@ -791,6 +791,11 @@ body {
 	background: radial-gradient(circle, var(--line-strong) 1.25px, transparent 1.6px) center top / 4px 7px repeat-y;
 }
 
+/* La strada con il mezzo in mezzo (#326): 24 px senza punti, dove sta la sua icona. */
+@utility stop-path-gap {
+	mask: linear-gradient(#000 calc(50% - 12px), transparent 0, transparent calc(50% + 12px), #000 0);
+}
+
 @utility btn-primary {
 	background-color: var(--cta-bg);
 	color: var(--cta-text);

@@ -1,13 +1,16 @@
 /**
- * Le due curve del movimento (scheda `docs/design/schede/movimento.md` §3, «Le
+ * Le curve del movimento (scheda `docs/design/schede/movimento.md` §3, «Le
  * misure»), in un posto solo per chi anima da JavaScript.
  *
  * - `EASE_OUT`: chi entra e chi esce. Parte subito, mai piano: il primo istante
  *   è quello in cui si aspetta una risposta (regola 7 della scheda).
  * - `EASE_DRAW`: ciò che si disegna (un tratto, un cerchio, una spunta).
+ * - `EASE_TRAVEL`: un mezzo che va da una tappa all'altra (#326). L'unica che parte piano:
+ *   si stacca da un posto e si ferma in un altro, e non risponde a un tocco.
  */
 export const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 export const EASE_DRAW = "cubic-bezier(0.65, 0, 0.35, 1)";
+export const EASE_TRAVEL = "cubic-bezier(0.5, 0, 0.4, 1)";
 
 /**
  * Movimento ridotto (issue #153) — la parte che il CSS non raggiunge.

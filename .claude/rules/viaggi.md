@@ -10,10 +10,13 @@ paths:
   - "lib/trip-money.ts"
   - "lib/plan.ts"
   - "lib/trip-stops.ts"
+  - "lib/stops-motion.ts"
+  - "components/UI/stops-motion.ts"
+  - "components/features/useStopsMotion.ts"
   - "supabase/migrations/*trips*.sql"
   - "supabase/migrations/*budget_plans*.sql"
   - "supabase/migrations/*trip_tasks*.sql"
-  - "supabase/migrations/*trip_stops*.sql"
+  - "supabase/migrations/*trip_stop*.sql"
   - "supabase/tests/viaggi.test.sql"
   - "supabase/tests/piani.test.sql"
   - "supabase/tests/promemoria.test.sql"
@@ -23,8 +26,8 @@ paths:
 
 # Viaggi
 
-Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget` e
-`fase-viaggi-tappe`. Il contratto sui soldi è
+Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget`,
+`fase-viaggi-tappe` e `fase-viaggi-movimento`. Il contratto sui soldi è
 `docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`.
 
 ## I soldi
@@ -76,9 +79,15 @@ Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-b
 3. **Una data fuori dal viaggio si segnala, non si rifiuta** (`outsideTrip()`), né nel modulo né
    nella action.
 4. **Il movimento delle tappe e della mappa segue `docs/design/schede/viaggi-movimento.md`**, misure
-   comprese. Il cambio di città è l'unica cosa dell'app che parte senza un gesto (D29).
+   comprese. Il cambio di città è l'unica cosa dell'app che parte senza un gesto (D29): una volta, e
+   le parole sono giuste già prima che finisca. Perché: l'indirizzo dove si dorme non aspetta.
 5. **Tappa e spesa non si legano.** Una spesa aperta da una tappa riceve un `draft` e non salva
    da sola.
+6. **L'elenco è uno solo, `TripStopsList`**, per la pagina e per il suo scheletro: chi aggiunge un
+   pezzo a una riga gli dà il suo `data-stop-part`. Perché: `stops-motion.ts` muove i pezzi per nome,
+   e uno senza nome compare di colpo. Dal viaggio all'elenco volano gli elementi veri, non le copie di
+   `journey-motion.ts`: lo scheletro ha già le tappe (`tripPreview`).
+7. **Il mezzo non si ricava dal testo**: NULL vuol dire «non detto».
 
 ## Il resto dell'app
 

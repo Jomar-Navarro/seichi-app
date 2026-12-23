@@ -95,7 +95,8 @@ D28 nella v2. Per le tappe e la mappa dei viaggi, `viaggi-movimento.md` (D29, D3
 15. **Un segnale che parte da un salvataggio aspetta la chiusura del pannello**:
     il «prima» (posizioni, cifre) si congela finché `isTransactionModalOpen`.
     Perché: la risposta dell'action porta già la pagina rivalidata, e il numero
-    cambiava dietro il foglio prima di diventare un gesto.
+    cambiava dietro il foglio prima di diventare un gesto. Si misura con
+    `layoutPlace()`: la pagina dietro è ancora rimpicciolita (#326).
 16. **Una lista che riceve la goccia** (`useInkDrop`) passa righe con
     un'identità stabile (`useMemo`) e `rowKey` su ogni riga. Perché: la goccia
     cade quando l'array cambia dopo il salvataggio, e uno ricostruito a ogni

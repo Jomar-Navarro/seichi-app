@@ -27,6 +27,21 @@ export function layoutRect(el: Element) {
 	return { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z };
 }
 
+/**
+ * Dov'è `el` nel layout, dall'inizio della pagina e senza le trasformazioni in corso: serve a dire
+ * quanto dista da un altro. ⚠️ Mentre un foglio scende la pagina dietro è ancora rimpicciolita
+ * (`data-recede`), e due rettangoli a schermo distano meno del vero: le righe che fanno posto
+ * partivano dal punto sbagliato (#326).
+ */
+export function layoutPlace(el: HTMLElement): { x: number; y: number } {
+	const place = { x: 0, y: 0 };
+	for (let node: Element | null = el; node instanceof HTMLElement; node = node.offsetParent) {
+		place.x += node.offsetLeft;
+		place.y += node.offsetTop;
+	}
+	return place;
+}
+
 /** La finestra nelle misure del layout di `el`. */
 export function layoutViewport(el: Element) {
 	const z = appZoom(el);

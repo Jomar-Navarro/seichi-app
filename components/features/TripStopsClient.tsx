@@ -1,38 +1,37 @@
 "use client";
 
-import { CircleAlert, MapPin, Plus } from "lucide-react";
-import { useState } from "react";
+import { MapPin, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import PageHeader from "@/components/UI/PageHeader";
 import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
-import { plural } from "@/lib/i18n/format";
-import { currentStop, lodgingDate, lodgingMissing, outsideTrip, type TripStop } from "@/lib/trip-stops";
+import { lodgingDate, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
+import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
 import TripExpenseSheet, { type ExpenseDraft } from "./TripExpenseSheet";
 import { useTripDates } from "./TripPieces";
-import { StopNumber, useStopWords } from "./TripStopPieces";
 import TripStopSheet from "./TripStopSheet";
+import TripStopsList from "./TripStopsList";
 import { useClientToday } from "./useClientNow";
+import { useStopsChange, useStopsEntry, useStopsExit } from "./useStopsMotion";
 
 type Panel = { kind: "stop"; stop: TripStop | null } | { kind: "expense"; draft: ExpenseDraft };
 
-/**
- * `/viaggi/[id]/tappe` (#319, scheda `viaggi.md` § 3): i posti in ordine di data, e fra l'uno e
- * l'altro come ci si arriva. Il numero di una tappa è la sua posizione: cambiando le date
- * cambia da sé.
- */
+/** `/viaggi/[id]/tappe` (#319, scheda `viaggi.md` § 3): l'elenco, i suoi pannelli, e come si muove (#326). */
 export default function TripStopsClient({ trip, serverToday }: { trip: Trip; serverToday: string }) {
-	const { t, locale } = useI18n();
+	const { t } = useI18n();
 	const dates = useTripDates();
-	const words = useStopWords();
 	const day = useClientToday() ?? serverToday;
 	const [panel, setPanel] = useState<Panel | null>(null);
 	const close = () => setPanel(null);
 
 	const { stops } = trip;
-	// Un viaggio chiuso è finito: non si è più da nessuna parte.
-	const now = trip.closed ? -1 : currentStop(stops, day);
+	const list = useRef<HTMLDivElement>(null);
+	useStopsEntry(list, trip);
+	useStopsChange(list, trip, panel !== null);
+	useStopsExit(list, trip.id);
+	useEffect(() => useUIStore.getState().consumeTripPreview(trip.id), [trip.id]);
 
 	async function recordLodging(stop: TripStop) {
 		close();
@@ -40,75 +39,19 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 		setPanel({ kind: "expense", draft: { notes: stop.lodging ?? stop.place, date: lodgingDate(stop, day) } });
 	}
 
-	const warnings = (stop: TripStop) => {
-		const { before, after } = outsideTrip(stop, trip);
-		return [
-			...(before > 0 ? [plural(t.trips.stops.before, before, locale)] : []),
-			...(after > 0 ? [plural(t.trips.stops.after, after, locale)] : []),
-		];
-	};
-
 	return (
 		<>
 			<PageHeader title={t.trips.stops.title} backHref={`/viaggi/${trip.id}`} />
 			<p className="mt-1 text-note text-muted">{`${trip.name} · ${dates(trip)}`}</p>
 
 			{stops.length > 0 && (
-				<div className="mt-6 surface-stone rounded-card overflow-hidden">
-					<ol className="py-3">
-						{stops.map((stop, i) => (
-							<li key={stop.id}>
-								{i > 0 && (
-									<div className="flex items-stretch gap-3.5 min-h-10 px-5">
-										<span aria-hidden className="w-7 shrink-0 stop-path" />
-										{stop.arrival && <p className="min-w-0 self-center py-1 text-note text-muted break-words">{stop.arrival}</p>}
-									</div>
-								)}
-								<button
-									type="button"
-									data-row-key={stop.id}
-									aria-current={i === now ? "step" : undefined}
-									onClick={() => setPanel({ kind: "stop", stop })}
-									className="flex items-start gap-3.5 w-full px-5 py-1 text-left text-foreground hover:bg-selected active:bg-selected cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
-								>
-									<span className="mt-1.75">
-										<StopNumber n={i + 1} today={i === now} />
-									</span>
-									<span className="flex-1 min-w-0 flex flex-col">
-										<span className="flex items-baseline justify-between gap-3 text-body">
-											<span className={`min-w-0 break-words ${i === now ? "font-semibold" : "font-medium"}`}>{stop.place}</span>
-											<span className="shrink-0 tabular-nums">{words.short(stop)}</span>
-										</span>
-										<span className="flex items-baseline justify-between gap-3 text-note text-muted">
-											<span className="min-w-0 line-clamp-2 break-words">
-												{stop.lodging ?? (!trip.closed && lodgingMissing(stop, day) ? t.trips.stops.noLodging : "")}
-											</span>
-											<span className="shrink-0 tabular-nums">{i === now ? words.tonight(stop, day) : words.nights(stop)}</span>
-										</span>
-										{warnings(stop).map((warning) => (
-											<span key={warning} className="mt-1 flex items-center gap-1.5 text-note">
-												<CircleAlert size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />
-												{warning}
-											</span>
-										))}
-									</span>
-								</button>
-							</li>
-						))}
-					</ol>
-					{!trip.closed && (
-						<button
-							type="button"
-							onClick={() => setPanel({ kind: "stop", stop: null })}
-							className="flex items-center gap-3.5 w-full min-h-14 px-5 py-3 border-t border-line text-left text-body font-medium text-foreground hover:bg-selected active:bg-selected cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
-						>
-							<span aria-hidden className="w-7 shrink-0 flex justify-center">
-								<Plus size={22} strokeWidth={1.75} />
-							</span>
-							{t.trips.stops.add}
-						</button>
-					)}
-				</div>
+				<TripStopsList
+					ref={list}
+					trip={trip}
+					day={day}
+					onOpen={(stop) => setPanel({ kind: "stop", stop })}
+					onAdd={() => setPanel({ kind: "stop", stop: null })}
+				/>
 			)}
 
 			{stops.length === 0 &&

@@ -31,6 +31,8 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "classN
 	hint?: string;
 	leading?: ReactNode;
 	trailing?: ReactNode;
+	/** Una scelta che completa il campo, fra l'etichetta e la casella (il mezzo di una tappa, #326). */
+	above?: ReactNode;
 	className?: string;
 }
 
@@ -41,6 +43,7 @@ export default function Field({
 	hint,
 	leading,
 	trailing,
+	above,
 	className = "",
 	"aria-describedby": callerDescribedBy,
 	...input
@@ -61,6 +64,7 @@ export default function Field({
 			<label htmlFor={inputId} className="text-note font-medium text-foreground">
 				{label}
 			</label>
+			{above}
 			<div
 				data-invalid={error ? "true" : undefined}
 				onClick={(e) => {
