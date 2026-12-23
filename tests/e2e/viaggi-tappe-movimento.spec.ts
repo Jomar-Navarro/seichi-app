@@ -21,7 +21,10 @@ import { seedStop, seedStopsTrip } from "./support/stops";
  *   m6 · `prefersReducedMotion()` ignorato in `enterStops`: cade «movimento ridotto»;
  *   m7 · `covered` ignorato in `useStopsChange`: cade «una tappa nuova»;
  *   m8 · `placeIn()` con il rettangolo a schermo: cade «una tappa nuova», su Tokyo che si sposta;
- *   m9 · `watchSystemBack`… non ha uno scenario: il gesto di iOS non si simula.
+ *   m9 · `fly()` tolto da `returnToTrip`: cade «Indietro»;
+ *   m10 · `appZoom()` a 1 per i nomi, o `layoutRect()` col rettangolo a schermo per i numeri: cade
+ *     «sul computer».
+ * `watchSystemBack()` non ha uno scenario: il gesto di iOS non si simula.
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference" });
 
@@ -39,21 +42,27 @@ interface Move {
 /** Il registratore, prima di ogni pagina. */
 async function record(page: Page) {
 	await page.addInitScript(() => {
-		const w = window as unknown as { __moves: Move[] };
+		const w = window as unknown as { __moves: Move[]; __clock: number | null };
 		w.__moves = [];
+		// L'orologio dell'app si può fermare: quanto ci mette la pagina ad arrivare non deve decidere l'esito.
+		w.__clock = null;
+		const now = performance.now.bind(performance);
+		performance.now = () => w.__clock ?? now();
 		const animate = Element.prototype.animate;
 		Element.prototype.animate = function (this: Element, frames, options) {
 			const animation = animate.call(this, frames, options);
 			const row = this.closest("ol > li, [data-row-key]");
-			const list = this.closest("ol, section");
-			if (list || this.hasAttribute("data-stop-traveler")) {
+			const isList = this.querySelector(":scope > ol") !== null;
+			if (isList || this.closest("ol, section") || this.hasAttribute("data-stop-traveler")) {
 				const move: Move = {
 					place: row?.querySelector("[data-row-name]")?.textContent ?? null,
 					part: this.hasAttribute("data-stop-traveler")
 						? "traveler"
 						: this.hasAttribute("data-row-name")
 							? "name"
-							: (this.getAttribute("data-stop-part") ?? (this.tagName === "LI" ? "stop" : this.tagName.toLowerCase())),
+							: isList
+								? "list"
+								: (this.getAttribute("data-stop-part") ?? (this.tagName === "LI" ? "stop" : this.tagName.toLowerCase())),
 					from: { ...(Array.isArray(frames) ? frames[0] : frames) },
 					covered: document.querySelector("[role=dialog]") !== null,
 					resumed: 0,
@@ -68,6 +77,16 @@ async function record(page: Page) {
 }
 
 const moves = (page: Page) => page.evaluate(() => (window as unknown as { __moves: Move[] }).__moves);
+/** Ferma l'orologio dell'app, o lo porta avanti di `ms`. */
+const clock = (page: Page, ms = 0) =>
+	page.evaluate((ms) => {
+		(window as unknown as { __clock: number }).__clock = performance.now() + ms;
+	}, ms);
+/** Una tappa si apre: gli effetti dell'elenco sono già girati, e ciò che doveva partire è nel registro. */
+async function openedStop(page: Page, place: string) {
+	await rows(page).filter({ hasText: place }).click();
+	await expect(page.getByRole("dialog", { name: place })).toBeVisible();
+}
 const forget = (page: Page) => page.evaluate(() => void ((window as unknown as { __moves: Move[] }).__moves = []));
 const rows = (page: Page) => page.locator("ol > li > button");
 const traveler = (page: Page) => page.locator("[data-stop-traveler]");
@@ -126,6 +145,7 @@ test("al tocco l'elenco c'è già, i numeri vengono dalla pagina del viaggio e n
 	await source.scrollIntoViewIfNeeded();
 	const was = (await source.boundingBox())!;
 	await forget(page);
+	await clock(page);
 	await page.getByRole("region", { name: "Tappe" }).getByRole("link", { name: /Tokyo/ }).click();
 	// Il server non ha ancora risposto: le tappe si leggono, ma non si aprono.
 	await expect(page.locator("ol > li")).toHaveText([/^1Tokyo/, /^2Kyoto/, /^3Osaka/]);
@@ -144,9 +164,15 @@ test("al tocco l'elenco c'è già, i numeri vengono dalla pagina del viaggio e n
 	expect(first.some((m) => m.place === "Osaka" && m.part === "row")).toBe(true);
 
 	await forget(page);
+	await clock(page, 300);
 	release();
 	await expect(rows(page)).toHaveCount(3);
-	for (const move of (await moves(page)).filter((m) => m.part === "number")) expect(move.resumed).toBeGreaterThan(50);
+	// La pagina vera arriva dopo 300 ms, e il volo riprende da lì.
+	const resumed = (await moves(page)).filter((m) => m.part === "number");
+	expect(resumed.map((m) => [m.place, Math.round(m.resumed)])).toEqual([
+		["Tokyo", 300],
+		["Kyoto", 300],
+	]);
 	await settled(page);
 });
 
@@ -163,9 +189,7 @@ test("il giorno in cui si arriva il mezzo fa la strada, una volta sola, e le par
 
 	await forget(page);
 	await page.reload();
-	await expect(rows(page)).toHaveCount(3);
-	// Abbastanza perché parta, se dovesse: il primo passo si prepara prima del primo disegno.
-	await page.waitForTimeout(500);
+	await openedStop(page, "Osaka");
 	expect((await moves(page)).filter((m) => m.part === "traveler")).toEqual([]);
 });
 
@@ -179,10 +203,13 @@ test("mai il giorno dopo, e mai sulla prima tappa", async ({ page, account }) =>
 	await seedStop(account, first, "Busan", -3, -5);
 	await record(page);
 	await login(page, account);
-	for (const id of [later, first]) {
+	for (const [id, place] of [
+		[later, "Kyoto"],
+		[first, "Seul"],
+	]) {
 		await open(page, `/viaggi/${id}/tappe`);
 		await expect(page.locator('ol [aria-current="step"]')).toHaveCount(1);
-		await page.waitForTimeout(500);
+		await openedStop(page, place);
 		expect((await moves(page)).filter((m) => m.part === "traveler")).toEqual([]);
 	}
 });
@@ -192,6 +219,10 @@ test("un tocco lo fa finire: il numero di oggi è pieno, il mezzo sparisce e il 
 	await login(page, account);
 	await open(page, `/viaggi/${id}/tappe`);
 	await expect(traveler(page)).toHaveCount(1);
+	// Ferme: se il tocco non le finisse, da sole non finirebbero mai.
+	await page.evaluate(() => {
+		for (const a of document.getAnimations()) if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.pause();
+	});
 	const fill = rows(page).nth(1).locator('[data-stop-part="fill"]');
 	expect(await fill.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
 	await rows(page).nth(1).click();
@@ -271,41 +302,60 @@ test.describe("movimento ridotto", () => {
 		await forget(page);
 		await page.getByRole("region", { name: "Tappe" }).getByRole("link", { name: /Kyoto/ }).click();
 		await expect(rows(page)).toHaveCount(3);
-		await page.waitForTimeout(500);
+		await openedStop(page, "Osaka");
 		const seen = await moves(page);
-		expect(seen.filter((m) => m.part === "traveler")).toEqual([]);
-		expect(seen.filter((m) => "transform" in m.from)).toEqual([]);
+		// L'elenco sfuma, e nient'altro.
+		expect(seen.length).toBeGreaterThan(0);
+		expect(seen.map((m) => [m.part, Object.keys(m.from)])).toEqual(seen.map(() => ["list", ["opacity"]]));
 		expect(await rows(page).nth(1).locator('[data-stop-part="fill"]').evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
 	});
 });
 
-test("sul computer, con la pagina ingrandita, i numeri partono da dove erano @desktop", async ({ page, account }) => {
-	await page.setViewportSize({ width: 1920, height: 1080 });
+test("sul computer, con la pagina ingrandita, numeri e nomi partono da dove erano @desktop", async ({ page, account }) => {
+	await page.setViewportSize({ width: 2560, height: 1440 });
 	const id = await arriving(account);
 	await login(page, account);
 	await open(page, `/viaggi/${id}`);
-	const source = page.getByRole("region", { name: "Tappe" }).locator('[data-stop-part="number"]').first();
-	await source.scrollIntoViewIfNeeded();
-	const was = (await source.boundingBox())!;
+	// Più piccola di così la finestra non ingrandisce niente, e lo scenario non proverebbe lo zoom.
+	expect(await page.locator(".app-scale").evaluate((el) => getComputedStyle(el).getPropertyValue("--app-zoom").trim())).toBe("1.25");
+	const section = page.getByRole("region", { name: "Tappe" });
+	await section.locator('[data-stop-part="number"]').first().scrollIntoViewIfNeeded();
 	await page.evaluate(() => {
-		const w = window as unknown as { __first: { x: number; y: number } | null };
-		w.__first = null;
+		type Place = { x: number; y: number };
+		const w = window as unknown as { __at: Record<string, Place>; __place: (el: Element) => Place };
+		w.__at = {};
+		// Di un nome conta dove comincia il testo, non la riga che lo contiene.
+		w.__place = (el) => {
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const { x, y } = el.matches("[data-row-name]") ? range.getClientRects()[0] : el.getBoundingClientRect();
+			return { x, y };
+		};
 		const animate = Element.prototype.animate;
 		Element.prototype.animate = function (this: Element, frames, options) {
 			const animation = animate.call(this, frames, options);
-			if (w.__first === null && this.matches('ol [data-stop-part="number"]') && JSON.stringify(frames).includes("translate(")) {
+			const part = this.matches('ol [data-stop-part="number"]') ? "number" : this.matches("ol [data-row-name]") ? "name" : null;
+			const place = this.closest("li")?.querySelector("[data-row-name]")?.textContent;
+			if (part && !w.__at[`${place} ${part}`] && JSON.stringify(frames).includes("translate(")) {
 				animation.currentTime = 0;
-				const { x, y } = this.getBoundingClientRect();
-				w.__first = { x, y };
+				w.__at[`${place} ${part}`] = w.__place(this);
 			}
 			return animation;
 		};
 	});
-	await page.getByRole("region", { name: "Tappe" }).getByRole("link", { name: /Kyoto/ }).click();
+	const was = await section.evaluate((el) => {
+		const { __place } = window as unknown as { __place: (el: Element) => { x: number; y: number } };
+		return [...el.querySelectorAll('[data-stop-part="number"], [data-row-name]')].map(__place);
+	});
+	await section.getByRole("link", { name: /Kyoto/ }).click();
 	await expect(rows(page)).toHaveCount(3);
-	const first = await page.evaluate(() => (window as unknown as { __first: { x: number; y: number } | null }).__first);
-	expect(first).not.toBeNull();
-	expect(Math.abs(first!.x - was.x)).toBeLessThan(2);
-	expect(Math.abs(first!.y - was.y)).toBeLessThan(2);
+	const at = await page.evaluate(() => (window as unknown as { __at: Record<string, { x: number; y: number }> }).__at);
+	// Dalla pagina del viaggio: oggi Kyoto, poi Osaka.
+	const parts = ["Kyoto number", "Kyoto name", "Osaka number", "Osaka name"];
+	expect(Object.keys(at).sort()).toEqual([...parts].sort());
+	expect(was).toHaveLength(parts.length);
+	for (const [i, part] of parts.entries()) {
+		expect(Math.abs(at[part].x - was[i].x), part).toBeLessThan(2);
+		expect(Math.abs(at[part].y - was[i].y), part).toBeLessThan(2);
+	}
 });
-
