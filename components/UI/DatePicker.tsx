@@ -76,6 +76,8 @@ interface DatePickerProps {
 	 * perde le icone e l'anno di quest'anno; il calendario resta largo quanto tutte e due.
 	 */
 	half?: "left" | "right";
+	/** Il giorno da cui si apre il calendario finché non c'è una data; di norma oggi. */
+	openAt?: string;
 }
 
 /** ISO locale "YYYY-MM-DD" — `toISOString()` slitterebbe di fuso. */
@@ -93,13 +95,15 @@ export default function DatePicker({
 	labelledBy,
 	clearLabel,
 	half,
+	openAt,
 }: DatePickerProps) {
 	const isField = variant === "field";
 	const { locale, t } = useI18n();
 	const selected = value ? new Date(`${value}T12:00:00`) : null;
 	const clearable = isField && clearLabel !== undefined && selected !== null;
 	const [open, setOpen] = useState(false);
-	const [viewDate, setViewDate] = useState(() => selected ?? new Date());
+	const firstView = () => selected ?? (openAt ? new Date(`${openAt}T12:00:00`) : new Date());
+	const [viewDate, setViewDate] = useState(firstView);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
 
@@ -146,7 +150,7 @@ export default function DatePicker({
 				aria-expanded={open}
 				aria-labelledby={labelledBy ? `${labelledBy} ${labelledBy}-value` : undefined}
 				onClick={() => {
-					setViewDate(selected ?? new Date());
+					setViewDate(firstView());
 					setOpen((p) => !p);
 				}}
 				className={

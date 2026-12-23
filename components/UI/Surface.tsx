@@ -41,14 +41,15 @@ interface StoneGroupProps {
 	 * l'icona, allineato al testo, come nei canvas (20 di margine, 22 di icona,
 	 * 14 di spazio): è il divisore delle righe con l'icona. `"text"` lo fa partire
 	 * dal margine, per righe senza icona (le tipologie di Investimenti, 30i), come
-	 * `ListRows`. `"full"` lo porta da bordo a bordo.
+	 * `ListRows`. `"number"` è per le tappe (#319), il cui numero è largo 28. `"full"` lo
+	 * porta da bordo a bordo.
 	 */
-	divider?: "icon" | "text" | "full";
+	divider?: "icon" | "text" | "number" | "full";
 	className?: string;
 }
 
 // Classi per intero: lo scanner di Tailwind legge il testo, non il codice.
-const DIVIDER_INSET = { icon: "ml-14", text: "ml-5", full: "" };
+const DIVIDER_INSET = { icon: "ml-14", text: "ml-5", number: "ml-15.5", full: "" };
 
 /**
  * Il gruppo mette da sé un divisore fra un figlio e l'altro: chi lo usa mette

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 
 /**
@@ -11,6 +11,7 @@ import type { MouseEvent, ReactNode } from "react";
  *
  * - `"page"`: «›», apre una pagina (di norma con `href`);
  * - `"menu"`: «⌄», apre una tendina sul posto;
+ * - `"external"`: «↗», porta fuori da Seichi, in un'altra app o scheda (#319);
  * - `"none"`: niente, il comando si usa lì (un campo, dei chip, «Esci»).
  *
  * Il segno non si sceglie a gusto: segue ciò che la riga fa. Per questo è
@@ -20,7 +21,7 @@ import type { MouseEvent, ReactNode } from "react";
  * Va dentro uno `StoneGroup`, che mette i divisori. Alta almeno 56.
  */
 
-export type CommandTrailing = "page" | "menu" | "none";
+export type CommandTrailing = "page" | "menu" | "external" | "none";
 
 interface CommonProps {
 	/** Lucide a 22, tratto 1,5: il colore lo mette la riga. */
@@ -46,6 +47,8 @@ interface CommonProps {
 	 * della voce attiva della barra laterale (v2 §10) e `aria-current`.
 	 */
 	current?: boolean;
+	/** Il testo va a capo invece di troncarsi: la riga è il posto dove si legge (una tappa, #319). */
+	wrap?: boolean;
 }
 
 /*
@@ -68,6 +71,7 @@ export default function CommandRow({
 	disabled,
 	expanded,
 	current = false,
+	wrap = false,
 }: CommandRowProps) {
 	const content = (
 		<>
@@ -77,13 +81,16 @@ export default function CommandRow({
 				</span>
 			)}
 			<span className="flex-1 min-w-0 flex flex-col text-left">
-				<span className={`text-body font-medium truncate ${tone === "danger" ? "text-aka-ink" : ""}`}>{label}</span>
+				<span className={`text-body font-medium ${wrap ? "whitespace-pre-line break-words" : "truncate"} ${tone === "danger" ? "text-aka-ink" : ""}`}>
+					{label}
+				</span>
 				{subtitle && <span className="text-note text-muted truncate">{subtitle}</span>}
 			</span>
 			{/* `!= null` e non `&&`: un conteggio a 0 resterebbe uno `0` nudo. */}
 			{value != null && <span className="shrink-0 max-w-[60%] truncate text-body text-muted">{value}</span>}
 			{trailing === "page" && <ChevronRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
 			{trailing === "menu" && <ChevronDown aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
+			{trailing === "external" && <ArrowUpRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
 		</>
 	);
 
@@ -93,6 +100,13 @@ export default function CommandRow({
 		disabled ? "opacity-50" : "",
 	].join(" ");
 
+	if (href && !disabled && trailing === "external") {
+		return (
+			<a href={href} target="_blank" rel="noopener noreferrer" className={`${classes} hover:bg-selected active:bg-selected`}>
+				{content}
+			</a>
+		);
+	}
 	if (href && !disabled) {
 		return (
 			<Link

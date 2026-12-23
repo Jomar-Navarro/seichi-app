@@ -786,6 +786,11 @@ body {
 	}
 }
 
+/* La strada fra due tappe (#319): una fila di punti, larga quanto il numero e al suo centro. */
+@utility stop-path {
+	background: radial-gradient(circle, var(--line-strong) 1.25px, transparent 1.6px) center top / 4px 7px repeat-y;
+}
+
 @utility btn-primary {
 	background-color: var(--cta-bg);
 	color: var(--cta-text);

@@ -31,6 +31,7 @@ import ProgressBar from "@/components/UI/ProgressBar";
 import SectionTitle from "@/components/UI/SectionTitle";
 import ShareRow from "@/components/UI/ShareRow";
 import { GlassCard, StoneGroup } from "@/components/UI/Surface";
+import TextArea from "@/components/UI/TextArea";
 import TextAction from "@/components/UI/TextAction";
 
 /*
@@ -58,6 +59,7 @@ function Tema({ dark = false }: { dark?: boolean }) {
 	const [conto, setConto] = useState("tutti");
 	const [consenso, setConsenso] = useState(false);
 	const [importo, setImporto] = useState("12,345");
+	const [note, setNote] = useState("");
 
 	return (
 		<div
@@ -199,6 +201,7 @@ function Tema({ dark = false }: { dark?: boolean }) {
 						error={importo.includes(",") && importo.split(",")[1].length > 2 ? "Al massimo due decimali." : undefined}
 						hint="Un tetto, non un consiglio."
 					/>
+					<TextArea label="Note" max={1000} value={note} onChange={setNote} placeholder="Facoltativo" />
 					<Checkbox checked={consenso} onChange={setConsenso}>
 						Ho letto e accetto l&apos;informativa sulla privacy
 					</Checkbox>
