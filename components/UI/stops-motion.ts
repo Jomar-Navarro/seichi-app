@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { appZoom, layoutRect } from "@/lib/app-zoom";
+import { appZoom, layoutPlace, layoutRect } from "@/lib/app-zoom";
 import { flipDeltas } from "@/lib/flip";
 import { lastNavigation } from "@/lib/last-navigation";
 import { EASE_DRAW, EASE_OUT, EASE_TRAVEL, prefersReducedMotion } from "@/lib/motion";
@@ -133,18 +133,11 @@ function ripple(s: Scene, root: HTMLElement, at: Point, delay: number) {
 	);
 }
 
-/**
- * Dov'è un elemento dentro la lista, che è `relative`. ⚠️ Con gli `offset`, non con il rettangolo a
- * schermo: mentre un foglio scende la pagina dietro è ancora rimpicciolita (`data-recede`), e un
- * numero può essere in volo. Le righe si spostavano senza motivo, e la goccia cadeva accanto.
- */
+/** Dov'è un elemento dentro la lista, anche se il suo numero è in volo o la pagina è arretrata. */
 function placeIn(root: HTMLElement, el: HTMLElement): Point {
-	const place = { x: 0, y: 0 };
-	for (let node: Element | null = el; node instanceof HTMLElement && node !== root; node = node.offsetParent) {
-		place.x += node.offsetLeft;
-		place.y += node.offsetTop;
-	}
-	return place;
+	const base = layoutPlace(root);
+	const place = layoutPlace(el);
+	return { x: place.x - base.x, y: place.y - base.y };
 }
 
 function centerIn(root: HTMLElement, el: HTMLElement): Point {

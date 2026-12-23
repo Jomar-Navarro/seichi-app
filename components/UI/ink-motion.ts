@@ -1,3 +1,4 @@
+import { layoutPlace } from "@/lib/app-zoom";
 import { flipDeltas } from "@/lib/flip";
 import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 
@@ -60,14 +61,15 @@ const keyed = (container: HTMLElement) => Array.from(container.querySelectorAll<
 
 /**
  * Dov'è, in verticale, ogni riga e ogni titolo di giorno: relativo alla cima del
- * contenitore, non della pagina, che può scorrere fra un render e l'altro.
+ * contenitore, non della pagina, che può scorrere fra un render e l'altro. Nel
+ * layout (`layoutPlace`): alla chiusura del foglio la pagina è ancora arretrata.
  */
 export function measureRows(container: HTMLElement): Map<string, number> {
-	const base = container.getBoundingClientRect().top;
+	const base = layoutPlace(container).y;
 	const positions = new Map<string, number>();
 	for (const el of keyed(container)) {
 		const key = el.getAttribute(ROW_KEY_ATTR);
-		if (key) positions.set(key, el.getBoundingClientRect().top - base);
+		if (key) positions.set(key, layoutPlace(el).y - base);
 	}
 	return positions;
 }
@@ -132,11 +134,9 @@ function pourDrop(row: HTMLElement, reduced: boolean) {
 	const boost = document.documentElement.classList.contains("dark") ? 5 : 0;
 	const at = (pct: number) => ink(color, pct + boost);
 
-	const rowRect = row.getBoundingClientRect();
-	const firstRect = first?.getBoundingClientRect();
-	const x = firstRect ? firstRect.left - rowRect.left + Math.min(firstRect.width / 2, ICON_HALF) : ICON_HALF;
+	const x = first ? layoutPlace(first).x - layoutPlace(row).x + Math.min(first.offsetWidth / 2, ICON_HALF) : ICON_HALF;
 	// Il raggio della macchia: la sua parte visibile arriva all'angolo più lontano.
-	const reach = Math.hypot(Math.max(x, rowRect.width - x), rowRect.height / 2);
+	const reach = Math.hypot(Math.max(x, row.offsetWidth - x), row.offsetHeight / 2);
 	const radius = Math.ceil(reach / STAIN_VISIBLE);
 
 	const drop = document.createElement("div");

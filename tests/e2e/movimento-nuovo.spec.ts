@@ -457,7 +457,8 @@ async function dropSettled(page: Page) {
  * Controprove: (1) in `pourDrop` (`ink-motion.ts`) non posare la goccia
  * (`row.prepend(drop)` tolto) → nessuna goccia; (2) in `playInkDrop` togliere
  * `if (before) makeRoom(container, before)` → la goccia c'è ma nessuna riga si
- * muove; (3) in `useInkDrop` togliere `consumeInkDrop` → la goccia si ripete a ogni commit.
+ * muove; (3) in `useInkDrop` togliere `consumeInkDrop` → la goccia si ripete a ogni commit;
+ * (4) `measureRows` col rettangolo a schermo → la riga parte dal punto sbagliato.
  */
 test("un movimento nuovo riceve la goccia una volta sola, e le righe sotto fanno posto", async ({ page, account }) => {
 	const s = await seedBasic(account);
@@ -495,6 +496,9 @@ test("un movimento nuovo riceve la goccia una volta sola, e le righe sotto fanno
 	expect(dropLooks[0], "senza colore di fondo").toMatch(/\| rgba\(0, 0, 0, 0\)$/);
 	const topAfter = (await topRow.boundingBox())!.y;
 	expect(topAfter, "e adesso sta più in basso").toBeGreaterThan(topBefore + 20);
+	// Parte da dov'era: alla chiusura la pagina è ancora arretrata, e misurata a schermo partiva più in basso (#326).
+	const from = Number(/translateY\((-?[\d.]+)px\)/.exec(made[0].transforms[0])?.[1]);
+	expect(Math.abs(from - (topBefore - topAfter)), "parte dal suo posto di prima").toBeLessThan(2);
 });
 
 /**
