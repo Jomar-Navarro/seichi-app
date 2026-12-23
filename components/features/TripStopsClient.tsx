@@ -31,8 +31,8 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 	const close = () => setPanel(null);
 
 	const { stops } = trip;
-	const map = useTripMap();
 	const onMap = stops.some(hasPoint);
+	const map = useTripMap(onMap);
 	const list = useRef<HTMLDivElement>(null);
 	useStopsEntry(list, trip);
 	useStopsChange(list, trip, panel !== null || map.full);

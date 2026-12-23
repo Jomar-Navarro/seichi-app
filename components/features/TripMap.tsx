@@ -8,7 +8,7 @@ import { InSheetLayer, useHydrated } from "@/components/UI/SheetLayer";
 import { MAP_CHROME_ATTR, MAP_OVER_ATTR, TripMapStage } from "@/components/UI/trip-map-stage";
 import { useDialog, useDismissLayer } from "@/components/UI/useDialog";
 import { useWide } from "@/components/UI/WideOnly";
-import { layoutRect } from "@/lib/app-zoom";
+import { layoutPlace, layoutRect } from "@/lib/app-zoom";
 import { fill, plural } from "@/lib/i18n/format";
 import { INK_DROP_TTL_MS } from "@/lib/ink-drop";
 import { loadMapGl } from "@/lib/map-gl-loader";
@@ -29,24 +29,48 @@ import { useMapGround, type MapStatus } from "./useMapGround";
 /** Segna la mappa, com'è adesso: la larghezza della pagina e l'ingresso la cercano per nome. */
 export const TRIP_MAP_ATTR = "data-trip-map";
 
-/** Lo stato che l'elenco accanto deve sapere: che tappa si guarda, e se c'è una mappa su cui guardarla. */
-export function useTripMap() {
+/**
+ * Lo stato che l'elenco accanto deve sapere: che tappa si guarda, e se c'è una mappa su cui guardarla.
+ * `present`: almeno una tappa ha un punto, e la mappa c'è.
+ */
+export function useTripMap(present: boolean) {
 	const wide = useWide(false);
 	const [status, setStatus] = useState<MapStatus>("waiting");
-	const [chosen, choose] = useState<string | null>(null);
+	const [chosen, setChosen] = useState<string | null>(null);
+	const [asked, setAsked] = useState(0);
 	const [full, setFull] = useState(false);
+	const [kinds, setKinds] = useState(false);
+	// Lo schermo intero può finire senza che nessuno lo chiuda: la finestra si allarga, o se ne va
+	// l'ultima tappa con un punto. Segnato ancora aperto, si riaprirebbe da solo.
+	const [before, setBefore] = useState({ wide, present });
+	if (before.wide !== wide || before.present !== present) {
+		setBefore({ wide, present });
+		setFull(false);
+		setKinds(false);
+		if (!wide || !present) setChosen(null);
+		if (!present) setStatus("waiting");
+	}
 	const alive = status === "waiting" || status === "ready";
-	const open = full && !wide;
 	return {
 		status,
 		setStatus,
-		choose,
+		/** Una tappa, o nessuna. Anche la stessa di prima: la mappa ci torna, se intanto è andata altrove. */
+		choose(id: string | null) {
+			setKinds(false);
+			setChosen(id);
+			setAsked((n) => n + 1);
+		},
+		/** Cresce a ogni scelta. */
+		asked,
 		setFull,
+		/** Il pannello mostra i tipi di mappa. */
+		kinds,
+		setKinds,
 		/** Sul computer la mappa si usa dov'è, sul telefono a tutto schermo. */
 		wide,
-		full: open,
+		full,
 		/** Una tappa si guarda solo dove la mappa si usa. */
-		chosen: open || (wide && alive) ? chosen : null,
+		chosen: full || (wide && alive) ? chosen : null,
 		/** L'elenco sceglie sulla mappa invece di aprire il pannello. */
 		picks: wide && alive,
 	};
@@ -91,11 +115,25 @@ const subscribeKind = (listener: () => void) => {
 const PANEL_ATTR = "data-map-panel";
 const CARD_INSET: Inset = { top: 48, right: 46, bottom: 52, left: 40 };
 
+/**
+ * Quanto spazio coprono i comandi e il pannello. Le tappe stanno sopra il pannello, o di fianco dove
+ * lì ce n'è di più: su un telefono steso, sopra non ne resta.
+ */
 function insetOf(frame: HTMLElement, wide: boolean): Inset {
-	const panel = frame.querySelector<HTMLElement>(`[${PANEL_ATTR}]`)?.offsetHeight ?? 0;
-	if (wide) return { top: 64, right: 80, bottom: panel > 0 ? panel + 40 : 64, left: 48 };
-	const back = frame.querySelector<HTMLElement>(`[${MAP_CHROME_ATTR}]`);
-	return { top: back ? back.offsetTop + back.offsetHeight + 24 : 96, right: 48, bottom: panel + 48, left: 40 };
+	const base = layoutPlace(frame);
+	const edges = (attr: string) => {
+		const el = frame.querySelector<HTMLElement>(`[${attr}]`);
+		if (!el) return null;
+		const { x, y } = layoutPlace(el);
+		return { top: y - base.y, bottom: y - base.y + el.offsetHeight, right: x - base.x + el.offsetWidth };
+	};
+	const free = wide ? { top: 64, right: 80, bottom: 64, left: 48 } : { top: (edges(MAP_CHROME_ATTR)?.bottom ?? 72) + 24, right: 48, bottom: 48, left: 40 };
+	const panel = edges(PANEL_ATTR);
+	if (!panel) return free;
+	const above = { ...free, bottom: frame.clientHeight - panel.top + 48 };
+	const beside = { ...free, left: panel.right + 40 };
+	const room = ({ top, right, bottom, left }: Inset) => Math.max(0, frame.clientWidth - left - right) * Math.max(0, frame.clientHeight - top - bottom);
+	return room(beside) > room(above) ? beside : above;
 }
 
 /**
@@ -125,7 +163,7 @@ export default function TripMap({
 	const words = t.trips.stops.map;
 	const dates = useTripDates();
 	const dark = useTheme().resolved === "dark";
-	const { wide, full, status, setStatus, choose } = map;
+	const { wide, full, status, setStatus, choose, asked, kinds, setKinds } = map;
 
 	// Il pannello che salva copre la mappa: la tappa nuova compare quando si torna a vederla.
 	const [stops, setStops] = useState(trip.stops);
@@ -145,37 +183,60 @@ export default function TripMap({
 	const [made] = useState(() => (typeof document === "undefined" ? null : new TripMapStage()));
 	const stage = useHydrated() ? made : null;
 	const missing = status === "failed" || status === "unsupported";
-	useMapGround(still || missing ? null : stage, look, { status: setStatus, extraFailed: () => setMute(wanted) });
+	const kindFailed = fill(words.kindFailed, { kind: words.kinds[wanted] });
+	useMapGround(still || missing ? null : stage, look, {
+		status: setStatus,
+		extraFailed: () => {
+			setMute(wanted);
+			// Col pannello dei tipi aperto lo dice lui.
+			if (!kinds) announce(kindFailed);
+		},
+	});
 	useEffect(() => {
 		// Se non arriva lo dirà la pagina vera, che la chiede di nuovo.
 		if (still) loadMapGl().catch(() => {});
 	}, [still]);
 
-	const [kinds, setKinds] = useState(false);
 	/** Cresce a ogni «Mostra tutte le tappe». */
 	const [shows, setShows] = useState(0);
 	const pick = (id: string) => {
-		setKinds(false);
 		choose(id);
 		const stop = stops.find((s) => s.id === id);
 		if (stop && id !== picked) announce(`${stop.place}, ${dates(stop)}`);
 	};
 	const showAll = () => {
-		setKinds(false);
 		choose(null);
 		setShows((n) => n + 1);
 	};
-	useDismissLayer(kinds && (wide || full), () => setKinds(false));
+	const kindsButton = useRef<HTMLButtonElement>(null);
+	const closeKinds = () => {
+		setKinds(false);
+		kindsButton.current?.focus({ preventScroll: true });
+	};
+	useDismissLayer(kinds && (wide || full), closeKinds);
 
 	const card = useRef<HTMLElement>(null);
 	const cardHost = useRef<HTMLDivElement>(null);
 	const shell = useRef<HTMLDivElement>(null);
 	const usable = !still && (wide || full);
 
+	// «Riprova» se ne va insieme all'avviso: il fuoco passa alla mappa che torna.
+	const retried = useRef(false);
+	const retry = () => {
+		retried.current = true;
+		setStatus("waiting");
+	};
+	useLayoutEffect(() => {
+		if (missing || !retried.current) return;
+		retried.current = false;
+		(full ? shell.current?.querySelector<HTMLElement>("[role=dialog]") : card.current)?.focus({ preventScroll: true });
+	}, [missing, full]);
+
 	useLayoutEffect(() => stage?.watch(), [stage]);
 	useLayoutEffect(() => {
-		if (!stage || full || !card.current || !cardHost.current) return;
-		stage.dock(cardHost.current, wide ? insetOf(card.current, true) : CARD_INSET);
+		const frame = card.current;
+		if (!stage || full || !frame || !cardHost.current) return;
+		stage.dock(cardHost.current, () => (wide ? insetOf(frame, true) : CARD_INSET));
 	}, [stage, wide, full, missing]);
 	useLayoutEffect(() => {
 		const saved = Date.now() - useUIStore.getState().transactionSavedAt <= INK_DROP_TTL_MS;
@@ -183,20 +244,15 @@ export default function TripMap({
 		// `missing`: i numeri che se ne vanno con la mappa tornano nuovi, e la scena deve ritrovarli.
 	}, [stage, route, today, missing]);
 	useLayoutEffect(() => void stage?.root.classList.toggle("map-over-photo", kind === "satellite"), [stage, kind]);
-	useLayoutEffect(() => stage?.setHands(usable ? words.title : null), [stage, usable, words.title]);
-	// L'ordine conta: prima quanto spazio c'è, poi dove si va.
-	useLayoutEffect(() => {
-		const frame = full ? shell.current : card.current;
-		if (stage && frame && (wide || full)) stage.setInset(insetOf(frame, wide));
-	});
-	useLayoutEffect(() => stage?.choose(picked), [stage, picked]);
+	useLayoutEffect(() => stage?.setHands(usable ? words.hands : null), [stage, usable, words.hands]);
+	useLayoutEffect(() => stage?.choose(picked), [stage, picked, asked]);
 	useLayoutEffect(() => {
 		if (shows > 0) stage?.playAll();
 	}, [stage, shows]);
 
 	const controls = (
 		<>
-			<MapRound label={words.kind} icon={<Layers size={22} strokeWidth={1.75} aria-hidden />} active={kinds} expanded={kinds} onClick={() => setKinds(!kinds)} />
+			<MapRound ref={kindsButton} label={words.kind} icon={<Layers size={22} strokeWidth={1.75} aria-hidden />} active={kinds} expanded={kinds} onClick={() => setKinds(!kinds)} />
 			<MapRound label={words.all} icon={<RouteIcon size={22} strokeWidth={1.75} aria-hidden />} onClick={showAll} />
 		</>
 	);
@@ -211,7 +267,7 @@ export default function TripMap({
 				setMute(null);
 				saveKind(next);
 			}}
-			onClose={() => setKinds(false)}
+			onClose={closeKinds}
 		/>
 	) : chosen >= 0 ? (
 		<>
@@ -235,36 +291,32 @@ export default function TripMap({
 		</>
 	) : null;
 
-	if (missing && !full) {
-		return (
-			<div {...{ [TRIP_MAP_ATTR]: status }}>
-				{status === "failed" ? (
-					<MapNote
-						title={words.failed}
-						hint={words.listStays}
-						onRetry={() => setStatus("waiting")}
-					/>
-				) : (
-					<MapNote title={words.unsupported} hint={words.unsupportedHint} />
-				)}
-			</div>
-		);
-	}
+	/** Con i tipi di mappa aperti lo dice già il loro pannello. */
+	const mutes = mute === wanted && !kinds;
+
+	const note = !missing ? null : status === "failed" ? (
+		<MapNote title={words.failed} hint={words.listStays} onRetry={retry} />
+	) : (
+		<MapNote title={words.unsupported} hint={words.unsupportedHint} />
+	);
+	if (note && !full) return <div {...{ [TRIP_MAP_ATTR]: status }}>{note}</div>;
 
 	return (
 		<section
 			ref={card}
+			tabIndex={-1}
 			{...{ [TRIP_MAP_ATTR]: status }}
 			aria-label={words.title}
-			className="relative isolate w-full aspect-[374/236] rounded-glass overflow-hidden bg-map-sea shadow-[var(--shadow-map)] xl:aspect-auto xl:h-[min(776px,calc(100dvh/var(--app-zoom,1)-10rem))] xl:min-h-120 xl:sticky xl:top-9"
+			className="relative isolate w-full aspect-[374/236] rounded-glass overflow-hidden outline-none bg-map-sea shadow-[var(--shadow-map)] xl:aspect-auto xl:h-[min(776px,calc(100dvh/var(--app-zoom,1)-10rem))] xl:min-h-120 xl:sticky xl:top-9"
 		>
 			<div ref={cardHost} className="absolute inset-0" />
 			{stage && createPortal(<TripMapPins route={route} today={today} chosen={picked} onPick={pick} onReach={(id) => stage.reveal(id)} />, stage.overlay)}
 
 			<div className="hidden xl:flex absolute right-4 top-4 flex-col gap-3">{wide && controls}</div>
-			{wide && panel && (
+			{wide && (panel || mutes) && (
 				<div {...{ [PANEL_ATTR]: "", [MAP_OVER_ATTR]: "" }} className="absolute left-4 bottom-4 w-[414px] max-w-[calc(100%-11.5rem)] p-5 rounded-card surface-sheet">
 					{panel}
+					{mutes && <p className={`text-note text-muted ${panel ? "mt-4" : ""}`}>{kindFailed}</p>}
 				</div>
 			)}
 			<MapCredits kind={kind} links stacked className="hidden xl:block absolute right-3.5 bottom-4" />
@@ -295,19 +347,19 @@ export default function TripMap({
 					label={words.title}
 					back={words.back}
 					controls={controls}
-					credits={<MapCredits kind={kind} links className="mx-3 mb-2.5 pointer-events-auto" />}
+					credits={<MapCredits kind={kind} links className="mx-3 mb-2.5 sm:mr-0 sm:mb-0 pointer-events-auto" />}
 					onClosed={() => {
-						setKinds(false);
 						choose(null);
 						map.setFull(false);
 					}}
 				>
-					{panel ?? (
+					{note && <div className={panel ? "mb-5" : ""}>{note}</div>}
+					{panel}
+					{panel && mutes && <p className="mt-4 text-note text-muted">{kindFailed}</p>}
+					{!panel && !note && (
 						<div role="status">
-							<h2 className="text-section">{missing ? words.failed : plural(words.count, route.stops.length, locale)}</h2>
-							<p className="text-note text-muted">
-								{missing ? words.listStays : mute === wanted ? fill(words.kindFailed, { kind: words.kinds[wanted] }) : words.hint}
-							</p>
+							<h2 className="text-section">{plural(words.count, route.stops.length, locale)}</h2>
+							<p className="text-note text-muted">{mutes ? kindFailed : words.hint}</p>
 						</div>
 					)}
 				</FullMap>
@@ -318,7 +370,9 @@ export default function TripMap({
 
 /**
  * La mappa a tutto schermo: un dialogo, con la sua voce nella cronologia. Cresce dalla card e ci
- * torna; si smonta quando è tornata. Il pannello in basso non si trascina, quindi non ha maniglia.
+ * torna; si smonta quando è tornata. Il pannello in basso non si trascina, quindi non ha maniglia. Su
+ * un tablet, e su un telefono steso, è un riquadro in un angolo come sul computer: largo quanto lo
+ * schermo coprirebbe la mappa.
  */
 function FullMap({
 	stage,
@@ -357,8 +411,9 @@ function FullMap({
 		const home = cardHost.current;
 		if (!shell.current || !host.current || !card.current || !home) return;
 		leaving.current = false;
-		stage.enter(shell.current, host.current, layoutRect(card.current), insetOf(shell.current, false));
-		return () => stage.dock(home, CARD_INSET);
+		const frame = shell.current;
+		stage.enter(frame, host.current, layoutRect(card.current), () => insetOf(frame, false));
+		return () => stage.dock(home, () => CARD_INSET);
 	}, [stage, shell, card, cardHost]);
 
 	// Il pannello cambia contenuto e altezza: il bordo sale o scende invece di saltare. Movimento ridotto: salta.
@@ -381,19 +436,21 @@ function FullMap({
 							label={back}
 							icon={<ChevronLeft size={22} strokeWidth={1.75} aria-hidden />}
 							onClick={leave}
-							className="absolute z-1 left-4 top-[calc(env(safe-area-inset-top)+1rem)]"
+							className="absolute z-1 left-[max(1rem,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+1rem)]"
 						/>
-						<div className="absolute z-1 right-4 top-[calc(env(safe-area-inset-top)+1rem)] flex flex-col gap-3">{controls}</div>
+						<div className="absolute z-1 right-[max(1rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top)+1rem)] flex flex-col gap-3">{controls}</div>
 						<div ref={host} className="absolute inset-0" />
-						<div {...{ [MAP_CHROME_ATTR]: "" }} className="absolute inset-x-0 bottom-0 flex flex-col items-start pointer-events-none">
+						<div
+							{...{ [MAP_CHROME_ATTR]: "" }}
+							className="absolute inset-x-0 bottom-0 flex flex-col items-start pointer-events-none sm:flex-row-reverse sm:items-end sm:justify-between sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pb-[max(1rem,env(safe-area-inset-bottom))]"
+						>
 							{credits}
 							<div
 								ref={panel}
 								{...{ [PANEL_ATTR]: "", [MAP_OVER_ATTR]: "" }}
-								className="relative w-full px-5 pt-5 rounded-t-glass surface-sheet pointer-events-auto after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-(--sheet)"
-								style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom))" }}
+								className="relative w-full rounded-t-glass surface-sheet pointer-events-auto after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-(--sheet) sm:w-[414px] sm:shrink-0 sm:rounded-card sm:after:hidden"
 							>
-								{children}
+								<div className="max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain scrollbar-none px-5 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:pb-5">{children}</div>
 							</div>
 						</div>
 					</div>

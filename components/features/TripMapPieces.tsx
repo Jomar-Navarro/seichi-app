@@ -149,9 +149,10 @@ export function MapCredits({ kind, links, stacked = false, className }: { kind: 
 }
 
 /** Un comando tondo sopra la mappa. */
-export function MapRound({ label, icon, active, expanded, onClick, className = "" }: { label: string; icon: ReactNode; active?: boolean; expanded?: boolean; onClick: () => void; className?: string }) {
+export function MapRound({ label, icon, active, expanded, onClick, className = "", ref }: { label: string; icon: ReactNode; active?: boolean; expanded?: boolean; onClick: () => void; className?: string; ref?: Ref<HTMLButtonElement> }) {
 	return (
 		<button
+			ref={ref}
 			type="button"
 			{...{ [MAP_OVER_ATTR]: "", [MAP_CHROME_ATTR]: "" }}
 			aria-label={label}
@@ -226,10 +227,10 @@ export function MapKindPicker({ value, failed, dark, onChange, onClose }: { valu
 }
 
 /** Al posto della mappa, quando non c'è: l'elenco dice già tutto, e lo si dice. */
-export function MapNote({ title, hint, icon = <CloudOff size={22} strokeWidth={1.5} />, onRetry, ref }: { title: string; hint: string; icon?: ReactNode; onRetry?: () => void; ref?: Ref<HTMLDivElement> }) {
+export function MapNote({ title, hint, icon = <CloudOff size={22} strokeWidth={1.5} />, onRetry }: { title: string; hint: string; icon?: ReactNode; onRetry?: () => void }) {
 	const { t } = useI18n();
 	return (
-		<div ref={ref} role="status" className="surface-stone rounded-card p-5 flex items-center gap-3.5">
+		<div role="status" className="surface-stone rounded-card p-5 flex items-center gap-3.5">
 			<span aria-hidden className="shrink-0 text-muted">
 				{icon}
 			</span>

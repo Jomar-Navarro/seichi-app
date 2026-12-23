@@ -5,7 +5,7 @@ import { lngLat, mercator, type Camera } from "@/lib/trip-map";
 /**
  * Il fondo della mappa: MapLibre, dietro un'interfaccia piccola (#320).
  *
- * ⚠️ Questo file si importa SOLO con `loadMapGl()`: porta con sé 270 KB compressi, più i 144 del
+ * ⚠️ Questo file si importa SOLO con `loadMapGl()`: porta con sé 255 KB compressi, più i 142 del
  * worker, che chi non apre una mappa non deve scaricare. Un `import` normale li metterebbe in ogni
  * pagina; `scripts/build-sw.mjs` li tiene anche fuori dal precache.
  *
@@ -19,14 +19,19 @@ setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)
 
 /** Quanto si aspetta il primo riquadro prima di dire che la mappa non risponde. */
 const PATIENCE_MS = 12_000;
-const MIN_ZOOM = 0;
+/** Sotto zero, come la scena: un viaggio largo mezzo mondo, in una card bassa, ci arriva. */
+const MIN_ZOOM = -2;
 const MAX_ZOOM = 17;
+/** Due tocchi entro questo tempo sono un doppio tocco, per la libreria e per i browser. */
+const DOUBLE_MS = 500;
 
 export interface MapGlEvents {
 	/** Si è disegnato un fotogramma, e la camera era questa. */
 	drawn: (camera: Camera) => void;
 	/** È arrivato il primo riquadro: c'è qualcosa da guardare. */
 	ready: () => void;
+	/** Il dispositivo ha tolto la scheda grafica alla pagina: non c'è più niente disegnato. Se torna, `ready`. */
+	lost: () => void;
 	/** Un dito, la rotella o la tastiera muovono la mappa. */
 	grabbed: () => void;
 	/** La mappa si è fermata dopo un gesto. */
@@ -46,6 +51,8 @@ export interface MapGl {
 	redraw: () => void;
 	/** Con un nome si usa; con `null` è una figura. */
 	interactive: (label: string | null) => void;
+	/** Si vede, o c'è solo il colore del mare. ⚠️ Riguarda la tela: i numeri le stanno accanto, e restano. */
+	seen: (seen: boolean) => void;
 	/**
 	 * Mette `el` sopra il fondo, dove la libreria ascolta i gesti: chi comincia a trascinare da un
 	 * numero trascina la mappa. ⚠️ Va ripreso prima di `remove()`, che butta via tutto il contenuto.
@@ -82,7 +89,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 
 	const canvas = map.getCanvas();
 	// Il foglio di stile della libreria sono 71 KB di comandi che qui non ci sono: bastano queste righe.
-	Object.assign(canvas.style, { position: "absolute", left: "0", top: "0" });
+	Object.assign(canvas.style, { position: "absolute", left: "0", top: "0", opacity: "0", transition: "opacity 300ms" });
 	Object.assign(map.getCanvasContainer().style, { position: "absolute", inset: "0" });
 
 	const now = (): Camera => {
@@ -111,9 +118,13 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	const fail = (source: string, error: unknown) => {
 		if (arrived(source)) events.failed(source === BASE_SOURCE ? "base" : "extra", error);
 	};
+	let current = look;
 	let extra = EXTRA_SOURCE[look.kind];
-	expect(BASE_SOURCE);
-	if (extra) expect(extra);
+	const expectAll = () => {
+		expect(BASE_SOURCE);
+		if (extra) expect(extra);
+	};
+	expectAll();
 
 	let taken: readonly Taken[] = [];
 	// ⚠️ Non con l'evento `styleimagemissing`: arriva quando il riquadro è già composto senza immagine,
@@ -131,6 +142,19 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	map.on("error", (event: ErrorEvent & { sourceId?: string; tile?: unknown }) => {
 		if (event.sourceId && !event.tile) fail(event.sourceId, event.error);
 	});
+	// iOS toglie il contesto grafico a un'app in secondo piano, e di solito lo ridà: la libreria rifà la
+	// mappa com'era, e qui le si ridà com'è adesso. Se non torna è una mappa che non risponde.
+	// ⚠️ Nel frattempo lo stile non si tocca: costruirne uno chiede la scheda che non c'è.
+	let lost = false;
+	map.on("webglcontextlost", () => {
+		lost = true;
+		expectAll();
+		events.lost();
+	});
+	map.on("webglcontextrestored", () => {
+		lost = false;
+		map.setStyle(mapStyle(current, taken), { diff: false });
+	});
 	map.on("movestart", (event) => {
 		if ("originalEvent" in event && event.originalEvent) events.grabbed();
 	});
@@ -138,9 +162,22 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		if ("originalEvent" in event && event.originalEvent) events.settled();
 	});
 
+	// Due tocchi svelti su un numero lo scelgono e basta: la mappa sta già andando lì, e ingrandirebbe altrove.
+	let pinned = -Infinity;
+	map.getCanvasContainer().addEventListener(
+		"pointerdown",
+		({ target, timeStamp }) => {
+			if (target !== canvas) pinned = timeStamp;
+			if (timeStamp - pinned < DOUBLE_MS) map.doubleClickZoom.disable();
+			else map.doubleClickZoom.enable();
+		},
+		{ capture: true },
+	);
+
 	const gl: MapGl = {
 		jump: (to) => void map.jumpTo({ center: lngLat(to), zoom: to.zoom }),
 		look(next) {
+			current = next;
 			// Solo se cambia: una sorgente già arrivata non manda altri riquadri, e sembrerebbe muta.
 			const wanted = EXTRA_SOURCE[next.kind];
 			if (wanted !== extra) {
@@ -148,7 +185,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 				if (wanted) expect(wanted);
 				extra = wanted;
 			}
-			map.setStyle(mapStyle(next, taken));
+			if (!lost) map.setStyle(mapStyle(next, taken));
 		},
 		keepClear(next) {
 			taken = next;
@@ -176,6 +213,9 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 				canvas.setAttribute("role", "region");
 				canvas.setAttribute("aria-label", label);
 			}
+		},
+		seen(seen) {
+			canvas.style.opacity = seen ? "1" : "0";
 		},
 		hold: (el) => void map.getCanvasContainer().append(el),
 		remove() {

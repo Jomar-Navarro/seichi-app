@@ -1190,6 +1190,8 @@ export const it = {
 			},
 			map: {
 				title: "Le tappe sulla mappa",
+				/** Il nome della mappa quando ci si arriva con la tastiera: non si legge a schermo. */
+				hands: "Mappa: le frecce la spostano, + e − la ingrandiscono e la riducono",
 				open: "Apri la mappa a tutto schermo",
 				back: "Torna alle tappe",
 				all: "Mostra tutte le tappe",

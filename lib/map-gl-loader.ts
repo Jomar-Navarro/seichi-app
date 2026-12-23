@@ -14,14 +14,21 @@ export function loadMapGl(): Promise<typeof import("@/lib/map-gl")> {
 	return loading;
 }
 
-/** Se questo browser sa disegnarla. Si chiede prima di scaricarla. */
+let capable = false;
+
+/**
+ * Se questo browser sa disegnarla. Si chiede prima di scaricarla, e un sì vale per sempre: dopo, un
+ * contesto negato è la scarsità di un momento, e si può riprovare.
+ */
 export function canDrawMap(): boolean {
+	if (capable) return true;
 	try {
 		const context = document.createElement("canvas").getContext("webgl2");
 		// Il contesto di prova si restituisce: iOS ne concede pochi, e poi spegne i più vecchi.
 		context?.getExtension("WEBGL_lose_context")?.loseContext();
-		return context !== null;
+		capable = context !== null;
 	} catch {
-		return false;
+		// Ignorabile: chi rifiuta di dirlo non la sa disegnare.
 	}
+	return capable;
 }

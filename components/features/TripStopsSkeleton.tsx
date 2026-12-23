@@ -54,12 +54,13 @@ export default function TripStopsSkeleton() {
 function KnownStops({ trip }: { trip: Trip }) {
 	const root = useRef<HTMLDivElement>(null);
 	useStopsEntry(root, trip);
-	const map = useTripMap();
+	const onMap = trip.stops.some(hasPoint);
+	const map = useTripMap(onMap);
 	const day = todayLocalISO();
 	return (
 		<TripStopsFrame>
 			<TripStopsList ref={root} trip={trip} day={day} />
-			{trip.stops.some(hasPoint) && <TripMap still trip={trip} day={day} map={map} />}
+			{onMap && <TripMap still trip={trip} day={day} map={map} />}
 		</TripStopsFrame>
 	);
 }

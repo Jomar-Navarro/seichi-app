@@ -35,6 +35,8 @@ export function useMapGround(
 			stage.detach();
 			gl.current?.remove();
 			gl.current = null;
+			// Se la libreria si è fermata mentre nasceva, ciò che aveva già appeso resterebbe qui.
+			stage.ground.replaceChildren();
 		};
 		const fail = (error: unknown) => {
 			if (gone) return;
@@ -53,6 +55,7 @@ export function useMapGround(
 						stage.light();
 						say("ready");
 					},
+					lost: () => stage.dim(),
 					grabbed: () => stage.grabbed(),
 					settled: () => stage.settled(),
 					failed: (what, error) => {

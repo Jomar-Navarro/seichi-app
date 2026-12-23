@@ -814,6 +814,7 @@ export const en: Dictionary = {
 			},
 			map: {
 				title: "The stops on the map",
+				hands: "Map: arrow keys move it, + and − zoom in and out",
 				open: "Open the map full screen",
 				back: "Back to the stops",
 				all: "Show all the stops",
