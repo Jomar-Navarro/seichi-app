@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Children, Fragment, isValidElement, type ReactNode, type Ref } from "react";
-import { INK_SOURCE_ATTR, ROW_KEY_ATTR } from "./ink-motion";
+import { INK_SOURCE_ATTR, ROW_KEY_ATTR, ROW_NAME_ATTR } from "./ink-motion";
 import { departFrom, sourceMark } from "./journey-motion";
 import type { JourneyPreview } from "@/lib/journey";
 
@@ -166,7 +166,7 @@ export function ListRow({ icon, tone, title, titleMark, subtitle, amount, amount
 			)}
 			<span className="flex-1 min-w-0 flex flex-col">
 				<span className="flex items-center gap-1.5 min-w-0 text-body font-medium">
-					<span {...sourceMark("name", journey?.id)} className="truncate">
+					<span {...{ [ROW_NAME_ATTR]: rowKey }} {...sourceMark("name", journey?.id)} className="truncate">
 						{title}
 					</span>
 					{titleMark}

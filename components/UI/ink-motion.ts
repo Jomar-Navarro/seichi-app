@@ -19,6 +19,8 @@ import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 
 /** Dove si trovano righe e titoli dei giorni: la chiave sta in `data-row-key`. */
 export const ROW_KEY_ATTR = "data-row-key";
+/** Il titolo di una riga con la chiave: chi viaggia fra due pagine lo ritrova (#326, `stops-motion.ts`). */
+export const ROW_NAME_ATTR = "data-row-name";
 
 const FLIP_MS = 420;
 const SETTLE_DELAY_MS = 110;

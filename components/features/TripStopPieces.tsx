@@ -1,20 +1,28 @@
 "use client";
 
 import { BusFront, Car, Footprints, Plane, Ship, TrainFront, type LucideIcon } from "lucide-react";
+import { part } from "@/components/UI/stops-motion";
 import { fill, plural } from "@/lib/i18n/format";
 import { tripDates } from "@/lib/trip-money";
 import { nightNumber, nightsOf, STOP_MODES, type StopMode, type TripStop } from "@/lib/trip-stops";
 import { useI18n } from "./I18nProvider";
 
-/** Il numero di una tappa, pieno dove si è oggi (#319). Il segno è sempre accompagnato da parole. */
+/**
+ * Il numero di una tappa, pieno dove si è oggi (#319). Il segno è sempre accompagnato da parole.
+ * Il pieno e la cifra stanno su strati loro: cambiando città l'inchiostro si muove, la cifra no (#326).
+ */
 export function StopNumber({ n, today }: { n: number; today: boolean }) {
 	return (
 		<span
-			className={`w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-note font-semibold tabular-nums ${
-				today ? "bg-cta text-cta-text" : "text-foreground shadow-[inset_0_0_0_1.5px_var(--line-strong)]"
+			{...part("number")}
+			className={`relative isolate w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-note font-semibold tabular-nums ${
+				today ? "text-cta-text" : "text-foreground shadow-[inset_0_0_0_1.5px_var(--line-strong)]"
 			}`}
 		>
-			{n}
+			{today && <span {...part("fill")} className="absolute inset-0 rounded-full bg-cta" />}
+			<span {...part("digit")} className="relative">
+				{n}
+			</span>
 		</span>
 	);
 }
