@@ -106,7 +106,8 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
    dati e non si annulla (`CommandRow tone="danger"`; pieno, `Button
    variant="danger"`, solo nella conferma di un'eliminazione).
 7. **Un comando con conferma è una `CommandRow`** con icona e frase, mai
-   testo nudo, che non sembra toccabile (`fase-30e-conti`).
+   testo nudo, che non sembra toccabile (`fase-30e-conti`). Il bottone rosso appena
+   comparso non prende tocchi (`useArmed()`): un doppio tocco eliminava un viaggio.
 
 ## Bordi, ombre, livelli
 

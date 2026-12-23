@@ -25,7 +25,8 @@ import { seedBasic } from "./support/seed";
  *        arriva ai comandi della pagina sotto;
  *   c4 · non restituire il fuoco allo smontaggio: tutti e tre cadono sul loro
  *        «il fuoco torna» (al +, alla miniatura, alla matita).
- * Provate il 2026-11-19: ognuna cade dove dichiarato, e c1-c3 in nessun altro
+ *   c5 · `useArmed()` sempre vera: il test dei fogli cade sul primo tocco.
+ * Le prime quattro provate il 2026-11-19: ognuna cade dove dichiarato, e c1-c3 in nessun altro
  * test.
  */
 
@@ -144,8 +145,25 @@ test("i fogli e le conferme sono dialog col nome del titolo, ed Esc annulla senz
 	await expect(edit).toBeFocused();
 	await historyClean(page);
 
-	// La conferma di eliminazione: Esc è «Annulla», non «Elimina».
-	await row.getByRole("button", { name: "Elimina" }).click();
+	// La conferma di eliminazione. Appena comparsa, il tocco che l'ha aperta arrivato doppio si
+	// ferma sul pannello: né elimina né chiude (#319). Tutto nella pagina, o i tempi non contano.
+	const remove = row.getByRole("button", { name: "Elimina" });
+	const hits = await remove.evaluate(async (button: HTMLElement) => {
+		button.click();
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		const dialog = document.querySelector('[role="dialog"]')!;
+		const red = [...dialog.querySelectorAll("button")].at(-1)!;
+		const under = () => {
+			const r = red.getBoundingClientRect();
+			const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+			return red.contains(el) ? "elimina" : dialog.contains(el) ? "pannello" : "fuori";
+		};
+		const first = under();
+		await new Promise((r) => setTimeout(r, 600));
+		return [first, under()];
+	});
+	expect(hits).toEqual(["pannello", "elimina"]);
+	// E Esc è «Annulla», non «Elimina».
 	const confirm = page.getByRole("dialog", { name: "Elimina categoria" });
 	await expect(confirm).toBeVisible();
 	await page.keyboard.press("Escape");

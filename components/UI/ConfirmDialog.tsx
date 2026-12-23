@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { useDialog } from "./useDialog";
+import { useArmed } from "./useArmed";
 import { useSheetMotion } from "./useSheetMotion";
 import { InSheetLayer } from "./SheetLayer";
 
@@ -29,6 +30,8 @@ interface ConfirmDialogProps {
  */
 export default function ConfirmDialog({ title, onClose, children }: ConfirmDialogProps) {
 	const { rootRef, dialogProps, titleId } = useDialog(onClose);
+	// Il tocco che l'ha aperta, arrivato doppio, si ferma sul pannello: né conferma né chiude.
+	const armed = useArmed();
 
 	// #280 — una conferma non viene da nessun bordo: sfuma, entrando e uscendo
 	// (scheda §4.1). Vedi useSheetMotion.
@@ -55,7 +58,7 @@ export default function ConfirmDialog({ title, onClose, children }: ConfirmDialo
 					{/* `outline-none`: il fuoco arriva sul pannello all'apertura. */}
 					<div {...dialogProps} className="relative rounded-3xl overflow-hidden outline-none">
 						<div data-sheet-fade="" className="absolute inset-0 bg-modal backdrop-blur-2xl" />
-						<div data-sheet-fade="" className="relative p-6">
+						<div data-sheet-fade="" className={armed ? "relative p-6" : "relative p-6 pointer-events-none"}>
 							<h3 id={titleId} className="text-[17px] font-semibold mb-2">
 								{title}
 							</h3>

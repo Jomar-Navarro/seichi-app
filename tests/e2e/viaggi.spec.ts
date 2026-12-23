@@ -23,7 +23,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   s11 · `written.saved && fromCash` tolto da `TripExpenseSheet`: cade «una spesa spostata sui contanti»;
  *   s12 · `setMethod()` che va sempre alla proposta: cade «andare e tornare dai contanti»;
  *   s13 · `from.accountId !== to.accountId` fra le condizioni del cambio: cade «euro in contanti»;
- *   s14 · `split` che non guarda `alone`: cade «rimasti soli».
+ *   s14 · `split` che non guarda `alone`: cade «rimasti soli»;
+ *   s15 · `useArmed()` sempre vera: cade «chi ha delle spese», sul doppio tocco.
  */
 /** La riga della pagina che apre il pannello di gruppo, e quella dei contanti. */
 const group = (page: Page) => page.getByRole("button", { name: /^Con il gruppo/ });
@@ -220,8 +221,14 @@ test("chi ha delle spese non si toglie, e il viaggio si elimina con tutto", asyn
 	await edit.getByRole("button", { name: "Togli Anna" }).click();
 	await expect(edit.getByText("Chi ha già delle spese nel viaggio non si può togliere.")).toBeVisible();
 	await expect(edit.getByRole("button", { name: "Togli Anna" })).toBeVisible();
-	await edit.getByRole("button", { name: /Elimina viaggio/ }).click();
+	// Due tocchi nello stesso punto: il secondo cade sul bottone rosso, che non lo prende (#319).
+	const remove = edit.getByRole("button", { name: /Elimina viaggio/ });
+	await remove.scrollIntoViewIfNeeded();
+	const box = (await remove.boundingBox())!;
+	await page.mouse.dblclick(box.x + box.width * 0.7, box.y + box.height / 2);
 	await expect(edit.getByText(/Va via 1 voce del viaggio/)).toBeVisible();
+	await expect(edit.getByRole("button", { name: "Annulla" })).toBeEnabled();
+	expect(await account.rest("GET", "trips?select=id"), "nessuno ha ancora confermato").toHaveLength(1);
 	await edit.getByRole("button", { name: "Elimina viaggio" }).click();
 	await expect(page).toHaveURL(/\/viaggi$/);
 	await expect(page.getByText("Ancora nessun viaggio")).toBeVisible();
