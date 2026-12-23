@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { money } from "./fixtures";
+import { expect, money } from "./fixtures";
 
 /**
  * I gesti che più scenari ripetono, scritti una volta: se l'interfaccia
@@ -14,6 +14,25 @@ export async function newMovement(page: Page, typeLabel: string, amount: string)
 	// a schermo da cercare, ed è lo stesso gesto di chi lo usa dal computer.
 	await page.keyboard.type(amount);
 	await page.getByRole("button", { name: "Continua" }).filter({ visible: true }).first().click();
+}
+
+/**
+ * Due tocchi nello stesso punto di `button`, a `at` della sua larghezza: il secondo cade su
+ * `lands`, il comando comparso al suo posto, che appena comparso non lo prende (#319).
+ *
+ * ⚠️ Che ci cada davvero si controlla: se il pannello cambiasse forma il punto finirebbe nel
+ * vuoto, e lo scenario resterebbe verde senza aver provato niente.
+ */
+export async function doubleTap(page: Page, button: Locator, at: number, lands: Locator) {
+	await button.scrollIntoViewIfNeeded();
+	const from = (await button.boundingBox())!;
+	const x = from.x + from.width * at;
+	const y = from.y + from.height / 2;
+	await page.mouse.dblclick(x, y);
+	await expect(lands).toBeVisible();
+	const to = (await lands.boundingBox())!;
+	const inside = x > to.x && x < to.x + to.width && y > to.y && y < to.y + to.height;
+	expect(inside, "il secondo tocco è caduto sul comando comparso").toBe(true);
 }
 
 /**

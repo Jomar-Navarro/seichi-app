@@ -25,7 +25,8 @@ import { seedBasic } from "./support/seed";
  *        arriva ai comandi della pagina sotto;
  *   c4 · non restituire il fuoco allo smontaggio: tutti e tre cadono sul loro
  *        «il fuoco torna» (al +, alla miniatura, alla matita).
- *   c5 · `useArmed()` sempre vera: il test dei fogli cade sul primo tocco.
+ *   c5 · `useArmed()` sempre vera: il test dei fogli cade sul primo tocco;
+ *   c6 · `ARM_MS` a zero: il test di Esc cade sulla ricevuta, sparita al doppio tocco.
  * Le prime quattro provate il 2026-11-19: ognuna cade dove dichiarato, e c1-c3 in nessun altro
  * test.
  */
@@ -108,6 +109,11 @@ test("Esc chiude solo lo strato in cima: tendina, poi visore, poi wizard", async
 	// Il visore di una ricevuta in coda: un dialog annidato, col suo nome.
 	await wizard.locator('input[type="file"]').setInputFiles({ name: "scontrino.png", mimeType: "image/png", buffer: PNG_1X1 });
 	const thumb = wizard.getByRole("button", { name: "Apri a schermo intero" });
+	// La X e la sua conferma sono lo stesso bottone: un doppio tocco non toglie la ricevuta.
+	const discard = wizard.getByRole("button", { name: "Rimuovi" });
+	await discard.dblclick();
+	await expect(discard).toHaveText("Conferma");
+	await expect(thumb).toBeVisible();
 	await thumb.click();
 	const viewer = page.getByRole("dialog", { name: "Ricevuta" });
 	await expect(viewer).toBeVisible();
@@ -119,6 +125,13 @@ test("Esc chiude solo lo strato in cima: tendina, poi visore, poi wizard", async
 	await expect(viewer).toHaveCount(0);
 	await expect(wizard).toBeVisible();
 	await expect(thumb).toBeFocused();
+
+	// Due tocchi separati invece la tolgono.
+	await discard.click();
+	await expect(discard).toHaveText("Conferma");
+	await page.waitForTimeout(500);
+	await discard.click();
+	await expect(thumb).toHaveCount(0);
 
 	// Ora in cima c'è il wizard.
 	await page.keyboard.press("Escape");

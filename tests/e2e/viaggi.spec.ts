@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { analisiFlow, choose, homeFlow } from "./support/app";
+import { analisiFlow, choose, doubleTap, homeFlow } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic, seedTrip, todayNoon } from "./support/seed";
 
@@ -221,13 +221,15 @@ test("chi ha delle spese non si toglie, e il viaggio si elimina con tutto", asyn
 	await edit.getByRole("button", { name: "Togli Anna" }).click();
 	await expect(edit.getByText("Chi ha già delle spese nel viaggio non si può togliere.")).toBeVisible();
 	await expect(edit.getByRole("button", { name: "Togli Anna" })).toBeVisible();
-	// Due tocchi nello stesso punto: il secondo cade sul bottone rosso, che non lo prende (#319).
+	// Un doppio tocco non conferma, e non richiude la domanda: a destra il secondo cade sul
+	// bottone rosso, a sinistra su «Annulla».
 	const remove = edit.getByRole("button", { name: /Elimina viaggio/ });
-	await remove.scrollIntoViewIfNeeded();
-	const box = (await remove.boundingBox())!;
-	await page.mouse.dblclick(box.x + box.width * 0.7, box.y + box.height / 2);
+	const cancel = edit.getByRole("button", { name: "Annulla" });
+	await doubleTap(page, remove, 0.2, cancel);
 	await expect(edit.getByText(/Va via 1 voce del viaggio/)).toBeVisible();
-	await expect(edit.getByRole("button", { name: "Annulla" })).toBeEnabled();
+	await cancel.click();
+	await doubleTap(page, remove, 0.7, edit.getByRole("button", { name: "Elimina viaggio", exact: true }));
+	await expect(cancel).toBeEnabled();
 	expect(await account.rest("GET", "trips?select=id"), "nessuno ha ancora confermato").toHaveLength(1);
 	await edit.getByRole("button", { name: "Elimina viaggio" }).click();
 	await expect(page).toHaveURL(/\/viaggi$/);

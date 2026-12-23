@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import type { TestAccount } from "./support/accounts";
-import { choose } from "./support/app";
+import { choose, doubleTap } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic, todayNoon } from "./support/seed";
 
@@ -220,13 +220,11 @@ test("la spesa dell'alloggio si apre già compilata, e resta quando la tappa se 
 	await read.getByRole("button", { name: "Modifica" }).click();
 	const edit = sheet(page, "Modifica tappa");
 	// Due tocchi nello stesso punto: il secondo cade sul bottone rosso, che non lo prende.
-	const remove = edit.getByRole("button", { name: /^Elimina tappa/ });
-	await remove.scrollIntoViewIfNeeded();
-	const box = (await remove.boundingBox())!;
-	await page.mouse.dblclick(box.x + box.width * 0.7, box.y + box.height / 2);
+	const red = edit.getByRole("button", { name: "Elimina tappa", exact: true });
+	await doubleTap(page, edit.getByRole("button", { name: /^Elimina tappa/ }), 0.7, red);
 	await expect(edit.getByRole("button", { name: "Annulla" })).toBeEnabled();
 	expect(await account.rest("GET", "trip_stops?select=id"), "nessuno ha ancora confermato").toHaveLength(1);
-	await edit.getByRole("button", { name: "Elimina tappa", exact: true }).click();
+	await red.click();
 	await expect(edit).toHaveCount(0);
 	await expect(page.getByRole("heading", { name: "Dove si va?" })).toBeVisible();
 	expect(await account.rest<unknown[]>("GET", "trip_expenses?select=id")).toHaveLength(1);

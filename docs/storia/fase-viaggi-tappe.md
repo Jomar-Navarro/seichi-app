@@ -63,7 +63,9 @@ ha un prototipo da approvare.
   Era così anche per «Elimina viaggio», già in produzione, che porta via tutte le spese; e su
   un telefono vero un tocco solo può arrivare doppio (26a, #306). La correzione sta nel bottone
   rosso e in `ConfirmDialog` (`useArmed()`), quindi vale anche per conti, obiettivi, movimenti,
-  categorie e ricorrenti.
+  categorie e ricorrenti. La seconda lettura ha trovato il gemello: la X di una ricevuta e la sua
+  «Conferma» sono lo stesso bottone. E a sinistra il secondo tocco cadeva su «Annulla»: la
+  domanda si richiudeva da sola, come se il comando non facesse niente (`ConfirmActions`).
 - **Una riga di un viaggio chiuso ne poteva uscire** cambiando `trip_id`, con una richiesta scritta a
   mano: `guard_closed_trip()` leggeva solo la riga nuova. Era così anche per i promemoria.
 - **La gita il giorno dell'arrivo** (Nara l'8, Kyoto 8–13) non era la tappa di oggi: finisce

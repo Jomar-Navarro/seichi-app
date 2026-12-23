@@ -7,6 +7,7 @@ import { createGoal, deleteGoal, getGoalDeletionImpact, updateGoal } from "@/app
 import { announce } from "@/components/UI/Announcer";
 import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
+import ConfirmActions from "@/components/UI/ConfirmActions";
 import CommandRow from "@/components/UI/CommandRow";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
@@ -250,7 +251,7 @@ export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 							)}
 						</div>
 					</div>
-					<div className="flex gap-3">
+					<ConfirmActions>
 						<Button variant="secondary" onClick={() => setConfirming(false)} disabled={loading} className="flex-1">
 							{t.common.cancel}
 						</Button>
@@ -264,7 +265,7 @@ export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 						>
 							{t.goals.delete}
 						</Button>
-					</div>
+					</ConfirmActions>
 				</div>
 			) : (
 				<div className="mt-6 flex flex-col gap-3">

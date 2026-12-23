@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
-import type { ReactNode, RefObject } from "react";
+import type { MouseEvent, ReactNode, RefObject } from "react";
 import Image from "next/image";
 import { Paperclip, X } from "lucide-react";
 import DashedBorder from "@/components/UI/DashedBorder";
@@ -16,6 +16,7 @@ import {
 	uploadAttachment,
 } from "@/app/(main)/attachment-actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { ARM_MS } from "@/components/UI/useArmed";
 import { useDialog } from "@/components/UI/useDialog";
 import { fill, plural } from "@/lib/i18n/format";
 import type { Attachment } from "@/types";
@@ -484,7 +485,8 @@ export default function AttachmentPicker({
 							// Il visore vuole un url CERTO: `a.url` è nullable (file sparito
 							// dal bucket), e la guardia qui rende il tipo onesto.
 							onOpen={() => a.url && setZoomed({ url: a.url })}
-							onRemove={() => (confirming === a.id ? remove(a.id) : setConfirming(a.id))}
+							onAsk={() => setConfirming(a.id)}
+							onRemove={() => remove(a.id)}
 							onRemoveBlur={() => setConfirming((c) => (c === a.id ? null : c))}
 						>
 							{a.url ? (
@@ -508,7 +510,8 @@ export default function AttachmentPicker({
 							key={p.key}
 							confirming={confirming === p.key}
 							onOpen={() => setZoomed({ url: p.preview })}
-							onRemove={() => (confirming === p.key ? scarta(p.key) : setConfirming(p.key))}
+							onAsk={() => setConfirming(p.key)}
+							onRemove={() => scarta(p.key)}
 							onRemoveBlur={() => setConfirming((c) => (c === p.key ? null : c))}
 						>
 							{/*
@@ -560,6 +563,7 @@ function Thumb({
 	confirming,
 	disabled,
 	onOpen,
+	onAsk,
 	onRemove,
 	onRemoveBlur,
 }: {
@@ -567,10 +571,27 @@ function Thumb({
 	confirming: boolean;
 	disabled?: boolean;
 	onOpen: () => void;
+	onAsk: () => void;
 	onRemove: () => void;
 	onRemoveBlur: () => void;
 }) {
 	const { t } = useI18n();
+	const askedAt = useRef(0);
+
+	/**
+	 * ⚠️ La X e «Conferma» sono lo stesso bottone: il secondo di un doppio tocco cancellava la
+	 * ricevuta (`useArmed`). Qui il tocco si ignora: con `pointer-events-none` cadrebbe sulla
+	 * miniatura, e aprirebbe il visore.
+	 */
+	function handleRemove(event: MouseEvent) {
+		if (!confirming) {
+			askedAt.current = event.timeStamp;
+			onAsk();
+		} else if (event.timeStamp - askedAt.current >= ARM_MS) {
+			onRemove();
+		}
+	}
+
 	return (
 		<div className="relative w-22 h-22">
 			<button
@@ -584,7 +605,7 @@ function Thumb({
 			<button
 				type="button"
 				disabled={disabled}
-				onClick={onRemove}
+				onClick={handleRemove}
 				onBlur={onRemoveBlur}
 				aria-label={t.attachments.remove}
 				className="absolute top-0 right-0 min-w-11 h-11 p-1.5 flex items-start justify-end cursor-pointer disabled:opacity-50 group focus-visible:outline-none"

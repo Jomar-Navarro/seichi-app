@@ -25,8 +25,8 @@ import DangerButton from "./DangerButton";
 
 /**
  * `danger`: pieno nell'accento aka, testo `--on-accent`. Solo nella conferma di
- * un'eliminazione (v2 §6); il comando che la chiede è un `CommandRow` con
- * `tone="danger"`. Appena comparso non prende tocchi: vedi `useArmed`.
+ * un'eliminazione (v2 §6), dentro `ConfirmActions`; il comando che la chiede è
+ * un `CommandRow` con `tone="danger"`. Appena comparso non prende tocchi: vedi `useArmed`.
  */
 type Variant = "primary" | "secondary" | "danger";
 type Size = "regular" | "compact";

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { announce } from "@/components/UI/Announcer";
 import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
+import ConfirmActions from "@/components/UI/ConfirmActions";
 import CommandRow from "@/components/UI/CommandRow";
 import SaveButton, { SAVE_CHECK_MS, type SaveStage } from "@/components/UI/SaveButton";
 import { WizardFooter } from "@/components/UI/StepSheet";
@@ -161,14 +162,14 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, inl
 				</p>
 			)}
 			{confirming ? (
-				<div className="flex gap-3">
+				<ConfirmActions>
 					<Button variant="secondary" onClick={() => setConfirming(false)} disabled={deleting} className="flex-1 whitespace-nowrap">
 						{t.common.cancel}
 					</Button>
 					<Button variant="danger" onClick={handleDelete} disabled={deleting} className="flex-1 whitespace-nowrap">
 						{deleting ? t.common.deleting : labels.delete}
 					</Button>
-				</div>
+				</ConfirmActions>
 			) : (
 				<div className="flex items-center gap-3">
 					{editing && !labels.deleteHint && (
