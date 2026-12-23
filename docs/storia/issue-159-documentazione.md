@@ -71,9 +71,11 @@ Dov'è finito ogni pezzo:
 
 - **I numeri delle regole e delle lezioni sono rimasti gli stessi**: il codice li cita
   («lezione 8», «regola 10»).
-- ⚠️ **Una regola d'area si carica solo quando Read, Edit o Write toccano un file
-  dell'area**: con `cat` e `sed` dalla shell non arriva. Più roba si sposta nelle regole,
-  più questo conta, ed è la regola 2 di «Prima di scrivere codice».
+- **Una regola d'area non arriva sempre**: la caricano Read, Edit e Write su un file
+  dell'area, e dalla shell solo la lettura di un file alla volta (`cat`, `head`, `grep`),
+  senza pipe né redirezioni; `sed -i` no. Più roba si sposta nelle regole, più questo
+  conta, ed è la regola 2 di «Prima di scrivere codice». La prima stesura diceva che dalla
+  shell non arrivano mai: era falso, e l'ha trovato la revisione.
 - Uno script ha cercato nel nuovo insieme ogni termine tecnico del vecchio file: aveva
   perso `store/useUIStore.ts`; rileggendo mancavano anche gli export non async da
   `"use server"`. Rimessi.

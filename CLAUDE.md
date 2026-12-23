@@ -18,9 +18,9 @@ aperte al pubblico (#40).
    Turbopack anche in build, `error.tsx` riceve `retry`. Leggi prima la guida pertinente in
    `node_modules/next/dist/docs/`, e rispetta gli avvisi di deprecazione. Vale per ogni
    libreria: la forma di un'API si legge nella versione installata, non si ricorda.
-2. **Apri i file con Read, non dalla shell.** Le regole di un'area (`.claude/rules/`) si
-   caricano quando Read, Edit o Write toccano un suo file; con `cat` e `sed` non arrivano.
-   Se hai lavorato dalla shell, leggi tu la regola.
+2. **Controlla che la regola dell'area sia arrivata.** Quelle di `.claude/rules/` si caricano
+   aprendo un loro file con Read, Edit o Write, o con un `cat` o un `grep` su quel file solo.
+   Con una pipe, più file insieme, `sed -i` o uno script non contarci: leggi tu la regola.
 3. **Prima di cambiare un'area, leggi la sua storia**: l'indice è `docs/storia/README.md`.
    Lì ci sono le decisioni prese con Jomar e i difetti già pagati, e ripeterne uno è il
    rischio più alto di questo progetto. Un commento che cita «CLAUDE.md, Fase N» parla di
