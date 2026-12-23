@@ -11,7 +11,7 @@ import TextAction from "@/components/UI/TextAction";
 import TextArea from "@/components/UI/TextArea";
 import { fill } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
-import { mapsHref, proposeStop, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
+import { mapsHref, nightsOf, proposeStop, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
@@ -86,7 +86,8 @@ export default function TripStopSheet({ trip, stop, onRecordLodging, onClose }: 
 						/>
 					)}
 				</StoneGroup>
-				{!trip.closed && (
+				{/* Una gita in giornata non ha un alloggio da pagare, a meno che non sia scritto. */}
+				{!trip.closed && (nightsOf(stop) > 0 || stop.lodging) && (
 					<StoneGroup>
 						<CommandRow
 							icon={<Receipt size={22} strokeWidth={1.5} />}

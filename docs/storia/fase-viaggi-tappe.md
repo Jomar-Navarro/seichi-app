@@ -56,6 +56,23 @@ ha un prototipo da approvare.
 - «Alloggio da decidere» sotto una gita in giornata, o una tappa già finita, chiedeva una cosa
   che non serve (`lodgingMissing()`).
 
+### Trovato dalla revisione
+
+- **Un doppio tocco su «Elimina» eliminava senza conferma.** Il pannello è ancorato in basso: al
+  primo tocco la riga sparisce, il foglio si accorcia e il bottone rosso finisce sotto il dito.
+  Era così anche per «Elimina viaggio», già in produzione, che porta via tutte le spese; e su
+  un telefono vero un tocco solo può arrivare doppio (26a, #306). La correzione sta nel bottone
+  rosso e in `ConfirmDialog` (`useArmed()`), quindi vale anche per conti, obiettivi, movimenti,
+  categorie e ricorrenti.
+- **Una riga di un viaggio chiuso ne poteva uscire** cambiando `trip_id`, con una richiesta scritta a
+  mano: `guard_closed_trip()` leggeva solo la riga nuova. Era così anche per i promemoria.
+- **La gita il giorno dell'arrivo** (Nara l'8, Kyoto 8–13) non era la tappa di oggi: finisce
+  prima, quindi sta prima nell'ordine, e vinceva la città. E durante una gita la pagina del
+  viaggio non diceva più dove si dorme: ora la seconda riga è la città di stasera.
+- **Una tappa dopo il ritorno** (il viaggio si è accorciato) faceva proporre date fuori dal
+  viaggio, con una frase falsa sotto.
+- «Registra la spesa dell'alloggio» compariva anche su una gita, che un alloggio non ce l'ha.
+
 ### Collaudo
 
 - `lib/trip-stops.test.ts`, con il viaggio della scheda.

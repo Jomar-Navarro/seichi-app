@@ -32,6 +32,11 @@ describe("dove si è oggi", () => {
 		expect(currentStop([TOKYO, KYOTO, nara, OSAKA], day("10"))).toBe(2);
 		expect(currentStop([TOKYO, KYOTO, nara, OSAKA], day("11"))).toBe(1);
 	});
+
+	it("anche il giorno in cui si arriva in città", () => {
+		// La gita viene prima, perché finisce prima: l'ultima cominciata sarebbe Kyoto.
+		expect(currentStop([TOKYO, stop("08", "08"), KYOTO, OSAKA], day("08"))).toBe(1);
+	});
 });
 
 describe("le notti", () => {
@@ -80,6 +85,13 @@ describe("le due tappe nella pagina del viaggio", () => {
 		expect(stopsInBrief(stops, day(d))).toEqual(expected);
 	});
 
+	it("in gita, la seconda è la città in cui si dorme stasera", () => {
+		expect(stopsInBrief([TOKYO, KYOTO, stop("10", "10"), OSAKA], day("10"))).toEqual([2, 1]);
+		expect(stopsInBrief([TOKYO, stop("08", "08"), KYOTO, OSAKA], day("08"))).toEqual([1, 2]);
+		// Tornati a dormire a casa, non ce n'è una.
+		expect(stopsInBrief([TOKYO, stop("10", "10"), OSAKA], day("10"))).toEqual([1, 2]);
+	});
+
 	it("fra una tappa e l'altra, le prossime", () => {
 		expect(stopsInBrief([TOKYO, stop("10", "13"), OSAKA], day("09"))).toEqual([1, 2]);
 	});
@@ -126,6 +138,13 @@ describe("le date da proporre", () => {
 	it("con il viaggio coperto non propone niente", () => {
 		expect(proposeStop([TOKYO, KYOTO, OSAKA], TRIP)).toBeNull();
 		expect(proposeStop([stop("01", "18")], TRIP)).toBeNull();
+	});
+
+	it("una tappa dopo il ritorno non fa un buco: il viaggio finisce prima", () => {
+		const after = stop("18", "19");
+		expect(proposeStop([stop("03", "16"), after], TRIP)).toBeNull();
+		expect(proposeStop([TOKYO, after], TRIP)).toEqual({ from: day("08"), to: day("16"), after: 0, toEnd: true });
+		expect(proposeStop([after], TRIP)).toEqual({ from: day("03"), to: day("16"), after: null, toEnd: true });
 	});
 
 	it("una tappa finita prima del viaggio non sposta la partenza", () => {

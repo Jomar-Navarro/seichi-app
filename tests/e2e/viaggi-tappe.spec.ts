@@ -16,8 +16,13 @@ import { seedBasic, todayNoon } from "./support/seed";
  *   t4 · `newUuid()` dentro `save`: cade «un salvataggio fallito»;
  *   t5 · `draft` ignorato da `TripExpenseSheet`: cade «la spesa dell'alloggio»;
  *   t6 · `!trip.closed` tolto dal pannello: cade «a viaggio chiuso»;
- *   t7 · `focusOnMount` ignorato: cade «cambiando le date», sul fuoco.
+ *   t7 · `focusOnMount` ignorato: cade «cambiando le date», sul fuoco;
+ *   t8 · `useArmed()` sempre vera: cade «la spesa dell'alloggio», sul doppio tocco.
  */
+// Il browser in UTC, come il server e il database: con quello a Roma, fra le 23 e mezzanotte
+// «notte 3 di 5» sarebbe già la quarta (`test.md`).
+test.use({ timezoneId: "UTC" });
+
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
 const day = (daysAgo: number) => todayNoon(daysAgo).slice(0, 10);
 const rows = (page: Page) => page.locator("ol > li > button");
@@ -214,7 +219,13 @@ test("la spesa dell'alloggio si apre già compilata, e resta quando la tappa se 
 	await rows(page).first().click();
 	await read.getByRole("button", { name: "Modifica" }).click();
 	const edit = sheet(page, "Modifica tappa");
-	await edit.getByRole("button", { name: /^Elimina tappa/ }).click();
+	// Due tocchi nello stesso punto: il secondo cade sul bottone rosso, che non lo prende.
+	const remove = edit.getByRole("button", { name: /^Elimina tappa/ });
+	await remove.scrollIntoViewIfNeeded();
+	const box = (await remove.boundingBox())!;
+	await page.mouse.dblclick(box.x + box.width * 0.7, box.y + box.height / 2);
+	await expect(edit.getByRole("button", { name: "Annulla" })).toBeEnabled();
+	expect(await account.rest("GET", "trip_stops?select=id"), "nessuno ha ancora confermato").toHaveLength(1);
 	await edit.getByRole("button", { name: "Elimina tappa", exact: true }).click();
 	await expect(edit).toHaveCount(0);
 	await expect(page.getByRole("heading", { name: "Dove si va?" })).toBeVisible();

@@ -71,7 +71,8 @@ Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-b
    creazione). Mai una colonna, mai un `sort` in una schermata. Perché: le date sono l'unica
    verità, e spostarne una deve bastare.
 2. **La tappa di oggi la dice `currentStop()`**: il giorno in cui si parte vale già quella
-   d'arrivo. Perché: le date si toccano, e due tappe risponderebbero entrambe «oggi».
+   d'arrivo, e una gita in giornata vince sulla città. Perché: le date si toccano, e due tappe
+   risponderebbero entrambe «oggi».
 3. **Una data fuori dal viaggio si segnala, non si rifiuta** (`outsideTrip()`), né nel modulo né
    nella action.
 4. **Tappa e spesa non si legano.** Una spesa aperta da una tappa riceve un `draft` e non salva

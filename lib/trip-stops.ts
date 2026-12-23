@@ -33,13 +33,14 @@ export function nightsOf(stop: Dated): number {
 }
 
 /**
- * La posizione della tappa in cui si è oggi, o −1. È l'ultima cominciata fra quelle non
- * finite: il giorno in cui si parte vale già la tappa d'arrivo, e durante una gita in
- * giornata vale la gita, non la città in cui si torna a dormire.
+ * La posizione della tappa in cui si è oggi, o −1. Una gita in giornata vince sulla città in
+ * cui si torna a dormire, anche il giorno in cui ci si arriva. Per il resto è l'ultima
+ * cominciata fra quelle non finite: il giorno in cui si parte vale già la tappa d'arrivo.
  */
 export function currentStop(stops: readonly Dated[], today: string | null): number {
 	if (today === null) return -1;
-	return stops.findLastIndex((s) => s.start_date <= today && today <= s.end_date);
+	const outing = stops.findLastIndex((s) => s.start_date === today && s.end_date === today);
+	return outing >= 0 ? outing : stops.findLastIndex((s) => s.start_date <= today && today <= s.end_date);
 }
 
 /** Quale notte è questa, da 1; `null` l'ultimo giorno, quando non si dorme più lì. */
@@ -65,15 +66,17 @@ export function lodgingDate(stop: Dated, today: string): string {
 }
 
 /**
- * Le due tappe da mostrare nella pagina del viaggio: quella di oggi e la prossima. Prima di
- * partire (o fra una tappa e l'altra) le prossime due; a viaggio finito le ultime due.
+ * Le due tappe da mostrare nella pagina del viaggio: quella di oggi e la prossima. In gita la
+ * prossima è la città in cui si dorme stasera, che è ciò che si cerca. Prima di partire (o fra
+ * una tappa e l'altra) le prossime due; a viaggio finito le ultime due.
  * Restituisce le posizioni nell'elenco intero.
  */
 export function stopsInBrief(stops: readonly Dated[], today: string | null): number[] {
 	const all = stops.map((_, i) => i);
 	const now = currentStop(stops, today);
 	const next = today === null ? all : all.filter((i) => stops[i].start_date > today);
-	const brief = now >= 0 ? [now, ...next] : next;
+	const tonight = today === null ? -1 : stops.findLastIndex((s) => s.start_date <= today && today < s.end_date);
+	const brief = [...new Set([now, tonight, ...next])].filter((i) => i >= 0);
 	return brief.length > 0 ? brief.slice(0, 2) : all.slice(-2);
 }
 
@@ -105,6 +108,8 @@ export function proposeStop(stops: readonly Dated[], trip: { start_date: string;
 	let from = trip.start_date;
 	let after: number | null = null;
 	for (const [i, stop] of stops.entries()) {
+		// Dopo il ritorno non c'è più viaggio da coprire: una tappa di là (il viaggio si è accorciato) non fa un buco.
+		if (trip.end_date !== null && stop.start_date > trip.end_date) break;
 		if (stop.start_date > from) return { from, to: stop.start_date, after, toEnd: false };
 		if (stop.end_date >= from) {
 			from = stop.end_date;
