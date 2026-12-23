@@ -794,7 +794,7 @@ export const en: Dictionary = {
 			expenseHint: "Opens with the name and date filled in",
 			save: "Save stop",
 			delete: "Delete stop",
-			deleteHint: "The trip's expenses stay.",
+			deleteHint: "The trip's expenses stay",
 			placeInvalid: "Write where, {max} characters at most.",
 			tooLong: "{max} characters at most.",
 			datesOrder: "It ends before it starts",

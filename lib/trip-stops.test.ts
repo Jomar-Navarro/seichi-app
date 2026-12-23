@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { currentStop, mapsHref, nightNumber, nightsOf, outsideTrip, proposeStop, stopsInBrief } from "./trip-stops";
+import { currentStop, lodgingDate, lodgingMissing, mapsHref, nightNumber, nightsOf, outsideTrip, proposeStop, stopsInBrief } from "./trip-stops";
 
 /* Le tappe di un viaggio (#319), con quello della scheda: 3–16 novembre. */
 const stop = (start: string, end: string) => ({ start_date: `2026-11-${start}`, end_date: `2026-11-${end}` });
@@ -50,6 +50,22 @@ describe("le notti", () => {
 		["prima di arrivare", "02", null],
 	])("%s", (_, d, expected) => {
 		expect(nightNumber(TOKYO, day(d))).toBe(expected);
+	});
+});
+
+describe("l'alloggio", () => {
+	it.each([
+		["una notte ancora da dormire", { ...TOKYO, lodging: null }, "07", true],
+		["l'ultimo giorno non serve più", { ...TOKYO, lodging: null }, "08", false],
+		["una gita in giornata", { ...stop("10", "10"), lodging: null }, "05", false],
+		["già scritto", { ...TOKYO, lodging: "Appartamento a Ueno" }, "04", false],
+	])("%s", (_, s, d, expected) => {
+		expect(lodgingMissing(s, day(d))).toBe(expected);
+	});
+
+	it("la spesa ha il giorno dell'arrivo, o oggi se la tappa deve cominciare", () => {
+		expect(lodgingDate(TOKYO, day("06"))).toBe(day("03"));
+		expect(lodgingDate(KYOTO, day("06"))).toBe(day("06"));
 	});
 });
 

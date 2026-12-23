@@ -1163,7 +1163,7 @@ export const it = {
 			expenseHint: "Si apre con nome e data già scritti",
 			save: "Salva tappa",
 			delete: "Elimina tappa",
-			deleteHint: "Le spese del viaggio restano.",
+			deleteHint: "Le spese del viaggio restano",
 			placeInvalid: "Scrivi dove, al massimo {max} caratteri.",
 			tooLong: "Al massimo {max} caratteri.",
 			datesOrder: "La fine viene prima dell'inizio",

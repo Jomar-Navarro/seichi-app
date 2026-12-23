@@ -45,6 +45,7 @@ import { usePersonName, useTripDates } from "./TripPieces";
 import TripRefundSheet from "./TripRefundSheet";
 import TripSheet from "./TripSheet";
 import TripSpending from "./TripSpending";
+import TripStopsSection from "./TripStopsSection";
 import TripTasks from "./TripTasks";
 import TripTaskSheet from "./TripTaskSheet";
 import { useClientToday } from "./useClientNow";
@@ -83,7 +84,7 @@ function initialPanel(trip: Trip, param: string | undefined): Panel | null {
 
 /**
  * Un viaggio (#305, #312, scheda `viaggi.md` § 2): quanto posso ancora spendere, i contanti,
- * il gruppo, le spese, i promemoria.
+ * il gruppo, dove si dorme stasera (#319), le spese, i promemoria.
  *
  * ⚠️ Nessun numero nasce qui: la mia posizione è il saldo del conto collegato, lo speso e la
  * posizione degli altri vengono da `trip_positions`, il resto da `lib/plan.ts`.
@@ -319,6 +320,7 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 							</>
 						)}
 					</div>
+					<TripStopsSection trip={trip} day={day} />
 					{tasks("hidden lg:flex")}
 				</div>
 

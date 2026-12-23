@@ -31,7 +31,15 @@ interface TripExpenseSheetProps {
 	trip: Trip;
 	/** `null` = una spesa nuova. */
 	expense: TripExpense | null;
+	/** Per una spesa nuova, cosa si sa già: l'alloggio di una tappa (#319). Non salva da solo. */
+	draft?: ExpenseDraft;
 	onClose: () => void;
+}
+
+export interface ExpenseDraft {
+	notes: string;
+	/** `YYYY-MM-DD`. */
+	date: string;
 }
 
 /** Tagli tondi: nelle valute senza decimali (lo yen) cinque non è niente. */
@@ -44,7 +52,7 @@ const QUICK_SMALL = [5, 10, 20, 50, 100];
  *
  * ⚠️ Chi lo usa lo monta e lo smonta: montare è l'azzeramento (`react.md`).
  */
-export default function TripExpenseSheet({ trip, expense, onClose }: TripExpenseSheetProps) {
+export default function TripExpenseSheet({ trip, expense, draft, onClose }: TripExpenseSheetProps) {
 	const { t, locale, currency: home } = useI18n();
 	const ids = useId();
 	const name = usePersonName(trip.people);
@@ -77,8 +85,8 @@ export default function TripExpenseSheet({ trip, expense, onClose }: TripExpense
 		),
 	);
 	const [categoryId, setCategoryId] = useState((expense ?? last)?.category_id ?? "");
-	const [notes, setNotes] = useState(expense?.notes ?? "");
-	const [date, setDate] = useState(() => (expense ? new Date(dbInstant(expense.date)) : new Date()));
+	const [notes, setNotes] = useState(expense?.notes ?? draft?.notes ?? "");
+	const [date, setDate] = useState(() => (expense ? new Date(dbInstant(expense.date)) : draft ? new Date(`${draft.date}T12:00:00`) : new Date()));
 	/** L'importo nella mia valuta, scritto a mano o già salvato; `null` finché vale quello proposto. */
 	const [written, setWritten] = useState<{ text: string; saved: boolean } | null>(() =>
 		expense ? { text: formatAmountInput(expense.amount, locale), saved: true } : null,

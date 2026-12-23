@@ -48,6 +48,23 @@ export function nightNumber(stop: Dated, today: string): number | null {
 }
 
 /**
+ * L'alloggio è ancora da trovare: c'è almeno una notte e non è già passata. Una gita in
+ * giornata non ne vuole uno, e di una tappa finita non c'è più niente da decidere.
+ */
+export function lodgingMissing(stop: Dated & Pick<TripStop, "lodging">, today: string): boolean {
+	return stop.lodging === null && nightsOf(stop) > 0 && stop.end_date > today;
+}
+
+/**
+ * Il giorno da scrivere sulla spesa dell'alloggio: quello dell'arrivo, o oggi se la tappa deve
+ * ancora cominciare. I soldi escono quando si prenota, e una spesa nel futuro starebbe nel mese
+ * sbagliato fino ad allora.
+ */
+export function lodgingDate(stop: Dated, today: string): string {
+	return stop.start_date < today ? stop.start_date : today;
+}
+
+/**
  * Le due tappe da mostrare nella pagina del viaggio: quella di oggi e la prossima. Prima di
  * partire (o fra una tappa e l'altra) le prossime due; a viaggio finito le ultime due.
  * Restituisce le posizioni nell'elenco intero.

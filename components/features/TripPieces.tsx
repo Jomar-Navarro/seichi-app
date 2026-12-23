@@ -1,12 +1,14 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { announce } from "@/components/UI/Announcer";
 import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
+import CommandRow from "@/components/UI/CommandRow";
 import SaveButton, { SAVE_CHECK_MS, type SaveStage } from "@/components/UI/SaveButton";
 import { WizardFooter } from "@/components/UI/StepSheet";
+import { StoneGroup } from "@/components/UI/Surface";
 import { logClientError } from "@/lib/client-errors";
 import { fill } from "@/lib/i18n/format";
 import { tripDates } from "@/lib/trip-money";
@@ -32,19 +34,32 @@ export function useTripDates() {
 	};
 }
 
-/** Il guscio di un pannello breve del viaggio: il titolo, la X, e sotto i suoi campi. */
-export function TripPanel({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
+/** Il guscio di un pannello breve del viaggio: il titolo, al più un comando, la X, e sotto i suoi campi. */
+export function TripPanel({
+	title,
+	subtitle,
+	action,
+	onClose,
+	children,
+}: {
+	title: string;
+	subtitle?: string;
+	action?: ReactNode;
+	onClose: () => void;
+	children: ReactNode;
+}) {
 	const { t } = useI18n();
 	const titleId = useId();
 	return (
 		<BottomSheetShell onClose={onClose} titleId={titleId} material="v2">
 			<div className="flex items-center gap-1 shrink-0">
 				<div className="flex-1 min-w-0">
-					<h2 id={titleId} className="text-section">
+					<h2 id={titleId} className="text-section break-words">
 						{title}
 					</h2>
 					{subtitle && <p className="text-note text-muted truncate">{subtitle}</p>}
 				</div>
+				{action}
 				<button
 					type="button"
 					onClick={onClose}
@@ -66,7 +81,8 @@ interface EntryFooterProps {
 	valid: boolean;
 	save: () => Promise<{ error?: string }>;
 	remove: () => Promise<{ error?: string }>;
-	labels: { save: string; delete: string; saved: string; deleted: string };
+	/** Con `deleteHint` eliminare è una riga sotto «Salva», che dice cosa resta (#319). */
+	labels: { save: string; delete: string; deleteHint?: string; saved: string; deleted: string };
 	onClose: () => void;
 	/** Dentro un `TripPanel`: il fondo scorre con i campi invece di restare fermo. */
 	inline?: boolean;
@@ -155,7 +171,7 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, inl
 				</div>
 			) : (
 				<div className="flex items-center gap-3">
-					{editing && (
+					{editing && !labels.deleteHint && (
 						<button
 							type="button"
 							onClick={() => setConfirming(true)}
@@ -173,6 +189,21 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, inl
 						disabled={!valid}
 						className="flex-1"
 					/>
+				</div>
+			)}
+			{editing && labels.deleteHint && !confirming && (
+				<div className="mt-3 shrink-0">
+					<StoneGroup>
+						<CommandRow
+							icon={<Trash2 size={22} strokeWidth={1.5} />}
+							label={labels.delete}
+							subtitle={labels.deleteHint}
+							trailing="none"
+							tone="danger"
+							disabled={stage !== "idle"}
+							onClick={() => setConfirming(true)}
+						/>
+					</StoneGroup>
 				</div>
 			)}
 		</>
