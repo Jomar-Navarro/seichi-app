@@ -1,16 +1,24 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { createTestAccount, deleteUser, type TestAccount } from "./accounts";
 import { BASE_URL } from "./env";
+import { fakeMaps, type MapServers } from "./maps";
 
 /**
  * `account`: un utente di prova nuovo per ogni test, eliminato alla fine anche
  * se il test fallisce. `pageErrors`: un'eccezione non gestita nella pagina fa
  * fallire il test anche se ogni asserzione è verde — la #124 ne ha trovate
- * quattro dietro schermate che sembravano a posto.
+ * quattro dietro schermate che sembravano a posto. `maps`: i servizi della mappa
+ * delle tappe, finti per tutti (`maps.ts`).
  */
 // ⚠️ `provide` e non `use`, il nome dei documenti di Playwright: il lint di
 // React prende ogni `use(...)` per l'hook omonimo e lo vieta in un try.
-export const test = base.extend<{ account: TestAccount; pageErrors: void }>({
+export const test = base.extend<{ account: TestAccount; pageErrors: void; maps: MapServers }>({
+	maps: [
+		async ({ context }, provide) => {
+			await provide(await fakeMaps(context));
+		},
+		{ auto: true },
+	],
 	account: async ({ page }, provide) => {
 		const account = await createTestAccount();
 		try {

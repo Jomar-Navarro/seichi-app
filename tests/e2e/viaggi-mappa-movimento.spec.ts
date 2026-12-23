@@ -1,0 +1,205 @@
+import type { Page } from "@playwright/test";
+import type { TestAccount } from "./support/accounts";
+import { expect, login, open, test } from "./support/fixtures";
+import { SOFTWARE_WEBGL } from "./support/maps";
+import { seedBasic } from "./support/seed";
+import { POINT, seedStop, seedStopsTrip } from "./support/stops";
+
+/**
+ * La mappa delle tappe in movimento (#320, scheda `viaggi-movimento.md` § 4): il mezzo che fa la
+ * strada fra due tappe che si seguono, il volo fra due lontane, il percorso che si disegna, e chi
+ * tocca che la ferma.
+ *
+ * Come si misura: l'orologio che la scena legge si ferma e si porta avanti a mano, così «a metà
+ * strada» è un istante scelto e non una corsa contro il computer.
+ *
+ * Controprove:
+ *   v1 · `leg` sempre assente in `choose()`: cade «fra due tappe che si seguono»;
+ *   v2 · `backwards` sempre falso: cade lo stesso, tornando indietro;
+ *   v3 · `prefersReducedMotion()` ignorato in `choose()`: cade «movimento ridotto»;
+ *   v4 · `halt()` tolto dall'ascoltatore di `pointerdown`: cade «un dito la ferma»;
+ *   v5 · `this.drawn` sempre a 1 in `playAll()`: cade «mostra tutte»;
+ *   v6 · `covered` ignorato in `TripMap`: cade «una tappa nuova».
+ */
+test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
+
+const full = (page: Page) => page.getByRole("dialog", { name: "Le tappe sulla mappa" });
+const state = (page: Page) => page.locator("[data-map-state]");
+const traveler = (page: Page) => page.locator("[data-map-traveler]");
+const button = (page: Page, place: string) => page.locator(`[data-map-stop][aria-label*="${place}"]`);
+
+/** Ferma l'orologio della scena, lo porta avanti di `ms`, o con `null` lo lascia andare. */
+const clock = (page: Page, ms: number | null) =>
+	page.evaluate((ms) => {
+		const w = window as unknown as { __clock: number | null };
+		w.__clock = ms === null ? null : performance.now() + ms;
+	}, ms);
+
+async function center(page: Page, selector: string) {
+	const box = (await page.locator(selector).boundingBox())!;
+	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+const pin = (page: Page, place: string) => center(page, `[data-map-stop][aria-label*="${place}"] [data-map-part=disc]`);
+
+/** La mappa di Tokyo, Kyoto e Osaka, a tutto schermo e ferma. */
+async function japan(page: Page, account: TestAccount) {
+	await page.addInitScript(() => {
+		const w = window as unknown as { __clock: number | null };
+		w.__clock = null;
+		const now = performance.now.bind(performance);
+		performance.now = () => w.__clock ?? now();
+	});
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
+	await seedStop(account, id, "Tokyo", 2, -3, { ...POINT.tokyo });
+	await seedStop(account, id, "Kyoto", -3, -8, { arrival_mode: "treno", ...POINT.kyoto });
+	await seedStop(account, id, "Osaka", -8, -10, { arrival_mode: "auto", ...POINT.osaka });
+	await login(page, account);
+	await open(page, `/viaggi/${id}/tappe`);
+	await expect(page.locator("[data-trip-map]")).toHaveAttribute("data-trip-map", "ready", { timeout: 20_000 });
+}
+async function expand(page: Page) {
+	await page.getByRole("button", { name: "Apri la mappa a tutto schermo" }).click();
+	await expect(full(page)).toBeVisible();
+	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+}
+
+test("fra due tappe che si seguono il mezzo fa la strada, avanti e indietro; fra due lontane la mappa ci vola", async ({ page, account }) => {
+	await japan(page, account);
+	await expand(page);
+	await button(page, "Tokyo").click();
+	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+	// La prima scelta è un volo: nessun mezzo.
+	await expect(button(page, "Tokyo")).toHaveAttribute("data-chosen", "");
+
+	for (const [to, from] of [["Kyoto", "Tokyo"], ["Tokyo", "Kyoto"]]) {
+		await clock(page, 0);
+		// Il numero è fuori dallo schermo, come dall'elenco del computer: il gesto è lo stesso.
+		await button(page, to).evaluate((el: HTMLElement) => el.click());
+		await clock(page, 700);
+		await expect(traveler(page)).toHaveAttribute("data-map-traveler", "treno");
+		await expect(state(page)).toHaveAttribute("data-map-state", "moving");
+		await expect(button(page, to)).not.toHaveAttribute("data-chosen");
+		// A metà strada: fra i due numeri, e in vista. Il mezzo è una scatola senza misura: si legge dov'è messo.
+		await expect.poll(async () => {
+			const [a, b] = [await pin(page, from), await pin(page, to)];
+			const at = await traveler(page).evaluate((el) => el.getBoundingClientRect().x);
+			return at > Math.min(a.x, b.x) + 20 && at < Math.max(a.x, b.x) - 20 && at > 0 && at < innerWidthOf(page);
+		}).toBe(true);
+		await clock(page, 1200);
+		await expect(traveler(page)).toHaveCount(0);
+		await expect(state(page)).toHaveAttribute("data-map-state", "still");
+		await expect(button(page, to)).toHaveAttribute("data-chosen", "");
+		await clock(page, null);
+	}
+
+	// Tokyo e Osaka non si seguono.
+	await clock(page, 0);
+	await button(page, "Osaka").evaluate((el: HTMLElement) => el.click());
+	await clock(page, 300);
+	await expect(state(page)).toHaveAttribute("data-map-state", "moving");
+	await expect(traveler(page)).toHaveCount(0);
+	await clock(page, 700);
+	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+	await expect(button(page, "Osaka")).toHaveAttribute("data-chosen", "");
+});
+const innerWidthOf = (page: Page) => page.viewportSize()!.width;
+
+test("«mostra tutte»: la strada si ridisegna una tratta alla volta, ognuna col suo mezzo", async ({ page, account }) => {
+	await japan(page, account);
+	await expand(page);
+	const road = () => page.locator("[data-map-part=road] path").last().evaluate((path: SVGPathElement) => path.getTotalLength());
+	const whole = await road();
+	expect(whole).toBeGreaterThan(150);
+	await clock(page, 0);
+	await full(page).getByRole("button", { name: "Mostra tutte le tappe" }).click();
+	await expect.poll(road).toBeLessThan(5);
+	await clock(page, 60 + 450);
+	await expect(traveler(page)).toHaveAttribute("data-map-traveler", "treno");
+	const half = await road();
+	expect(half).toBeGreaterThan(20);
+	expect(half).toBeLessThan(whole - 20);
+	// 450 ms che restano del treno, 90 di pausa, e l'auto è per strada.
+	await clock(page, 450 + 90 + 280);
+	await expect(traveler(page)).toHaveAttribute("data-map-traveler", "auto");
+	await clock(page, 1000);
+	await expect(traveler(page)).toHaveCount(0);
+	expect(await road()).toBeCloseTo(whole, 0);
+});
+
+test("un dito la ferma dov'è, e il mezzo non resta per strada", async ({ page, account }) => {
+	await japan(page, account);
+	await expand(page);
+	await button(page, "Tokyo").click();
+	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+	await clock(page, 0);
+	await button(page, "Kyoto").evaluate((el: HTMLElement) => el.click());
+	await clock(page, 700);
+	await expect(traveler(page)).toHaveCount(1);
+	const { width, height } = page.viewportSize()!;
+	await page.mouse.move(width / 2, height * 0.2);
+	await page.mouse.down();
+	await expect(traveler(page)).toHaveCount(0);
+	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+	await page.mouse.up();
+	// La tappa scelta resta quella: si è fermato il viaggio, non la scelta.
+	await expect(button(page, "Kyoto")).toHaveAttribute("data-chosen", "");
+});
+
+test("una tappa nuova compare sulla mappa quando il pannello si chiude, e la sua strada si disegna", async ({ page, account, maps }) => {
+	await japan(page, account);
+	maps.places = [{ name: "Hiroshima", latitude: 34.38527, longitude: 132.45528, feature_code: "PPLA", country_code: "JP", admin1: "Hiroshima" }];
+	const before = await pin(page, "Osaka");
+	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
+	await page.getByRole("combobox", { name: "Dove" }).pressSequentially("Hiro");
+	await page.getByRole("option").first().click();
+	// Ogni stato della mappa, e se in quel momento c'era un pannello davanti.
+	await page.evaluate(() => {
+		const w = window as unknown as { __seen: { moving: boolean; pins: number; covered: boolean }[] };
+		w.__seen = [];
+		const root = document.querySelector("[data-map-state]")!;
+		new MutationObserver(() =>
+			w.__seen.push({
+				moving: root.getAttribute("data-map-state") === "moving",
+				pins: root.querySelectorAll("[data-map-stop]").length,
+				covered: document.querySelector("[role=dialog]") !== null,
+			}),
+		).observe(root, { attributes: true, attributeFilter: ["data-map-state"] });
+	});
+	await page.getByRole("dialog").getByRole("button", { name: "Salva tappa" }).click();
+	await expect(page.locator("[data-map-stop]")).toHaveCount(4);
+	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+	const seen = await page.evaluate(() => (window as unknown as { __seen: { moving: boolean; pins: number; covered: boolean }[] }).__seen);
+	expect(seen.filter((s) => s.moving)).toEqual([{ moving: true, pins: 4, covered: false }]);
+	// La mappa si è allargata a ovest: Osaka si è spostata a destra, e Hiroshima sta alla sua sinistra.
+	const osaka = await pin(page, "Osaka");
+	expect(osaka.x).toBeGreaterThan(before.x + 20);
+	expect((await pin(page, "Hiroshima")).x).toBeLessThan(osaka.x - 20);
+});
+
+test.describe("movimento ridotto", () => {
+	test.use({ reducedMotion: "reduce" });
+	test("la mappa cambia di colpo, e nessun mezzo passa", async ({ page, account }) => {
+		await japan(page, account);
+		await page.evaluate(() => {
+			const w = window as unknown as { __states: string[] };
+			w.__states = [];
+			const root = document.querySelector("[data-map-state]")!;
+			new MutationObserver(() => w.__states.push(root.getAttribute("data-map-state")!)).observe(root, { attributes: true, attributeFilter: ["data-map-state"], subtree: true, childList: true });
+		});
+		await expand(page);
+		await button(page, "Tokyo").click();
+		await expect(button(page, "Tokyo")).toHaveAttribute("data-chosen", "");
+		await button(page, "Kyoto").evaluate((el: HTMLElement) => el.click());
+		await expect(button(page, "Kyoto")).toHaveAttribute("data-chosen", "");
+		const at = await pin(page, "Kyoto");
+		expect(at.x).toBeGreaterThan(60);
+		expect(at.x).toBeLessThan(innerWidthOf(page) - 60);
+		await full(page).getByRole("button", { name: "Mostra tutte le tappe" }).click();
+		await expect(full(page).getByRole("heading", { name: "3 tappe sulla mappa" })).toBeVisible();
+		await full(page).getByRole("button", { name: "Torna alle tappe" }).click();
+		await expect(full(page)).toHaveCount(0);
+		const states = await page.evaluate(() => (window as unknown as { __states: string[] }).__states);
+		expect(states).not.toContain("moving");
+	});
+});
