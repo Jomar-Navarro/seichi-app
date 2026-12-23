@@ -125,7 +125,8 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
    stanno anche i numeri. Perché: sparivano per tutta l'attesa, e `toBeVisible()` non se ne accorge.
 8. **Il fondo può andarsene mentre lo si guarda** (iOS toglie la scheda grafica): tra `lost` e il
    ritorno lo stile non si tocca, e i numeri li sposta la scena. Un'attesa riparte quando si torna
-   nell'app. Perché: in secondo piano il tempo passa e non arriva niente.
+   nell'app, e la ricerca di un posto si rifà. Perché: in secondo piano il tempo passa e non arriva
+   niente.
 9. **La scena e lo schermo intero tagliano con `overflow-clip`**, mai `overflow-hidden`, che per il
    browser scorre ancora. Perché: portando in vista un numero lontano, da tastiera o con un lettore di
    schermo, tutta la schermata scivolava via coi suoi comandi.
