@@ -766,7 +766,7 @@ export const en: Dictionary = {
 			start: "Add the stops",
 			startHint: "Where you're going, and when",
 			emptyTitle: "Where to?",
-			emptyDescription: "Write the places and the days: you'll find them in order.",
+			emptyDescription: "Write the places and the days: you'll find them in order, and on the map.",
 			addFirst: "Add the first stop",
 			add: "Add a stop",
 			none: "No stops.",

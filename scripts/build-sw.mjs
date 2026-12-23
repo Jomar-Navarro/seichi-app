@@ -55,18 +55,22 @@ const STATIC_EXTENSIONS = "js,css,html,ico,apng,png,avif,jpg,jpeg,jfif,pjpeg,pjp
  * chunk cambia a ogni build; le miniature dei tipi dal loro. Se la libreria non si trova più la
  * build si ferma: vorrebbe dire che è tornata nel precache con un'altra faccia.
  */
-const MAP_LIBRARY = /maplibregl-canvas|\/maplibre-gl[\w-]*\./;
+const MAP_LIBRARY = "maplibregl-canvas";
+/** I due chunk minuscoli che ne scrivono gli indirizzi. Da soli non provano che la libreria sia stata trovata. */
+const MAP_ADDRESSES = /\/maplibre-gl[\w-]*\./;
 const MAP_MEDIA = ["maplibre-gl*", "{mappa,satellite,rilievo,trasporti}*.webp"];
 
 /** I file della mappa, come percorsi relativi al progetto. */
 export function mapFiles(projectDir, dist) {
-	const library = globSync(`${dist}static/chunks/**/*.js`, { cwd: projectDir })
-		.map((file) => file.split(path.sep).join("/"))
-		.filter((file) => MAP_LIBRARY.test(readFileSync(path.join(projectDir, file), "utf8")));
-	if (library.length === 0) {
+	const chunks = globSync(`${dist}static/chunks/**/*.js`, { cwd: projectDir }).map((file) => ({
+		file: file.split(path.sep).join("/"),
+		code: readFileSync(path.join(projectDir, file), "utf8"),
+	}));
+	if (!chunks.some(({ code }) => code.includes(MAP_LIBRARY))) {
 		throw new Error("build-sw: la libreria della mappa non si riconosce più fra i chunk: finirebbe nel precache.");
 	}
-	return [...library, ...MAP_MEDIA.map((name) => `${dist}static/media/${name}`)];
+	const ours = chunks.filter(({ code }) => code.includes(MAP_LIBRARY) || MAP_ADDRESSES.test(code)).map(({ file }) => file);
+	return [...ours, ...MAP_MEDIA.map((name) => `${dist}static/media/${name}`)];
 }
 
 /**
