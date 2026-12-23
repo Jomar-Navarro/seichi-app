@@ -122,6 +122,7 @@ export function useCloseOnBack(onClose: () => void) {
 		};
 		remarkBelow();
 		open.push(entry);
+		releaseTaps();
 		if (open.length === 1) window.addEventListener("popstate", onPopState);
 
 		// La voce c'è già quando è il secondo giro del doppio montaggio: non
@@ -183,4 +184,38 @@ export function whenModalEntryGone(timeoutMs = 1000): Promise<void> {
 		const timer = setTimeout(done, timeoutMs);
 		window.addEventListener("popstate", done);
 	});
+}
+
+/** Una rete: i tocchi tornano anche se il pannello nuovo non si monta. */
+const TAPS_BACK_MS = 500;
+let tapsBack: ReturnType<typeof setTimeout> | undefined;
+
+function stopTap(e: MouseEvent) {
+	// Dalla tastiera (`detail` 0) non è un doppio tocco.
+	if (e.detail === 0) return;
+	e.preventDefault();
+	e.stopImmediatePropagation();
+}
+
+function releaseTaps() {
+	clearTimeout(tapsBack);
+	window.removeEventListener("click", stopTap, true);
+}
+
+/**
+ * Da un pannello a un altro (#319): va chiamata dopo aver chiuso il primo, e quando si risolve si
+ * apre il secondo. Aspetta la cronologia (`whenModalEntryGone`) e intanto ferma i tocchi, che
+ * tornano quando il pannello nuovo si monta (`useCloseOnBack`).
+ *
+ * ⚠️ In quell'istante la pagina sotto è viva, e il secondo di un doppio tocco ci cadeva:
+ * «Registra la spesa dell'alloggio» apriva la spesa e, dal «+» della barra lì sotto, anche «Nuovo
+ * movimento». Solo qui: chi chiude e naviga non ha un pannello che ridia i tocchi, e si perdeva
+ * il primo sulla pagina nuova; e due X nello stesso punto, toccate in fretta, chiudono due
+ * pannelli e sono un gesto vero.
+ */
+export async function beforeNextPanel(): Promise<void> {
+	clearTimeout(tapsBack);
+	window.addEventListener("click", stopTap, true);
+	await whenModalEntryGone();
+	tapsBack = setTimeout(releaseTaps, TAPS_BACK_MS);
 }

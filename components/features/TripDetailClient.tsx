@@ -14,7 +14,7 @@ import SectionTitle from "@/components/UI/SectionTitle";
 import { StoneGroup } from "@/components/UI/Surface";
 import { useHydrated } from "@/components/UI/SheetLayer";
 import TextAction from "@/components/UI/TextAction";
-import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
+import { beforeNextPanel, whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { useInkDrop } from "@/components/UI/useInkDrop";
 import { logClientError } from "@/lib/client-errors";
 import { myPart } from "@/lib/plan";
@@ -130,10 +130,9 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 		router.replace(window.location.pathname, { scroll: false });
 	}
 
-	/** Da un pannello a un altro: il secondo si apre quando la voce del primo è uscita dalla cronologia. */
 	async function settle(payment: Payment) {
 		setPanel(null);
-		await whenModalEntryGone();
+		await beforeNextPanel();
 		setPanel({ kind: "refund", refund: payment });
 	}
 

@@ -93,5 +93,15 @@ ricavarlo dal testo, che non lo dice sempre.
   account. `localSql()` usa `supabase_admin`.
 - **Un doppio tocco si prova controllando dove cade** (`doubleTap()`): se il pannello cambiasse
   forma, il punto finirebbe nel vuoto e lo scenario resterebbe verde.
+- **Un doppio tocco su «Registra la spesa dell'alloggio» apriva due pannelli**, la spesa e «Nuovo
+  movimento»: fra un pannello e il seguente la pagina è viva per 10-20 ms, e il secondo tocco cadeva
+  sul «+» della barra. `beforeNextPanel()` ferma i tocchi finché si monta il pannello nuovo.
+  Scartato un filtro dopo ogni chiusura, stesso punto entro 400 ms: mangiava la seconda di due X
+  toccate in fretta, che è un gesto vero, e tre scenari sono caduti lì. Scartato anche il
+  blocco per chi chiude e naviga: nessun pannello ridà i tocchi, e si perdeva il primo sulla pagina
+  nuova (lo ha trovato `onboarding.spec.ts`, otto volte su otto).
+- **`getByRole("dialog")` non conta un pannello inerte**: quello rimasto sotto si cerca con
+  `[role=dialog]`. E due `click` di Playwright sono più lenti del suo `dblclick`: con i primi la
+  controprova restava verde.
 - La suite accanto a un altro lavoro pesante (qui i fotogrammi in 3D) ha dato tre cadute che da sola
   non dà: 245 su 245.

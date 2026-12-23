@@ -17,7 +17,9 @@ import { seedBasic, todayNoon } from "./support/seed";
  *   t5 · `draft` ignorato da `TripExpenseSheet`: cade «la spesa dell'alloggio»;
  *   t6 · `!trip.closed` tolto dal pannello: cade «a viaggio chiuso»;
  *   t7 · `focusOnMount` ignorato: cade «cambiando le date», sul fuoco;
- *   t8 · `useArmed()` sempre vera: cade «la spesa dell'alloggio», sul doppio tocco.
+ *   t8 · `useArmed()` sempre vera: cade «la spesa dell'alloggio», sul doppio tocco;
+ *   t9 · `stopTap()` che non ferma niente (`useCloseOnBack.ts`): cade «la spesa dell'alloggio»,
+ *        con due pannelli aperti.
  */
 // Il browser in UTC, come il server e il database: con quello a Roma, fra le 23 e mezzanotte
 // «notte 3 di 5» sarebbe già la quarta (`test.md`).
@@ -203,18 +205,31 @@ test("la spesa dell'alloggio si apre già compilata, e resta quando la tappa se 
 	await expect(maps).toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=Tokyo");
 	await expect(maps).toHaveAttribute("rel", "noopener noreferrer");
 
-	await read.getByRole("button", { name: /^Registra la spesa dell'alloggio/ }).click();
+	// Toccato due volte apre un pannello solo: il secondo tocco cade sul «+» della barra, lì sotto.
+	const record = read.getByRole("button", { name: /^Registra la spesa dell'alloggio/ });
+	const plus = page.locator("nav button[aria-label='Nuovo movimento']").filter({ visible: true });
+	await expect(record).toBeInViewport({ ratio: 1 });
+	await page.waitForTimeout(600); // il foglio è fermo
+	const from = (await record.boundingBox())!;
+	const under = (await plus.boundingBox())!;
+	const at = { x: under.x + under.width / 2, y: under.y + under.height / 2 };
+	expect(at.y > from.y && at.y < from.y + from.height, "il «+» sta sotto il bottone").toBe(true);
+	await page.mouse.dblclick(at.x, at.y);
 	const expense = sheet(page, "Nuova spesa");
+	await expect(expense).toBeVisible();
+	// Non `getByRole`: un pannello rimasto sotto è inerte, e non lo conterebbe.
+	await expect(page.locator("[role=dialog]"), "un pannello solo").toHaveCount(1);
 	await page.keyboard.type("34000");
 	await expense.getByRole("button", { name: "Continua" }).click();
 	await expect(expense.getByLabel("Nota", { exact: true })).toHaveValue("Appartamento a Ueno");
 	expect(await account.rest("GET", "trip_expenses?select=id"), "aprire non salva").toEqual([]);
 	await expense.getByLabel("Importo in euro").fill("200");
 	await choose(expense, "Categoria", "Ristoranti");
-	await expense.getByRole("button", { name: "Salva spesa" }).click();
+	await expense.getByRole("button", { name: "Salva spesa" }).dblclick();
 	await expect(expense).toHaveCount(0);
-	const saved = await account.rest<{ notes: string; date: string }[]>("GET", "trip_expenses?select=notes,date");
-	expect(saved.map((e) => [e.notes, e.date.slice(0, 10)])).toEqual([["Appartamento a Ueno", day(2)]]);
+	type Saved = { notes: string; date: string; original_amount: number };
+	const saved = await account.rest<Saved[]>("GET", "trip_expenses?select=notes,date,original_amount");
+	expect(saved.map((e) => [e.notes, e.date.slice(0, 10), Number(e.original_amount)])).toEqual([["Appartamento a Ueno", day(2), 34000]]);
 
 	await rows(page).first().click();
 	await read.getByRole("button", { name: "Modifica" }).click();

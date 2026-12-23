@@ -4,7 +4,7 @@ import { CircleAlert, MapPin, Plus } from "lucide-react";
 import { useState } from "react";
 import Button from "@/components/UI/Button";
 import PageHeader from "@/components/UI/PageHeader";
-import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
+import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
 import { plural } from "@/lib/i18n/format";
 import { currentStop, lodgingDate, lodgingMissing, outsideTrip, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
@@ -34,10 +34,9 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 	// Un viaggio chiuso è finito: non si è più da nessuna parte.
 	const now = trip.closed ? -1 : currentStop(stops, day);
 
-	/** Da un pannello a un altro: il secondo si apre quando la voce del primo è uscita dalla cronologia. */
 	async function recordLodging(stop: TripStop) {
 		close();
-		await whenModalEntryGone();
+		await beforeNextPanel();
 		setPanel({ kind: "expense", draft: { notes: stop.lodging ?? stop.place, date: lodgingDate(stop, day) } });
 	}
 
