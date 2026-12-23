@@ -1200,6 +1200,8 @@ export const it = {
 				kind: "Tipo di mappa",
 				kinds: { mappa: "Mappa", satellite: "Satellite", rilievo: "Rilievo", trasporti: "Trasporti" },
 				kindKept: "La prossima volta si apre così.",
+				/** Sotto «Trasporti»: da lontano è uguale alla mappa semplice. */
+				linesNear: "Avvicinati per vedere le linee.",
 				/** Mancano le foto o il rilievo, il resto c'è. */
 				kindFailed: "{kind} non risponde: per ora resta la mappa semplice.",
 				failed: "La mappa non risponde",

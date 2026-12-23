@@ -824,6 +824,7 @@ export const en: Dictionary = {
 				kind: "Map type",
 				kinds: { mappa: "Map", satellite: "Satellite", rilievo: "Terrain", trasporti: "Transit" },
 				kindKept: "It opens like this next time.",
+				linesNear: "Zoom in to see the lines.",
 				kindFailed: "{kind} is not responding: you get the plain map for now.",
 				failed: "The map is not responding",
 				unsupported: "The map can't be shown here",

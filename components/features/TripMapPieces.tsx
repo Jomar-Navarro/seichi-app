@@ -218,8 +218,8 @@ export function MapKindPicker({ value, failed, dark, onChange, onClose }: { valu
 					);
 				})}
 			</div>
-			<p role="status" className="mt-3 text-note text-muted">
-				{failed ? fill(words.kindFailed, { kind: words.kinds[value] }) : words.kindKept}
+			<p role="status" className="mt-3 text-note text-muted text-balance">
+				{failed ? fill(words.kindFailed, { kind: words.kinds[value] }) : value === "trasporti" ? `${words.linesNear} ${words.kindKept}` : words.kindKept}
 			</p>
 		</>
 	);
