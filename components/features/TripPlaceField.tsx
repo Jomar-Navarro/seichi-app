@@ -63,6 +63,32 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 	};
 	useDismissLayer(searching, close);
 
+	// ⚠️ Un tocco altrove toglie il fuoco PRIMA di arrivare: chiudendo subito, ciò che sta sotto
+	// sale di qualche riga e il tocco va a vuoto. Si chiude quando è arrivato.
+	const press = useRef<"up" | "down" | "left">("up");
+	useEffect(() => {
+		if (!searching) return;
+		const down = () => {
+			press.current = "down";
+		};
+		// Il clic segue `mouseup` nello stesso compito.
+		const up = () =>
+			setTimeout(() => {
+				if (press.current === "left") {
+					setOpen(false);
+					setActive(-1);
+				}
+				press.current = "up";
+			});
+		window.addEventListener("mousedown", down, true);
+		window.addEventListener("mouseup", up, true);
+		return () => {
+			press.current = "up";
+			window.removeEventListener("mousedown", down, true);
+			window.removeEventListener("mouseup", up, true);
+		};
+	}, [searching]);
+
 	const pick = (index: number) => {
 		const place = places[index];
 		if (place) onChange({ place: place.name, latitude: place.latitude, longitude: place.longitude, country: place.country });
@@ -116,7 +142,9 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 		<div
 			ref={root}
 			onBlur={(event) => {
-				if (!root.current?.contains(event.relatedTarget)) close();
+				if (root.current?.contains(event.relatedTarget)) return;
+				if (press.current === "up") close();
+				else press.current = "left";
 			}}
 		>
 			<Field
