@@ -46,7 +46,8 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   p33 · `setFound(unlessFailed)` tolto da `onChange`: cade «la ricerca che non risponde», con le stesse parole;
  *   p34 · `visibilitychange` non ascoltato in `map-gl.ts`: cade «una mappa che non arriva»;
  *   p35 · `setActive(null)` quando arriva la risposta: cade «un posto si sceglie», sull'evidenza;
- *   p36 · la transizione della tela accesa da quando nasce: cade «si guasta a tutto schermo».
+ *   p36 · la transizione della tela accesa da quando nasce: cade «si guasta a tutto schermo»;
+ *   p37 · `overflow-hidden` sullo schermo intero al posto di `clip`: cade «molto più a sud».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -221,6 +222,30 @@ test("con la tastiera: un numero fuori schermo si porta in vista, Esc chiude una
 	await expect(full(page)).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(full(page)).toHaveCount(0);
+});
+
+test("un numero molto più a sud si porta in vista senza far scorrere la schermata", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
+	await seedStop(account, id, "Kyoto", 2, -3, POINT.kyoto);
+	await seedStop(account, id, "Naha", -3, -8, { latitude: 26.2125, longitude: 127.68111, country: "JP" });
+	await openStops(page, account, id);
+	await ready(page);
+	await opener(page).click();
+	await full(page).getByRole("button", { name: "Tappa 1, Kyoto, oggi" }).click();
+	await still(page);
+	const back = full(page).getByRole("button", { name: "Torna alle tappe" });
+	const before = await back.boundingBox();
+	const naha = full(page).getByRole("button", { name: "Tappa 2, Naha" });
+	expect((await pin(page, "Naha")).y).toBeGreaterThan(page.viewportSize()!.height);
+	// Un lettore di schermo porta in vista ciò che legge, senza dargli il fuoco: scorre ogni contenitore che può.
+	await naha.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
+	expect(await back.boundingBox()).toEqual(before);
+	// Con la tastiera ci si sposta la mappa.
+	await page.keyboard.press("Tab");
+	await expect(naha).toBeFocused();
+	await expect.poll(async () => (await pin(page, "Naha")).y).toBeLessThan(page.viewportSize()!.height / 2);
+	expect(await back.boundingBox()).toEqual(before);
 });
 
 test("il tipo di mappa resta scelto, e le foto che non rispondono lasciano la mappa semplice", async ({ page, account, maps }) => {
@@ -666,13 +691,19 @@ test("che cosa esce verso i servizi: la zona e il testo cercato, mai il viaggio,
 	maps.places = [KYOTO];
 	await openStops(page, account, id);
 	await ready(page);
+	await opener(page).click();
+	await full(page).getByRole("button", { name: "Tipo di mappa" }).click();
+	await full(page).getByRole("button", { name: "Satellite" }).click();
+	await expect.poll(() => maps.asked.filter((a) => a.url.endsWith(".webp")).length).toBeGreaterThan(0);
+	await page.goBack();
+	await expect(full(page)).toHaveCount(0);
 	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
 	await page.getByRole("dialog").getByRole("textbox", { name: "Dove dormi" }).fill("Ryokan segreto");
 	await place(page).pressSequentially("Nara");
 	await expect(page.getByRole("option").filter({ hasText: "Kyoto" })).toBeVisible();
 
 	const services = new Set(maps.asked.map((a) => a.service));
-	expect([...services].sort()).toEqual(["base", "search"]);
+	expect([...services].sort()).toEqual(["base", "photos", "search"]);
 	const searches = maps.asked.filter((a) => a.service === "search").map((a) => new URL(a.url));
 	for (const url of searches) {
 		expect([...url.searchParams.keys()].sort()).toEqual(["count", "format", "language", "name"]);
@@ -681,7 +712,8 @@ test("che cosa esce verso i servizi: la zona e il testo cercato, mai il viaggio,
 	for (const { url, headers } of maps.asked) {
 		const said = decodeURIComponent(url);
 		for (const secret of ["Giappone", "Anna", "Tokyo", "Osaka", "Ueno", "Ryokan", day(2), day(-3), id]) expect(said).not.toContain(secret);
-		expect(headers.referer ?? "").toBe("");
+		// Le foto le chiede un'immagine, che non prende `referrerPolicy` e porta il dominio: come `Origin`, mai la pagina.
+		expect(headers.referer ?? "").toBe(url.endsWith(".webp") ? `${new URL(page.url()).origin}/` : "");
 	}
 });
 

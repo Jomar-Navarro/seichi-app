@@ -442,7 +442,7 @@ function FullMap({
 	return (
 		<InSheetLayer>
 			<div ref={rootRef} className="fixed inset-0 z-50">
-				<div ref={shell} className="absolute inset-0 isolate overflow-hidden bg-map-sea">
+				<div ref={shell} className="absolute inset-0 isolate overflow-clip bg-map-sea">
 					<div {...dialogProps} className="absolute inset-0 outline-none">
 						<MapRound
 							label={back}
