@@ -110,8 +110,7 @@ SEICHI_DIR=$D SEICHI_SHOTS=$D/shots node .claude/skills/collauda-app/drive.mjs
 ```
 
 Gli script si eseguono **dal loro posto**: Node cerca `playwright` risalendo
-le cartelle fino al `node_modules` della radice. (Una versione precedente di
-questo file diceva di copiare il driver nella radice: non serve.)
+le cartelle fino al `node_modules` della radice.
 `SEICHI_DIR` e `SEICHI_SHOTS` sono **obbligatorie e senza default**, perché un
 default si risolverebbe dentro il repo e scriverebbe lì una sessione viva.
 `.gitignore` copre comunque `state.json`, `account.json` e `shots*/` come
@@ -152,27 +151,26 @@ verdi.
 - ⚠️ **Il primo tocco su "Archivia" NON scrive**: arma la conferma nello stato
   locale. Il driver si ferma lì: anche su un account di prova, un collaudo
   che legge non deve dipendere da uno che scrive.
-- ⚠️ **Molti pezzi sono montati due volte**, uno per breakpoint, e quello del
+- **Molti pezzi sono montati due volte**, uno per breakpoint, e quello del
   desktop è `display: none` sul telefono: il footer della sidebar, il
   selettore conti della home (#111). `getByText(…).first()` prende la copia
   nascosta. Si cerca per ruolo (`getByRole`, che salta i nascosti) o con
   `.filter({ visible: true })` **prima** di `.first()`.
-- ⚠️ **Un movimento NUOVO passa dal passo dell'importo**: per arrivare al
+- **Un movimento NUOVO passa dal passo dell'importo**: per arrivare al
   form serve un tasto e "Continua" (`passaImporto` nel driver). Uno
   ESISTENTE si apre sui dettagli (30d); l'importo è sul riepilogo in cima.
-- ⚠️ **Il tocco su un conto apre `/conti/[id]`** (#62); "Modifica" sta lì.
-- ⚠️ **Il tastierino del PIN in un contesto `hasTouch` si preme con `tap()`**,
+- **Il tocco su un conto apre `/conti/[id]`** (#62); "Modifica" sta lì.
+- **Il tastierino del PIN in un contesto `hasTouch` si preme con `tap()`**,
   non `click()`: deduplica pointerdown e click (il click fantasma della 26a),
   e i click sintetici di Playwright ci finiscono dentro.
-- ⚠️ **`locale: "it-IT"` nel contesto**: senza, Playwright manda
+- **`locale: "it-IT"` nel contesto**: senza, Playwright manda
   `Accept-Language: en-US` e l'app risponde in inglese.
-- ⚠️ **"Aprire la home" non è uno stato determinato**: il conto scelto si
+- **"Aprire la home" non è uno stato determinato**: il conto scelto si
   ricorda in un cookie. `?conto=` vuoto è un'istruzione ("tutti i conti") e
   batte la memoria — su home, `/analisi` e `/transazioni`.
-- ⚠️ **Dopo un `goto` lo splash copre la pagina per ~900ms**, e i grafici
-  Recharts entrano animati per ~1,5s: `shot()` aspetta entrambi, o lo scatto
-  mostra l'ensō in dissolvenza e un grafico a metà.
-- ⚠️ **La riga conto è un `div` col bottone dentro** (markup interattivo
+- **Dopo un `goto` lo splash copre la pagina per ~900ms**: `shot()` lo aspetta,
+  o lo scatto mostra l'ensō in dissolvenza.
+- **La riga conto è un `div` col bottone dentro** (markup interattivo
   annidato vietato), quindi l'importo è in un *fratello*: un selettore
   `button` che contenga `€` non aggancia niente e va in timeout. Puntare al
   nome del conto.

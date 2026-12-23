@@ -45,3 +45,37 @@ CLAUDE.md, `.claude/rules/` e `docs/storia/`, perché due copie divergono.
 `supabase/config.toml` diceva l'integrazione GitHub con *Deploy to production*
 acceso, scritto il 2026-11-10; la #157 l'ha spento. Ora dice spento, e perché
 le regole del file valgono lo stesso: basta riaccenderlo.
+
+### Il secondo taglio (2026-12-23)
+
+Dopo la #193 CLAUDE.md era risalito da 23.000 a 32.000 caratteri e 484 righe, più del
+doppio delle 200 che la documentazione di Claude Code consiglia: i file lunghi vengono
+seguiti peggio. Jomar ha chiesto se fosse vero, come si legge online, che coi modelli
+nuovi conviene cancellare CLAUDE.md e la storia.
+
+- **La storia non pesa**: Claude Code non la carica, la si apre quando serve.
+  Cancellarla toglierebbe il perché delle decisioni senza liberare contesto.
+- **CLAUDE.md sì**, e il criterio del taglio è uno: resta ciò che serve PRIMA di sapere
+  quale file si aprirà. Il resto arriva da sé, aprendo un file dell'area.
+
+Dov'è finito ogni pezzo:
+
+| cosa | dove |
+|---|---|
+| lo schema, le funzioni, le invarianti | `.claude/rules/schema.md`, nuovo |
+| i dettagli di errori, limiti, ambiente, sorveglianza | `.claude/rules/server.md`, nuovo |
+| quattro parole dei viaggi | `.claude/rules/viaggi.md` |
+| l'indice della storia | `docs/storia/README.md`, nuovo |
+| «Stato» | la board; l'ultima versione in `ordine-delle-fasi` |
+| stack, accesso, l'albero delle cartelle | tolti: erano già in `pwa.md`, `auth.md`, `stili.md` e nel README |
+
+- **I numeri delle regole e delle lezioni sono rimasti gli stessi**: il codice li cita
+  («lezione 8», «regola 10»).
+- **Una regola d'area non arriva sempre**: la caricano Read, Edit e Write su un file
+  dell'area, e dalla shell solo la lettura di un file alla volta (`cat`, `head`, `grep`),
+  senza pipe né redirezioni; `sed -i` no. Più roba si sposta nelle regole, più questo
+  conta, ed è la regola 2 di «Prima di scrivere codice». La prima stesura diceva che dalla
+  shell non arrivano mai: era falso, e l'ha trovato la revisione.
+- Uno script ha cercato nel nuovo insieme ogni termine tecnico del vecchio file: aveva
+  perso `store/useUIStore.ts`; rileggendo mancavano anche gli export non async da
+  `"use server"`. Rimessi.

@@ -159,9 +159,9 @@ docs/storia/         la storia di ogni fase e issue
 ## Dove sta il resto
 
 - **`CLAUDE.md`**: le regole che valgono ovunque, il glossario (una parola, un
-  significato), lo schema del database e lo stato del progetto.
-- **`.claude/rules/`**: le regole di dettaglio per area (database, stili,
-  accesso, test…), ognuna col suo perché.
+  significato) e le lezioni di metodo.
+- **`.claude/rules/`**: le regole di dettaglio per area (server, stili, accesso,
+  test…), ognuna col suo perché; lo schema del database è `schema.md`.
 - **`docs/storia/`**: decisioni, alternative scartate e difetti di ogni fase.
-  Prima di cambiare un'area si legge la sua storia: l'indice è in `CLAUDE.md`.
+  Prima di cambiare un'area si legge la sua storia: l'indice è il suo `README.md`.
 - **La board** del progetto su GitHub: cosa resta da fare.
