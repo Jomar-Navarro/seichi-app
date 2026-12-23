@@ -11,11 +11,14 @@ import TextAction from "@/components/UI/TextAction";
 import TextArea from "@/components/UI/TextArea";
 import { fill } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
-import { mapsHref, nightsOf, proposeStop, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
+import { countryName } from "@/lib/places";
+import { directionsFrom, mapsHref, nightsOf, proposeStop, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 import { EntryFooter, TripPanel, useTripDates } from "./TripPieces";
+import TripDirections from "./TripDirections";
+import TripPlaceField, { type Spot } from "./TripPlaceField";
 import { ModeIcon, ModePicker, useStopWords } from "./TripStopPieces";
 
 interface TripStopSheetProps {
@@ -33,12 +36,16 @@ interface TripStopSheetProps {
  * ⚠️ Chi lo usa lo monta e lo smonta: montare è l'azzeramento (`react.md`).
  */
 export default function TripStopSheet({ trip, stop, onRecordLodging, onClose }: TripStopSheetProps) {
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
 	const dates = useTripDates();
 	const words = useStopWords();
 	const [editing, setEditing] = useState(false);
 
 	if (stop === null || editing) return <StopForm trip={trip} stop={stop} focusOnMount={editing} onClose={onClose} />;
+
+	/** «Kyoto, Giappone»: due città con lo stesso nome non si confondono, qui e in Google Maps. */
+	const place = [stop.place, countryName(stop.country, locale)].filter(Boolean).join(", ");
+	const from = directionsFrom(trip.stops, trip.stops.findIndex((other) => other.id === stop.id));
 
 	return (
 		<TripPanel
@@ -59,10 +66,10 @@ export default function TripStopSheet({ trip, stop, onRecordLodging, onClose }: 
 					<CommandRow
 						wrap
 						icon={<MapPin size={22} strokeWidth={1.5} />}
-						label={stop.place}
+						label={place}
 						subtitle={t.trips.stops.maps}
 						trailing="external"
-						href={mapsHref(stop.place)}
+						href={mapsHref(place)}
 					/>
 					{stop.lodging && (
 						<CommandRow wrap icon={<Bed size={22} strokeWidth={1.5} />} label={stop.lodging} subtitle={t.trips.stops.lodging} trailing="none" />
@@ -86,6 +93,7 @@ export default function TripStopSheet({ trip, stop, onRecordLodging, onClose }: 
 						/>
 					)}
 				</StoneGroup>
+				{from && <TripDirections from={from} to={stop} />}
 				{/* Una gita in giornata non ha un alloggio da pagare, a meno che non sia scritto. */}
 				{!trip.closed && (nightsOf(stop) > 0 || stop.lodging) && (
 					<StoneGroup>
@@ -109,7 +117,12 @@ function StopForm({ trip, stop, focusOnMount, onClose }: { trip: Trip; stop: Tri
 	/** Uno per apertura: un secondo tocco, o la rete che cade dopo aver salvato, riscrive la stessa riga. */
 	const [id] = useState(() => stop?.id ?? newUuid());
 	const [proposal] = useState(() => (stop ? null : proposeStop(trip.stops, trip)));
-	const [place, setPlace] = useState(stop?.place ?? "");
+	const [spot, setSpot] = useState<Spot>({
+		place: stop?.place ?? "",
+		latitude: stop?.latitude ?? null,
+		longitude: stop?.longitude ?? null,
+		country: stop?.country ?? null,
+	});
 	const [from, setFrom] = useState(stop?.start_date ?? proposal?.from ?? "");
 	const [to, setTo] = useState(stop?.end_date ?? proposal?.to ?? "");
 	const [lodging, setLodging] = useState(stop?.lodging ?? "");
@@ -124,7 +137,7 @@ function StopForm({ trip, stop, focusOnMount, onClose }: { trip: Trip; stop: Tri
 	}, [focusOnMount]);
 
 	const tooLong = (text: string, max: number, message: string) => (notesLength(text.trim()) > max ? fill(message, { max }) : undefined);
-	const placeError = tooLong(place, STOP_PLACE_MAX, t.trips.stops.placeInvalid);
+	const placeError = tooLong(spot.place, STOP_PLACE_MAX, t.trips.stops.placeInvalid);
 	const lodgingError = tooLong(lodging, STOP_TEXT_MAX, t.trips.stops.tooLong);
 	const arrivalError = tooLong(arrival, STOP_TEXT_MAX, t.trips.stops.tooLong);
 	const datesError = from !== "" && to !== "" && to < from;
@@ -153,7 +166,7 @@ function StopForm({ trip, stop, focusOnMount, onClose }: { trip: Trip; stop: Tri
 				aria-label={stop ? t.trips.stops.editTitle : t.trips.stops.newTitle}
 				className="mt-3 flex flex-col gap-5 outline-none"
 			>
-				<Field label={t.trips.stops.place} placeholder={t.trips.stops.placeHint} value={place} onChange={(e) => setPlace(e.target.value)} error={placeError} />
+				<TripPlaceField value={spot} onChange={setSpot} error={placeError} />
 				<div className="flex flex-col gap-2">
 					<div className="grid grid-cols-2 gap-3">
 						<div className="flex flex-col gap-2 min-w-0">
@@ -218,8 +231,8 @@ function StopForm({ trip, stop, focusOnMount, onClose }: { trip: Trip; stop: Tri
 			<EntryFooter
 				inline
 				editing={stop !== null}
-				valid={place.trim() !== "" && from !== "" && to !== "" && !datesError && !placeError && !lodgingError && !arrivalError}
-				save={() => saveTripStop({ id, tripId: trip.id, place, start_date: from, end_date: to, lodging, arrival_mode: mode, arrival, notes })}
+				valid={spot.place.trim() !== "" && from !== "" && to !== "" && !datesError && !placeError && !lodgingError && !arrivalError}
+				save={() => saveTripStop({ id, tripId: trip.id, ...spot, start_date: from, end_date: to, lodging, arrival_mode: mode, arrival, notes })}
 				remove={() => deleteTripStop(id)}
 				labels={{
 					save: t.trips.stops.save,

@@ -41,7 +41,11 @@ interface CommonProps {
 	className?: string;
 }
 
-type AsLink = CommonProps & { href: string };
+type AsLink = CommonProps & {
+	href: string;
+	/** Porta fuori da Seichi, in un'altra app o scheda (Google Maps, #320). */
+	external?: boolean;
+};
 type AsButton = CommonProps & { href?: undefined } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">;
 
 export type ButtonProps = AsLink | AsButton;
@@ -64,6 +68,14 @@ export default function Button(props: ButtonProps) {
 	const { variant = "primary", size = "regular", icon, children, className = "" } = props;
 	const classes = `${BASE} ${SIZE[size]} ${VARIANT[variant]} ${className}`;
 
+	if (props.href !== undefined && props.external) {
+		return (
+			<a href={props.href} target="_blank" rel="noopener noreferrer" className={classes}>
+				{icon}
+				{children}
+			</a>
+		);
+	}
 	if (props.href !== undefined) {
 		return (
 			<Link href={props.href} className={classes}>
