@@ -18,7 +18,7 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   v2 · `backwards` sempre falso: cade lo stesso, tornando indietro;
  *   v3 · `prefersReducedMotion()` ignorato in `choose()`: cade «movimento ridotto»;
  *   v4 · `halt()` tolto dall'ascoltatore di `pointerdown`: cade «un dito la ferma»;
- *   v5 · `this.drawn` sempre a 1 in `playAll()`: cade «mostra tutte»;
+ *   v5 · `this.drawn[leg]` sempre a 1 in `draw()`: cade «mostra tutte»;
  *   v6 · `covered` ignorato in `TripMap`: cade «una tappa nuova»;
  *   v7 · `extra.finish()` tolto da `halt()`: cade «un dito la ferma», sull'anello.
  */

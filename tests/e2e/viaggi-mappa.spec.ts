@@ -32,13 +32,15 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   p19 · `setKinds(false)` tolto da `choose()`: cade «sul computer la mappa si usa»;
  *   p20 · `this.there()` sempre vero: cade lo stesso, tornando su Kyoto;
  *   p21 · `doubleClickZoom.disable()` tolto: cade lo stesso, coi due clic;
- *   p22 · `mutes` sempre falso: cade «le foto mute»;
+ *   p22 · `mutes` sempre falso: cade «le foto mute», e «il tipo di mappa resta scelto»;
  *   p23 · `rest()` tolto dal ramo `free` di `setRoute()`: cade «una tappa nuova dopo aver trascinato»;
  *   p24 · `last?.failed ? null` tolto da `close()`: cade «la ricerca che non risponde»;
  *   p25 · `stillFits` tolto dall'elenco: cade «un posto si sceglie»;
  *   p26 · la voce «così com'è» che tiene il punto: cade lo stesso;
  *   p27 · la trasparenza sul fondo intero invece che sulla tela: cade «si guasta a tutto schermo»;
- *   p28 · `choose()` dopo `dock()` in `TripMap`: cade «sul computer la mappa si usa», stringendo.
+ *   p28 · `choose()` dopo `dock()` in `TripMap`: cade «sul computer la mappa si usa», stringendo;
+ *   p29 · il fuoco non ridato dopo «Riprova»: cade «una mappa che non risponde»;
+ *   p30 · il fuoco non ridato chiudendo i tipi di mappa: cade «con la tastiera».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -273,7 +275,8 @@ test("se si guasta a tutto schermo lo dice lì, anche con una tappa scelta; e pr
 	await expect(page.locator(CANVAS)).toBeAttached();
 	await still(page);
 	expect(await opacity(page, CANVAS)).toBe(0);
-	expect(await opacity(page, "[data-map-stop]")).toBe(1);
+	// Lo schermo intero compare sfumando: si aspetta che abbia finito.
+	await expect.poll(() => opacity(page, "[data-map-stop]")).toBe(1);
 	const from = await pin(page, "Kyoto");
 	await drag(page, from, 60, 90);
 	await expect.poll(async () => Math.round((await pin(page, "Kyoto")).y - from.y)).toBe(90);
@@ -307,7 +310,7 @@ test("la scheda grafica che il dispositivo toglie e ridà: i numeri vanno avanti
 		gpu.loseContext();
 	});
 	await expect.poll(() => opacity(page, CANVAS)).toBe(0);
-	expect(await opacity(page, "[data-map-stop]")).toBe(1);
+	await expect.poll(() => opacity(page, "[data-map-stop]")).toBe(1);
 	await full(page).getByRole("button", { name: "Tappa 2, Kyoto" }).click();
 	await expect(full(page).getByText("Da Tokyo a Kyoto")).toBeVisible();
 	await still(page);

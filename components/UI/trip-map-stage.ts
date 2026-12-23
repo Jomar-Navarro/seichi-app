@@ -220,7 +220,6 @@ export class TripMapStage {
 		const move = flight(from, target, this.size);
 		const drawings = route.legs.flatMap((leg, i): Drawing[] => (added.includes(leg.from) || added.includes(leg.to) ? [{ leg: i, start: 0, ms: 0, ease: easeDraw, ride: false }] : []));
 		drawings.forEach((drawing, i) => Object.assign(drawing, { start: 180 + (i === 0 ? 0 : 560 + (i - 1) * 320), ms: i === 0 ? 560 : 320 }));
-		for (const { leg } of drawings) this.drawn[leg] = 0;
 		for (const i of added) this.pulse(route.stops[i].id, [{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], 360, 640);
 		this.run(Math.max(FLY_MS, ...drawings.map(({ start, ms }) => start + ms)), (elapsed) => {
 			this.draw(drawings, elapsed);
@@ -395,7 +394,6 @@ export class TripMapStage {
 			start += ms + PAUSE_MS;
 			return drawing;
 		});
-		this.drawn = legs.map(() => 0);
 		const beats = drawings.flatMap(({ leg, start: at, ms }) => [{ stop: legs[leg].from, at }, { stop: legs[leg].to, at: at + ms }]).filter(({ stop, at }, i, all) => i === 0 || stop !== all[i - 1].stop || at - all[i - 1].at > PAUSE_MS + 1);
 		this.run(Math.max(OPEN_MS, start), (elapsed) => {
 			while (beats.length > 0 && elapsed >= beats[0].at) this.beat(stops[beats.shift()!.stop].id);
