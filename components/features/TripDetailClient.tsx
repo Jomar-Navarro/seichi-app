@@ -234,6 +234,8 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 	const openCash = () => setPanel({ kind: "cash", exchange: null });
 	/** La riga dei contanti è anche il posto dove si segna un cambio. */
 	const cashRow = cash.length > 0 || (abroad && !trip.closed);
+	/** Prima di partire non c'è niente da chiudere: senza nemmeno il cambio, «Altro» non c'è. */
+	const more = !before || !cashRow;
 	const collapsed = !showAll && trip.expenses.length > FIRST_ENTRIES;
 
 	return (
@@ -370,62 +372,66 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 							</ListSheet>
 						</section>
 					)}
-					<section aria-labelledby="trip-more-title">
-						<SectionTitle id="trip-more-title">{t.trips.moreTitle}</SectionTitle>
-						{deleting ? (
-							<TripDelete trip={trip} onCancel={() => setDeleting(false)} />
-						) : (
-							<StoneGroup>
-								{/* Dove si paga nella mia valuta la riga dei contanti non c'è, e un cambio può servire lo stesso. */}
-								{!trip.closed && !cashRow && (
-									<CommandRow
-										icon={<Coins size={22} strokeWidth={1.5} />}
-										label={t.trips.cash.command}
-										subtitle={t.trips.cash.commandHint}
-										trailing="none"
-										onClick={openCash}
-									/>
-								)}
-								{trip.closed ? (
-									<CommandRow
-										icon={<LockOpen size={22} strokeWidth={1.5} />}
-										label={t.trips.reopen}
-										subtitle={t.trips.reopenHint}
-										trailing="none"
-										disabled={busy}
-										onClick={() => void setClosed(false)}
-									/>
-								) : (
-									<CommandRow
-										icon={<Lock size={22} strokeWidth={1.5} />}
-										label={t.trips.close}
-										subtitle={
-											alone ? t.trips.closeAlone : payments.length === 0 ? t.trips.closeReady : fill(t.trips.closeMissing, { amount: money(toSettle) })
-										}
-										trailing="none"
-										disabled={busy || payments.length > 0}
-										onClick={() => void setClosed(true)}
-									/>
-								)}
-								{trip.closed && (
-									<CommandRow
-										icon={<Trash2 size={22} strokeWidth={1.5} />}
-										label={t.trips.form.delete}
-										subtitle={t.trips.form.deleteHint}
-										trailing="none"
-										tone="danger"
-										disabled={busy}
-										onClick={() => setDeleting(true)}
-									/>
-								)}
-							</StoneGroup>
-						)}
-						{closeError && (
-							<p role="alert" className="mt-3 text-note text-aka-ink">
-								{closeError}
-							</p>
-						)}
-					</section>
+					{more && (
+						<section aria-labelledby="trip-more-title">
+							<SectionTitle id="trip-more-title">{t.trips.moreTitle}</SectionTitle>
+							{deleting ? (
+								<TripDelete trip={trip} onCancel={() => setDeleting(false)} />
+							) : (
+								<StoneGroup>
+									{/* Dove si paga nella mia valuta la riga dei contanti non c'è, e un cambio può servire lo stesso. */}
+									{!trip.closed && !cashRow && (
+										<CommandRow
+											icon={<Coins size={22} strokeWidth={1.5} />}
+											label={t.trips.cash.command}
+											subtitle={t.trips.cash.commandHint}
+											trailing="none"
+											onClick={openCash}
+										/>
+									)}
+									{trip.closed ? (
+										<CommandRow
+											icon={<LockOpen size={22} strokeWidth={1.5} />}
+											label={t.trips.reopen}
+											subtitle={t.trips.reopenHint}
+											trailing="none"
+											disabled={busy}
+											onClick={() => void setClosed(false)}
+										/>
+									) : (
+										!before && (
+											<CommandRow
+												icon={<Lock size={22} strokeWidth={1.5} />}
+												label={t.trips.close}
+												subtitle={
+													alone ? t.trips.closeAlone : payments.length === 0 ? t.trips.closeReady : fill(t.trips.closeMissing, { amount: money(toSettle) })
+												}
+												trailing="none"
+												disabled={busy || payments.length > 0}
+												onClick={() => void setClosed(true)}
+											/>
+										)
+									)}
+									{trip.closed && (
+										<CommandRow
+											icon={<Trash2 size={22} strokeWidth={1.5} />}
+											label={t.trips.form.delete}
+											subtitle={t.trips.form.deleteHint}
+											trailing="none"
+											tone="danger"
+											disabled={busy}
+											onClick={() => setDeleting(true)}
+										/>
+									)}
+								</StoneGroup>
+							)}
+							{closeError && (
+								<p role="alert" className="mt-3 text-note text-aka-ink">
+									{closeError}
+								</p>
+							)}
+						</section>
+					)}
 				</div>
 			</div>
 

@@ -796,7 +796,7 @@ export const en: Dictionary = {
 			accountLocked: "This account belongs to a trip: only the trip's expenses can move it.",
 			movementLocked: "This transaction is part of a trip: change it from the trip expense.",
 			accountManaged: "This account is managed by its trip: change it from there.",
-			currencyLocked: "You can't change currency while a trip is open: its expenses are already converted into the current one. Close the trip first.",
+			currencyLocked: "You can't change currency while a trip is open: its expenses are already converted into the current one. Close the trip first, or delete it if it hasn't started yet.",
 			otherCurrency: "You have changed currency since this trip was created: to reopen it, set the previous one again in Settings.",
 			noReceipts: "Receipts can't be attached to a trip transaction.",
 		},
