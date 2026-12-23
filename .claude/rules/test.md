@@ -68,7 +68,8 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    - Ogni chiamata dei test al database passa da `assertLocal()`, e il server
      non si riusa mai.
 2. **`e2e:build` e `npm run build` si sostituiscono in `.next`**: dopo l'una,
-   l'altra va rifatta.
+   l'altra va rifatta. La prima mette i file statici dove li mette Vercel
+   (`scripts/e2e-adapter.mjs`), la seconda dove li mette Next: in CI girano tutt'e due.
 3. **`supabase/config.toml` descrive solo il database locale**: mai `[remotes]`,
    bucket o funzioni (vedi `database.md`).
    - Le chiavi JWT locali sono ES256 come in produzione (`signing_keys.json`,

@@ -43,6 +43,9 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
      l'audit rifiuta ogni voce oltre i 600 KB. Perché: ogni telefono la
      riscaricherebbe a ogni versione, e offline una mappa non c'è. Una cosa
      pesante che serve a una pagina sola si esclude allo stesso modo.
+   - Un file di build si cerca in tutto `static/`, mai in `static/chunks/`:
+     su Vercel chunk e media stanno in `static/immutable/`. Perché: la CI era
+     verde e il deploy cadeva (#320).
    - `runtimeCaching` ha una rotta sola, `NetworkOnly` sui documenti, che esiste
      per agganciare il fallback offline: i `fallbacks` da soli non scattano.
    - Niente `defaultCache`.

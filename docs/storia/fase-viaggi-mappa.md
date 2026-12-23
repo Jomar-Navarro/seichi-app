@@ -123,6 +123,15 @@ niente era una riga superflua. Un'altra non cadeva perché l'animazione dell'ane
 del documento, sotto carico finiva da sola prima del controllo. E due scenari che cadevano a caso avevano
 ragione: la tela nasceva sfumando via, e la riga evidenziata si perdeva all'arrivo della risposta.
 
+### Trovato dall'anteprima di Vercel
+
+**La build cadeva solo lì, con la CI verde.** Per tenere la mappa fuori dal precache la si cerca fra i
+chunk, e se non c'è la build si ferma. Su Vercel però Next li scrive in `static/immutable/`, perché glielo
+chiede l'adattatore di Vercel, e la ricerca guardava in `static/chunks/`. Il controllo ha fatto il suo
+mestiere: senza, un megabyte di mappa sarebbe finito su ogni telefono. Ma nessuna prova poteva vederlo,
+perché nessuna costruiva l'app come in produzione. Ora la build dei test usa un adattatore che accende la
+stessa opzione (`scripts/e2e-adapter.mjs`), e la suite intera gira su quella disposizione.
+
 ### Collaudo
 
 - `lib/trip-map.test.ts` (proiezione, inquadrature, percorsi, nomi), `lib/places.test.ts`,
