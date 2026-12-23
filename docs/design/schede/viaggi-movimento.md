@@ -108,7 +108,8 @@ proposto qui):
 - **Tutto l'itinerario**: il mezzo disegna la strada una tappa alla volta, 560-900 a tratta e 1300
   in aereo, con 90 di pausa; ogni numero risponde quando lo raggiunge.
 - **La tratta in aereo** è un arco più curvo delle altre: 0,42 della distanza, contro 0,16.
-- **Un tocco a metà** riparte da dove si trova la mappa.
+- **Un tocco a metà** ferma tutto e riparte da dove si trova la mappa; ciò che accompagna il volo
+  (l'anello, un numero che batte) arriva subito alla fine. Il secondo colpo di un doppio clic non conta.
 
 ## 5. Il 3D (#320)
 
@@ -194,5 +195,3 @@ incollare: non ha tipi, dizionari né test.
 
 - **Il globo parte toccando «Mostra tutte le tappe» con il 3D acceso.** Nel prototipo è un momento a
   sé: dove metterlo nell'app è una proposta.
-- **«Come ti sposti» può partire dal mezzo della tappa** (treno e autobus → Mezzi, auto → Auto, a
-  piedi → A piedi). È una proposta, non nel prototipo.

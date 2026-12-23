@@ -10,7 +10,8 @@
  *
  * Tre controlli, perché il service worker mette in cache per tre strade:
  *
- *   A. il PRECACHE — il manifest scritto a build time. Allow-list di URL.
+ *   A. il PRECACHE — il manifest scritto a build time. Allow-list di URL, e un
+ *      tetto di peso per voce (#320).
  *   B. il RUNTIME (#127) — fino alla #127 l'audit guardava solo A, e un
  *      `defaultCache` di Serwist (che mette in cache le pagine) passava verde:
  *      metà del rischio per cui lo script esiste gli sfuggiva. Ora ogni
@@ -44,7 +45,7 @@
  * vengono da `app/sw.ts`.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as espree from "espree";
 import * as eslintScope from "eslint-scope";
@@ -244,6 +245,21 @@ for (const e of entries) {
 				"   MAI una rotta applicativa: è ciò che questo controllo esiste per impedire.",
 		);
 	}
+}
+
+// La mappa delle tappe (#320) si scarica solo aprendola. Un tetto per voce, e non il nome della
+// libreria: vale per la prossima cosa pesante, che nessuno si ricorderà di escludere. La più grande
+// oggi è Recharts, 400 KB.
+const MAX_ENTRY_KB = 600;
+for (const { url } of entries) {
+	if (url === OFFLINE_URL) continue;
+	const file = join(process.cwd(), url.startsWith("/_next/") ? `.next/${url.slice("/_next/".length)}` : `public${url}`);
+	if (!existsSync(file)) {
+		problems.push(`A. Nel precache un file che la build non ha: ${url}`);
+		continue;
+	}
+	const kb = Math.round(statSync(file).size / 1024);
+	if (kb > MAX_ENTRY_KB) problems.push(`A. Nel precache una voce da ${kb} KB, oltre i ${MAX_ENTRY_KB}: ${url}\n   La scaricherebbe ogni telefono a ogni versione. Se serve solo a una pagina va esclusa in build-sw.mjs.`);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { currentStop, lodgingDate, lodgingMissing, mapsHref, nightNumber, nightsOf, outsideTrip, proposeStop, stopsInBrief } from "./trip-stops";
+import { currentStop, directionsFrom, directionsHref, isStorablePoint, lodgingDate, lodgingMissing, mapsHref, nightNumber, nightsOf, outsideTrip, proposeStop, stopsInBrief, travelBy } from "./trip-stops";
 
 /* Le tappe di un viaggio (#319), con quello della scheda: 3–16 novembre. */
 const stop = (start: string, end: string) => ({ start_date: `2026-11-${start}`, end_date: `2026-11-${end}` });
@@ -167,5 +167,74 @@ describe("il posto in Google Maps", () => {
 		expect(url.origin + url.pathname).toBe("https://www.google.com/maps/search/");
 		expect(url.hash).toBe("");
 		expect([...url.searchParams]).toEqual([["api", "1"], ["query", "Caffè & Té, piazza #3?api=2"]]);
+	});
+});
+
+/* Il punto sulla mappa e le indicazioni (#320). */
+const at = (place: string, latitude: number | null = null, longitude: number | null = null) => ({ place, latitude, longitude });
+const TOKYO_AT = at("Tokyo", 35.6895, 139.69171);
+const KYOTO_AT = at("Kyoto", 35.02107, 135.75385);
+
+describe("il punto di una tappa", () => {
+	it.each([
+		["nessun punto", { latitude: null, longitude: null, country: null }, true],
+		["un punto col paese", { latitude: 35.02107, longitude: 135.75385, country: "JP" }, true],
+		["un punto senza paese", { latitude: -90, longitude: 180, country: null }, true],
+		["mezzo punto", { latitude: 35, longitude: null, country: null }, false],
+		["un paese senza punto", { latitude: null, longitude: null, country: "JP" }, false],
+		["oltre il polo", { latitude: 90.1, longitude: 0, country: null }, false],
+		["oltre il giro del mondo", { latitude: 0, longitude: -181, country: null }, false],
+		["un numero che non lo è", { latitude: Number.NaN, longitude: 0, country: null }, false],
+		["una sigla scritta male", { latitude: 0, longitude: 0, country: "jp" }, false],
+	])("%s", (_, point, expected) => {
+		expect(isStorablePoint(point)).toBe(expected);
+	});
+});
+
+describe("le indicazioni da una tappa all'altra", () => {
+	it("si parte dalla tappa prima, e la prima non ne ha", () => {
+		expect(directionsFrom([TOKYO_AT, KYOTO_AT], 0)).toBeNull();
+		expect(directionsFrom([TOKYO_AT, KYOTO_AT], 1)).toBe(TOKYO_AT);
+	});
+
+	it("salta una tappa che non è un posto, se quella d'arrivo lo è", () => {
+		expect(directionsFrom([TOKYO_AT, at("In volo"), KYOTO_AT], 2)).toBe(TOKYO_AT);
+	});
+
+	it("senza punti restano i nomi", () => {
+		const farm = at("Casa di campagna");
+		expect(directionsFrom([TOKYO_AT, farm], 1)).toBe(TOKYO_AT);
+		expect(directionsFrom([farm, KYOTO_AT], 1)).toBe(farm);
+	});
+
+	it("nello stesso posto non c'è strada da fare", () => {
+		expect(directionsFrom([KYOTO_AT, { ...KYOTO_AT, place: "Kyoto, la stazione" }], 1)).toBeNull();
+		expect(directionsFrom([at("Osaka"), at("Osaka")], 1)).toBeNull();
+	});
+
+	it("un indice che non c'è non lancia", () => {
+		expect(directionsFrom([], 0)).toBeNull();
+		expect(directionsFrom([KYOTO_AT], -1)).toBeNull();
+	});
+
+	it("il punto esce in coordinate, il nome così com'è scritto", () => {
+		const url = new URL(directionsHref(at("Caffè & Té #3"), KYOTO_AT, "walking"));
+		expect(url.origin + url.pathname).toBe("https://www.google.com/maps/dir/");
+		expect([...url.searchParams]).toEqual([
+			["api", "1"],
+			["origin", "Caffè & Té #3"],
+			["destination", "35.02107,135.75385"],
+			["travelmode", "walking"],
+		]);
+	});
+
+	it.each([
+		["auto", "driving"],
+		["piedi", "walking"],
+		["treno", "transit"],
+		["aereo", "transit"],
+		[null, "transit"],
+	] as const)("arrivando in %s si parte da %s", (mode, travel) => {
+		expect(travelBy(mode)).toBe(travel);
 	});
 });

@@ -1133,7 +1133,7 @@ export const it = {
 			start: "Aggiungi le tappe",
 			startHint: "Dove vai, da quando a quando",
 			emptyTitle: "Dove si va?",
-			emptyDescription: "Scrivi i posti e i giorni: li ritrovi in ordine.",
+			emptyDescription: "Scrivi i posti e i giorni: li ritrovi in ordine, e sulla mappa.",
 			addFirst: "Aggiungi la prima tappa",
 			add: "Aggiungi una tappa",
 			none: "Nessuna tappa.",
@@ -1164,6 +1164,57 @@ export const it = {
 			proposedAfter: "Proposte: dalla fine di {place} alla fine del viaggio.",
 			proposedFree: "Proposte: i primi giorni ancora senza una tappa.",
 			covered: "Ogni giorno del viaggio ha già una tappa: scegli tu le date.",
+			/** Il posto cercato mentre si scrive (#320). */
+			search: {
+				/** Per lo screen reader: quante voci sono comparse sotto il campo. */
+				found: { one: "{n} posto trovato", other: "{n} posti trovati" },
+				none: "Nessun posto con questo nome",
+				failed: "La ricerca non risponde",
+				asIs: "Usa «{text}» così com'è",
+				asIsHint: "Resta nell'elenco, non sulla mappa",
+				source: "Ricerca {service} · dati {data}",
+				onMap: "Sulla mappa: {country}.",
+				onMapPlain: "Sulla mappa.",
+				offMap: "Non è sulla mappa: tocca il campo e scegli un posto.",
+			},
+			/** Un avviso sotto una tappa, quando le altre sulla mappa ci sono. */
+			offMap: "Non è sulla mappa",
+			/** Al posto della mappa, quando nessuna tappa ha un punto. */
+			noneOnMap: "Nessuna tappa è sulla mappa",
+			noneOnMapHint: "Modificane una e scegli il posto fra quelli trovati",
+			directions: {
+				from: "Da {from} a {to}",
+				travel: "Come ti sposti",
+				by: { transit: "Mezzi", driving: "Auto", walking: "A piedi" },
+				open: "Indicazioni in Google Maps",
+			},
+			map: {
+				title: "Le tappe sulla mappa",
+				/** Il nome della mappa quando ci si arriva con la tastiera: non si legge a schermo. */
+				hands: "Mappa: le frecce la spostano, + e − la ingrandiscono e la riducono",
+				open: "Apri la mappa a tutto schermo",
+				back: "Torna alle tappe",
+				all: "Mostra tutte le tappe",
+				count: { one: "{n} tappa sulla mappa", other: "{n} tappe sulla mappa" },
+				hint: "Tocca un numero per andarci",
+				pin: "Tappa {n}, {place}",
+				pinToday: "Tappa {n}, {place}, oggi",
+				kind: "Tipo di mappa",
+				kinds: { mappa: "Mappa", satellite: "Satellite", rilievo: "Rilievo", trasporti: "Trasporti" },
+				kindKept: "La prossima volta si apre così.",
+				/** Sotto «Trasporti»: da lontano è uguale alla mappa semplice. */
+				linesNear: "Avvicinati per vedere le linee.",
+				/** Mancano le foto o il rilievo, il resto c'è. */
+				kindFailed: "{kind} non risponde: per ora resta la mappa semplice.",
+				failed: "La mappa non risponde",
+				unsupported: "Qui la mappa non si vede",
+				unsupportedHint: "Questo browser non sa disegnarla. Le tappe restano nell'elenco.",
+				listStays: "Le tappe restano nell'elenco",
+				/** Davanti a «© OpenStreetMap»: di chi sono i dati. */
+				data: "dati",
+				photos: "Immagini",
+				relief: "Rilievo",
+			},
 			maps: "Apri in Google Maps",
 			expense: "Registra la spesa dell'alloggio",
 			expenseHint: "Si apre con nome e data già scritti",
@@ -2862,7 +2913,7 @@ export const it = {
 					budget_plan_rows:
 						"data/budget_plan_rows.json — le cifre di ogni piano: side «soldi» è quanto si vuole spendere, «voci» è il limite di una categoria, al giorno se per_day è vero.",
 					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali da portare.",
-					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, e note.",
+					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, note, e il punto sulla mappa col suo paese, per quelle scelte dalla ricerca.",
 				},
 				notesHeading: "Come leggere i numeri",
 				notes: {

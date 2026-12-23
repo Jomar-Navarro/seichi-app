@@ -11,6 +11,9 @@ const stop = (id: string, start_date: string, end_date: string, rest: Partial<Tr
 	arrival_mode: null,
 	arrival: null,
 	notes: null,
+	latitude: null,
+	longitude: null,
+	country: null,
 	...rest,
 });
 

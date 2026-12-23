@@ -224,6 +224,18 @@
 	--track: rgba(74, 62, 40, 0.14);
 	/* Il fondo di un campo. */
 	--field: rgba(255, 255, 255, 0.6);
+
+	/* La mappa delle tappe (#320): il mare finché non arriva, il numero, il suo
+	   contorno, la strada di punti, e le parole scritte sopra. I colori del
+	   mondo stanno in `lib/map-style.ts`, che non può leggere questi. */
+	--map-sea: #c9d4d8;
+	--shadow-map: 0 14px 32px rgba(74, 66, 50, 0.14);
+	--map-pin: #fdfbf6;
+	--map-edge: #fdfbf6;
+	--map-rim: rgba(74, 66, 50, 0.45);
+	--map-road: #33373d;
+	--map-note: rgba(253, 251, 246, 0.88);
+	--map-ink: #33373d;
 }
 
 /* ============================================================
@@ -367,6 +379,16 @@
 	--selected: #34312c;
 	--track: rgba(236, 230, 218, 0.16);
 	--field: rgba(236, 230, 218, 0.05);
+
+	/* La mappa delle tappe (#320). */
+	--map-sea: #15191b;
+	--shadow-map: 0 18px 40px rgba(0, 0, 0, 0.35);
+	--map-pin: #34312c;
+	--map-edge: #1b1a18;
+	--map-rim: rgba(236, 230, 218, 0.55);
+	--map-road: #ece6da;
+	--map-note: rgba(27, 26, 24, 0.8);
+	--map-ink: #ece6da;
 }
 
 /* ============================================================
@@ -434,6 +456,11 @@
 	--color-selected: var(--selected);
 	--color-track: var(--track);
 	--color-field: var(--field);
+	--color-map-sea: var(--map-sea);
+	--color-map-pin: var(--map-pin);
+	--color-map-note: var(--map-note);
+	--color-map-ink: var(--map-ink);
+	--color-map-road: var(--map-road);
 
 	/*
 	 * D1 — Geist, applicato davvero. `app/layout.tsx` carica il font e mette
@@ -789,6 +816,44 @@ body {
 /* La strada fra due tappe (#319): una fila di punti, larga quanto il numero e al suo centro. */
 @utility stop-path {
 	background: radial-gradient(circle, var(--line-strong) 1.25px, transparent 1.6px) center top / 4px 7px repeat-y;
+}
+
+/* Sopra le foto (#320) mare e boschi sono scuri in tutti e due i temi, e con
+   loro il numero di oggi e il mezzo, che sono d'inchiostro pieno. */
+@utility map-over-photo {
+	--map-sea: #1d2a33;
+	--map-pin: #34312c;
+	--map-rim: rgba(236, 230, 218, 0.55);
+	--map-edge: rgba(20, 24, 27, 0.75);
+	--map-road: #ffffff;
+	--map-note: rgba(20, 24, 27, 0.82);
+	--map-ink: #ece6da;
+	--cta-bg: #ece6da;
+	--cta-text: #1b1a18;
+}
+
+/* Il nome accanto al numero di una tappa: da che parte sta lo scrive la scena
+   (`data-side`), e dal numero scelto, che è più grande, si scosta di più. */
+@utility map-name {
+	--map-reach: 21px;
+	[data-chosen] > & {
+		--map-reach: 29px;
+	}
+	&[data-side="right"] {
+		left: calc(50% + var(--map-reach));
+	}
+	&[data-side="left"] {
+		right: calc(50% + var(--map-reach));
+	}
+	&[data-side="top"] {
+		bottom: calc(50% + var(--map-reach));
+	}
+	&[data-side="bottom"] {
+		top: calc(50% + var(--map-reach));
+	}
+	&[data-side="none"] {
+		visibility: hidden;
+	}
 }
 
 /* La strada con il mezzo in mezzo (#326): 24 px senza punti, dove sta la sua icona. */

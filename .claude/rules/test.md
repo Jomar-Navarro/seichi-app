@@ -68,7 +68,8 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    - Ogni chiamata dei test al database passa da `assertLocal()`, e il server
      non si riusa mai.
 2. **`e2e:build` e `npm run build` si sostituiscono in `.next`**: dopo l'una,
-   l'altra va rifatta.
+   l'altra va rifatta. La prima mette i file statici dove li mette Vercel
+   (`scripts/e2e-adapter.mjs`), la seconda dove li mette Next: in CI girano tutt'e due.
 3. **`supabase/config.toml` descrive solo il database locale**: mai `[remotes]`,
    bucket o funzioni (vedi `database.md`).
    - Le chiavi JWT locali sono ES256 come in produzione (`signing_keys.json`,
@@ -106,7 +107,8 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    - un'assenza è vera anche un istante prima: aspetta la schermata finale;
    - `toBeVisible()` guarda il DOM, non lo schermo: un avviso che l'utente deve
      leggere si controlla anche con `toBeInViewport()` (l'avviso del tetto
-     dell'archivio era «visibile» sotto la BottomNav, `issue-162-archivio`);
+     dell'archivio era «visibile» sotto la BottomNav, `issue-162-archivio`), e
+     un antenato trasparente moltiplicando le opacità (`fase-viaggi-mappa`);
    - nelle fixture il parametro si chiama `provide`, non `use`;
    - dopo un aggiornamento di Playwright, `npx playwright install chromium
      firefox` (la CI aggiunge `--with-deps`, che porta le librerie di sistema
@@ -133,7 +135,8 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
      (`gesture()` in `foglio.spec.ts`), non con `page.mouse`: sotto carico fra
      due eventi passano più di 60 ms, e un colpo secco diventa un ripensamento.
      Ciò che dura un istante (chiudere e leggere la copia) sta in un solo
-     `evaluate`;
+     `evaluate`. Un `element.animate()` va con l'orologio del documento: chi
+     ferma `performance.now` fermi anche lui, o sotto carico finisce prima;
    - un'action che fallisce si prova con `route.fulfill({ status: 500 })`, non
      con `route.abort()`: quando la rete cade Next la ripete da sé, e l'errore
      non arriva mai (`issue-147-icone-libreria`);
@@ -144,6 +147,10 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    `.next/e2e-sentry.jsonl`; healthchecks sulla 3299, lo accende
    `salute-job.spec.ts` (scenario seriale). Le variabili le passa `e2e.mjs
    serve`, i valori stanno in `scripts/e2e-local.mjs`.
+   - Mappe e ricerca dei posti le finge `support/maps.ts`, in ogni scenario:
+     `maps.asked` dice che cosa è uscito, `maps.down` chi non risponde,
+     `maps.hold` una rete lenta. Un file che guarda la mappa vuole
+     `launchOptions: SOFTWARE_WEBGL`, o in CI non c'è.
    - Uno scenario cerca nel file il PROPRIO marcatore: gli altri, in
      parallelo, riferiscono errori loro. Un marcatore passa dalla ripulitura:
      niente cifre isolate né testo tra virgolette.

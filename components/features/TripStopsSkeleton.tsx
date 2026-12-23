@@ -4,10 +4,13 @@ import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 import PageHeader from "@/components/UI/PageHeader";
 import { todayLocalISO } from "@/lib/dates";
+import { hasPoint } from "@/lib/trip-map";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
 import { useTripDates } from "./TripPieces";
+import TripMap, { useTripMap } from "./TripMap";
+import { TripStopsFrame } from "./TripStopPieces";
 import TripStopsList from "./TripStopsList";
 import { useStopsEntry } from "./useStopsMotion";
 
@@ -51,5 +54,13 @@ export default function TripStopsSkeleton() {
 function KnownStops({ trip }: { trip: Trip }) {
 	const root = useRef<HTMLDivElement>(null);
 	useStopsEntry(root, trip);
-	return <TripStopsList ref={root} trip={trip} day={todayLocalISO()} />;
+	const onMap = trip.stops.some(hasPoint);
+	const map = useTripMap(onMap);
+	const day = todayLocalISO();
+	return (
+		<TripStopsFrame>
+			<TripStopsList ref={root} trip={trip} day={day} />
+			{onMap && <TripMap still trip={trip} day={day} map={map} />}
+		</TripStopsFrame>
+	);
 }

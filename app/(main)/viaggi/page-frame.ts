@@ -9,3 +9,6 @@ export const TRIP_PAGE = "flex flex-col min-h-dvh px-5 pt-8 pb-36 lg:px-10 lg:pt
 
 /** L'elenco è corto: una colonna di lettura. */
 export const TRIP_COLUMN = "flex flex-col flex-1 w-full lg:max-w-160 lg:mx-auto";
+
+/** Le tappe (#320): la stessa colonna, finché accanto non c'è una mappa. */
+export const TRIP_STOPS_COLUMN = `${TRIP_COLUMN} xl:has-data-trip-map:max-w-none`;

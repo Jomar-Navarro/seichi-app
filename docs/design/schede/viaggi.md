@@ -125,13 +125,22 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
 ### La mappa (#320)
 
 - **In cima alla pagina delle tappe**, con i numeri; l'attribuzione resta visibile. Senza mappa
-  la pagina comincia dall'elenco e non manca niente.
+  la pagina comincia dall'elenco e non manca niente: una riga dice perché manca, con «Riprova» se
+  serve a qualcosa.
+- **Sul telefono** la card è una figura, e toccandola si apre a tutto schermo. **Sul computer** la
+  mappa sta accanto all'elenco e si usa lì: una riga dell'elenco sceglie la tappa sulla mappa.
+- **Da 640 px in su**, e su un telefono steso, il pannello è un riquadro in un angolo: le tappe stanno
+  sopra o di fianco, dove c'è più posto.
+- **«Dove»** propone i posti mentre si scrive, col paese. In fondo c'è sempre «Usa «…» così com'è»:
+  la tappa resta nell'elenco e non sulla mappa. L'elenco lo dice solo se le altre sulla mappa ci sono.
 - **A tutto schermo** la mappa ha due scelte, come Google Maps, e sono distinte:
   - **Tipo di mappa**, dal bottone dei livelli: Mappa, Satellite, Rilievo, Trasporti.
-    Resta quello scelto, anche la volta dopo.
+    Resta quello scelto, anche la volta dopo. Se le foto o il rilievo non rispondono resta la mappa
+    semplice, e lo si dice. I trasporti si vedono da vicino, e lo si dice.
   - **Come ti sposti**, toccando una tappa: Mezzi, Auto, A piedi, dalla tappa
-    precedente. «Indicazioni in Google Maps» apre il percorso là: Seichi non calcola
-    strade né orari.
+    precedente. Si parte dal mezzo scritto nella tappa (treno e autobus → Mezzi, auto → Auto, a
+    piedi → A piedi). «Indicazioni in Google Maps» apre il percorso là: Seichi non calcola strade
+    né orari.
 - **Un bottone «3D»** la inclina, col rilievo. Spento a ogni apertura (D30).
 
 ## 4. L'elenco, e gli ingressi

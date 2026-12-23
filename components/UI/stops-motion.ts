@@ -5,6 +5,7 @@ import { lastNavigation } from "@/lib/last-navigation";
 import { EASE_DRAW, EASE_OUT, EASE_TRAVEL, prefersReducedMotion } from "@/lib/motion";
 import { CITY_SEEN_KEY, citySeen, headings, rememberCity, routePoints, type CityChange, type Point, type StopsChange } from "@/lib/stops-motion";
 import { ROW_KEY_ATTR, ROW_NAME_ATTR } from "./ink-motion";
+import { floating, traveler } from "./traveler";
 
 /*
  * Le tappe in movimento (#326; scheda `docs/design/schede/viaggi-movimento.md` § 3): dal viaggio
@@ -103,12 +104,6 @@ function scene(elapsed = 0): Scene {
 		end,
 		active: () => !over,
 	};
-}
-
-function floating(style: Partial<CSSStyleDeclaration>): HTMLElement {
-	const el = document.createElement("span");
-	Object.assign(el.style, { position: "absolute", pointerEvents: "none", ...style });
-	return el;
 }
 
 /** La goccia che si allarga da un numero: un anello d'inchiostro, che svanisce. */
@@ -247,6 +242,16 @@ function playEntry(root: HTMLElement, from: Places, elapsed: number): Scene {
 		else for (const el of [...partsOf(row, "when"), ...partsOf(row, "detail")]) fade(el, 140);
 	}
 	fade(partOf(root, "add"), 300, 300);
+	// La mappa sale al suo posto, accanto o sopra l'elenco (#320). Solo quella che si vede: Next può
+	// tenere montata, nascosta, la pagina delle tappe di prima.
+	s.play(
+		Array.from(document.querySelectorAll("[data-trip-map]")).find((el) => el.getClientRects().length > 0) ?? null,
+		[
+			{ opacity: 0, transform: "translateY(14px)" },
+			{ opacity: 1, transform: "none" },
+		],
+		{ duration: 420, delay: 40, easing: EASE_OUT },
+	);
 	return s;
 }
 
@@ -650,80 +655,15 @@ function playCityChange(
 	// 3. Il mezzo fa la strada, e la goccia si allarga dove arriva.
 	const points = routePoints(centerIn(root, from), centerIn(root, to), flies ? 10 : 0, STEPS);
 	const timing: KeyframeAnimationOptions = { duration: run, delay: start + LEAVE_MS, easing: EASE_TRAVEL, fill: "both" };
-	const traveler = floating({ left: "0", top: "0", width: "0", height: "0", zIndex: "2" });
-	traveler.setAttribute(TRAVELER_ATTR, mode ?? "");
-	s.add(root, traveler);
+	const moving = traveler(mode, still?.querySelector("svg") ?? null, "var(--sheet)");
+	moving.el.setAttribute(TRAVELER_ATTR, mode ?? "");
+	s.add(root, moving.el);
 	play(
-		traveler,
+		moving.el,
 		points.map((p) => ({ transform: `translate(${p.x}px, ${p.y}px)` })),
 		timing,
 	);
-	const icon = still?.querySelector("svg") ?? null;
-	const along = (frame: (t: number, i: number) => Keyframe) => points.map((_, i) => frame(i / STEPS, i));
-	/** Esce crescendo dal numero nel primo decimo, rientra nell'ultimo ventesimo. */
-	const size = (t: number) => Math.min(1, t / 0.1, (1 - t) / 0.05);
-	if (flies && icon) {
-		const turn = headings(points);
-		const height = (t: number) => Math.sin(Math.PI * t);
-		// La sagoma di Lucide guarda in alto a destra: per seguire la rotta gira di altri 45 gradi.
-		const plane = (shadow: boolean) => {
-			const el = vehicle(30, icon, 30);
-			el.style.color = shadow ? "#000" : "var(--cta-bg)";
-			if (shadow) el.style.filter = "blur(2px)";
-			const svg = el.firstElementChild as SVGElement;
-			svg.style.overflow = "visible";
-			for (const path of svg.querySelectorAll<SVGElement>("path")) {
-				Object.assign(path.style, { fill: "currentColor", stroke: shadow ? "none" : "var(--sheet)", strokeWidth: "3", paintOrder: "stroke" });
-			}
-			traveler.append(el);
-			return el;
-		};
-		play(
-			plane(true),
-			along((t, i) => ({
-				transform: `translateY(${9 * height(t)}px) rotate(${turn[i] + 45}deg) scale(${0.35 + 0.45 * size(t) + 0.1 * height(t)})`,
-				opacity: 0.34 * height(t),
-			})),
-			timing,
-		);
-		play(
-			plane(false),
-			along((t, i) => ({
-				transform: `translateY(${-9 * height(t)}px) rotate(${turn[i] + 45}deg) scale(${0.35 + 0.5 * size(t) + 0.4 * height(t)})`,
-				opacity: Math.min(1, size(t) * 2),
-			})),
-			timing,
-		);
-	} else {
-		const disc = vehicle(icon ? 30 : 10, icon, 18);
-		Object.assign(disc.style, { borderRadius: "50%", background: "var(--cta-bg)", color: "var(--cta-text)" });
-		if (icon) disc.style.boxShadow = "0 0 0 2px var(--sheet), 0 6px 14px rgb(0 0 0 / 0.3)";
-		traveler.append(disc);
-		play(
-			disc,
-			along((t) => ({ transform: `scale(${0.93 * (0.35 + 0.65 * size(t))})`, opacity: Math.min(1, size(t) * 2) })),
-			timing,
-		);
-	}
+	const turn = headings(points);
+	for (const { el, frame } of moving.parts) play(el, points.map((_, i) => frame(i / STEPS, turn[i])), timing);
 	ripple(s, root, centerIn(root, to), arrive);
-}
-
-/** Il mezzo, centrato sul punto in cui si trova: l'icona è quella ferma sulla strada. */
-function vehicle(size: number, icon: SVGElement | null, iconSize: number): HTMLElement {
-	const el = floating({
-		left: `${-size / 2}px`,
-		top: `${-size / 2}px`,
-		width: `${size}px`,
-		height: `${size}px`,
-		display: "flex",
-		alignItems: "center",
-		justifyContent: "center",
-	});
-	if (icon) {
-		const copy = icon.cloneNode(true) as SVGElement;
-		copy.setAttribute("width", String(iconSize));
-		copy.setAttribute("height", String(iconSize));
-		el.append(copy);
-	}
-	return el;
 }

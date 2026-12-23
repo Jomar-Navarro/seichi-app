@@ -27,7 +27,7 @@
  * poi il worker che esce da qui, non questa configurazione.
  */
 
-import { rmSync, writeFileSync } from "node:fs";
+import { globSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { getFileManifestEntries } from "@serwist/build";
 import * as esbuild from "esbuild";
@@ -47,6 +47,34 @@ export const SW_OUTPUT = ["public/sw.js", "public/sw.js.map"];
 
 /** Le estensioni dei file di build che finiscono nel precache (le stesse dell'integrazione). */
 const STATIC_EXTENSIONS = "js,css,html,ico,apng,png,avif,jpg,jpeg,jfif,pjpeg,pjp,gif,svg,webp,json,webmanifest";
+
+/**
+ * ⚠️ La mappa delle tappe (#320) NON sta nel precache: un megabyte che l'app scaricherebbe da sola a
+ * ogni versione, anche a chi una mappa non la apre mai, e che offline non servirebbe, perché i
+ * riquadri vengono dalla rete. La libreria si riconosce da ciò che contiene, perché il nome di un
+ * chunk cambia a ogni build; le miniature dei tipi dal loro. Se la libreria non si trova più la
+ * build si ferma: vorrebbe dire che è tornata nel precache con un'altra faccia.
+ */
+const MAP_LIBRARY = "maplibregl-canvas";
+/** I due chunk minuscoli che ne scrivono gli indirizzi. Da soli non provano che la libreria sia stata trovata. */
+const MAP_ADDRESSES = /\/maplibre-gl[\w-]*\./;
+const MAP_MEDIA = ["maplibre-gl*", "{mappa,satellite,rilievo,trasporti}*.webp"];
+
+/**
+ * I file della mappa, come percorsi relativi al progetto. Si cercano in tutto `static/`: su Vercel chunk e
+ * media stanno in `static/immutable/`, altrove no.
+ */
+export function mapFiles(projectDir, dist) {
+	const chunks = globSync(`${dist}static/**/*.js`, { cwd: projectDir }).map((file) => ({
+		file: file.split(path.sep).join("/"),
+		code: readFileSync(path.join(projectDir, file), "utf8"),
+	}));
+	if (!chunks.some(({ code }) => code.includes(MAP_LIBRARY))) {
+		throw new Error("build-sw: la libreria della mappa non si riconosce più fra i chunk: finirebbe nel precache.");
+	}
+	const ours = chunks.filter(({ code }) => code.includes(MAP_LIBRARY) || MAP_ADDRESSES.test(code)).map(({ file }) => file);
+	return [...ours, ...MAP_MEDIA.map((name) => `${dist}static/**/${name}`)];
+}
 
 /**
  * Il target di esbuild: la lista moderna di Next (`chrome 111`, `safari 16.4`…)
@@ -90,7 +118,7 @@ export async function buildServiceWorker({ projectDir, distDir, basePath, assetP
 	const { manifestEntries, count, size, warnings } = await getFileManifestEntries({
 		globDirectory: projectDir,
 		globPatterns: [`${dist}static/**/*.{${STATIC_EXTENSIONS}}`, "public/**/*"],
-		globIgnores: ["**/node_modules/**/*", ...SW_OUTPUT],
+		globIgnores: ["**/node_modules/**/*", ...SW_OUTPUT, ...mapFiles(projectDir, dist)],
 		globFollow: true,
 		globStrict: true,
 		maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,

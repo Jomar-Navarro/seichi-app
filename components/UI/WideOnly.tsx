@@ -30,6 +30,10 @@ function isWide() {
  * valore è già quello del browser, e i figli non si montano mai.
  */
 export default function WideOnly({ children }: { children: ReactNode }) {
-	const wide = useSyncExternalStore(subscribe, isWide, () => true);
-	return wide ? children : null;
+	return useWide(true) ? children : null;
+}
+
+/** Se lo schermo è da `xl:` in su. `onServer` è ciò che si suppone prima di saperlo. */
+export function useWide(onServer: boolean): boolean {
+	return useSyncExternalStore(subscribe, isWide, () => onServer);
 }

@@ -24,6 +24,11 @@ export interface TripStop {
 	/** Il resto, a parole: «la mattina, dal binario 14». */
 	arrival: string | null;
 	notes: string | null;
+	/** Il punto sulla mappa (#320), scelto da chi scrive: insieme o nessuno. `null` = resta solo nell'elenco. */
+	latitude: number | null;
+	longitude: number | null;
+	/** La sigla del paese del punto, «JP»: il nome lo dice la lingua di chi legge. */
+	country: string | null;
 }
 
 /** Quanto ci sta, contato come Postgres (`notesLength`): le colonne di `trip_stops`. */
@@ -127,11 +132,52 @@ export function proposeStop(stops: readonly Dated[], trip: { start_date: string;
 	return from < trip.end_date || after === null ? { from, to: trip.end_date, after, toEnd: true } : null;
 }
 
+/** Cosa può stare in `latitude`, `longitude` e `country`: gli stessi vincoli della `20261130`. */
+export function isStorablePoint({ latitude, longitude, country }: Pick<TripStop, "latitude" | "longitude" | "country">): boolean {
+	if (latitude === null || longitude === null) return latitude === null && longitude === null && country === null;
+	const within = (value: number, max: number) => Number.isFinite(value) && Math.abs(value) <= max;
+	return within(latitude, 90) && within(longitude, 180) && (country === null || /^[A-Z]{2}$/.test(country));
+}
+
+const MAPS = "https://www.google.com/maps";
+
 /**
  * Il posto in Google Maps, con il link documentato che non chiede chiavi né un account
- * (developers.google.com/maps/documentation/urls). Esce solo il nome del posto, e solo quando
- * si tocca il comando.
+ * (developers.google.com/maps/documentation/urls). Esce solo il nome del posto, con il paese se si
+ * sa, e solo quando si tocca il comando.
  */
 export function mapsHref(place: string): string {
-	return `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: place })}`;
+	return `${MAPS}/search/?${new URLSearchParams({ api: "1", query: place })}`;
+}
+
+/** Come ci si sposta, per chi calcola la strada: i valori di `travelmode` di Google Maps. */
+export const TRAVELS = ["transit", "driving", "walking"] as const;
+export type Travel = (typeof TRAVELS)[number];
+
+/** Il modo da cui partire, detto dal mezzo della tappa. Un aereo e un traghetto li trova chi cerca i mezzi. */
+export function travelBy(mode: StopMode | null): Travel {
+	if (mode === "auto") return "driving";
+	return mode === "piedi" ? "walking" : "transit";
+}
+
+type Located = Pick<TripStop, "place" | "latitude" | "longitude">;
+
+/**
+ * Da dove si parte per arrivare in una tappa: quella prima. Se lei ha un punto si torna indietro
+ * fino a una che ce l'ha: «In volo» non è un posto da cui farsi portare. `null` per la prima, e
+ * quando si resta nello stesso posto.
+ */
+export function directionsFrom<T extends Located>(stops: readonly T[], index: number): T | null {
+	const to = stops[index];
+	const before = stops.slice(0, Math.max(0, index));
+	const from = (to?.latitude != null ? before.findLast((stop) => stop.latitude !== null) : undefined) ?? before.at(-1);
+	if (!to || !from) return null;
+	const same = from.latitude === null || to.latitude === null ? from.place === to.place : from.latitude === to.latitude && from.longitude === to.longitude;
+	return same ? null : from;
+}
+
+/** Il percorso in Google Maps. Con il punto escono le coordinate, che non si confondono; senza, il nome. */
+export function directionsHref(from: Located, to: Located, travel: Travel): string {
+	const where = ({ place, latitude, longitude }: Located) => (latitude === null || longitude === null ? place : `${latitude},${longitude}`);
+	return `${MAPS}/dir/?${new URLSearchParams({ api: "1", origin: where(from), destination: where(to), travelmode: travel })}`;
 }

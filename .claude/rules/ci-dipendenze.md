@@ -52,3 +52,6 @@ Storia: `docs/storia/issue-151-dipendenze`, `issue-152-ci`,
 8. **I job `verifica` ed `e2e` sono richiesti dalla protezione di `master`**:
    rinominarli vuol dire aggiornare la regola. Le `NEXT_PUBLIC_*` della CI sono
    fittizie, quindi la sua build non è pubblicabile.
+   - L'anteprima di Vercel NON è fra i richiesti: prima di un merge si guarda a
+     mano. Perché: può cadere con la CI verde (#320), e una migration già
+     applicata resterebbe senza il codice che l'aspetta.

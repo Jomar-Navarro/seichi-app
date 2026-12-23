@@ -5,12 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import PageHeader from "@/components/UI/PageHeader";
 import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
+import { hasPoint } from "@/lib/trip-map";
 import { lodgingDate, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
 import TripExpenseSheet, { type ExpenseDraft } from "./TripExpenseSheet";
 import { useTripDates } from "./TripPieces";
+import TripMap, { useTripMap } from "./TripMap";
+import { MapNote } from "./TripMapPieces";
+import { TripStopsFrame } from "./TripStopPieces";
 import TripStopSheet from "./TripStopSheet";
 import TripStopsList from "./TripStopsList";
 import { useClientToday } from "./useClientNow";
@@ -27,9 +31,11 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 	const close = () => setPanel(null);
 
 	const { stops } = trip;
+	const onMap = stops.some(hasPoint);
+	const map = useTripMap(onMap);
 	const list = useRef<HTMLDivElement>(null);
 	useStopsEntry(list, trip);
-	useStopsChange(list, trip, panel !== null);
+	useStopsChange(list, trip, panel !== null || map.full);
 	useStopsExit(list, trip.id);
 	useEffect(() => useUIStore.getState().consumeTripPreview(trip.id), [trip.id]);
 
@@ -45,13 +51,21 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 			<p className="mt-1 text-note text-muted">{`${trip.name} · ${dates(trip)}`}</p>
 
 			{stops.length > 0 && (
-				<TripStopsList
-					ref={list}
-					trip={trip}
-					day={day}
-					onOpen={(stop) => setPanel({ kind: "stop", stop })}
-					onAdd={() => setPanel({ kind: "stop", stop: null })}
-				/>
+				<TripStopsFrame>
+					<TripStopsList
+						ref={list}
+						trip={trip}
+						day={day}
+						chosen={map.picks && onMap ? map.chosen : undefined}
+						onOpen={(stop) => (map.picks && hasPoint(stop) ? map.choose(stop.id) : setPanel({ kind: "stop", stop }))}
+						onAdd={() => setPanel({ kind: "stop", stop: null })}
+					/>
+					{onMap ? (
+						<TripMap trip={trip} day={day} map={map} covered={panel !== null} onOpenStop={(stop) => setPanel({ kind: "stop", stop })} />
+					) : (
+						!trip.closed && <MapNote icon={<MapPin size={22} strokeWidth={1.5} />} title={t.trips.stops.noneOnMap} hint={t.trips.stops.noneOnMapHint} />
+					)}
+				</TripStopsFrame>
 			)}
 
 			{stops.length === 0 &&
