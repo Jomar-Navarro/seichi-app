@@ -18,6 +18,8 @@ export interface MapServers {
 	down: Set<MapService>;
 	/** Che cosa trova la ricerca, nella forma di Open-Meteo. */
 	places: object[];
+	/** La rete lenta: finché non si risolve, nessuno risponde. */
+	hold: Promise<void> | null;
 }
 
 const HOSTS: Record<string, MapService> = {
@@ -38,7 +40,7 @@ const HEADERS = { "access-control-allow-origin": "*" };
 export const SOFTWARE_WEBGL = { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] };
 
 export async function fakeMaps(context: BrowserContext): Promise<MapServers> {
-	const servers: MapServers = { asked: [], down: new Set(), places: [] };
+	const servers: MapServers = { asked: [], down: new Set(), places: [], hold: null };
 	const serviceOf = (request: Request) => HOSTS[new URL(request.url()).host];
 	await context.route(
 		(url) => url.host in HOSTS,
@@ -46,6 +48,7 @@ export async function fakeMaps(context: BrowserContext): Promise<MapServers> {
 			const request = route.request();
 			const service = serviceOf(request);
 			servers.asked.push({ service, url: request.url(), headers: request.headers() });
+			await servers.hold;
 			if (servers.down.has(service)) return route.fulfill({ status: 503, headers: HEADERS });
 			const { origin, pathname } = new URL(request.url());
 			if (service === "search") return route.fulfill({ json: { results: servers.places }, headers: HEADERS });

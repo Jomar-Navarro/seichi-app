@@ -19,7 +19,8 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   v3 · `prefersReducedMotion()` ignorato in `choose()`: cade «movimento ridotto»;
  *   v4 · `halt()` tolto dall'ascoltatore di `pointerdown`: cade «un dito la ferma»;
  *   v5 · `this.drawn` sempre a 1 in `playAll()`: cade «mostra tutte»;
- *   v6 · `covered` ignorato in `TripMap`: cade «una tappa nuova».
+ *   v6 · `covered` ignorato in `TripMap`: cade «una tappa nuova»;
+ *   v7 · `extra.finish()` tolto da `halt()`: cade «un dito la ferma», sull'anello.
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
 
@@ -141,6 +142,8 @@ test("un dito la ferma dov'è, e il mezzo non resta per strada", async ({ page, 
 	await page.mouse.down();
 	await expect(traveler(page)).toHaveCount(0);
 	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+	// L'anello, che durante il viaggio non si vede, è già sulla tappa d'arrivo.
+	expect(await page.locator("[data-map-part=ring] > span").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
 	await page.mouse.up();
 	// La tappa scelta resta quella: si è fermato il viaggio, non la scelta.
 	await expect(button(page, "Kyoto")).toHaveAttribute("data-chosen", "");
@@ -152,7 +155,7 @@ test("una tappa nuova compare sulla mappa quando il pannello si chiude, e la sua
 	const before = await pin(page, "Osaka");
 	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
 	await page.getByRole("combobox", { name: "Dove" }).pressSequentially("Hiro");
-	await page.getByRole("option").first().click();
+	await page.getByRole("option").filter({ hasText: "Giappone" }).first().click();
 	// Ogni stato della mappa, e se in quel momento c'era un pannello davanti.
 	await page.evaluate(() => {
 		const w = window as unknown as { __seen: { moving: boolean; pins: number; covered: boolean }[] };

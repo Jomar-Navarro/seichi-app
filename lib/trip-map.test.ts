@@ -70,6 +70,15 @@ describe("i punti", () => {
 		expect(legs).toHaveLength(2);
 	});
 
+	it("un giro del mondo finisce un mondo più in là: la strada non torna indietro, e la città di partenza c'è due volte", () => {
+		const london = stop("Londra", 51.50853, -0.12574);
+		const { stops, legs } = tripRoute([london, TOKYO, stop("Los Angeles", 34.05223, -118.24368, "aereo"), { ...london, id: "ritorno" }]);
+		expect(stops[3].at.x - stops[0].at.x).toBeCloseTo(1, 9);
+		expect(legs.every((leg) => leg.end.x > leg.start.x)).toBe(true);
+		// Sono a un mondo di distanza: ognuna col suo nome, e nessuna si fa da parte.
+		expect(stops.map((s) => [s.fan, s.together, s.named])).toEqual(Array(4).fill([0, 1, true]));
+	});
+
 	it("due tappe di fila nello stesso posto non hanno una strada", () => {
 		expect(tripRoute([KYOTO, { ...KYOTO, id: "di nuovo" }]).legs).toEqual([]);
 	});

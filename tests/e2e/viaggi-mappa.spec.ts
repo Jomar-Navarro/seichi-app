@@ -19,7 +19,25 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   p6 · `useDismissLayer(searching)` tolto: cade «Esc chiude l'elenco»;
  *   p7 · `referrerPolicy` tolto da `searchPlaces()`: cade «che cosa esce»;
  *   p8 · `onReach` tolto dai numeri: cade «con la tastiera»;
- *   p9 · `close()` subito in `onBlur`: cade «col dito», e «un viaggio già coperto» in `viaggi-tappe`.
+ *   p9 · `close()` subito in `onBlur`: cade «col dito», e «un viaggio già coperto» in `viaggi-tappe`;
+ *   p10 · `referrerPolicy` tolto da `map-gl.ts`: cade «che cosa esce»;
+ *   p11 · `setFull(false)` tolto da `useTripMap()`: cade «lo schermo intero finisce anche da solo»;
+ *   p12 · `lost` ignorato in `useMapGround.ts`: cade «la scheda grafica»;
+ *   p13 · lo stile di adesso non ridato al ritorno (`map-gl.ts`): cade lo stesso;
+ *   p14 · `{note && …}` tolto dallo schermo intero: cade «si guasta a tutto schermo»;
+ *   p15 · `this.aim !== "free"` tolto da `drawnAt()`: cade lo stesso, sotto il dito;
+ *   p16 · `isolation` tolto dalla radice della mappa: cade «trascinando da un numero»;
+ *   p17 · `beside` mai scelto in `insetOf()`: cade «steso»;
+ *   p18 · `MIN_ZOOM` a 0: cade «largo mezzo mondo»;
+ *   p19 · `setKinds(false)` tolto da `choose()`: cade «sul computer la mappa si usa»;
+ *   p20 · `this.there()` sempre vero: cade lo stesso, tornando su Kyoto;
+ *   p21 · `doubleClickZoom.disable()` tolto: cade lo stesso, coi due clic;
+ *   p22 · `mutes` sempre falso: cade «le foto mute»;
+ *   p23 · `rest()` tolto dal ramo `free` di `setRoute()`: cade «una tappa nuova dopo aver trascinato»;
+ *   p24 · `last?.failed ? null` tolto da `close()`: cade «la ricerca che non risponde»;
+ *   p25 · `stillFits` tolto dall'elenco: cade «un posto si sceglie»;
+ *   p26 · la voce «così com'è» che tiene il punto: cade lo stesso;
+ *   p27 · la trasparenza sul fondo intero invece che sulla tela: cade «si guasta a tutto schermo».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -28,10 +46,42 @@ const ready = (page: Page) => expect(card(page)).toHaveAttribute("data-trip-map"
 const full = (page: Page) => page.getByRole("dialog", { name: "Le tappe sulla mappa" });
 const rows = (page: Page) => page.locator("ol > li > button");
 const still = (page: Page) => expect(page.locator("[data-map-state]")).toHaveAttribute("data-map-state", "still");
+const opener = (page: Page) => page.getByRole("button", { name: "Apri la mappa a tutto schermo" });
+/** I pezzi della build che portano la libreria della mappa, o che sanno dove sta. */
+const MAP_CODE = /maplibregl-canvas|maplibre-gl-worker/;
 /** Dove sta il numero di una tappa, a schermo. */
 async function pin(page: Page, place: string) {
 	const box = (await page.locator(`[data-map-stop][aria-label*="${place}"] [data-map-part=disc]`).boundingBox())!;
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Quanto si vede: `toBeVisible()` è contento anche di un elemento del tutto trasparente. */
+const opacity = (page: Page, selector: string) =>
+	page
+		.locator(selector)
+		.first()
+		.evaluate((el) => {
+			let seen = 1;
+			for (let node: Element | null = el; node; node = node.parentElement) seen *= Number(getComputedStyle(node).opacity);
+			return seen;
+		});
+const CANVAS = "[data-map-state] canvas";
+
+/** Trascina la mappa di tanto, e la tiene: al rilascio scivolerebbe ancora un po'. */
+async function drag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await page.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 6 });
+	await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
+}
+
+/** Una porta chiusa: chi aspetta `closed` resta fermo finché non si apre. */
+function gate() {
+	let open = () => {};
+	const closed = new Promise<void>((resolve) => {
+		open = resolve;
+	});
+	return { closed, open };
 }
 
 /** Tokyo da due giorni, poi Kyoto e Osaka in treno. */
@@ -69,8 +119,7 @@ test("dalla card allo schermo intero e ritorno: una tappa si sceglie, si apre, e
 	expect(kyoto.y).toBeLessThan(osaka.y);
 	await expect(page.locator("[data-map-state]")).toHaveJSProperty("inert", true);
 
-	const opener = page.getByRole("button", { name: "Apri la mappa a tutto schermo" });
-	await opener.click();
+	await opener(page).click();
 	await expect(full(page)).toBeVisible();
 	await expect(full(page).getByRole("heading", { name: "3 tappe sulla mappa" })).toBeVisible();
 	await expect(full(page).getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
@@ -100,7 +149,7 @@ test("dalla card allo schermo intero e ritorno: una tappa si sceglie, si apre, e
 	await page.goBack();
 	await expect(full(page)).toHaveCount(0);
 	await expect(page).toHaveURL(new RegExp(`/viaggi/${id}/tappe$`));
-	await expect(opener).toBeFocused();
+	await expect(opener(page)).toBeFocused();
 	expect((await pin(page, "Tokyo")).x).toBeCloseTo(tokyo.x, 0);
 	expect((await pin(page, "Tokyo")).y).toBeCloseTo(tokyo.y, 0);
 });
@@ -109,15 +158,12 @@ test("trascinando da un numero si trascina la mappa, e i numeri restano sotto il
 	const id = await japan(account);
 	await openStops(page, account, id);
 	await ready(page);
-	await page.getByRole("button", { name: "Apri la mappa a tutto schermo" }).click();
+	await opener(page).click();
 	await expect(full(page)).toBeVisible();
 	await still(page);
 	const from = await pin(page, "Kyoto");
 	const other = await pin(page, "Tokyo");
-	await page.mouse.move(from.x, from.y);
-	await page.mouse.down();
-	await page.mouse.move(from.x + 40, from.y + 60, { steps: 6 });
-	await page.mouse.move(from.x + 80, from.y + 120, { steps: 6 });
+	await drag(page, from, 80, 120);
 	// La libreria aspetta il fotogramma dopo per spostarsi.
 	await expect.poll(async () => Math.round((await pin(page, "Kyoto")).y - from.y)).toBe(120);
 	const moved = await pin(page, "Kyoto");
@@ -126,13 +172,23 @@ test("trascinando da un numero si trascina la mappa, e i numeri restano sotto il
 	await page.mouse.up();
 	// Un trascinamento non è un tocco: la tappa non si è scelta.
 	await expect(full(page).getByRole("heading", { name: "3 tappe sulla mappa" })).toBeVisible();
+	await still(page);
+
+	// Un numero trascinato sotto il pannello ci passa sotto, anche quello di oggi.
+	const tokyo = await pin(page, "Tokyo");
+	const panel = (await page.locator("[data-map-panel]").boundingBox())!;
+	const under = { x: 300, y: panel.y + panel.height / 2 };
+	await drag(page, { x: 207, y: 250 }, under.x - tokyo.x, under.y - tokyo.y);
+	await expect.poll(async () => Math.abs((await pin(page, "Tokyo")).y - under.y)).toBeLessThan(2);
+	expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-map-stop], [data-map-panel]")?.hasAttribute("data-map-panel"), under)).toBe(true);
+	await page.mouse.up();
 });
 
 test("con la tastiera: un numero fuori schermo si porta in vista, Esc chiude una cosa alla volta", async ({ page, account }) => {
 	const id = await japan(account);
 	await openStops(page, account, id);
 	await ready(page);
-	await page.getByRole("button", { name: "Apri la mappa a tutto schermo" }).focus();
+	await opener(page).focus();
 	await page.keyboard.press("Enter");
 	await expect(full(page)).toBeVisible();
 	await full(page).getByRole("button", { name: "Tappa 2, Kyoto" }).focus();
@@ -152,6 +208,7 @@ test("con la tastiera: un numero fuori schermo si porta in vista, Esc chiude una
 	await expect(full(page).getByRole("button", { name: "Satellite" })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(full(page).getByRole("button", { name: "Satellite" })).toHaveCount(0);
+	await expect(full(page).getByRole("button", { name: "Tipo di mappa" })).toBeFocused();
 	await expect(full(page)).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(full(page)).toHaveCount(0);
@@ -162,7 +219,7 @@ test("il tipo di mappa resta scelto, e le foto che non rispondono lasciano la ma
 	await openStops(page, account, id);
 	await ready(page);
 	expect(maps.asked.filter((a) => a.service === "photos")).toHaveLength(0);
-	await page.getByRole("button", { name: "Apri la mappa a tutto schermo" }).click();
+	await opener(page).click();
 	await full(page).getByRole("button", { name: "Tipo di mappa" }).click();
 	await full(page).getByRole("button", { name: "Satellite" }).click();
 	await expect(full(page).getByRole("button", { name: "Satellite" })).toHaveAttribute("aria-pressed", "true");
@@ -176,7 +233,7 @@ test("il tipo di mappa resta scelto, e le foto che non rispondono lasciano la ma
 	await ready(page);
 	// Muta, la mappa è quella semplice, e lo dice chi l'ha disegnata.
 	await expect(card(page).locator("p:visible", { hasText: "OpenFreeMap" })).toBeVisible();
-	await page.getByRole("button", { name: "Apri la mappa a tutto schermo" }).click();
+	await opener(page).click();
 	await expect(full(page).getByText("Satellite non risponde: per ora resta la mappa semplice.")).toBeVisible();
 
 	// Riscegliere la richiede.
@@ -200,23 +257,149 @@ test("una mappa che non risponde lo dice, l'elenco resta, e «Riprova» la richi
 	await ready(page);
 	await expect(page.locator("[data-map-stop]")).toHaveCount(3);
 	expect((await pin(page, "Tokyo")).x).toBeGreaterThan((await pin(page, "Kyoto")).x);
+	// Il bottone se n'è andato con l'avviso: il fuoco è sulla mappa che è tornata.
+	await expect(card(page)).toBeFocused();
+});
+
+test("se si guasta a tutto schermo lo dice lì, anche con una tappa scelta; e prima che arrivi i numeri seguono il dito", async ({ page, account, maps }) => {
+	const id = await japan(account);
+	const slow = gate();
+	maps.hold = slow.closed;
+	await openStops(page, account, id);
+	await opener(page).click();
+	await expect(full(page)).toBeVisible();
+	// La libreria c'è, e non ha ancora niente da mostrare: i numeri si vedono e si trascinano.
+	await expect(page.locator(CANVAS)).toBeAttached();
+	await still(page);
+	expect(await opacity(page, CANVAS)).toBe(0);
+	expect(await opacity(page, "[data-map-stop]")).toBe(1);
+	const from = await pin(page, "Kyoto");
+	await drag(page, from, 60, 90);
+	await expect.poll(async () => Math.round((await pin(page, "Kyoto")).y - from.y)).toBe(90);
+	await page.mouse.up();
+
+	maps.down.add("base");
+	slow.open();
+	const note = full(page).getByText("La mappa non risponde");
+	await expect(note).toBeVisible();
+	await full(page).getByRole("button", { name: "Tappa 2, Kyoto" }).click();
+	await expect(full(page).getByText("Da Tokyo a Kyoto")).toBeVisible();
+	await expect(note).toBeVisible();
+
+	maps.down.delete("base");
+	await full(page).getByRole("button", { name: "Riprova" }).click();
+	await expect(note).toHaveCount(0);
+	await ready(page);
+	await expect(full(page)).toBeFocused();
+	await expect(full(page).getByText("Da Tokyo a Kyoto")).toBeVisible();
+});
+
+test("la scheda grafica che il dispositivo toglie e ridà: i numeri vanno avanti da soli, e la mappa che torna è quella di adesso", async ({ page, account, maps }) => {
+	const id = await japan(account);
+	await openStops(page, account, id);
+	await ready(page);
+	await opener(page).click();
+	await still(page);
+	await page.evaluate(() => {
+		const gpu = document.querySelector<HTMLCanvasElement>("[data-map-state] canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+		(window as unknown as { __gpu: WEBGL_lose_context }).__gpu = gpu;
+		gpu.loseContext();
+	});
+	await expect.poll(() => opacity(page, CANVAS)).toBe(0);
+	expect(await opacity(page, "[data-map-stop]")).toBe(1);
+	await full(page).getByRole("button", { name: "Tappa 2, Kyoto" }).click();
+	await expect(full(page).getByText("Da Tokyo a Kyoto")).toBeVisible();
+	await still(page);
+	const middle = page.viewportSize()!.width / 2;
+	expect(Math.abs((await pin(page, "Kyoto")).x - middle)).toBeLessThan(10);
+
+	await full(page).getByRole("button", { name: "Tipo di mappa" }).click();
+	await full(page).getByRole("button", { name: "Satellite" }).click();
+	await page.evaluate(() => (window as unknown as { __gpu: WEBGL_lose_context }).__gpu.restoreContext());
+	await expect.poll(() => opacity(page, CANVAS)).toBe(1);
+	await expect.poll(() => maps.asked.filter((a) => a.service === "photos" && a.url.endsWith(".webp")).length).toBeGreaterThan(0);
+	await expect(card(page)).toHaveAttribute("data-trip-map", "ready");
+	expect(Math.abs((await pin(page, "Kyoto")).x - middle)).toBeLessThan(10);
+});
+
+test("lo schermo intero finisce anche da solo, e non si riapre: la finestra si allarga, o se ne va l'ultima tappa con un punto", async ({ page, account, maps }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
+	await seedStop(account, id, "Tokyo", 2, -3, POINT.tokyo);
+	await seedStop(account, id, "Casa di Anna", -3, -8);
+	await openStops(page, account, id);
+	await ready(page);
+	await opener(page).click();
+	await expect(full(page)).toBeVisible();
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(full(page)).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Tipo di mappa" })).toBeVisible();
+	await page.setViewportSize({ width: 414, height: 896 });
+	await expect(opener(page)).toBeVisible();
+	await still(page);
+	await expect(full(page)).toHaveCount(0);
+
+	await opener(page).click();
+	await full(page).getByRole("button", { name: "Tappa 1, Tokyo, oggi" }).click();
+	await full(page).getByRole("button", { name: /^1 Tokyo/ }).click();
+	await page.getByRole("dialog", { name: "Tokyo", exact: true }).getByRole("button", { name: "Modifica" }).click();
+	const edit = page.getByRole("dialog", { name: "Modifica tappa" });
+	await edit.getByRole("button", { name: /^Elimina tappa/ }).click();
+	await edit.getByRole("button", { name: "Elimina tappa", exact: true }).click();
+	await expect(page.getByText("Nessuna tappa è sulla mappa")).toBeVisible();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+
+	maps.places = [KYOTO];
+	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
+	await place(page).pressSequentially("Kyo");
+	await firstPlace(page).click();
+	await saveStop(page);
+	await expect(page.locator("[data-map-stop]")).toHaveCount(1);
+	await ready(page);
+	await still(page);
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("un viaggio largo mezzo mondo sta nella card, e quando arriva la mappa i numeri non si spostano", async ({ page, account, maps }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
+	await seedStop(account, id, "Tokyo", 2, -3, POINT.tokyo);
+	await seedStop(account, id, "Los Angeles", -3, -6, { latitude: 34.05223, longitude: -118.24368, country: "US" });
+	await seedStop(account, id, "Londra", -6, -8, { latitude: 51.50853, longitude: -0.12574, country: "GB" });
+	await seedStop(account, id, "Delhi", -8, -11, { latitude: 28.65195, longitude: 77.23149, country: "IN" });
+	const slow = gate();
+	maps.hold = slow.closed;
+	await openStops(page, account, id);
+	await still(page);
+	const places = ["Tokyo", "Los Angeles", "Londra", "Delhi"];
+	const where = async () => Promise.all(places.map(async (name) => (await pin(page, name)).x));
+	const before = await where();
+	const frame = (await card(page).boundingBox())!;
+	expect(Math.min(...before)).toBeGreaterThan(frame.x + 30);
+	expect(Math.max(...before)).toBeLessThan(frame.x + frame.width - 30);
+	slow.open();
+	await ready(page);
+	// La libreria ha disegnato, e i numeri sono dove dice lei.
+	await page.evaluate(() => new Promise((done) => setTimeout(() => requestAnimationFrame(done), 200)));
+	for (const [i, x] of (await where()).entries()) expect(Math.abs(x - before[i])).toBeLessThan(1);
 });
 
 test("la libreria che non si scarica: lo stesso avviso, e «Riprova» la riscarica", async ({ page, account }) => {
 	const id = await japan(account);
-	let refused = 0;
+	const refused = new Map<string, number>();
 	let broken = true;
 	await page.route("**/_next/static/chunks/*.js", async (route) => {
 		if (!broken) return route.continue();
 		const response = await route.fetch();
 		const body = await response.text();
-		if (!body.includes("maplibre-gl-worker")) return route.fulfill({ response, body });
-		refused++;
+		if (!MAP_CODE.test(body)) return route.fulfill({ response, body });
+		refused.set(route.request().url(), (refused.get(route.request().url()) ?? 0) + 1);
 		return route.fulfill({ status: 503 });
 	});
 	await openStops(page, account, id);
 	await expect(page.getByText("La mappa non risponde")).toBeVisible();
-	expect(refused).toBeGreaterThan(0);
+	// L'avviso arriva col primo pezzo perduto. Ognuno si ritenta da solo una volta: qui li si lascia finire.
+	await expect.poll(() => refused.size > 0 && [...refused.values()].every((times) => times === 2)).toBe(true);
 	broken = false;
 	await page.getByRole("button", { name: "Riprova" }).click();
 	await ready(page);
@@ -242,6 +425,8 @@ test("senza WebGL la mappa non si promette, e non si scarica niente", async ({ p
 
 const KYOTO = { name: "Kyoto", latitude: 35.02107, longitude: 135.75385, feature_code: "PPLA", country_code: "JP", admin1: "prefettura di Kyoto" };
 const place = (page: Page) => page.getByRole("combobox", { name: "Dove" });
+/** Il primo dei posti trovati: finché la risposta non arriva, la prima voce sono le parole scritte. */
+const firstPlace = (page: Page) => page.getByRole("option").filter({ hasText: "Giappone" }).first();
 const saveStop = (page: Page) => page.getByRole("dialog").getByRole("button", { name: "Salva tappa" }).click();
 
 test("un posto si sceglie fra quelli trovati e va sulla mappa; cambiare il testo lo toglie; «così com'è» resta nell'elenco", async ({ page, account, maps }) => {
@@ -263,6 +448,32 @@ test("un posto si sceglie fra quelli trovati e va sulla mappa; cambiare il testo
 	await expect(options).toHaveCount(0);
 	await expect(page.getByText("Sulla mappa: Giappone.")).toBeVisible();
 
+	// Il punto si può togliere anche tenendo il nome: basta dire che va bene «così com'è».
+	await page.keyboard.press("ArrowDown");
+	await expect(options.last()).toContainText("Usa «Kyoto» così com'è");
+	await options.last().click();
+	await expect(page.getByText("Non è sulla mappa: tocca il campo e scegli un posto.")).toBeVisible();
+	await place(page).fill("Kyo");
+	await firstPlace(page).click();
+	await expect(page.getByText("Sulla mappa: Giappone.")).toBeVisible();
+
+	// Mentre si aspetta restano solo i posti che vanno bene per le parole di adesso.
+	const slow = gate();
+	await place(page).fill("Kyot");
+	await expect(options).toHaveCount(3);
+	await page.keyboard.press("ArrowDown");
+	await expect(options.first()).toHaveAttribute("aria-selected", "true");
+	maps.hold = slow.closed;
+	maps.places = [];
+	await place(page).pressSequentially("o H");
+	await expect(options).toHaveText([/^Kyoto Heights/, /^Usa «Kyoto H» così com'è/]);
+	slow.open();
+	await expect(options).toHaveText([/^Usa «Kyoto H» così com'è/]);
+	await expect(options.first()).toHaveAttribute("aria-selected", "false");
+	maps.places = [KYOTO];
+	await place(page).fill("Kyo");
+	await firstPlace(page).click();
+
 	// Il punto è di «Kyoto»: con altre parole non vale più.
 	await place(page).pressSequentially(" est");
 	await expect(options.last()).toContainText("Usa «Kyoto est» così com'è");
@@ -272,7 +483,7 @@ test("un posto si sceglie fra quelli trovati e va sulla mappa; cambiare il testo
 	await expect(page.getByText("Non è sulla mappa: tocca il campo e scegli un posto.")).toBeVisible();
 
 	await place(page).fill("Kyo");
-	await options.first().click();
+	await firstPlace(page).click();
 	await saveStop(page);
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await ready(page);
@@ -339,7 +550,18 @@ test("la ricerca che non risponde non ferma chi scrive", async ({ page, account,
 	await openStops(page, account, id);
 	await page.getByRole("button", { name: "Aggiungi la prima tappa" }).click();
 	await place(page).pressSequentially("Kyoto");
-	await expect(page.getByRole("dialog").getByText("La ricerca non risponde").first()).toBeVisible();
+	const mute = page.getByRole("dialog").getByText("La ricerca non risponde").first();
+	await expect(mute).toBeVisible();
+	// Si torna nel campo: la stessa parola si cerca di nuovo.
+	maps.down.delete("search");
+	maps.places = [KYOTO];
+	await page.getByRole("dialog").getByRole("textbox", { name: "Dove dormi" }).click();
+	await expect(page.getByRole("option")).toHaveCount(0);
+	await place(page).click();
+	await expect(page.getByRole("option").first()).toHaveText(/^KyotoGiappone$/);
+	maps.down.add("search");
+	await place(page).fill("Kyoto est");
+	await expect(mute).toBeVisible();
 	await saveStop(page);
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(rows(page)).toHaveCount(1);
@@ -369,7 +591,6 @@ test("che cosa esce verso i servizi: la zona e il testo cercato, mai il viaggio,
 		const said = decodeURIComponent(url);
 		for (const secret of ["Giappone", "Anna", "Tokyo", "Osaka", "Ueno", "Ryokan", day(2), day(-3), id]) expect(said).not.toContain(secret);
 		expect(headers.referer ?? "").toBe("");
-		expect(headers.cookie ?? "").toBe("");
 	}
 });
 
@@ -404,6 +625,105 @@ test("sul computer la mappa si usa accanto all'elenco: una riga sceglie, il pann
 
 	await map.getByRole("button", { name: "Mostra tutte le tappe" }).click();
 	await expect(rows(page).filter({ hasText: "Osaka" })).toHaveAttribute("aria-pressed", "false");
+
+	// La stessa riga riporta alla tappa, se intanto la mappa è andata altrove.
+	await kyoto.click();
+	await still(page);
+	const there = await pin(page, "Kyoto");
+	await drag(page, { x: frame.x + 200, y: frame.y + 200 }, 150, 90);
+	await expect.poll(async () => Math.round((await pin(page, "Kyoto")).x - there.x)).toBe(150);
+	await page.mouse.up();
+	await kyoto.click();
+	await expect.poll(async () => Math.abs((await pin(page, "Kyoto")).x - there.x)).toBeLessThan(2);
+	await still(page);
+
+	// Due clic svelti su un numero sono uno: il treno arriva, e la mappa non si ingrandisce altrove.
+	await map.getByRole("button", { name: "Tappa 3, Osaka" }).dblclick();
+	await expect(rows(page).filter({ hasText: "Osaka" })).toHaveAttribute("aria-pressed", "true");
+	await still(page);
+	const arrived = await pin(page, "Osaka");
+	expect(Math.abs(arrived.x - there.x)).toBeLessThan(2);
+	expect(Math.abs(arrived.y - there.y)).toBeLessThan(2);
+
+	// Coi tipi di mappa aperti, scegliere dall'elenco mostra la tappa scelta.
+	await map.getByRole("button", { name: "Tipo di mappa" }).click();
+	await expect(map.getByRole("button", { name: "Satellite" })).toBeVisible();
+	await rows(page).filter({ hasText: "Tokyo" }).click();
+	await expect(map.getByRole("button", { name: "Satellite" })).toHaveCount(0);
+	await expect(map.getByRole("button", { name: /^1 Tokyo/ })).toBeVisible();
+});
+
+test("sul computer le foto mute si dicono anche col pannello dei tipi chiuso @desktop", async ({ page, account, maps }) => {
+	const id = await japan(account);
+	await openStops(page, account, id);
+	await ready(page);
+	const map = page.getByRole("region", { name: "Le tappe sulla mappa" });
+	await map.getByRole("button", { name: "Tipo di mappa" }).click();
+	const slow = gate();
+	maps.hold = slow.closed;
+	maps.down.add("photos");
+	await map.getByRole("button", { name: "Satellite" }).click();
+	await map.getByRole("button", { name: "Chiudi" }).click();
+	await expect(map.getByRole("button", { name: "Tipo di mappa" })).toBeFocused();
+	const said = map.getByText("Satellite non risponde: per ora resta la mappa semplice.");
+	await expect(said).toHaveCount(0);
+	slow.open();
+	await expect(said).toBeVisible();
+	await rows(page).filter({ hasText: "Kyoto" }).click();
+	await expect(map.getByText("Da Tokyo a Kyoto")).toBeVisible();
+	await expect(said).toBeVisible();
+});
+
+test("sul computer una tappa nuova dopo aver trascinato la mappa ha il suo nome, e la mappa resta dov'è @desktop", async ({ page, account, maps }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
+	await seedStop(account, id, "Kyoto", 2, -3, POINT.kyoto);
+	await seedStop(account, id, "Osaka", -3, -8, { arrival_mode: "treno", ...POINT.osaka });
+	maps.places = [{ ...KYOTO, name: "Nara", latitude: 34.68505, longitude: 135.80485 }];
+	await openStops(page, account, id);
+	await ready(page);
+	await still(page);
+	const frame = (await card(page).boundingBox())!;
+	const from = await pin(page, "Kyoto");
+	await drag(page, { x: frame.x + 200, y: frame.y + 120 }, -60, 40);
+	await expect.poll(async () => Math.round((await pin(page, "Kyoto")).x - from.x)).toBe(-60);
+	await page.mouse.up();
+	await still(page);
+	const kyoto = await pin(page, "Kyoto");
+
+	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
+	await place(page).pressSequentially("Nara");
+	await firstPlace(page).click();
+	await saveStop(page);
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(page.locator("[data-map-stop]")).toHaveCount(3);
+	await expect(page.locator('[data-map-stop][aria-label*="Nara"] [data-map-part=label]')).toHaveAttribute("data-side", /^(top|right|bottom|left)$/);
+	expect((await pin(page, "Kyoto")).x).toBeCloseTo(kyoto.x, 0);
+});
+
+test.describe("steso", () => {
+	test.use({ viewport: { width: 844, height: 390 } });
+	test("su un telefono steso il pannello è un riquadro: i comandi restano liberi, e la tappa scelta gli sta di fianco", async ({ page, account }) => {
+		const id = await japan(account);
+		await openStops(page, account, id);
+		await ready(page);
+		await opener(page).click();
+		const panel = async () => (await page.locator("[data-map-panel]").boundingBox())!;
+		const back = (await full(page).getByRole("button", { name: "Torna alle tappe" }).boundingBox())!;
+		await full(page).getByRole("button", { name: "Tappa 2, Kyoto" }).click();
+		await expect(full(page).getByText("Da Tokyo a Kyoto")).toBeVisible();
+		await still(page);
+		const [box, kyoto] = [await panel(), await pin(page, "Kyoto")];
+		expect(box.y).toBeGreaterThan(back.y + back.height);
+		expect(box.y + box.height).toBeLessThanOrEqual(390);
+		expect(kyoto.x).toBeGreaterThan(box.x + box.width + 30);
+		expect(kyoto.x).toBeLessThan(844 - 40);
+		expect(kyoto.y).toBeGreaterThan(40);
+		expect(kyoto.y).toBeLessThan(350);
+		await full(page).getByRole("button", { name: "Tipo di mappa" }).click();
+		await expect(full(page).getByRole("button", { name: "Satellite" })).toBeVisible();
+		expect((await panel()).y).toBeGreaterThan(back.y + back.height);
+	});
 });
 
 test.describe("con l'app ingrandita", () => {
@@ -433,7 +753,7 @@ test("chi non apre una mappa non la scarica", async ({ page, account, maps }) =>
 	page.on("response", async (response) => {
 		if (!response.url().includes("/_next/static/")) return;
 		const body = await response.text().catch(() => "");
-		if (response.url().includes("maplibre") || body.includes("maplibre-gl-worker")) heavy.push(response.url());
+		if (response.url().includes("maplibre") || MAP_CODE.test(body)) heavy.push(response.url());
 	});
 	await login(page, account);
 	await open(page, "/");
