@@ -1,6 +1,6 @@
 "use client";
 
-import { Bed, MapPin, Receipt, TextAlignStart, TrainFront } from "lucide-react";
+import { Bed, MapPin, Receipt, Route, TextAlignStart } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { deleteTripStop, saveTripStop } from "@/app/(main)/viaggi/actions";
 import CommandRow from "@/components/UI/CommandRow";
@@ -16,7 +16,7 @@ import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 import { EntryFooter, TripPanel, useTripDates } from "./TripPieces";
-import { useStopWords } from "./TripStopPieces";
+import { ModeIcon, ModePicker, useStopWords } from "./TripStopPieces";
 
 interface TripStopSheetProps {
 	trip: Trip;
@@ -67,11 +67,11 @@ export default function TripStopSheet({ trip, stop, onRecordLodging, onClose }: 
 					{stop.lodging && (
 						<CommandRow wrap icon={<Bed size={22} strokeWidth={1.5} />} label={stop.lodging} subtitle={t.trips.stops.lodging} trailing="none" />
 					)}
-					{stop.arrival && (
+					{words.arrival(stop) && (
 						<CommandRow
 							wrap
-							icon={<TrainFront size={22} strokeWidth={1.5} />}
-							label={stop.arrival}
+							icon={stop.arrival_mode ? <ModeIcon mode={stop.arrival_mode} size={22} /> : <Route size={22} strokeWidth={1.5} />}
+							label={words.arrival(stop)}
 							subtitle={t.trips.stops.arrival}
 							trailing="none"
 						/>
@@ -113,6 +113,7 @@ function StopForm({ trip, stop, focusOnMount, onClose }: { trip: Trip; stop: Tri
 	const [from, setFrom] = useState(stop?.start_date ?? proposal?.from ?? "");
 	const [to, setTo] = useState(stop?.end_date ?? proposal?.to ?? "");
 	const [lodging, setLodging] = useState(stop?.lodging ?? "");
+	const [mode, setMode] = useState(stop?.arrival_mode ?? null);
 	const [arrival, setArrival] = useState(stop?.arrival ?? "");
 	const [notes, setNotes] = useState(stop?.notes ?? "");
 
@@ -206,6 +207,7 @@ function StopForm({ trip, stop, focusOnMount, onClose }: { trip: Trip; stop: Tri
 				/>
 				<Field
 					label={t.trips.stops.arrival}
+					above={<ModePicker value={mode} onChange={setMode} />}
 					placeholder={t.trips.stops.optional}
 					value={arrival}
 					onChange={(e) => setArrival(e.target.value)}
@@ -217,7 +219,7 @@ function StopForm({ trip, stop, focusOnMount, onClose }: { trip: Trip; stop: Tri
 				inline
 				editing={stop !== null}
 				valid={place.trim() !== "" && from !== "" && to !== "" && !datesError && !placeError && !lodgingError && !arrivalError}
-				save={() => saveTripStop({ id, tripId: trip.id, place, start_date: from, end_date: to, lodging, arrival, notes })}
+				save={() => saveTripStop({ id, tripId: trip.id, place, start_date: from, end_date: to, lodging, arrival_mode: mode, arrival, notes })}
 				remove={() => deleteTripStop(id)}
 				labels={{
 					save: t.trips.stops.save,

@@ -782,6 +782,9 @@ export const en: Dictionary = {
 			placeHint: "For example Kyoto",
 			lodging: "Where you're staying",
 			arrival: "How you get there",
+			modes: "Means of travel",
+			mode: { treno: "Train", aereo: "Plane", autobus: "Bus", auto: "Car", traghetto: "Ferry", piedi: "On foot" },
+			byMode: { treno: "By train", aereo: "By plane", autobus: "By bus", auto: "By car", traghetto: "By ferry", piedi: "On foot" },
 			notes: "Notes",
 			optional: "Optional",
 			pickDate: "Pick a day",
@@ -1743,7 +1746,7 @@ export const en: Dictionary = {
 					budget_plan_rows:
 						"data/budget_plan_rows.json — the figures of each plan: side “soldi” is how much you want to spend, “voci” is a category's limit, per day when per_day is true.",
 					trip_tasks: "data/trip_tasks.json — each trip's reminders: things to remember and gifts to bring.",
-					trip_stops: "data/trip_stops.json — each trip's stops: place, dates, where you stay, how you get there and notes.",
+					trip_stops: "data/trip_stops.json — each trip's stops: place, dates, where you stay, how you get there (means and details) and notes.",
 				},
 				notesHeading: "How to read the numbers",
 				notes: {

@@ -91,6 +91,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 			user_id: account.id,
 			trip_id: trip,
 			place: "Kyoto",
+			arrival_mode: "treno",
 			start_date: todayNoon(3).slice(0, 10),
 			end_date: todayNoon().slice(0, 10),
 		});
@@ -136,6 +137,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 			expect(rows.every((r) => !("user_id" in r)), `${table} senza user_id`).toBe(true);
 			expect(rows.length, table).toBeGreaterThan(0);
 		}
+		expect(json<Record<string, unknown>[]>("data/trip_stops.json").map((r) => r.arrival_mode)).toEqual(["treno"]);
 		const profile = json<{ email: string; currency: string; sign_in_methods: string[] }>("data/profile.json");
 		expect(profile).toMatchObject({ email: account.email, currency: "EUR", sign_in_methods: ["email"] });
 

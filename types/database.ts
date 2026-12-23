@@ -1070,6 +1070,7 @@ export type Database = {
 			"trip_stops": {
 				Row: {
 					"arrival": string | null;
+					"arrival_mode": string | null;
 					"created_at": string;
 					"end_date": string;
 					"id": string;
@@ -1083,6 +1084,7 @@ export type Database = {
 				ComputedFields: never;
 				Insert: {
 					"arrival"?: string | null;
+					"arrival_mode"?: string | null;
 					"created_at"?: string;
 					"end_date": string;
 					"id"?: string;
@@ -1095,6 +1097,7 @@ export type Database = {
 				};
 				Update: {
 					"arrival"?: string | null;
+					"arrival_mode"?: string | null;
 					"created_at"?: string;
 					"end_date"?: string;
 					"id"?: string;

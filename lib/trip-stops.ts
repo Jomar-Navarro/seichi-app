@@ -8,6 +8,10 @@ import { addDaysISO, daysBetweenISO } from "@/lib/dates";
  * posizione. Non c'è una colonna che lo dica: sarebbe una seconda verità accanto alle date.
  */
 
+/** Con cosa si arriva in una tappa (#326): i valori di `trip_stops_arrival_mode_check`, nell'ordine in cui si scelgono. */
+export const STOP_MODES = ["treno", "aereo", "autobus", "auto", "traghetto", "piedi"] as const;
+export type StopMode = (typeof STOP_MODES)[number];
+
 export interface TripStop {
 	id: string;
 	place: string;
@@ -15,7 +19,9 @@ export interface TripStop {
 	start_date: string;
 	end_date: string;
 	lodging: string | null;
-	/** Come ci si arriva: «In treno, la mattina». */
+	/** Con cosa ci si arriva; `null` = non detto, e non si indovina. */
+	arrival_mode: StopMode | null;
+	/** Il resto, a parole: «la mattina, dal binario 14». */
 	arrival: string | null;
 	notes: string | null;
 }

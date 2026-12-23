@@ -11,7 +11,7 @@ import type { Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
 import TripExpenseSheet, { type ExpenseDraft } from "./TripExpenseSheet";
 import { useTripDates } from "./TripPieces";
-import { StopNumber, useStopWords } from "./TripStopPieces";
+import { ModeIcon, StopNumber, useStopWords } from "./TripStopPieces";
 import TripStopSheet from "./TripStopSheet";
 import { useClientToday } from "./useClientNow";
 
@@ -60,8 +60,16 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 							<li key={stop.id}>
 								{i > 0 && (
 									<div className="flex items-stretch gap-3.5 min-h-10 px-5">
-										<span aria-hidden className="w-7 shrink-0 stop-path" />
-										{stop.arrival && <p className="min-w-0 self-center py-1 text-note text-muted break-words">{stop.arrival}</p>}
+										<span aria-hidden className="relative w-7 shrink-0 flex justify-center">
+											{/* Con l'icona in mezzo la strada va più vicino ai numeri, o ne resterebbero due punti. */}
+											<span className={stop.arrival_mode ? "absolute inset-x-0 -inset-y-1.75 stop-path stop-path-gap" : "absolute inset-0 stop-path"} />
+											{stop.arrival_mode && (
+												<span className="self-center text-muted">
+													<ModeIcon mode={stop.arrival_mode} size={18} />
+												</span>
+											)}
+										</span>
+										{words.arrival(stop) && <p className="min-w-0 self-center py-1 text-note text-muted break-words">{words.arrival(stop)}</p>}
 									</div>
 								)}
 								<button

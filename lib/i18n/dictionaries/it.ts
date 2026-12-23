@@ -1150,6 +1150,12 @@ export const it = {
 			placeHint: "Per esempio Kyoto",
 			lodging: "Dove dormi",
 			arrival: "Come ci arrivi",
+			/** Il nome della scelta per lo screen reader, diverso da quello del campo sotto. */
+			modes: "Mezzo",
+			/** Il nome del mezzo, sul suo bottone. */
+			mode: { treno: "Treno", aereo: "Aereo", autobus: "Autobus", auto: "Auto", traghetto: "Traghetto", piedi: "A piedi" },
+			/** Il mezzo fra due tappe; ciò che si è scritto segue dopo un punto: «In treno · la mattina». */
+			byMode: { treno: "In treno", aereo: "In aereo", autobus: "In autobus", auto: "In auto", traghetto: "In traghetto", piedi: "A piedi" },
 			notes: "Note",
 			optional: "Facoltativo",
 			pickDate: "Scegli il giorno",
@@ -2856,7 +2862,7 @@ export const it = {
 					budget_plan_rows:
 						"data/budget_plan_rows.json — le cifre di ogni piano: side «soldi» è quanto si vuole spendere, «voci» è il limite di una categoria, al giorno se per_day è vero.",
 					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali da portare.",
-					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, come ci si arriva e note.",
+					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, e note.",
 				},
 				notesHeading: "Come leggere i numeri",
 				notes: {
