@@ -6,7 +6,9 @@
  * produzione. CI verde, deploy rotto. L'altra disposizione resta provata da `npm run build`, nel job
  * `verifica`. In `next.config.ts` non va: è un'opzione degli adattatori, non delle app.
  */
-export default {
+const adapter = {
 	name: "come-vercel",
 	modifyConfig: (config) => ({ ...config, supportsImmutableAssets: true }),
 };
+
+export default adapter;
