@@ -23,13 +23,14 @@
 ## 2. Il mezzo
 
 Si sceglie in **«Come ci arrivi»**, sopra il testo libero: sei comandi tondi da 44 px, solo
-icona. Quello scelto si allarga e mostra il nome; ritoccarlo lo toglie.
+icona. Quello scelto si allarga e mostra il nome; ritoccarlo lo toglie. Su un telefono stretto la
+riga scorre.
 
 | valore | si legge | icona Lucide |
 |---|---|---|
 | `treno` | In treno | `train-front` |
 | `aereo` | In aereo | `plane` |
-| `autobus` | In autobus | `bus` |
+| `autobus` | In autobus | `bus-front` |
 | `auto` | In auto | `car` |
 | `traghetto` | In traghetto | `ship` |
 | `piedi` | A piedi | `footprints` |
@@ -37,9 +38,9 @@ icona. Quello scelto si allarga e mostra il nome; ritoccarlo lo toglie.
 
 - **Non si indovina.** Dal testo libero il mezzo non si ricava, e senza la mappa Seichi non sa se
   si cambia paese. NULL vuol dire «non detto».
-- **Nell'elenco** l'icona sta sulla strada di punti fra due tappe, che le lascia un vuoto di 24 px.
-  Accanto, mezzo e testo: «In treno · la mattina». Solo il mezzo: «In treno». Solo il testo: «La
-  mattina», e la strada resta intera.
+- **Nell'elenco** l'icona sta sulla strada di punti fra due tappe, che le lascia un vuoto di 24 px e
+  si allunga di 7 verso i due numeri, o ne resterebbero due punti. Accanto, mezzo e testo: «In treno ·
+  la mattina». Solo il mezzo: «In treno». Solo il testo: com'è scritto, e la strada resta intera.
 - **Nel database** è una colonna di `trip_stops` (`modello.md`, § 8).
 
 ## 3. Le tappe (#326)
@@ -60,7 +61,11 @@ Il foglio scende, e 200 dopo:
 ### Dal viaggio alle tappe
 
 I numeri e i nomi delle due tappe già visibili vanno al loro posto, 460 E; il resto prende corpo in
-260-280; fra le due scende la strada, 380 D, dopo 220. Al ritorno 380 E.
+260-280; fra le due scende la strada, 380 D, dopo 220. L'elenco c'è **al tocco**: la pagina del viaggio
+conosce già le tappe, e lo scheletro le disegna prima che il server risponda.
+
+Al ritorno 380 E, con Indietro del sistema. Con la freccia si passa dallo scheletro del viaggio, e i
+numeri non volano verso una pagina che non c'è.
 
 ### Cambiano le date
 
@@ -87,6 +92,8 @@ proposto qui):
 - **una volta** per tappa e per telefono. Chi apre l'app il giorno dopo non la vede;
 - le parole sono già quelle di oggi: aspetta solo il pieno del numero. L'indirizzo dove si dorme
   non attende un'animazione;
+- comincia dopo 900, quando l'ingresso è finito; se i due numeri sono fuori schermo aspetta che ci
+  arrivino, e dietro il blocco non parte;
 - un tocco qualunque la fa finire subito.
 
 ## 4. La mappa (#320)
@@ -176,9 +183,8 @@ incollare: non ha tipi, dizionari né test.
 
 ## 7. In che ordine
 
-1. **Il mezzo e le tappe in movimento** (#326), dopo la PR delle tappe: migration, modulo, elenco,
-   archivio, poi i momenti del § 3. Si riusano `ink-motion`, `useInkDrop`, `journey-motion`,
-   `seal-motion` e `useRollingDigits`.
+1. **Il mezzo e le tappe in movimento** (#326): `components/UI/stops-motion.ts`, con le parti pure in
+   `lib/stops-motion.ts`. La rotta (`routePoints()`, `headings()`) serve anche alla mappa.
 2. **La mappa piatta** (#320), con i momenti del § 4.
 3. **Il 3D** (#320), in una PR sua: la mappa piatta dev'essere già un prodotto finito.
 

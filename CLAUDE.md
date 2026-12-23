@@ -331,8 +331,8 @@ budget_plans     id, user_id, month O trip_id: il piano di un viaggio, e domani 
 budget_plan_rows id, plan_id, trip_id, user_id, side (soldi = il budget | voci = un limite), type,
                  category_id, label, amount, per_day, position
 trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, due_date, done
-trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival, notes:
-                 l'ordine è quello delle date, non c'è una position
+trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival_mode (il mezzo;
+                 NULL = non detto), arrival, notes: l'ordine è quello delle date, non c'è una position
 rate_events      id, user_id, action (receipt|import|export|avatar|archive) — RLS, zero policy:
                  la scrive solo consume_rate_limit()
 ```
@@ -433,7 +433,7 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 | PWA, avvio, splash | `fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`, `issue-233-sw-statico`, `issue-260-residui-telefono` (l'icona sumi), `issue-263-icone` (favicon e link delle icone) |
 | blocco app | `fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`, `fase-30g-presentazione` (lo sblocco sul modello) |
 | movimento, animazioni | `fase-29a-risposta-al-tocco`, `fase-29b-il-foglio` (i pannelli), `fase-29c-il-movimento-nuovo` (importo, Salva, goccia, cifre), `fase-29d-dalla-riga-al-dettaglio` (il viaggio, gli scheletri del dettaglio), `fase-29e-le-tendine-e-analisi` (le tendine, le colonne, il fondo dei chip), `fase-29f-i-momenti-rari` (l'ensō dell'obiettivo, lo sblocco, il tema), `issue-153-movimento-ridotto` |
-| viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget` (la pagina rifatta, promemoria), `fase-viaggi-tappe` |
+| viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget` (la pagina rifatta, promemoria), `fase-viaggi-tappe`, `fase-viaggi-movimento` (il mezzo, le tappe che si muovono) |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
 | dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
@@ -453,8 +453,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
   gli errori da Sentry. Un'email di uno dei due è un guasto vero.
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
-  - #303, Viaggi: fatti il nucleo (#305), i contanti (#306), la pagina col budget (#312) e le tappe
-    (#319); poi il mezzo e le animazioni (#326), e la mappa col 3D (#320): mockup e prototipo già
+  - #303, Viaggi: fatti il nucleo (#305), i contanti (#306), la pagina col budget (#312), le tappe
+    (#319) e il loro movimento (#326); poi la mappa col 3D (#320): mockup e prototipo già
     approvati. Da `docs/progetti/viaggi/README.md`;
   - #146, Pianifica: le tabelle ci sono già (`budget_plans`), manca la pagina del mese;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
