@@ -89,7 +89,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 
 	const canvas = map.getCanvas();
 	// Il foglio di stile della libreria sono 71 KB di comandi che qui non ci sono: bastano queste righe.
-	Object.assign(canvas.style, { position: "absolute", left: "0", top: "0", opacity: "0", transition: "opacity 300ms" });
+	Object.assign(canvas.style, { position: "absolute", left: "0", top: "0", opacity: "0" });
 	Object.assign(map.getCanvasContainer().style, { position: "absolute", inset: "0" });
 
 	const now = (): Camera => {
@@ -99,15 +99,6 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 
 	/** Le sorgenti che non hanno ancora dato un riquadro, e quando si smette di aspettarle. */
 	const waiting = new Map<string, ReturnType<typeof setTimeout>>();
-	const expect = (source: string) => {
-		const expired = () => {
-			waiting.delete(source);
-			// Con lo schermo spento la libreria non disegna e non chiede niente: non è colpa del server.
-			if (document.hidden) return expect(source);
-			events.failed(source === BASE_SOURCE ? "base" : "extra", new Error(`mappa: nessun riquadro da «${source}» in tempo`));
-		};
-		if (!waiting.has(source)) waiting.set(source, setTimeout(expired, PATIENCE_MS));
-	};
 	const arrived = (source: string) => {
 		const timer = waiting.get(source);
 		if (timer === undefined) return false;
@@ -115,6 +106,22 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		waiting.delete(source);
 		return true;
 	};
+	/** Da adesso, anche se la si aspettava già. */
+	const expect = (source: string) => {
+		const expired = () => {
+			waiting.delete(source);
+			// Con lo schermo spento la libreria non disegna e non chiede niente: non è colpa del server.
+			if (document.hidden) return expect(source);
+			events.failed(source === BASE_SOURCE ? "base" : "extra", new Error(`mappa: nessun riquadro da «${source}» in tempo`));
+		};
+		arrived(source);
+		waiting.set(source, setTimeout(expired, PATIENCE_MS));
+	};
+	// Tornando da un'altra app l'attesa può essere già scaduta, e la mappa sta tornando adesso.
+	const resumed = () => {
+		for (const source of [...waiting.keys()]) expect(source);
+	};
+	document.addEventListener("visibilitychange", resumed);
 	const fail = (source: string, error: unknown) => {
 		if (arrived(source)) events.failed(source === BASE_SOURCE ? "base" : "extra", error);
 	};
@@ -153,6 +160,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	});
 	map.on("webglcontextrestored", () => {
 		lost = false;
+		expectAll();
 		map.setStyle(mapStyle(current, taken), { diff: false });
 	});
 	map.on("movestart", (event) => {
@@ -215,10 +223,13 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 			}
 		},
 		seen(seen) {
+			// Solo da qui: nascendo sfumerebbe via. Resta anche col movimento ridotto, perché niente si sposta.
+			canvas.style.transition = "opacity 300ms";
 			canvas.style.opacity = seen ? "1" : "0";
 		},
 		hold: (el) => void map.getCanvasContainer().append(el),
 		remove() {
+			document.removeEventListener("visibilitychange", resumed);
 			for (const timer of waiting.values()) clearTimeout(timer);
 			waiting.clear();
 			map.remove();
