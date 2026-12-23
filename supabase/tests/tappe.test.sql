@@ -1,7 +1,7 @@
 -- Le tappe di un viaggio (#319): chi le scrive, cosa ammettono, un viaggio chiuso, i soldi fermi.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(44);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -60,6 +60,21 @@ delete from public.trip_stops where place = 'mezzo';
 select results_eq($$ update public.trip_stops set arrival_mode = 'traghetto' where id = pg_temp.id('e000', 2) returning arrival_mode::text, arrival::text $$,
 	$$ values ('traghetto', 'In treno') $$, 'il testo accanto resta quello scritto');
 select pg_temp.vincolo($$ update public.trip_stops set arrival_mode = 'astronave' where id = pg_temp.id('e000', 2) $$, 'arrival_mode', 'un mezzo che non c''è');
+
+-- Il punto sulla mappa (#320): tutto o niente, dentro il mondo, col paese solo se c'è
+select results_eq($$ select latitude, longitude, country::text from public.trip_stops where id = pg_temp.id('e000', 2) $$,
+	$$ values (null::numeric, null::numeric, null::text) $$, 'senza dirlo, la tappa non è sulla mappa');
+select results_eq($$ update public.trip_stops set latitude = 35.021074, longitude = 135.753853, country = 'JP' where id = pg_temp.id('e000', 2)
+	returning latitude, longitude, country::text $$, $$ values (35.02107, 135.75385, 'JP') $$, 'un punto col suo paese, al metro');
+select lives_ok($$ update public.trip_stops set latitude = -90, longitude = -180, country = null where id = pg_temp.id('e000', 3) $$, 'gli estremi, e senza paese');
+select lives_ok($$ update public.trip_stops set latitude = null, longitude = null where id = pg_temp.id('e000', 3) $$, 'e un punto si toglie');
+select pg_temp.vincolo($$ update public.trip_stops set latitude = 35 where id = pg_temp.id('e000', 3) $$, 'point', 'la latitudine da sola');
+select pg_temp.vincolo($$ update public.trip_stops set longitude = 135 where id = pg_temp.id('e000', 3) $$, 'point', 'la longitudine da sola');
+select pg_temp.vincolo($$ update public.trip_stops set latitude = 90.1, longitude = 0 where id = pg_temp.id('e000', 3) $$, 'point', 'oltre il polo');
+select pg_temp.vincolo($$ update public.trip_stops set latitude = 0, longitude = -180.1 where id = pg_temp.id('e000', 3) $$, 'point', 'oltre il giro del mondo');
+select pg_temp.vincolo($$ update public.trip_stops set country = 'jp' where id = pg_temp.id('e000', 2) $$, 'country', 'una sigla scritta male');
+select pg_temp.vincolo($$ update public.trip_stops set country = 'JP' where id = pg_temp.id('e000', 3) $$, 'country', 'un paese senza un punto');
+select pg_temp.vincolo($$ update public.trip_stops set latitude = null, longitude = null where id = pg_temp.id('e000', 2) $$, 'country', 'né si toglie il punto lasciando il paese');
 
 -- Accorciare il viaggio non tocca le tappe
 select lives_ok($$ select public.save_trip(pg_temp.id('d000', 1), 'Viaggio 1', '2026-11-05', '2026-11-09', 'JPY', '[]'::jsonb) $$, 'il viaggio si accorcia');

@@ -1071,10 +1071,13 @@ export type Database = {
 				Row: {
 					"arrival": string | null;
 					"arrival_mode": string | null;
+					"country": string | null;
 					"created_at": string;
 					"end_date": string;
 					"id": string;
+					"latitude": number | null;
 					"lodging": string | null;
+					"longitude": number | null;
 					"notes": string | null;
 					"place": string;
 					"start_date": string;
@@ -1085,10 +1088,13 @@ export type Database = {
 				Insert: {
 					"arrival"?: string | null;
 					"arrival_mode"?: string | null;
+					"country"?: string | null;
 					"created_at"?: string;
 					"end_date": string;
 					"id"?: string;
+					"latitude"?: number | null;
 					"lodging"?: string | null;
+					"longitude"?: number | null;
 					"notes"?: string | null;
 					"place": string;
 					"start_date": string;
@@ -1098,10 +1104,13 @@ export type Database = {
 				Update: {
 					"arrival"?: string | null;
 					"arrival_mode"?: string | null;
+					"country"?: string | null;
 					"created_at"?: string;
 					"end_date"?: string;
 					"id"?: string;
+					"latitude"?: number | null;
 					"lodging"?: string | null;
+					"longitude"?: number | null;
 					"notes"?: string | null;
 					"place"?: string;
 					"start_date"?: string;
