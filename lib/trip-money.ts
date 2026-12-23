@@ -58,13 +58,14 @@ export function formatRate(amount: number, original: number, currency: string, h
  * Le date di un viaggio: «3–16 novembre», «28 ottobre – 4 novembre»; senza ritorno la sola
  * partenza, e il «Dal» lo mette il chiamante. L'anno si scrive se non è quello di `today` (il giorno del
  * browser; `null` sul server, e allora si tace come per l'anno in corso), e una volta sola se è lo stesso.
+ * `month: "short"` per la riga di un elenco: «3–8 nov».
  */
-export function tripDates(start: string, end: string | null, locale: Locale, today: string | null): string {
+export function tripDates(start: string, end: string | null, locale: Locale, today: string | null, month: "long" | "short" = "long"): string {
 	const year = today !== null && [start, end ?? start].some((d) => d.slice(0, 4) !== today.slice(0, 4));
 	const write = (iso: string, withYear: boolean) =>
 		new Intl.DateTimeFormat(INTL_LOCALE[locale], {
 			day: "numeric",
-			month: "long",
+			month,
 			...(withYear ? { year: "numeric" as const } : {}),
 		}).format(new Date(`${iso}T12:00:00`));
 	if (!end || end === start) return write(start, year);

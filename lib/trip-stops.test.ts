@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+
+import { currentStop, mapsHref, nightNumber, nightsOf, outsideTrip, proposeStop, stopsInBrief } from "./trip-stops";
+
+/* Le tappe di un viaggio (#319), con quello della scheda: 3–16 novembre. */
+const stop = (start: string, end: string) => ({ start_date: `2026-11-${start}`, end_date: `2026-11-${end}` });
+const day = (d: string) => `2026-11-${d}`;
+const TOKYO = stop("03", "08");
+const KYOTO = stop("08", "13");
+const OSAKA = stop("13", "16");
+const TRIP = { start_date: day("03"), end_date: day("16") };
+
+describe("dove si è oggi", () => {
+	const stops = [TOKYO, KYOTO, OSAKA];
+	it.each([
+		["prima di partire", "02", -1],
+		["il giorno dell'arrivo", "03", 0],
+		["in mezzo", "05", 0],
+		["il giorno in cui si parte vale già la tappa d'arrivo", "08", 1],
+		["l'ultimo giorno si è ancora nell'ultima", "16", 2],
+		["tornati", "17", -1],
+	])("%s", (_, d, expected) => {
+		expect(currentStop(stops, day(d))).toBe(expected);
+	});
+
+	it("finché il browser non dice il suo giorno, da nessuna parte", () => {
+		expect(currentStop(stops, null)).toBe(-1);
+	});
+
+	it("durante una gita in giornata vale la gita, e il giorno dopo di nuovo la città", () => {
+		const nara = stop("10", "10");
+		expect(currentStop([TOKYO, KYOTO, nara, OSAKA], day("10"))).toBe(2);
+		expect(currentStop([TOKYO, KYOTO, nara, OSAKA], day("11"))).toBe(1);
+	});
+});
+
+describe("le notti", () => {
+	it("si contano fra l'arrivo e la partenza", () => {
+		expect(nightsOf(TOKYO)).toBe(5);
+		expect(nightsOf(stop("10", "10"))).toBe(0);
+		// Il cambio dell'ora non ne toglie una: in Italia è il 25 ottobre 2026.
+		expect(nightsOf({ start_date: "2026-10-24", end_date: "2026-10-26" })).toBe(2);
+	});
+
+	it.each([
+		["la prima", "03", 1],
+		["la terza", "05", 3],
+		["l'ultima", "07", 5],
+		["il giorno in cui si parte non se ne dorme un'altra", "08", null],
+		["prima di arrivare", "02", null],
+	])("%s", (_, d, expected) => {
+		expect(nightNumber(TOKYO, day(d))).toBe(expected);
+	});
+});
+
+describe("le due tappe nella pagina del viaggio", () => {
+	const stops = [TOKYO, KYOTO, OSAKA];
+	it.each([
+		["in viaggio, oggi e la prossima", "05", [0, 1]],
+		["nell'ultima, solo quella", "15", [2]],
+		["prima di partire, le prime due", "01", [0, 1]],
+		["tornati, le ultime due", "20", [1, 2]],
+	])("%s", (_, d, expected) => {
+		expect(stopsInBrief(stops, day(d))).toEqual(expected);
+	});
+
+	it("fra una tappa e l'altra, le prossime", () => {
+		expect(stopsInBrief([TOKYO, stop("10", "13"), OSAKA], day("09"))).toEqual([1, 2]);
+	});
+
+	it("senza tappe e senza un giorno non inventa niente", () => {
+		expect(stopsInBrief([], day("05"))).toEqual([]);
+		expect(stopsInBrief(stops, null)).toEqual([0, 1]);
+	});
+});
+
+describe("fuori dalle date del viaggio", () => {
+	it.each([
+		["dentro", TOKYO, { before: 0, after: 0 }],
+		["parte il giorno prima", stop("02", "03"), { before: 1, after: 0 }],
+		["finisce due giorni dopo", stop("13", "18"), { before: 0, after: 2 }],
+		["più lunga del viaggio", stop("01", "17"), { before: 2, after: 1 }],
+	])("%s", (_, s, expected) => {
+		expect(outsideTrip(s, TRIP)).toEqual(expected);
+	});
+
+	it("senza una data di ritorno non c'è un dopo", () => {
+		expect(outsideTrip(stop("13", "28"), { ...TRIP, end_date: null })).toEqual({ before: 0, after: 0 });
+	});
+});
+
+describe("le date da proporre", () => {
+	it("la prima tappa prende il viaggio intero", () => {
+		expect(proposeStop([], TRIP)).toEqual({ from: day("03"), to: day("16"), after: null, toEnd: true });
+	});
+
+	it("la successiva comincia dove finisce l'ultima, e arriva alla fine", () => {
+		expect(proposeStop([TOKYO, KYOTO], TRIP)).toEqual({ from: day("13"), to: day("16"), after: 1, toEnd: true });
+	});
+
+	it("un buco in mezzo viene prima della coda", () => {
+		expect(proposeStop([TOKYO, stop("10", "12")], TRIP)).toEqual({ from: day("08"), to: day("10"), after: 0, toEnd: false });
+		expect(proposeStop([stop("05", "16")], TRIP)).toEqual({ from: day("03"), to: day("05"), after: null, toEnd: false });
+	});
+
+	it("una gita dentro un'altra tappa non riporta indietro il conto", () => {
+		expect(proposeStop([TOKYO, KYOTO, stop("10", "10")], TRIP)).toEqual({ from: day("13"), to: day("16"), after: 1, toEnd: true });
+	});
+
+	it("con il viaggio coperto non propone niente", () => {
+		expect(proposeStop([TOKYO, KYOTO, OSAKA], TRIP)).toBeNull();
+		expect(proposeStop([stop("01", "18")], TRIP)).toBeNull();
+	});
+
+	it("una tappa finita prima del viaggio non sposta la partenza", () => {
+		expect(proposeStop([stop("01", "02")], TRIP)).toEqual({ from: day("03"), to: day("16"), after: null, toEnd: true });
+	});
+
+	it("senza una data di ritorno propone una notte", () => {
+		expect(proposeStop([TOKYO], { ...TRIP, end_date: null })).toEqual({ from: day("08"), to: day("09"), after: 0, toEnd: false });
+	});
+
+	it("un viaggio di un giorno solo", () => {
+		expect(proposeStop([], { start_date: day("03"), end_date: day("03") })).toEqual({ from: day("03"), to: day("03"), after: null, toEnd: true });
+	});
+});
+
+describe("il posto in Google Maps", () => {
+	it("un nome qualunque resta un valore, mai sintassi", () => {
+		const href = mapsHref("Caffè & Té, piazza #3?api=2");
+		const url = new URL(href);
+		expect(url.origin + url.pathname).toBe("https://www.google.com/maps/search/");
+		expect(url.hash).toBe("");
+		expect([...url.searchParams]).toEqual([["api", "1"], ["query", "Caffè & Té, piazza #3?api=2"]]);
+	});
+});

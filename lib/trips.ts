@@ -1,5 +1,6 @@
 import { currencyDecimals } from "@/lib/i18n/format";
 import type { TripLimit } from "@/lib/plan";
+import type { TripStop } from "@/lib/trip-stops";
 
 /**
  * I conti di un viaggio di gruppo (#305): come si divide una spesa, chi deve quanto a
@@ -325,6 +326,8 @@ export interface Trip extends TripSummary {
 	limits: TripLimit[];
 	/** Nell'ordine in cui sono state scritte. */
 	tasks: TripTask[];
+	/** In ordine di data (#319). */
+	stops: TripStop[];
 }
 
 /** Quale spesa aprire arrivando: l'id di una voce, o `NEW_EXPENSE`. */

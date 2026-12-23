@@ -1,4 +1,4 @@
-import { daysBetweenISO } from "@/lib/dates";
+import { addDaysISO, daysBetweenISO } from "@/lib/dates";
 import { currencyDecimals } from "@/lib/i18n/format";
 import type { TripExpense } from "@/lib/trips";
 
@@ -135,13 +135,6 @@ export interface SpendingTimeline {
 const MAX_DAYS = 31;
 const MAX_WEEKS = 52;
 
-function addDays(iso: string, days: number): string {
-	// A mezzogiorno UTC: nessun cambio dell'ora sposta il giorno.
-	const date = new Date(`${iso}T12:00:00Z`);
-	date.setUTCDate(date.getUTCDate() + days);
-	return date.toISOString().slice(0, 10);
-}
-
 /**
  * La mia parte giorno per giorno, dalla partenza al ritorno. Senza una data di ritorno si
  * arriva all'ultima spesa, o a oggi se è dopo.
@@ -168,8 +161,8 @@ export function spendingByDay(
 	}
 	return {
 		columns: units.map((u, i) => ({
-			from: addDays(start, i * size),
-			to: addDays(start, Math.min((i + 1) * size, days) - 1),
+			from: addDaysISO(start, i * size),
+			to: addDaysISO(start, Math.min((i + 1) * size, days) - 1),
 			spent: u / 100,
 		})),
 		before: before / 100,

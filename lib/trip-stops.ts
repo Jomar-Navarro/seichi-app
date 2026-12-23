@@ -1,0 +1,109 @@
+import { addDaysISO, daysBetweenISO } from "@/lib/dates";
+
+/**
+ * Le tappe di un viaggio (#319): dove si è oggi, dove si va dopo, quante notti. Funzioni
+ * pure, senza testo: le parole le mettono le schermate.
+ *
+ * ⚠️ Le tappe arrivano già in ordine di data (`loadTrip`), e il numero di una tappa è la sua
+ * posizione. Non c'è una colonna che lo dica: sarebbe una seconda verità accanto alle date.
+ */
+
+export interface TripStop {
+	id: string;
+	place: string;
+	/** `YYYY-MM-DD`, comprese tutte e due: il giorno in cui si parte è quello in cui si arriva altrove. */
+	start_date: string;
+	end_date: string;
+	lodging: string | null;
+	/** Come ci si arriva: «In treno, la mattina». */
+	arrival: string | null;
+	notes: string | null;
+}
+
+/** Quanto ci sta, contato come Postgres (`notesLength`): le colonne di `trip_stops`. */
+export const STOP_PLACE_MAX = 80;
+export const STOP_TEXT_MAX = 120;
+export const STOP_NOTES_MAX = 1000;
+
+type Dated = Pick<TripStop, "start_date" | "end_date">;
+
+/** Le notti passate lì: zero per una gita in giornata. */
+export function nightsOf(stop: Dated): number {
+	return daysBetweenISO(stop.start_date, stop.end_date);
+}
+
+/**
+ * La posizione della tappa in cui si è oggi, o −1. È l'ultima cominciata fra quelle non
+ * finite: il giorno in cui si parte vale già la tappa d'arrivo, e durante una gita in
+ * giornata vale la gita, non la città in cui si torna a dormire.
+ */
+export function currentStop(stops: readonly Dated[], today: string | null): number {
+	if (today === null) return -1;
+	return stops.findLastIndex((s) => s.start_date <= today && today <= s.end_date);
+}
+
+/** Quale notte è questa, da 1; `null` l'ultimo giorno, quando non si dorme più lì. */
+export function nightNumber(stop: Dated, today: string): number | null {
+	return today >= stop.start_date && today < stop.end_date ? daysBetweenISO(stop.start_date, today) + 1 : null;
+}
+
+/**
+ * Le due tappe da mostrare nella pagina del viaggio: quella di oggi e la prossima. Prima di
+ * partire (o fra una tappa e l'altra) le prossime due; a viaggio finito le ultime due.
+ * Restituisce le posizioni nell'elenco intero.
+ */
+export function stopsInBrief(stops: readonly Dated[], today: string | null): number[] {
+	const all = stops.map((_, i) => i);
+	const now = currentStop(stops, today);
+	const next = today === null ? all : all.filter((i) => stops[i].start_date > today);
+	const brief = now >= 0 ? [now, ...next] : next;
+	return brief.length > 0 ? brief.slice(0, 2) : all.slice(-2);
+}
+
+/**
+ * Di quanti giorni una tappa esce dalle date del viaggio. Si segnala e non si vieta: un volo
+ * parte il giorno prima, e chi accorcia il viaggio non deve perdere le tappe.
+ */
+export function outsideTrip(stop: Dated, trip: { start_date: string; end_date: string | null }): { before: number; after: number } {
+	return {
+		before: Math.max(0, daysBetweenISO(stop.start_date, trip.start_date)),
+		after: trip.end_date === null ? 0 : Math.max(0, daysBetweenISO(trip.end_date, stop.end_date)),
+	};
+}
+
+export interface ProposedStop {
+	from: string;
+	to: string;
+	/** La posizione della tappa che finisce dove questa comincia; `null` se si comincia col viaggio. */
+	after: number | null;
+	/** Arriva alla fine del viaggio. */
+	toEnd: boolean;
+}
+
+/**
+ * Le date da proporre per una tappa nuova: il primo pezzo di viaggio che non ne ha una.
+ * `null` quando il viaggio è già coperto: una data inventata finirebbe sopra un'altra tappa.
+ */
+export function proposeStop(stops: readonly Dated[], trip: { start_date: string; end_date: string | null }): ProposedStop | null {
+	let from = trip.start_date;
+	let after: number | null = null;
+	for (const [i, stop] of stops.entries()) {
+		if (stop.start_date > from) return { from, to: stop.start_date, after, toEnd: false };
+		if (stop.end_date >= from) {
+			from = stop.end_date;
+			after = i;
+		}
+	}
+	if (trip.end_date === null) return { from, to: addDaysISO(from, 1), after, toEnd: false };
+	// Un viaggio di un giorno solo senza tappe non ha notti, e si propone lo stesso.
+	return from < trip.end_date || after === null ? { from, to: trip.end_date, after, toEnd: true } : null;
+}
+
+/**
+ * Il posto in Google Maps, con il link documentato che non chiede chiavi né un account
+ * (developers.google.com/maps/documentation/urls). Esce solo il nome del posto, e solo quando
+ * si tocca il comando.
+ */
+export function mapsHref(place: string): string {
+	return `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: place })}`;
+}
