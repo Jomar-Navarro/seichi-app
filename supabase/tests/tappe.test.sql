@@ -1,7 +1,7 @@
 -- Le tappe di un viaggio (#319): chi le scrive, cosa ammettono, un viaggio chiuso, i soldi fermi.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -65,6 +65,8 @@ select public.close_trip(pg_temp.id('d000', 1), true);
 select throws_ok($$ select pg_temp.tappa(16, 1, 'x', '2026-11-03', '2026-11-04') $$, 'SR410', 'il viaggio è chiuso', 'chiuso, non si aggiunge');
 select throws_ok($$ update public.trip_stops set place = 'x' where id = pg_temp.id('e000', 1) $$, 'SR410', 'il viaggio è chiuso', 'non si corregge');
 select throws_ok($$ delete from public.trip_stops where id = pg_temp.id('e000', 2) $$, 'SR410', 'il viaggio è chiuso', 'non si toglie');
+select throws_ok($$ update public.trip_stops set trip_id = pg_temp.id('d000', 2) where id = pg_temp.id('e000', 1) $$, 'SR410', 'il viaggio è chiuso', 'non si porta in un viaggio aperto');
+select throws_ok($$ update public.trip_stops set trip_id = pg_temp.id('d000', 1) where id = pg_temp.id('e000', 6) $$, 'SR410', 'il viaggio è chiuso', 'né da un viaggio aperto si porta dentro');
 select lives_ok($$ update public.trip_stops set place = 'Porto' where id = pg_temp.id('e000', 6) $$, 'ma nell''altro sì');
 
 -- Il secondo utente

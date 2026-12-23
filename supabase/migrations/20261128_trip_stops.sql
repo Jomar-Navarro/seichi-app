@@ -8,7 +8,8 @@
 -- Cosa fa, in ordine:
 --   0. guardia: serve la `20261126` (la guardia dei viaggi chiusi);
 --   1. `trip_stops`, con RLS;
---   2. in un viaggio chiuso si leggono soltanto.
+--   2. in un viaggio chiuso si leggono soltanto, e non se ne può portare fuori nessuna:
+--      vale anche per promemoria e piani, che usano la stessa guardia.
 --
 -- Cosa NON impone, di proposito:
 --   - che le date stiano dentro il viaggio. Un volo parte il giorno prima, e accorciare il
@@ -81,6 +82,34 @@ create policy trip_stops_delete_own on public.trip_stops for delete to authentic
 -- ----------------------------------------------------------------------------
 -- 2. Chiuso, si legge soltanto
 -- ----------------------------------------------------------------------------
+-- La guardia della 20261126 leggeva solo la riga nuova: cambiando `trip_id` (o riscrivendo
+-- con un upsert l'id di una riga di un viaggio chiuso) la riga ne usciva. Ora guarda sia da
+-- dove viene sia dove va. Il resto è com'era: le cascate passano, `seichi.trip_write` pure.
+create or replace function public.guard_closed_trip()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+	if pg_trigger_depth() = 1 and auth.uid() is not null
+	   and coalesce(current_setting('seichi.trip_write', true), '') <> 'on'
+	   and exists (
+		select 1
+		from unnest(array[to_jsonb(old), to_jsonb(new)]) as riga
+		left join public.budget_plans p
+			on p.id = (riga ->> case when tg_table_name = 'budget_plans' then 'id' else 'plan_id' end)::uuid
+		join public.accounts a on a.trip_id in ((riga ->> 'trip_id')::uuid, p.trip_id)
+		where a.archived
+	) then
+		raise exception 'il viaggio è chiuso' using errcode = 'SR410';
+	end if;
+	if tg_op = 'DELETE' then
+		return old;
+	end if;
+	return new;
+end $$;
+revoke all on function public.guard_closed_trip() from public, anon, authenticated;
+
 drop trigger if exists trip_stops_guard_closed on public.trip_stops;
 create trigger trip_stops_guard_closed before insert or update or delete on public.trip_stops
 	for each row execute function public.guard_closed_trip();
