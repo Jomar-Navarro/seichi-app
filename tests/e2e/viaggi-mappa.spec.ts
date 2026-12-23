@@ -34,13 +34,19 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   p21 · `doubleClickZoom.disable()` tolto: cade lo stesso, coi due clic;
  *   p22 · `mutes` sempre falso: cade «le foto mute», e «il tipo di mappa resta scelto»;
  *   p23 · `rest()` tolto dal ramo `free` di `setRoute()`: cade «una tappa nuova dopo aver trascinato»;
- *   p24 · `last?.failed ? null` tolto da `close()`: cade «la ricerca che non risponde»;
+ *   p24 · `setFound(unlessFailed)` tolto da `close()` e dal rilascio: cade «la ricerca che non risponde»;
  *   p25 · `stillFits` tolto dall'elenco: cade «un posto si sceglie»;
  *   p26 · la voce «così com'è» che tiene il punto: cade lo stesso;
  *   p27 · la trasparenza sul fondo intero invece che sulla tela: cade «si guasta a tutto schermo»;
  *   p28 · `choose()` dopo `dock()` in `TripMap`: cade «sul computer la mappa si usa», stringendo;
- *   p29 · il fuoco non ridato dopo «Riprova»: cade «una mappa che non risponde»;
- *   p30 · il fuoco non ridato chiudendo i tipi di mappa: cade «le foto mute».
+ *   p29 · il fuoco che non passa a chi resta (`TripMap`): cade «una mappa che non risponde», e «chi va con la tastiera»;
+ *   p30 · il fuoco non ridato chiudendo i tipi di mappa: cade «le foto mute»;
+ *   p31 · `select()` tolto da `collect()`: cade «resta scelta anche dopo «Riprova»»;
+ *   p32 · `rehome()` che non ridà il fuoco: cade «chi va con la tastiera»;
+ *   p33 · `setFound(unlessFailed)` tolto da `onChange`: cade «la ricerca che non risponde», con le stesse parole;
+ *   p34 · `visibilitychange` non ascoltato in `map-gl.ts`: cade «una mappa che non arriva»;
+ *   p35 · `setActive(null)` quando arriva la risposta: cade «un posto si sceglie», sull'evidenza;
+ *   p36 · la transizione della tela accesa da quando nasce: cade «si guasta a tutto schermo».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -268,6 +274,16 @@ test("se si guasta a tutto schermo lo dice lì, anche con una tappa scelta; e pr
 	const id = await japan(account);
 	const slow = gate();
 	maps.hold = slow.closed;
+	// Com'è la tela nel primo fotogramma in cui c'è.
+	await page.addInitScript((canvas) => {
+		const w = window as unknown as { __born?: string };
+		new MutationObserver(() => {
+			const el = document.querySelector(canvas);
+			if (!el || w.__born !== undefined) return;
+			w.__born = "";
+			requestAnimationFrame(() => (w.__born = getComputedStyle(el).opacity));
+		}).observe(document, { childList: true, subtree: true });
+	}, CANVAS);
 	await openStops(page, account, id);
 	await opener(page).click();
 	await expect(full(page)).toBeVisible();
@@ -275,6 +291,7 @@ test("se si guasta a tutto schermo lo dice lì, anche con una tappa scelta; e pr
 	await expect(page.locator(CANVAS)).toBeAttached();
 	await still(page);
 	expect(await opacity(page, CANVAS)).toBe(0);
+	expect(await page.evaluate(() => (window as unknown as { __born?: string }).__born)).toBe("0");
 	// Lo schermo intero compare sfumando: si aspetta che abbia finito.
 	await expect.poll(() => opacity(page, "[data-map-stop]")).toBe(1);
 	const from = await pin(page, "Kyoto");
@@ -296,6 +313,66 @@ test("se si guasta a tutto schermo lo dice lì, anche con una tappa scelta; e pr
 	await ready(page);
 	await expect(full(page)).toBeFocused();
 	await expect(full(page).getByText("Da Tokyo a Kyoto")).toBeVisible();
+});
+
+test("chi va con la tastiera non perde il posto: la mappa arriva, si guasta, si riprova", async ({ page, account, maps }) => {
+	const id = await japan(account);
+	const [library, slow] = [gate(), gate()];
+	await page.route("**/_next/static/chunks/*.js", async (route) => {
+		const response = await route.fetch();
+		const body = await response.text();
+		if (MAP_CODE.test(body)) await library.closed;
+		return route.fulfill({ response, body });
+	});
+	maps.hold = slow.closed;
+	await openStops(page, account, id);
+	await opener(page).focus();
+	await page.keyboard.press("Enter");
+	const kyoto = full(page).getByRole("button", { name: "Tappa 2, Kyoto" });
+	await kyoto.focus();
+	// La libreria arriva e i numeri entrano nel suo contenitore, poi si guasta e ne escono.
+	library.open();
+	await expect(page.locator(CANVAS)).toBeAttached();
+	await expect(kyoto).toBeFocused();
+	maps.down.add("base");
+	slow.open();
+	const retry = page.getByRole("button", { name: "Riprova" });
+	await expect(retry).toBeVisible();
+	await expect(kyoto).toBeFocused();
+
+	// Fuori dallo schermo intero il comando che lo aveva aperto non c'è più: al suo posto c'è «Riprova».
+	await page.keyboard.press("Escape");
+	await expect(full(page)).toHaveCount(0);
+	await expect(retry).toBeFocused();
+	const asked = maps.asked.length;
+	await page.keyboard.press("Enter");
+	await expect.poll(() => maps.asked.length).toBeGreaterThan(asked);
+	await expect(retry).toBeFocused();
+	maps.down.delete("base");
+	await page.keyboard.press("Enter");
+	await ready(page);
+	await expect(card(page)).toBeFocused();
+});
+
+test("una mappa che non arriva lo dice dopo un po', e tornando da un'altra app si ricomincia ad aspettare", async ({ page, account, maps }) => {
+	const id = await japan(account);
+	const [slow, never] = [gate(), gate()];
+	maps.hold = slow.closed;
+	await page.clock.install();
+	await openStops(page, account, id);
+	await expect(page.locator(CANVAS)).toBeAttached();
+	await page.clock.fastForward(11_000);
+	await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+	await page.clock.fastForward(11_000);
+	slow.open();
+	await ready(page);
+
+	maps.hold = never.closed;
+	await page.reload();
+	await expect(page.locator(CANVAS)).toBeAttached();
+	await page.clock.fastForward(13_000);
+	await expect(page.getByText("La mappa non risponde")).toBeVisible();
+	never.open();
 });
 
 test("la scheda grafica che il dispositivo toglie e ridà: i numeri vanno avanti da soli, e la mappa che torna è quella di adesso", async ({ page, account, maps }) => {
@@ -437,12 +514,19 @@ test("un posto si sceglie fra quelli trovati e va sulla mappa; cambiare il testo
 	const s = await seedBasic(account);
 	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
 	await seedStop(account, id, "Tokyo", 2, -3, POINT.tokyo);
-	maps.places = [KYOTO, { ...KYOTO, name: "Kyoto Heights", admin1: "Tōkyō", latitude: 35.7, longitude: 139.7 }, { ...KYOTO, name: "Kyoto Station", feature_code: "RSTN" }];
+	const heights = { ...KYOTO, name: "Kyoto Heights", admin1: "Tōkyō", latitude: 35.7, longitude: 139.7 };
+	maps.places = [KYOTO, heights, { ...KYOTO, name: "Kyoto Station", feature_code: "RSTN" }];
 	await openStops(page, account, id);
 	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
 
 	await place(page).pressSequentially("Kyo");
 	const options = page.getByRole("listbox", { name: "Dove" }).getByRole("option");
+	const chooseKyoto = async () => {
+		await place(page).fill("Kyo");
+		await expect(options.first()).toHaveText(/^KyotoGiappone$/);
+		await options.first().click();
+		await expect(page.getByText("Sulla mappa: Giappone.")).toBeVisible();
+	};
 	// La stazione non è un posto in cui si fa tappa; in fondo ci sono le parole scritte.
 	await expect(options).toHaveText([/^KyotoGiappone$/, /^Kyoto HeightsTōkyō, Giappone$/, /^Usa «Kyo» così com'è/]);
 	await page.keyboard.press("ArrowDown");
@@ -457,26 +541,24 @@ test("un posto si sceglie fra quelli trovati e va sulla mappa; cambiare il testo
 	await expect(options.last()).toContainText("Usa «Kyoto» così com'è");
 	await options.last().click();
 	await expect(page.getByText("Non è sulla mappa: tocca il campo e scegli un posto.")).toBeVisible();
-	await place(page).fill("Kyo");
-	await firstPlace(page).click();
-	await expect(page.getByText("Sulla mappa: Giappone.")).toBeVisible();
+	await chooseKyoto();
 
 	// Mentre si aspetta restano solo i posti che vanno bene per le parole di adesso.
 	const slow = gate();
-	await place(page).fill("Kyot");
-	await expect(options).toHaveCount(3);
+	maps.hold = slow.closed;
+	maps.places = [{ ...heights, name: "Kyoto Hills", latitude: 35.6 }, heights];
+	await place(page).fill("Kyoto H");
+	await expect(options).toHaveText([/^Kyoto Heights/, /^Usa «Kyoto H» così com'è/]);
+	// L'evidenza sta sul posto e non sulla riga: la risposta gliene mette un altro davanti.
 	await page.keyboard.press("ArrowDown");
 	await expect(options.first()).toHaveAttribute("aria-selected", "true");
-	maps.hold = slow.closed;
-	maps.places = [];
-	await place(page).pressSequentially("o H");
-	await expect(options).toHaveText([/^Kyoto Heights/, /^Usa «Kyoto H» così com'è/]);
 	slow.open();
-	await expect(options).toHaveText([/^Usa «Kyoto H» così com'è/]);
-	await expect(options.first()).toHaveAttribute("aria-selected", "false");
+	await expect(options).toHaveText([/^Kyoto Hills/, /^Kyoto Heights/, /^Usa «Kyoto H» così com'è/]);
+	await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
+	await page.keyboard.press("Enter");
+	await expect(place(page)).toHaveValue("Kyoto Heights");
 	maps.places = [KYOTO];
-	await place(page).fill("Kyo");
-	await firstPlace(page).click();
+	await chooseKyoto();
 
 	// Il punto è di «Kyoto»: con altre parole non vale più.
 	await place(page).pressSequentially(" est");
@@ -486,8 +568,7 @@ test("un posto si sceglie fra quelli trovati e va sulla mappa; cambiare il testo
 	await expect(page.getByRole("dialog", { name: "Nuova tappa" })).toBeVisible();
 	await expect(page.getByText("Non è sulla mappa: tocca il campo e scegli un posto.")).toBeVisible();
 
-	await place(page).fill("Kyo");
-	await firstPlace(page).click();
+	await chooseKyoto();
 	await saveStop(page);
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await ready(page);
@@ -566,6 +647,12 @@ test("la ricerca che non risponde non ferma chi scrive", async ({ page, account,
 	maps.down.add("search");
 	await place(page).fill("Kyoto est");
 	await expect(mute).toBeVisible();
+	// Una lettera tolta e rimessa: le parole sono le stesse, e si cercano di nuovo.
+	maps.down.delete("search");
+	await place(page).fill("Kyoto es");
+	await place(page).fill("Kyoto est");
+	await expect(page.getByRole("option").first()).toHaveText(/^KyotoGiappone$/);
+	await expect(mute).toHaveCount(0);
 	await saveStop(page);
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(rows(page)).toHaveCount(1);
@@ -687,6 +774,25 @@ test("sul computer le foto mute si dicono anche col pannello dei tipi chiuso @de
 	await rows(page).filter({ hasText: "Kyoto" }).click();
 	await expect(map.getByText("Da Tokyo a Kyoto")).toBeVisible();
 	await expect(said).toBeVisible();
+});
+
+test("sul computer la tappa scelta mentre la mappa arriva resta scelta anche dopo «Riprova» @desktop", async ({ page, account, maps }) => {
+	const id = await japan(account);
+	const slow = gate();
+	maps.hold = slow.closed;
+	await openStops(page, account, id);
+	await expect(page.locator(CANVAS)).toBeAttached();
+	const kyoto = rows(page).filter({ hasText: "Kyoto" });
+	await kyoto.click();
+	await expect(kyoto).toHaveAttribute("aria-pressed", "true");
+	maps.down.add("base");
+	slow.open();
+	await expect(page.getByText("La mappa non risponde")).toBeVisible();
+	maps.down.delete("base");
+	await page.getByRole("button", { name: "Riprova" }).click();
+	await ready(page);
+	await expect(kyoto).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator('[data-map-stop][aria-label*="Kyoto"]')).toHaveAttribute("data-chosen", "");
 });
 
 test("sul computer una tappa nuova dopo aver trascinato la mappa ha il suo nome, e la mappa resta dov'è @desktop", async ({ page, account, maps }) => {
