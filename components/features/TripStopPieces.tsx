@@ -1,11 +1,25 @@
 "use client";
 
 import { BusFront, Car, Footprints, Plane, Ship, TrainFront, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { part } from "@/components/UI/stops-motion";
 import { fill, plural } from "@/lib/i18n/format";
 import { tripDates } from "@/lib/trip-money";
 import { nightNumber, nightsOf, STOP_MODES, type StopMode, type TripStop } from "@/lib/trip-stops";
 import { useI18n } from "./I18nProvider";
+
+/**
+ * L'elenco e la mappa (#320). Nel codice viene prima l'elenco, che dice tutto e sul computer sta a
+ * sinistra; sul telefono la mappa gli passa davanti.
+ */
+export function TripStopsFrame({ children: [list, map] }: { children: [list: ReactNode, map: ReactNode] }) {
+	return (
+		<div className="mt-5 xl:mt-6 flex flex-col gap-4 xl:has-data-trip-map:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] xl:gap-8 xl:items-start">
+			<div className="min-w-0">{list}</div>
+			{map && <div className="min-w-0 max-xl:order-first xl:h-full">{map}</div>}
+		</div>
+	);
+}
 
 /**
  * Il numero di una tappa, pieno dove si è oggi (#319). Il segno è sempre accompagnato da parole.

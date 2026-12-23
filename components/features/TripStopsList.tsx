@@ -5,6 +5,7 @@ import type { ReactNode, Ref } from "react";
 import { ROW_KEY_ATTR, ROW_NAME_ATTR } from "@/components/UI/ink-motion";
 import { part } from "@/components/UI/stops-motion";
 import { plural } from "@/lib/i18n/format";
+import { hasPoint } from "@/lib/trip-map";
 import { currentStop, lodgingMissing, outsideTrip, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
@@ -18,16 +19,20 @@ const FOCUS = "cursor-pointer hover:bg-selected active:bg-selected focus-visible
  *
  * Lo mostrano la pagina e il suo scheletro, che arrivando dal viaggio ha già le tappe (#326):
  * senza `onOpen` le righe non sono bottoni. I segni `data-stop-part` li legge `stops-motion.ts`.
+ *
+ * `chosen` c'è solo accanto a una mappa che si usa (#320): è la tappa che si guarda, o `null`.
  */
 export default function TripStopsList({
 	trip,
 	day,
+	chosen,
 	onOpen,
 	onAdd,
 	ref,
 }: {
 	trip: Trip;
 	day: string;
+	chosen?: string | null;
 	onOpen?: (stop: TripStop) => void;
 	onAdd?: () => void;
 	ref?: Ref<HTMLDivElement>;
@@ -38,16 +43,20 @@ export default function TripStopsList({
 	// Un viaggio chiuso è finito: non si è più da nessuna parte.
 	const now = trip.closed ? -1 : currentStop(stops, day);
 
+	// Un avviso solo se è un'eccezione: senza nessuna tappa sulla mappa lo dice la pagina, una volta.
+	const onMap = stops.some(hasPoint);
+
 	const warnings = (stop: TripStop) => {
 		const { before, after } = outsideTrip(stop, trip);
 		return [
 			...(before > 0 ? [plural(t.trips.stops.before, before, locale)] : []),
 			...(after > 0 ? [plural(t.trips.stops.after, after, locale)] : []),
+			...(onMap && !hasPoint(stop) ? [t.trips.stops.offMap] : []),
 		];
 	};
 
 	return (
-		<div ref={ref} className="relative mt-6 surface-stone rounded-card overflow-hidden">
+		<div ref={ref} className="relative surface-stone rounded-card overflow-hidden">
 			<ol className="py-3">
 				{stops.map((stop, i) => (
 					<li key={stop.id} {...{ [ROW_KEY_ATTR]: stop.id }}>
@@ -69,7 +78,7 @@ export default function TripStopsList({
 								)}
 							</div>
 						)}
-						<StopRow current={i === now} onClick={onOpen && (() => onOpen(stop))}>
+						<StopRow current={i === now} chosen={chosen === undefined || !hasPoint(stop) ? undefined : stop.id === chosen} onClick={onOpen && (() => onOpen(stop))}>
 							<span className="mt-1.75">
 								<StopNumber n={i + 1} today={i === now} />
 							</span>
@@ -117,7 +126,8 @@ export default function TripStopsList({
 	);
 }
 
-function StopRow({ current, onClick, children }: { current: boolean; onClick?: () => void; children: ReactNode }) {
+/** `chosen` c'è solo se la riga sceglie la tappa sulla mappa, invece di aprirne il pannello. */
+function StopRow({ current, chosen, onClick, children }: { current: boolean; chosen?: boolean; onClick?: () => void; children: ReactNode }) {
 	const classes = "flex items-start gap-3.5 w-full px-5 py-1 text-left text-foreground";
 	if (!onClick)
 		return (
@@ -126,7 +136,20 @@ function StopRow({ current, onClick, children }: { current: boolean; onClick?: (
 			</div>
 		);
 	return (
-		<button type="button" {...part("row")} aria-current={current ? "step" : undefined} onClick={onClick} className={`${classes} ${FOCUS}`}>
+		<button
+			type="button"
+			{...part("row")}
+			aria-current={current ? "step" : undefined}
+			aria-pressed={chosen}
+			onClick={onClick}
+			className={`relative isolate ${classes} ${chosen === undefined ? FOCUS : "cursor-pointer outline-none group"}`}
+		>
+			{chosen !== undefined && (
+				<span
+					aria-hidden
+					className={`absolute -z-1 inset-x-2 -inset-y-1 rounded-inner group-hover:bg-selected group-focus-visible:outline-2 group-focus-visible:-outline-offset-2 group-focus-visible:outline-foreground ${chosen ? "bg-selected" : ""}`}
+				/>
+			)}
 			{children}
 		</button>
 	);
