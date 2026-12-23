@@ -1,3 +1,4 @@
+import { addDaysISO } from "@/lib/dates";
 import { currentStop, type StopMode, type TripStop } from "@/lib/trip-stops";
 
 /**
@@ -65,11 +66,16 @@ export interface CityChange {
 	mode: StopMode | null;
 }
 
-/** Oggi si arriva in una tappa da un'altra? Solo il primo giorno, e mai per la prima tappa. */
+/**
+ * Oggi si arriva in una tappa da un'altra? Solo il primo giorno, e mai per la prima tappa. Si parte
+ * da dove si era ieri, che dopo una gita non è la tappa scritta sopra; se ieri non si era da nessuna
+ * parte, da quella.
+ */
 export function cityChange(stops: readonly TripStop[], today: string): CityChange | null {
 	const now = currentStop(stops, today);
 	if (now < 1 || stops[now].start_date !== today) return null;
-	return { from: stops[now - 1].id, to: stops[now].id, mode: stops[now].arrival_mode };
+	const yesterday = currentStop(stops, addDaysISO(today, -1));
+	return { from: stops[yesterday >= 0 ? yesterday : now - 1].id, to: stops[now].id, mode: stops[now].arrival_mode };
 }
 
 /** Dove il telefono ricorda i cambi di città già visti: id di tappe, e solo quelli di oggi. */

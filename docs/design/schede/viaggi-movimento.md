@@ -89,6 +89,8 @@ mentre l'ombra scende di altrettanto. Senza mezzo corre una goccia di 10 px.
 proposto qui):
 
 - aprendo le tappe, se oggi è il **primo giorno** della tappa di oggi e ce n'è una prima di lei;
+- da **dove si era ieri**: con una gita in mezzo si parte dalla città in cui si dormiva, non dalla
+  gita. Se ieri non si era da nessuna parte, dalla tappa sopra;
 - **una volta** per tappa e per telefono. Chi apre l'app il giorno dopo non la vede;
 - le parole sono già quelle di oggi: aspetta solo il pieno del numero. L'indirizzo dove si dorme
   non attende un'animazione;

@@ -89,6 +89,22 @@ describe("cityChange", () => {
 	});
 });
 
+describe("cityChange, da dove si parte", () => {
+	it("dopo una gita, dalla città in cui si dormiva e non dalla gita", () => {
+		const nara = stop("nara", "2026-11-10", "2026-11-10");
+		expect(cityChange([tokyo, kyoto, nara, osaka], "2026-11-12")).toMatchObject({ from: "kyoto", to: "osaka" });
+	});
+
+	it("il giorno dopo una gita, dalla gita: ieri si era lì", () => {
+		const nara = stop("nara", "2026-11-11", "2026-11-11");
+		expect(cityChange([tokyo, kyoto, nara, osaka], "2026-11-12")).toMatchObject({ from: "nara", to: "osaka" });
+	});
+
+	it("con dei giorni scoperti in mezzo, dall'ultima tappa", () => {
+		expect(cityChange([tokyo, stop("sapporo", "2026-11-11", "2026-11-14")], "2026-11-11")).toMatchObject({ from: "tokyo", to: "sapporo" });
+	});
+});
+
 describe("il ricordo dei cambi già visti", () => {
 	it("vale per la tappa e per il giorno", () => {
 		const raw = rememberCity(rememberCity(null, "2026-11-08", "kyoto"), "2026-11-08", "nara");
