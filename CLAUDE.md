@@ -23,8 +23,8 @@ aperte al pubblico (#40).
    Con una pipe, più file insieme, `sed -i` o uno script non contarci: leggi tu la regola.
 3. **Prima di cambiare un'area, leggi la sua storia**: l'indice è `docs/storia/README.md`.
    Lì ci sono le decisioni prese con Jomar e i difetti già pagati, e ripeterne uno è il
-   rischio più alto di questo progetto. Un commento che cita «CLAUDE.md, Fase N» parla di
-   quei file.
+   rischio più alto di questo progetto. Un commento che cita una sezione di CLAUDE.md
+   che qui non c'è («Fase N», «Auth Flow») parla di quei file.
 4. **Lingua**: commenti, commit, PR, issue e documentazione in italiano; colonne del
    database in inglese; ogni testo per l'utente nei dizionari (`lib/i18n/dictionaries/`,
    `it.ts` è la fonte).
@@ -64,18 +64,19 @@ Se un caso non è coperto, decidi in base al perché. Il dettaglio è nelle rego
 3. **Ogni scrittura passa da una Server Action.** Dal browser partono solo le letture di
    conti e categorie dei moduli (#150).
 4. **L'utente si legge con `requireUser()`** (`lib/auth.ts`): claims verificate in locale,
-   zero rete. Il dato vivo (`requireLiveUser()`) solo nei casi elencati in `server.md`.
+   zero rete. Il dato vivo (`auth.getUser()`, `requireLiveUser()`, `getAccountContext()`)
+   solo nei casi elencati in `server.md`.
 5. **Le operazioni sensibili riautenticano dentro ogni action** con `signInWithPassword`:
    lo stato del passo precedente vive nel client.
 6. **Nessun testo del server arriva a schermo**: `genericError()`, `authErrorMessage()`. Un
    guasto si registra con `logServerError()` o `logClientError()`, mai con `console.error`,
-   perché i log di Vercel non li legge nessuno.
+   perché i log di Vercel non li legge nessuno. Mai l'SDK di Sentry (`server.md`).
 7. **Un valore dell'utente non diventa sintassi**: né in un filtro di PostgREST
    (`isAccountId()`), né come formula in un CSV.
 8. **`profiles` si scrive con `upsert`, mai con `update`**: un update su zero righe non è un
    errore, e l'app direbbe «salvato» a vuoto.
-9. **I segreti stanno in `.env.local`, mai nel codice.** ⚠️ La chiave segreta di Supabase non
-   va nemmeno nell'ambiente di Vercel: scavalca la RLS su tutto, e l'app non ne ha bisogno.
+9. **La configurazione di Supabase sta in `.env.local`, mai nel codice.** ⚠️ La sua chiave
+   segreta non va nell'ambiente di Vercel: scavalca la RLS su tutto, e l'app non la usa.
 10. **Il proxy è una comodità di navigazione, non il perimetro**: ogni pagina e ogni action
     si autentica da sé, perché un'action si raggiunge con una POST.
 11. **Un'azione che costa (upload, import, export) consuma un posto del suo tetto**
