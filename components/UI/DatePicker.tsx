@@ -102,7 +102,9 @@ export default function DatePicker({
 	const selected = value ? new Date(`${value}T12:00:00`) : null;
 	const clearable = isField && clearLabel !== undefined && selected !== null;
 	const [open, setOpen] = useState(false);
-	const firstView = () => selected ?? (openAt ? new Date(`${openAt}T12:00:00`) : new Date());
+	// Una data finita prima di `min` aprirebbe un mese con tutti i giorni spenti.
+	const firstDay = value !== "" && min !== undefined && value < min ? min : value || openAt;
+	const firstView = () => (firstDay ? new Date(`${firstDay}T12:00:00`) : new Date());
 	const [viewDate, setViewDate] = useState(firstView);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
