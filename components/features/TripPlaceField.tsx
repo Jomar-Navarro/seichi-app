@@ -18,6 +18,15 @@ interface Found {
 	places: Place[];
 	failed: boolean;
 }
+/** Una ricerca andata male si dimentica: tornando alle stesse parole si rifà. */
+const unlessFailed = (last: Found | null) => (last?.failed ? null : last);
+
+/**
+ * Una voce è il suo posto e non la sua riga: se la risposta cambia ciò che le sta intorno, l'evidenza
+ * resta su di lei; e un dito già giù, al rilascio su un'altra voce, non sceglie niente.
+ */
+const keyOf = (place: Place) => `${place.name} ${place.latitude} ${place.longitude}`;
+const AS_IS = "così";
 
 /**
  * «Dove» (#320): si scrive un posto e lo si sceglie fra quelli trovati, che gli danno un punto sulla
@@ -33,7 +42,7 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 	const ids = useId();
 	const root = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
-	const [active, setActive] = useState(-1);
+	const [active, setActive] = useState<string | null>(null);
 	const [found, setFound] = useState<Found | null>(null);
 
 	const query = value.place.trim();
@@ -42,23 +51,21 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 	// Finché non arriva la risposta nuova resta ciò che va ancora bene: la lista non lampeggia a ogni
 	// lettera, e sotto il dito non c'è un posto di una ricerca diversa.
 	const places = !searching || !found ? [] : answered ? found.places : found.places.filter((place) => stillFits(place, query));
+	/** I posti, e in fondo le parole così come sono. */
+	const keys = searching ? [...places.map(keyOf), AS_IS] : [];
+	const at = active === null ? -1 : keys.indexOf(active);
 
 	useEffect(() => {
 		if (!searching || answered) return;
 		const request = new AbortController();
 		const timer = setTimeout(() => {
-			const answer = (places: Place[], failed: boolean) => {
-				setFound({ query, places, failed });
-				// La riga evidenziata è di prima: al suo posto adesso può esserci altro.
-				setActive(-1);
-			};
 			searchPlaces(query, locale, request.signal)
-				.then((result) => answer(result, false))
+				.then((places) => setFound({ query, places, failed: false }))
 				.catch((error: unknown) => {
 					// Superata da altre lettere, o davvero muta: la seconda si dice, e il testo resta buono.
 					if (request.signal.aborted) return;
 					logClientError("[posti]", error);
-					answer([], true);
+					setFound({ query, places: [], failed: true });
 				});
 		}, PLACE_WAIT_MS);
 		return () => {
@@ -69,9 +76,8 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 
 	const close = () => {
 		setOpen(false);
-		setActive(-1);
-		// Una ricerca andata male si rifà tornando nel campo, senza dover cambiare le parole.
-		setFound((last) => (last?.failed ? null : last));
+		setActive(null);
+		setFound(unlessFailed);
 	};
 	useDismissLayer(searching, close);
 
@@ -89,8 +95,8 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 			setTimeout(() => {
 				if (press.current === "left") {
 					setOpen(false);
-					setActive(-1);
-					setFound((last) => (last?.failed ? null : last));
+					setActive(null);
+					setFound(unlessFailed);
 				}
 				press.current = "up";
 			});
@@ -109,18 +115,16 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 		onChange(place ? { place: place.name, latitude: place.latitude, longitude: place.longitude, country: place.country } : { place: value.place, latitude: null, longitude: null, country: null });
 		close();
 	};
-	/** I posti, e in fondo le parole così come sono. */
-	const options = searching ? places.length + 1 : 0;
 	const onKeyDown = (event: KeyboardEvent) => {
 		// 229: Safari manda l'Invio che conferma i caratteri giapponesi e cinesi quando la composizione è già finita.
 		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
-			if (options === 0) setOpen(true);
-			else setActive((active + (event.key === "ArrowDown" ? 1 : active < 0 ? 0 : -1) + options) % options);
+			if (keys.length === 0) setOpen(true);
+			else setActive(keys[(at + (event.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1) + keys.length) % keys.length]);
 		} else if (event.key === "Enter" && searching) {
 			event.preventDefault();
-			if (active >= 0) pick(active);
+			if (at >= 0) pick(at);
 			else close();
 		}
 	};
@@ -135,16 +139,14 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 					? fill(words.onMap, { country })
 					: words.onMapPlain;
 	const optionId = (index: number) => `${ids}-${index}`;
-	// `key` è il posto e non la riga: se la risposta arriva col dito giù, al rilascio lì sotto c'è altro
-	// e il tocco non sceglie niente. Con la riga sceglierebbe ciò che ne ha preso il posto.
-	const row = (index: number, key: string, icon: ReactNode, name: string, detail: string) => (
+	const row = (index: number, icon: ReactNode, name: string, detail: string) => (
 		<li
-			key={key}
+			key={keys[index]}
 			id={optionId(index)}
 			role="option"
-			aria-selected={index === active}
+			aria-selected={index === at}
 			onClick={() => pick(index)}
-			className={`min-h-14 flex items-center gap-3.5 px-4 text-left cursor-pointer active:bg-line ${index === active ? "bg-line" : "pointer-fine:hover:bg-line"}`}
+			className={`min-h-14 flex items-center gap-3.5 px-4 text-left cursor-pointer active:bg-line ${index === at ? "bg-line" : "pointer-fine:hover:bg-line"}`}
 		>
 			<span aria-hidden className="shrink-0 text-muted">
 				{icon}
@@ -173,7 +175,8 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 				onChange={(event) => {
 					onChange({ place: event.target.value, latitude: null, longitude: null, country: null });
 					setOpen(true);
-					setActive(-1);
+					setActive(null);
+					setFound(unlessFailed);
 				}}
 				onFocus={() => value.latitude === null && setOpen(true)}
 				onClick={() => value.latitude === null && setOpen(true)}
@@ -184,7 +187,7 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 				aria-expanded={searching}
 				aria-controls={searching ? `${ids}-list` : undefined}
 				aria-autocomplete="list"
-				aria-activedescendant={active >= 0 && active < options ? optionId(active) : undefined}
+				aria-activedescendant={at >= 0 ? optionId(at) : undefined}
 				autoComplete="off"
 				autoCorrect="off"
 				spellCheck={false}
@@ -200,13 +203,12 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 						{places.map((place, i) =>
 							row(
 								i,
-								`${place.name} ${place.latitude} ${place.longitude}`,
 								<MapPin size={20} strokeWidth={1.5} />,
 								place.name,
 								[place.region, countryName(place.country, locale)].filter(Boolean).join(", "),
 							),
 						)}
-						{row(places.length, "così", <TextAlignStart size={20} strokeWidth={1.5} />, fill(words.asIs, { text: query }), words.asIsHint)}
+						{row(places.length, <TextAlignStart size={20} strokeWidth={1.5} />, fill(words.asIs, { text: query }), words.asIsHint)}
 					</ul>
 					<p className="px-4 py-2 border-t border-line text-caption font-normal text-muted">
 						<Credit text={words.source} />
