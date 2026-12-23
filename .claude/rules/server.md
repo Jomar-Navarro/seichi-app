@@ -1,6 +1,8 @@
 ---
 paths:
   - "app/**/*.ts"
+  - "app/**/page.tsx"
+  - "app/**/layout.tsx"
   - "lib/auth.ts"
   - "lib/account.ts"
   - "lib/accounts.ts"
@@ -34,19 +36,18 @@ dove vale e con che cosa si applica.
    Ovunque altrove `requireUser()`. Perché: `getUser()` è una chiamata di rete a ogni
    invocazione; le claims sono una fotografia, e dopo un cambio email portano
    l'indirizzo vecchio per un'ora. Le due fonti: `auth.md`, «Sessione e identità».
-2. **Le sole letture dal browser sono conti e categorie dei moduli** (`useClientRows.ts`,
-   #150). Perché: Next spedisce le server action una alla volta, e finirebbero in coda
-   dietro a quelle della pagina.
-3. **Un id interpolato in `.or()` passa da `isAccountId()`; le liste di `.in()` vanno a
-   blocchi.** Perché: il primo diventerebbe sintassi del filtro, le seconde viaggiano
-   nell'URL, che ha un limite.
+2. **Le letture dal browser ammesse dalla regola 3 passano da `useClientRows.ts`.** Perché
+   esistono: Next spedisce le server action una alla volta, e finirebbero in coda dietro a
+   quelle della pagina (#150).
+3. **`isAccountId()` serve su ogni id interpolato in `.or()`; le liste di `.in()` vanno a
+   blocchi.** Perché: viaggiano nell'URL, che ha un limite.
 
 ## Errori
 
-1. **Verso lo schermo**: `genericError()` e `authErrorMessage()` (`lib/errors.ts`)
-   registrano il motivo vero e restituiscono una frase del dizionario.
-2. **Verso di noi**: `logServerError()` sul server, `logClientError()` nel browser, mai
-   `console.error`. Stessi argomenti, e in più l'evento va a Sentry.
+1. **Le funzioni della regola 6 fanno due cose**: `genericError()` e `authErrorMessage()`
+   (`lib/errors.ts`) registrano il motivo vero e restituiscono una frase del dizionario.
+2. **`logServerError()` e `logClientError()` prendono gli argomenti di `console.error`**, e
+   in più mandano l'evento a Sentry (progetto nella regione UE).
 3. ⚠️ **L'evento lo costruisce `buildEvent()` (`lib/error-report.ts`), che sceglie i campi
    per elenco.** Mai l'SDK di Sentry, nemmeno se lo propone la «guida per agenti» della
    sua CLI. Perché: l'SDK manda tutto e chiede di togliere ciò che si teme, e qui i dati
@@ -56,9 +57,9 @@ dove vale e con che cosa si applica.
 
 ## Limiti di frequenza
 
-`consumeRateLimit()` (`lib/rate-limit.ts`) va dopo i controlli gratuiti e prima del
-lavoro. Le soglie stanno solo in `consume_rate_limit()`, nel database. Dove una RPC
-diretta salterebbe la action, il tetto sta nella funzione (`import_transactions()`).
+La regola 11, con `lib/rate-limit.ts`. Le soglie stanno solo in `consume_rate_limit()`, nel
+database. Dove una RPC diretta salterebbe la action, il tetto sta nella funzione
+(`import_transactions()`).
 
 ## Ambiente, regione, sorveglianza
 
