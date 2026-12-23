@@ -184,8 +184,14 @@ export default function TripMap({
 	const stage = useHydrated() ? made : null;
 	const missing = status === "failed" || status === "unsupported";
 	const kindFailed = fill(words.kindFailed, { kind: words.kinds[wanted] });
+	/** Il fuoco della tastiera è qui: sulla mappa, a tutto schermo, o sull'avviso che ne prende il posto. */
+	const held = useRef(false);
 	useMapGround(still || missing ? null : stage, look, {
-		status: setStatus,
+		status: (next) => {
+			setStatus(next);
+			// L'avviso nasce già scritto, e chi non vede non lo sentirebbe.
+			if (next === "failed" && held.current) announce(words.failed);
+		},
 		extraFailed: () => {
 			setMute(wanted);
 			// Col pannello dei tipi aperto lo dice lui.
@@ -216,21 +222,19 @@ export default function TripMap({
 	useDismissLayer(kinds && (wide || full), closeKinds);
 
 	const card = useRef<HTMLElement>(null);
+	const notice = useRef<HTMLDivElement>(null);
 	const cardHost = useRef<HTMLDivElement>(null);
 	const shell = useRef<HTMLDivElement>(null);
 	const usable = !still && (wide || full);
 
-	// «Riprova» se ne va insieme all'avviso: il fuoco passa alla mappa che torna.
-	const retried = useRef(false);
-	const retry = () => {
-		retried.current = true;
-		setStatus("waiting");
-	};
-	useLayoutEffect(() => {
-		if (missing || !retried.current) return;
-		retried.current = false;
-		(full ? shell.current?.querySelector<HTMLElement>("[role=dialog]") : card.current)?.focus({ preventScroll: true });
+	// La mappa e il suo avviso si danno il cambio, e chi se ne va porta via il fuoco: passa a chi resta.
+	// ⚠️ Non in `useLayoutEffect`: chiudendo lo schermo intero la pagina è inerte finché non ha finito `useDialog`.
+	useEffect(() => {
+		if (!held.current || document.activeElement !== document.body) return;
+		const next = full ? shell.current?.querySelector<HTMLElement>("[role=dialog]") : missing ? notice.current?.querySelector("button") : card.current;
+		next?.focus({ preventScroll: true });
 	}, [missing, full]);
+	const holding = { onFocus: () => void (held.current = true), onBlur: () => void (held.current = false) };
 
 	useLayoutEffect(() => stage?.watch(), [stage]);
 	// Prima di `dock()`: stringendo la finestra non c'è più una tappa scelta, e la card mostra tutto il viaggio.
@@ -296,16 +300,23 @@ export default function TripMap({
 	const mutes = mute === wanted && !kinds;
 
 	const note = !missing ? null : status === "failed" ? (
-		<MapNote title={words.failed} hint={words.listStays} onRetry={retry} />
+		<MapNote title={words.failed} hint={words.listStays} onRetry={() => setStatus("waiting")} />
 	) : (
 		<MapNote title={words.unsupported} hint={words.unsupportedHint} />
 	);
-	if (note && !full) return <div {...{ [TRIP_MAP_ATTR]: status }}>{note}</div>;
+	if (note && !full) {
+		return (
+			<div ref={notice} {...holding} {...{ [TRIP_MAP_ATTR]: status }}>
+				{note}
+			</div>
+		);
+	}
 
 	return (
 		<section
 			ref={card}
 			tabIndex={-1}
+			{...holding}
 			{...{ [TRIP_MAP_ATTR]: status }}
 			aria-label={words.title}
 			className="relative isolate w-full aspect-[374/236] rounded-glass overflow-hidden outline-none bg-map-sea shadow-[var(--shadow-map)] xl:aspect-auto xl:h-[min(776px,calc(100dvh/var(--app-zoom,1)-10rem))] xl:min-h-120 xl:sticky xl:top-9"

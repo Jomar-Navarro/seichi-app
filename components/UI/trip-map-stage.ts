@@ -231,7 +231,7 @@ export class TripMapStage {
 	attach(gl: MapGl) {
 		this.gl = gl;
 		gl.interactive(this.hands);
-		gl.hold(this.overlay);
+		this.rehome((overlay) => gl.hold(overlay));
 		gl.resize(appZoom(this.root));
 		if (this.camera) gl.jump(this.camera);
 	}
@@ -250,9 +250,16 @@ export class TripMapStage {
 	}
 
 	detach() {
-		this.root.append(this.overlay);
+		this.rehome((overlay) => this.root.append(overlay));
 		this.gl = null;
 		this.dim();
+	}
+
+	/** I numeri cambiano contenitore, e chi ci è sopra con la tastiera ci resta. */
+	private rehome(move: (overlay: HTMLElement) => void) {
+		const focused = document.activeElement;
+		move(this.overlay);
+		if (focused instanceof HTMLElement && this.overlay.contains(focused)) focused.focus({ preventScroll: true });
 	}
 
 	/** La libreria ha disegnato: i numeri vanno dove il mondo è adesso. */
@@ -588,6 +595,8 @@ export class TripMapStage {
 		);
 		this.road = Array.from(part(this.overlay, "road")?.querySelectorAll("path") ?? []);
 		this.ring = part<HTMLElement>(this.overlay, "ring");
+		// Dopo «Riprova» i numeri sono nuovi, e la tappa scelta è ancora quella.
+		if (!this.stopMotion) this.select(this.chosen);
 	}
 
 	private pinAt(index: number) {
