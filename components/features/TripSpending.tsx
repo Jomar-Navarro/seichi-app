@@ -48,9 +48,11 @@ export default function TripSpending({ trip, onLimit }: { trip: Trip; onLimit: (
 
 	function describe({ spent, limit }: CategorySpending) {
 		const share = scale > 0 ? spent / scale : 0;
-		if (!limit) return { share, tone: "kiri" as const };
+		// Da sola e senza un tetto la barra è sempre piena, e sembra un limite raggiunto.
+		const compared = rows.length > 1 ? share : null;
+		if (!limit) return { share: compared, tone: "kiri" as const };
 		const total = limitTotal(limit, length);
-		if (total === null) return { share, tone: "kiri" as const, caption: fill(t.trips.limit.each, { amount: money(limit.amount) }) };
+		if (total === null) return { share: compared, tone: "kiri" as const, caption: fill(t.trips.limit.each, { amount: money(limit.amount) }) };
 		const { left, perDay } = allowance(total, spent, days, currency);
 		return {
 			share,
