@@ -48,6 +48,26 @@ Il progetto e le misure sono in `docs/design/schede/viaggi-movimento.md`, dal pr
 - Un elemento con una trasformazione in corso diventa l'`offsetParent` dei suoi figli: la posizione si
   somma risalendo fino alla lista.
 
+### Trovato dalla revisione
+
+- **Con una gita in mezzo il mezzo partiva dalla gita.** Kyoto dal 7 al 12, Nara il 10, Osaka dal 12: la
+  tappa scritta sopra Osaka è Nara, ma ieri si era a Kyoto. `cityChange()` guarda dove si era ieri.
+- **Quattro prove potevano restare verdi senza provare niente**:
+  - il tocco che fa finire il cambio di città passava anche senza tocco, perché l'animazione finiva da
+    sé dentro l'attesa: ora la si ferma prima;
+  - il volo ripreso dopo lo scheletro girava su un elenco che poteva essere vuoto, e dipendeva dai tempi
+    della macchina: ora si contano i numeri, e l'orologio dell'app si ferma, così i 300 ms sono 300;
+  - «non parte» si guardava dopo mezzo secondo, che su una macchina lenta arriva prima dell'idratazione:
+    ora si apre una tappa, e se il foglio c'è gli effetti dell'elenco sono già girati;
+  - la dissolvenza col movimento ridotto non entrava nel registro: ora sì, ed è l'unica cosa ammessa.
+- **Lo scenario «con la pagina ingrandita» non la ingrandiva.** L'ha detto la controprova, rimasta verde: a
+  1920×1080 lo zoom è 1, comincia da 2200×1100. Ora la finestra è 2560×1440, e lo scenario pretende 1,25
+  prima di misurare.
+- **Dopo un salvataggio i numeri non rientrano nella pagina del viaggio**, ed è giusto: Next la rilegge dal
+  server e si passa dallo scheletro, circa 300 ms contro i 120 ammessi.
+- **Indietro dopo un salvataggio non fa niente la prima volta**, in tutta l'app e da prima di questa
+  issue: è la #328.
+
 ### Collaudo
 
 - `lib/stops-motion.test.ts`: che cosa è cambiato fra due elenchi, quando si cambia città, il ricordo, la
