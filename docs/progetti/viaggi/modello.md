@@ -269,7 +269,7 @@ parità decide l'ordine dei partecipanti, così l'elenco non cambia a ogni apert
 
 Non toccano conti, posizioni né budget. Le cose da fare sono i **promemoria** della #312
 (`20261127_trip_tasks.sql`): da ricordare, con una data facoltativa, oppure regali, con la
-persona. Le tappe sono una bozza per la #319.
+persona. Le tappe sono della #319 (`20261128_trip_stops.sql`).
 
 ```sql
 trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,

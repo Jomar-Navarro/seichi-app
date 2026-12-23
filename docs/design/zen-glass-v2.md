@@ -362,7 +362,7 @@ Approvati da Jomar insieme alla scheda (`docs/design/schede/impostazioni.md`).
 
 | | domanda | scelta | perché | scartate |
 |---|---|---|---|---|
-| **D17** | Cosa c'è in fondo a una riga di un elenco di comandi? | **«›» se apre una pagina, «⌄» se apre una tendina, niente se si usa sul posto** (un campo, dei chip, un comando immediato come «Esci») | Nello stesso gruppo convivono tre comportamenti, e il segno in fondo li distingue prima del tocco. Non contraddice v2 §14: là la «›» ripeteva ciò che una card tutta bottone diceva già; qui è l'unica differenza visibile fra due righe | La «›» su ogni riga, o su nessuna; la pastiglia «modifica» |
+| **D17** | Cosa c'è in fondo a una riga di un elenco di comandi? | **«›» se apre una pagina, «⌄» se apre una tendina, niente se si usa sul posto** (un campo, dei chip, un comando immediato come «Esci»); «↗» se porta fuori da Seichi (#319) | Nello stesso gruppo convivono tre comportamenti, e il segno in fondo li distingue prima del tocco. Non contraddice v2 §14: là la «›» ripeteva ciò che una card tutta bottone diceva già; qui è l'unica differenza visibile fra due righe | La «›» su ogni riga, o su nessuna; la pastiglia «modifica» |
 
 ### Dai mockup di «Dove l'app si presenta» (2026-12-03)
 

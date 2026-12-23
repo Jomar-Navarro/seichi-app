@@ -1,0 +1,68 @@
+# Viaggi, le tappe — #319
+
+> Storia del progetto. Le regole che ne discendono stanno in `CLAUDE.md` e in `.claude/rules/`; qui c'è il perché.
+> Date e stati («da fare», «non ancora», «oggi») sono quelli del giorno in cui furono scritti: la verità di adesso è nel codice e nelle regole.
+
+### Cosa chiede chi viaggia
+
+Scesi dal treno la domanda è «dove dormo stasera, e a che indirizzo»; la sera prima, «dove
+si va domani e come». Le tappe rispondono a questo. Non sono un'agenda: niente orari, niente
+attività, niente prenotazioni.
+
+### Le decisioni
+
+Il mockup (telefono e computer, due temi) è stato approvato il 2026-12-23.
+
+- **L'ingresso è una sezione nella pagina del viaggio** (la tavola B): la tappa di oggi e la
+  prossima, con l'alloggio. L'altra proposta era una riga sola accanto a «Contanti» e «Con il
+  gruppo», che costringeva a un tocco per sapere dove si dorme.
+- **Una tappa si apre per essere letta.** «Modifica» la rende da scrivere nello stesso
+  pannello. In viaggio serve l'indirizzo, e un modulo con la tastiera pronta è un modo di
+  cambiarlo per sbaglio.
+- **Il numero è la posizione** nell'ordine delle date. Nessuna colonna lo dice: sarebbe una
+  seconda verità, e spostare una data vorrebbe dire riscrivere tutte le altre.
+- **Il giorno in cui si parte vale la tappa d'arrivo**: le date si toccano (3–8, 8–13). Durante
+  una gita in giornata vale la gita.
+- **Una data fuori dal viaggio si segnala e non si vieta**: un volo parte il giorno prima.
+- **Tappa e spesa non si legano.** «Registra la spesa dell'alloggio» apre la spesa con nome e
+  data già scritti e basta: due righe collegate chiederebbero cosa succede all'una quando si
+  elimina l'altra.
+- **La spesa prende il giorno dell'arrivo, o oggi se la tappa deve cominciare.** I soldi escono
+  quando si prenota, e una spesa nel futuro starebbe nel mese sbagliato fino ad allora.
+- **Le date si propongono**, il primo pezzo di viaggio senza una tappa, e la frase sotto dice
+  da dove vengono. Con il viaggio coperto non si propone niente: di solito manca una gita, e
+  scelto il giorno la fine è lo stesso.
+- **Google Maps è un link**, quello documentato che non chiede chiavi. Il nome del posto esce
+  solo quando lo si tocca.
+
+La mappa e il movimento delle tappe non sono in questo pezzo: la prima è la #320, il secondo
+ha un prototipo da approvare.
+
+### Come è fatto
+
+- `20261128_trip_stops`: si scrive diretta, con la RLS, come i promemoria. Non tocca i soldi.
+  A viaggio chiuso la ferma `guard_closed_trip()`.
+- `lib/trip-stops.ts`, funzioni pure: la tappa di oggi, le notti, le date da proporre, di
+  quanto si esce dal viaggio, il link.
+- `TripStopsSection` nella pagina del viaggio, `TripStopsClient` in `/viaggi/[id]/tappe`,
+  `TripStopSheet` per leggerla e scriverla.
+- Pezzi generici nuovi: `TextArea`, e per `CommandRow` il segno «↗» di ciò che porta fuori da
+  Seichi e il testo che va a capo.
+
+### Trovato collaudando
+
+- Con la fine prima dell'inizio, il calendario di «Al» si apriva su un mese di giorni tutti
+  spenti. Era già così nel viaggio nuovo: si apre sul primo giorno che si può scegliere.
+- «Alloggio da decidere» sotto una gita in giornata, o una tappa già finita, chiedeva una cosa
+  che non serve (`lodgingMissing()`).
+
+### Collaudo
+
+- `lib/trip-stops.test.ts`, con il viaggio della scheda.
+- `supabase/tests/tappe.test.sql`: vincoli, privilegi, viaggio chiuso. Controprove senza RLS,
+  senza la guardia e senza i vincoli.
+- `tests/e2e/viaggi-tappe.spec.ts`: le controprove sono in testa al file, tutte viste rosse.
+  Due al primo giro erano rosse per altro (l'orologio di Docker, e una rottura che ne copriva
+  un'altra): rifatte una causa alla volta.
+- **Una risposta persa si simula con un 500, non facendo cadere la rete**: con la rete giù Next
+  mostra «Sei offline» e rimanda l'azione da solo, e il pannello non dà errore.

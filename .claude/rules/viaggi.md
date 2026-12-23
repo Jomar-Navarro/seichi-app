@@ -9,18 +9,22 @@ paths:
   - "lib/trips.ts"
   - "lib/trip-money.ts"
   - "lib/plan.ts"
+  - "lib/trip-stops.ts"
   - "supabase/migrations/*trips*.sql"
   - "supabase/migrations/*budget_plans*.sql"
   - "supabase/migrations/*trip_tasks*.sql"
+  - "supabase/migrations/*trip_stops*.sql"
   - "supabase/tests/viaggi.test.sql"
   - "supabase/tests/piani.test.sql"
   - "supabase/tests/promemoria.test.sql"
+  - "supabase/tests/tappe.test.sql"
   - "tests/e2e/viaggi*.spec.ts"
 ---
 
 # Viaggi
 
-Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti` e `fase-viaggi-budget`. Il contratto sui soldi è
+Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget` e
+`fase-viaggi-tappe`. Il contratto sui soldi è
 `docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`.
 
 ## I soldi
@@ -60,6 +64,18 @@ Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti` e `fase-viaggi-
    una tacca. Perché: con due scale, due spese uguali avevano barre diverse.
 4. **Budget e limiti si scrivono con `save_trip_plan_row()`**; i promemoria direttamente, con
    la RLS. A viaggio chiuso li ferma `guard_closed_trip()`.
+
+## Le tappe
+
+1. **Il numero di una tappa è la sua posizione** nell'ordine di `loadTrip` (inizio, fine,
+   creazione). Mai una colonna, mai un `sort` in una schermata. Perché: le date sono l'unica
+   verità, e spostarne una deve bastare.
+2. **La tappa di oggi la dice `currentStop()`**: il giorno in cui si parte vale già quella
+   d'arrivo. Perché: le date si toccano, e due tappe risponderebbero entrambe «oggi».
+3. **Una data fuori dal viaggio si segnala, non si rifiuta** (`outsideTrip()`), né nel modulo né
+   nella action.
+4. **Tappa e spesa non si legano.** Una spesa aperta da una tappa riceve un `draft` e non salva
+   da sola.
 
 ## Il resto dell'app
 
