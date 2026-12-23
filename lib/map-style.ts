@@ -51,7 +51,20 @@ export interface MapLook {
 	hide: string[];
 }
 
-export function mapStyle({ kind, dark, locale, hide }: MapLook): StyleSpecification {
+/** Ciò che Seichi scrive sopra una tappa: quanto prende sopra, a destra, sotto e a sinistra del punto. */
+export interface Taken {
+	at: [longitude: number, latitude: number];
+	reach: [top: number, right: number, bottom: number, left: number];
+}
+export const TAKEN_SOURCE = "tappe";
+export const takenData = (taken: readonly Taken[]) => ({
+	type: "FeatureCollection" as const,
+	features: taken.map(({ at, reach }) => ({ type: "Feature" as const, properties: { reach }, geometry: { type: "Point" as const, coordinates: at } })),
+});
+/** Un'immagine di un pixel trasparente: la fornisce `map-gl.ts` quando la libreria la chiede. */
+export const TAKEN_IMAGE = "niente";
+
+export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly Taken[] = []): StyleSpecification {
 	const photo = kind === "satellite";
 	const transit = kind === "trasporti";
 	const theme = dark || photo ? "dark" : "light";
@@ -158,6 +171,7 @@ export function mapStyle({ kind, dark, locale, hide }: MapLook): StyleSpecificat
 		glyphs: `${TILES}/fonts/{fontstack}/{range}.pbf`,
 		sources: {
 			[BASE_SOURCE]: { type: "vector", url: `${TILES}/planet` },
+			[TAKEN_SOURCE]: { type: "geojson", data: takenData(taken) },
 			...(photo ? { sat: { type: "raster", url: `${PHOTOS}/imagery/tilejson.json`, tileSize: 512, maxzoom: 13 } } : {}),
 			...(kind === "rilievo" ? { dem: { type: "raster-dem", url: `${PHOTOS}/tilejson.json`, tileSize: 512, encoding: "terrarium", maxzoom: 12 } } : {}),
 		},
@@ -173,6 +187,14 @@ export function mapStyle({ kind, dark, locale, hide }: MapLook): StyleSpecificat
 			label("paesi", "place", classIs("town", "village"), grows(9, 11, 14, 14), c.minor),
 			label("quartieri", "place", classIs("suburb", "neighbourhood", "quarter"), 12, c.minor),
 			label("citta", "place", ["all", classIs("city"), notOurs], grows(5, 12, 12, 17), c.text, {}, { "symbol-sort-key": ["get", "rank"] }),
+			// In cima, perché i posti si assegnano da qui in giù: un nome della mappa che finirebbe sotto un
+			// numero, e spunterebbe a metà, si sposta o non si scrive.
+			{
+				id: "occupato",
+				type: "symbol",
+				source: TAKEN_SOURCE,
+				layout: { "icon-image": TAKEN_IMAGE, "icon-allow-overlap": true, "icon-padding": ["get", "reach"] },
+			},
 		] as Layer[],
 	};
 }
