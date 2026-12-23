@@ -142,7 +142,7 @@ function StopRow({ current, chosen, onClick, children }: { current: boolean; cho
 			aria-current={current ? "step" : undefined}
 			aria-pressed={chosen}
 			onClick={onClick}
-			className={`relative isolate ${classes} ${chosen === undefined ? FOCUS : "cursor-pointer outline-none group"}`}
+			className={`relative isolate ${classes} ${chosen === undefined ? FOCUS : "cursor-pointer outline-none group aria-pressed:[--text-muted:var(--text-secondary)]"}`}
 		>
 			{chosen !== undefined && (
 				<span

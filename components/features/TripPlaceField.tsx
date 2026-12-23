@@ -173,7 +173,8 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 			/>
 			{searching && (
 				// Il fuoco resta nel campo: toccando una voce la tastiera non deve chiudersi e la pagina non deve saltare.
-				<div onMouseDown={(event) => event.preventDefault()} className="mt-2 surface-selected rounded-inner overflow-hidden">
+				// Su questo fondo le parole tenui non si leggerebbero (3,7:1 sulla voce attiva): qui sono più scure.
+				<div onMouseDown={(event) => event.preventDefault()} className="mt-2 [--text-muted:var(--text-secondary)] surface-selected rounded-inner overflow-hidden">
 					{answered && places.length === 0 && (
 						<p className="px-4 pt-3 pb-1 text-note text-muted">{found.failed ? words.failed : words.none}</p>
 					)}
