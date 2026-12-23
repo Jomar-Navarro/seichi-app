@@ -37,7 +37,8 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   p24 · `last?.failed ? null` tolto da `close()`: cade «la ricerca che non risponde»;
  *   p25 · `stillFits` tolto dall'elenco: cade «un posto si sceglie»;
  *   p26 · la voce «così com'è» che tiene il punto: cade lo stesso;
- *   p27 · la trasparenza sul fondo intero invece che sulla tela: cade «si guasta a tutto schermo».
+ *   p27 · la trasparenza sul fondo intero invece che sulla tela: cade «si guasta a tutto schermo»;
+ *   p28 · `choose()` dopo `dock()` in `TripMap`: cade «sul computer la mappa si usa», stringendo.
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -651,6 +652,17 @@ test("sul computer la mappa si usa accanto all'elenco: una riga sceglie, il pann
 	await rows(page).filter({ hasText: "Tokyo" }).click();
 	await expect(map.getByRole("button", { name: "Satellite" })).toHaveCount(0);
 	await expect(map.getByRole("button", { name: /^1 Tokyo/ })).toBeVisible();
+
+	// Stringendo la finestra resta una card, e la card mostra sempre tutto il viaggio.
+	await page.setViewportSize({ width: 414, height: 896 });
+	await expect(opener(page)).toBeVisible();
+	await still(page);
+	const small = (await card(page).boundingBox())!;
+	for (const name of ["Tokyo", "Kyoto", "Osaka"]) {
+		const { x } = await pin(page, name);
+		expect(x).toBeGreaterThan(small.x + 14);
+		expect(x).toBeLessThan(small.x + small.width - 14);
+	}
 });
 
 test("sul computer le foto mute si dicono anche col pannello dei tipi chiuso @desktop", async ({ page, account, maps }) => {

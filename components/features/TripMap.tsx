@@ -233,6 +233,8 @@ export default function TripMap({
 	}, [missing, full]);
 
 	useLayoutEffect(() => stage?.watch(), [stage]);
+	// Prima di `dock()`: stringendo la finestra non c'è più una tappa scelta, e la card mostra tutto il viaggio.
+	useLayoutEffect(() => stage?.choose(picked), [stage, picked, asked]);
 	useLayoutEffect(() => {
 		const frame = card.current;
 		if (!stage || full || !frame || !cardHost.current) return;
@@ -245,7 +247,6 @@ export default function TripMap({
 	}, [stage, route, today, missing]);
 	useLayoutEffect(() => void stage?.root.classList.toggle("map-over-photo", kind === "satellite"), [stage, kind]);
 	useLayoutEffect(() => stage?.setHands(usable ? words.hands : null), [stage, usable, words.hands]);
-	useLayoutEffect(() => stage?.choose(picked), [stage, picked, asked]);
 	useLayoutEffect(() => {
 		if (shows > 0) stage?.playAll();
 	}, [stage, shows]);
