@@ -18,7 +18,7 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   b6 · `undo()` senza `setFailed`: cade «ciò che il server rifiuta»;
  *   b7 · `trip.closed ? trip.start_date` tolto da `TripSpending`: cade «chiuso senza ritorno»;
  *   b8 · `done()` solo senza errori in `saveTrip()`: cade «salvato il viaggio ma non il budget»;
- *   b9 · `compared` sempre uguale a `share` in `TripSpending`: cade «una categoria sola»;
+ *   b9 · `hasComparison()` che conta tutte le righe, o sempre vera: cade «una categoria sola»;
  *   b10 · `!before` tolto da «Chiudi il viaggio»: cade «prima di partire non si chiude».
  */
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
@@ -220,7 +220,14 @@ test("una categoria sola non ha la barra: sembrerebbe un limite raggiunto", asyn
 	await expect(row("Ristoranti")).toContainText("€ 20,00");
 	await expect(bar("Ristoranti")).toHaveCount(0);
 
-	// Con la seconda c'è qualcosa da confrontare, e le barre tornano a tutte e due.
+	// Un limite al giorno, senza data di ritorno, non ha un totale con cui confrontarla.
+	await account.rest("POST", "rpc/save_trip_plan_row", { p_trip_id: trip, p_id: randomUUID(), p_side: "voci", p_amount: 10, p_per_day: true, p_category_id: s.cat("Alimentari"), p_label: null });
+	await page.reload();
+	await expect(row("Alimentari")).toContainText("€ 10,00 al giorno");
+	await expect(bar("Ristoranti")).toHaveCount(0);
+	await expect(bar("Alimentari")).toHaveCount(0);
+
+	// Con la seconda spesa c'è, e le barre tornano a tutte e due.
 	await account.rest("POST", "rpc/save_trip_expense", {
 		p_expense_id: randomUUID(),
 		p_trip_id: trip,

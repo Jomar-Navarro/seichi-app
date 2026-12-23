@@ -80,11 +80,13 @@ Guardando la pagina con dati veri:
 
 - **Una categoria sola aveva la barra piena**, e sembrava un limite raggiunto. La più alta
   riempie sempre la scala: senza un'altra riga o un tetto con cui confrontarla, la barra non
-  dice niente, quindi non c'è. Vale anche per un limite al giorno senza data di ritorno, che
-  non ha un totale.
+  dice niente, quindi non c'è (`hasComparison()`). La prima correzione contava le righe: un limite
+  al giorno senza data di ritorno non ha un totale, e bastava a riportare la barra piena.
 - **«Siete pari: si può chiudere» prima di partire** era vero e inutile. «Chiudi il viaggio»
   compare dal giorno della partenza. Di conseguenza la frase che rifiuta di cambiare valuta
-  («Chiudi prima il viaggio») mandava a un comando assente: ora dice anche di eliminarlo.
+  («Chiudi prima il viaggio») mandava a un comando assente: ora dice da quando si può. Non
+  dice di eliminarlo, che porterebbe via anche il volo già pagato. Un viaggio annullato con
+  delle spese resta aperto fino alla partenza, o finché non se ne anticipa la data.
 
 ### Resta fuori
 

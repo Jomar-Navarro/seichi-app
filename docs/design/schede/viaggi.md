@@ -39,8 +39,8 @@ Una pagina sola, dall'alto in basso:
   cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare»). Da soli non c'è.
 - **Aggiungi spesa**, l'unico bottone pieno.
 - **Le tue spese**: una colonna per giorno, con la linea di quanto si può spendere al giorno;
-  sotto, le categorie su una scala sola, e il limite come tacca. Una categoria sola, senza un
-  limite da confrontare, non ha la barra: sarebbe sempre piena. Toccare una categoria apre il
+  sotto, le categorie su una scala sola, e il limite come tacca. Se non c'è un'altra
+  cifra con cui confrontarla la barra non c'è: sarebbe sempre piena. Toccare una categoria apre il
   suo limite.
 - **Promemoria**: due righe con quante cose sono fatte, che portano alla loro pagina. Prima
   di partire le due liste stanno intere subito sotto il vetro.
