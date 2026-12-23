@@ -16,6 +16,8 @@
 > 13-17 del § 8 sono superate.
 > **Tappe e mappa hanno le loro tavole**, approvate da Jomar il 2026-12-23 con l'ingresso
 > **B** (la sezione nella pagina del viaggio): le 20-24 del § 8 sono superate.
+> **Come si muovono**, il mezzo fra due tappe e il 3D: `viaggi-movimento.md`, dal prototipo
+> approvato lo stesso giorno.
 
 ---
 
@@ -110,6 +112,8 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
 - **L'elenco**, in ordine di data: il numero, il posto, le date, dove si dorme, quante notti;
   fra l'una e l'altra una fila di punti e come ci si arriva. Quella di oggi ha il numero pieno
   e dice «notte 3 di 5».
+- **Il mezzo** (#326): in «Come ci arrivi» si sceglie treno, aereo, autobus, auto, traghetto, a
+  piedi, o niente; la sua icona sta sulla fila di punti.
 - **Fuori dal viaggio si segnala**, sotto la tappa: «Finisce 2 giorni dopo il viaggio». Neutro,
   con l'icona: non è un errore.
 - **Una tappa** è un pannello che si legge: «Apri in Google Maps», dove si dorme, come ci si
@@ -128,6 +132,7 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
   - **Come ti sposti**, toccando una tappa: Mezzi, Auto, A piedi, dalla tappa
     precedente. «Indicazioni in Google Maps» apre il percorso là: Seichi non calcola
     strade né orari.
+- **Un bottone «3D»** la inclina, col rilievo. Spento a ogni apertura (D30).
 
 ## 4. L'elenco, e gli ingressi
 

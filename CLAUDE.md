@@ -454,7 +454,8 @@ Flow»: quei titoli sono rimasti identici nei file, quindi li trovi con
 - **Aperte**:
   - 24c, la chat del coach (#74): ultima di proposito, non proporla prima;
   - #303, Viaggi: fatti il nucleo (#305), i contanti (#306), la pagina col budget (#312) e le tappe
-    (#319); poi la mappa (#320), col mockup già approvato. Da `docs/progetti/viaggi/README.md`;
+    (#319); poi il mezzo e le animazioni (#326), e la mappa col 3D (#320): mockup e prototipo già
+    approvati. Da `docs/progetti/viaggi/README.md`;
   - #146, Pianifica: le tabelle ci sono già (`budget_plans`), manca la pagina del mese;
   - #135, pagine legali e privacy: l'inventario dei dati ha già i destinatari
     della #160;

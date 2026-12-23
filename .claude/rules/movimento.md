@@ -28,7 +28,7 @@ Storia: `docs/storia/issue-153-movimento-ridotto`, `fase-29a-risposta-al-tocco`,
 `fase-29d-dalla-riga-al-dettaglio`, `fase-29e-le-tendine-e-analisi`,
 `fase-29f-i-momenti-rari`.
 Il progetto è `docs/design/schede/movimento.md`, con le misure e i momenti; D27 e
-D28 nella v2.
+D28 nella v2. Per le tappe e la mappa dei viaggi, `viaggi-movimento.md` (D29, D30).
 
 1. **Ogni animazione dichiara accanto alla sua definizione cosa fa con
    `prefers-reduced-motion`.**

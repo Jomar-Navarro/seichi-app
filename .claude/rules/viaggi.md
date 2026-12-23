@@ -75,7 +75,9 @@ Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-b
    risponderebbero entrambe «oggi».
 3. **Una data fuori dal viaggio si segnala, non si rifiuta** (`outsideTrip()`), né nel modulo né
    nella action.
-4. **Tappa e spesa non si legano.** Una spesa aperta da una tappa riceve un `draft` e non salva
+4. **Il movimento delle tappe e della mappa segue `docs/design/schede/viaggi-movimento.md`**, misure
+   comprese. Il cambio di città è l'unica cosa dell'app che parte senza un gesto (D29).
+5. **Tappa e spesa non si legano.** Una spesa aperta da una tappa riceve un `draft` e non salva
    da sola.
 
 ## Il resto dell'app

@@ -275,6 +275,7 @@ persona. Le tappe sono della #319 (`20261128_trip_stops.sql`).
 trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
                lodging varchar(120) null, arrival varchar(120) null,
                notes varchar(1000) null, created_at
+               -- arrival_mode varchar(10) null arriva con la #326
                -- il punto sulla mappa (latitudine, longitudine) arriva con la #320
 
 trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
@@ -285,5 +286,9 @@ trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
 - L'ordine delle tappe è quello delle date: nessuna `position` da tenere allineata.
 - Una data fuori dal viaggio si segnala e non si vieta: un volo parte il giorno
   prima.
+- **Il mezzo** (`arrival_mode`, #326): `treno | aereo | autobus | auto | traghetto | piedi`, con un
+  `check`; NULL = non detto, mai un default. Una migration sua, da rilasciare prima del codice. Va
+  aggiunto anche a `types/database.ts`, all'archivio (con il LEGGIMI, nelle due lingue) e alle
+  prove di `tappe.test.sql`. Il testo libero `arrival` resta accanto.
 - «Registra la spesa» compila il pannello e basta. Tappa e spesa non si legano: due
   righe collegate chiederebbero cosa succede all'una quando si elimina l'altra.

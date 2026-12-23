@@ -35,8 +35,11 @@ Il mockup (telefono e computer, due temi) è stato approvato il 2026-12-23.
 - **Google Maps è un link**, quello documentato che non chiede chiavi. Il nome del posto esce
   solo quando lo si tocca.
 
-La mappa e il movimento delle tappe non sono in questo pezzo: la prima è la #320, il secondo
-ha un prototipo da approvare.
+La mappa e il movimento delle tappe non sono in questo pezzo: la prima è la #320, il secondo la
+#326. Il progetto di tutti e due è `docs/design/schede/viaggi-movimento.md`, approvato sul
+prototipo il 2026-12-23. È nato in tre giri nello stesso giorno: sette momenti; poi un treno e un
+aereo fra due tappe, chiesti da Jomar; poi il 3D, chiesto anche lui. Il mezzo si sceglie invece di
+ricavarlo dal testo, che non lo dice sempre.
 
 ### Come è fatto
 
@@ -85,3 +88,10 @@ ha un prototipo da approvare.
   un'altra): rifatte una causa alla volta.
 - **Una risposta persa si simula con un 500, non facendo cadere la rete**: con la rete giù Next
   mostra «Sei offline» e rimanda l'azione da solo, e il pannello non dà errore.
+- **Lo stallo del database locale** («deadlock detected») non era dei test: per il ruolo `postgres`
+  ogni `drop trigger` blocca tutte le tabelle di `auth`, dove gli altri worker stanno registrando un
+  account. `localSql()` usa `supabase_admin`.
+- **Un doppio tocco si prova controllando dove cade** (`doubleTap()`): se il pannello cambiasse
+  forma, il punto finirebbe nel vuoto e lo scenario resterebbe verde.
+- La suite accanto a un altro lavoro pesante (qui i fotogrammi in 3D) ha dato tre cadute che da sola
+  non dà: 245 su 245.
