@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeftRight, Check, ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { deleteTripExpense, saveTripExpense } from "@/app/(main)/viaggi/actions";
 import { AmountKeypad, AmountSummary, AmountTyped, QuickAmounts } from "@/components/UI/AmountPad";
 import Button from "@/components/UI/Button";
@@ -28,6 +28,7 @@ import {
 	currenciesInPlay,
 	divideExpense,
 	lastEntry,
+	lastRated,
 	pickCurrency,
 	proposeAmount,
 	unassigned,
@@ -38,6 +39,7 @@ import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 import { TripPayField, useTripPay } from "./TripPay";
 import { EntryFooter, usePersonName } from "./TripPieces";
+import { useTodayRate } from "./useTodayRate";
 
 interface TripExpenseSheetProps {
 	trip: Trip;
@@ -141,7 +143,6 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 		// Un cambio dà il prezzo ai contanti che ha riempito.
 		accountId: e.kind === "cambio" ? e.to_account_id : e.account_id,
 	}));
-	const proposed = original === null ? null : proposeAmount(original, currency, payingAccount, rated, home, ownRate ? [] : cash);
 	const fromCash = !ownRate && original !== null && cashFor(cash, original, currency, payingAccount) !== null;
 	/*
 	 * ⚠️ Spostata sui contanti, una spesa già salvata prende il loro prezzo: gli euro di prima
@@ -149,7 +150,19 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	 * mano adesso invece resta.
 	 */
 	const charged = written === null || (written.saved && fromCash) ? null : written.text;
-	const fromExchange = rated.find((e) => e.currency === currency && e.accountId === payingAccount)?.kind === "cambio";
+	const lastRate = lastRated(rated, currency, payingAccount);
+	const fromExchange = lastRate?.kind === "cambio";
+	/*
+	 * Il cambio di oggi (#308) si chiede solo se non c'è altro da cui ricavare gli euro, e quando
+	 * il conto è sicuro: prima che i conti arrivino può essercene uno che un cambio ce l'ha.
+	 */
+	const unrated = currency !== home && charged === null && lastRate === undefined;
+	const accountKnown = !mine || pay.confirmed;
+	const todayRate = useTodayRate(currency, home, unrated && accountKnown);
+	/** Non si sa ancora se un cambio c'è: dire che gli euro si scrivono dopo sarebbe già una risposta. */
+	const awaitingRate = unrated && (accountKnown ? todayRate === undefined : pay.load.status === "loading");
+	const proposed =
+		original === null ? null : proposeAmount(original, currency, payingAccount, rated, home, ownRate ? [] : cash, todayRate ?? null);
 	const rateSource = ownRate
 		? t.trips.expense.likeThis
 		: fromCash
@@ -158,7 +171,9 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 				? t.trips.expense.cashShort
 				: fromExchange
 					? t.trips.expense.likeExchange
-					: t.trips.expense.likeLast;
+					: lastRate
+						? t.trips.expense.likeLast
+						: t.trips.expense.likeToday;
 	const cashHint = pool
 		? fill(short ? t.trips.expense.cashShortHint : original === null ? t.trips.expense.cashLeft : t.trips.expense.cashAfter, {
 				amount: formatOriginal(Math.max(0, short ? pool.original : pool.original - (original ?? 0)), currency, locale),
@@ -187,6 +202,19 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 					home,
 				);
 	const valid = original !== null && shares !== null && people.length > 0 && (!mine || pay.confirmed);
+
+	const homeField = `${ids}-home`;
+	/*
+	 * ⚠️ Chi è già nel campo vuoto sta per scrivere: la proposta che arriva in quel momento si
+	 * seleziona, e la prima cifra la sostituisce. Se no «30» e «31,50» farebbero 3031,50.
+	 */
+	const makeWay = useEffectEvent(() => {
+		const field = document.activeElement;
+		if (charged === null && field instanceof HTMLInputElement && field.id === homeField) field.select();
+	});
+	useEffect(() => {
+		if (todayRate) makeWay();
+	}, [todayRate]);
 
 	const onKey = (key: string) => {
 		// Con l'elenco delle valute aperto la tastiera fisica non scrive nell'importo dietro.
@@ -243,11 +271,15 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 					? t.trips.expense.homeHintCash
 					: fromExchange
 						? t.trips.expense.homeHintExchange
-						: t.trips.expense.homeHintLast
+						: lastRate
+							? t.trips.expense.homeHintLast
+							: mine && pay.method === "card"
+								? t.trips.expense.homeHintTodayCard
+								: t.trips.expense.homeHintToday
 			: [
 					mine ? t.trips.expense.homeCharged : t.trips.expense.homeWorth,
-					// Una spesa già salvata non ha una prossima volta da promettere.
-					expense ? "" : t.trips.expense.homeNext,
+					// Una spesa già salvata non ha una prossima volta da promettere, e una proposta può stare per arrivare.
+					expense || awaitingRate ? "" : t.trips.expense.homeNext,
 				]
 					.join(" ")
 					.trim();
@@ -290,7 +322,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 													<p className="text-note text-muted">{rateSource}</p>
 												</>
 											) : (
-												<p className="text-note text-muted">{t.trips.expense.noRate}</p>
+												!awaitingRate && <p className="text-note text-muted">{t.trips.expense.noRate}</p>
 											))}
 									</div>
 									{/* Una riga che scorre (v2 §8): una in più spingerebbe il tastierino sotto «Continua». Dal computer
@@ -366,10 +398,10 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 										className="self-center px-3 py-1 rounded-inner flex flex-col items-center gap-0.5 cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:outline-foreground"
 									>
 										<AmountSummary amount={amount} currency={currency} symbol={symbol(currency)} />
-										{currency !== home && total !== null && (
-											<span className="text-note text-muted tabular-nums">
-												{money(total)}
-												{charged === null && ` · ${rateSource}`}
+										{/* Alta una riga anche vuota: quando gli euro arrivano i dettagli non scendono. */}
+										{currency !== home && (
+											<span className="min-h-5 text-note text-muted tabular-nums">
+												{total !== null && `${money(total)}${charged === null ? ` · ${rateSource}` : ""}`}
 											</span>
 										)}
 									</button>
@@ -481,6 +513,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 
 									{currency !== home && (
 										<Field
+											id={homeField}
 											label={fill(t.trips.expense.homeAmount, { currency: currencyPlural(home, locale) })}
 											inputMode={amountInputMode(home)}
 											placeholder="0"

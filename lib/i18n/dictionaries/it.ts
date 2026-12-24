@@ -974,6 +974,7 @@ export const it = {
 			likeThis: "al cambio di questa spesa",
 			likeCash: "dai tuoi contanti",
 			likeExchange: "come l'ultimo cambio",
+			likeToday: "cambio di oggi",
 			cashShort: "più dei contanti segnati",
 			cashLeft: "Restano {amount}.",
 			cashAfter: "Dopo ti restano {amount}.",
@@ -1003,6 +1004,9 @@ export const it = {
 			homeHintExchange: "Dall'ultimo cambio di contanti. Se è diverso, correggilo.",
 			homeHintCash: "Dai contanti rimasti. Se è diverso, correggilo.",
 			homeHintThis: "Dal cambio di questa spesa. Se è diverso, correggilo.",
+			/** Il secondo solo se ho pagato io con la carta: è lei che può applicarne un altro (#308). */
+			homeHintToday: "Dal cambio di riferimento di oggi. Se è diverso, correggilo.",
+			homeHintTodayCard: "Dal cambio di riferimento di oggi. La tua carta può usarne uno un po' diverso: correggilo con l'addebito.",
 			/** Ho pagato io; ha pagato un altro. `homeNext` segue l'una o l'altra. */
 			homeCharged: "Quanto ti è stato addebitato.",
 			homeWorth: "A quanto corrisponde.",
