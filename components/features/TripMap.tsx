@@ -218,6 +218,7 @@ export default function TripMap({
 			setBare(true);
 			announce(words.reliefFailed);
 		},
+		reliefCame: () => setBare(false),
 	});
 	useEffect(() => {
 		// Se non arriva lo dirà la pagina vera, che la chiede di nuovo.

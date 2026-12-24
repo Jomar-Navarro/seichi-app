@@ -59,6 +59,8 @@ export interface MapGlEvents {
 	 * `relief`: la mappa è inclinata, ma senza montagne.
 	 */
 	failed: (what: "base" | "extra" | "relief", error: unknown) => void;
+	/** Il rilievo dato per muto è arrivato lo stesso. */
+	reliefCame: () => void;
 }
 
 export interface MapGl {
@@ -159,14 +161,19 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		waiting.delete(source);
 		return true;
 	};
-	const whatIs = (source: string) => (source === BASE_SOURCE ? "base" : source === RELIEF_SOURCE ? "relief" : "extra");
+	/** L'ultima cosa detta del rilievo è che non risponde. */
+	let bare = false;
+	const tellFailed = (source: string, error: unknown) => {
+		if (source === RELIEF_SOURCE) bare = true;
+		events.failed(source === BASE_SOURCE ? "base" : source === RELIEF_SOURCE ? "relief" : "extra", error);
+	};
 	/** Da adesso, anche se la si aspettava già. */
 	const expect = (source: string) => {
 		const expired = () => {
 			waiting.delete(source);
 			// Con lo schermo spento la libreria non disegna e non chiede niente: non è colpa del server.
 			if (document.hidden) return expect(source);
-			events.failed(whatIs(source), new Error(`mappa: nessun riquadro da «${source}» in tempo`));
+			tellFailed(source, new Error(`mappa: nessun riquadro da «${source}» in tempo`));
 		};
 		arrived(source);
 		waiting.set(source, setTimeout(expired, PATIENCE_MS));
@@ -177,7 +184,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	};
 	document.addEventListener("visibilitychange", resumed);
 	const fail = (source: string, error: unknown) => {
-		if (arrived(source)) events.failed(whatIs(source), error);
+		if (arrived(source)) tellFailed(source, error);
 	};
 	let current = look;
 	let extra = EXTRA_SOURCE[look.kind];
@@ -277,7 +284,13 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	map.on("sourcedata", (event) => {
 		if (!("tile" in event) || !event.tile || !event.sourceId) return;
 		if (arrived(event.sourceId) && event.sourceId === BASE_SOURCE) events.ready();
-		if (event.sourceId === RELIEF_SOURCE) follow();
+		if (event.sourceId !== RELIEF_SOURCE) return;
+		// Con la rete lenta arriva dopo che lo si è dato per muto: la frase non è più vera.
+		if (bare) {
+			bare = false;
+			events.reliefCame();
+		}
+		follow();
 	});
 	// Senza un ascoltatore la libreria li scriverebbe in console. Un riquadro che manca non è un
 	// guasto (in mare aperto non ce ne sono); la descrizione della sorgente che manca sì.
