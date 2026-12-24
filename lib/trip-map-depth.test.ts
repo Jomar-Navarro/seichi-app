@@ -477,13 +477,13 @@ describe("il giro di tutte le tratte", () => {
 					for (const end of [leg.start, leg.end]) {
 						const p = see(end, 0, eye, size);
 						expect(p.visible, name).toBe(true);
-						// I margini tengono un numero lontano dal bordo: girando di poco ne prende un pezzo.
 						const out = Math.max(inset.left - p.x, p.x - (size.width - inset.right), inset.top - p.y, p.y - (size.height - inset.bottom));
-						expect(out, `${name}, tratta ${i} a ${ms}`).toBeLessThan(30);
+						expect(out, `${name}, tratta ${i} a ${ms}`).toBeLessThan(3);
 					}
 				}
 				const { from } = trip.views[i];
-				const seen = [0, 0.25, 0.5, 0.75, 1].flatMap((t) => [see(curveAt(leg, t), 0, from, size), see(curveAt(leg, t), altitudeAt(leg, t), from, size)]);
+				const looks = [trip.eye(leaves), trip.eye(arrives)];
+				const seen = looks.flatMap((eye) => [0, 0.25, 0.5, 0.75, 1].flatMap((t) => [0, altitudeAt(leg, t)].map((metres) => see(curveAt(leg, t), metres, eye, size))));
 				const span = (values: number[]) => Math.max(...values) - Math.min(...values);
 				const fill = Math.max(span(seen.map((p) => p.x)) / (size.width - inset.left - inset.right), span(seen.map((p) => p.y)) / (size.height - inset.top - inset.bottom));
 				if (from.zoom < 12) expect(fill, `${name}, tratta ${i}`).toBeGreaterThan(0.9);

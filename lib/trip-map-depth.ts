@@ -187,8 +187,11 @@ const WHOLE_TILT = 50;
 const WHOLE_MAX_ZOOM = 9;
 const WHOLE_STEPS = 24;
 
-/** Tutto il viaggio, inclinato. `closest`: più vicino di così non si va. */
-export function wholeEye(route: Route, size: Size, inset: Inset, closest = WHOLE_MAX_ZOOM): Eye {
+/**
+ * Tutto il viaggio, inclinato. `closest`: più vicino di così non si va. `sway`: di quanti gradi girerà
+ * lo sguardo, da una parte e dall'altra: deve starci tutto anche allora.
+ */
+export function wholeEye(route: Route, size: Size, inset: Inset, closest = WHOLE_MAX_ZOOM, sway = 0): Eye {
 	const points = [...route.stops.map((stop) => stop.at), ...route.legs.flatMap((leg) => CURVE_SAMPLES.map((t) => curveAt(leg, t)))];
 	/** L'arco di un aereo, che sta più in alto della sua ombra. */
 	const arcs = route.legs.flatMap((leg) => (leg.mode === "aereo" ? CURVE_SAMPLES.map((t) => ({ p: curveAt(leg, t), metres: altitudeAt(leg, t) })) : []));
@@ -208,12 +211,13 @@ export function wholeEye(route: Route, size: Size, inset: Inset, closest = WHOLE
 	for (let i = 0; i < WHOLE_STEPS; i++) {
 		zoom = Math.min(zoom, closest);
 		const eye: Eye = { x, y, zoom, pitch: tiltAt(zoom, WHOLE_TILT), bearing: 0, ...shift };
-		const seen = points.map((p) => see(p, 0, eye, size));
+		const looks = sway === 0 ? [eye] : [-1, 1].map((side): Eye => ({ ...eye, bearing: side * sway * tiltShare(zoom) }));
+		const seen = looks.flatMap((look) => points.map((p) => see(p, 0, look, size)));
 		if (seen.some((p) => !p.visible)) {
 			zoom -= 0.4;
 			continue;
 		}
-		seen.push(...arcs.map(({ p, metres }) => see(p, metres, eye, size)));
+		seen.push(...looks.flatMap((look) => arcs.map(({ p, metres }) => see(p, metres, look, size))));
 		const xs = seen.map((p) => p.x);
 		const ys = seen.map((p) => p.y);
 		const [wide, high] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
@@ -447,7 +451,7 @@ export interface Tour extends EyeMove {
 
 const TOUR_GROUND_MS = 2200;
 const TOUR_AIR_MS = 2600;
-/** Anche due tappe a pochi chilometri riempiono lo schermo. */
+/** Fin dove ci si avvicina: due tappe a pochi chilometri si staccano già bene. */
 const TOUR_CLOSEST = 12;
 /** Di quanti gradi gira lo sguardo mentre il mezzo va. Il nord resta in alto: fra una tratta e l'altra ci si perderebbe. */
 const TOUR_SWAY = 6;
@@ -462,20 +466,20 @@ const TOUR_FASTEST = 0.6;
 export function tour(route: Route, whole: Eye, size: Size, inset: Inset): Tour {
 	const globe = descent(whole, size, inset);
 	const plans = route.legs.map((leg) => {
-		const from = wholeEye({ stops: [route.stops[leg.from], route.stops[leg.to]], legs: [leg] }, size, inset, TOUR_CLOSEST);
+		const eye = wholeEye({ stops: [route.stops[leg.from], route.stops[leg.to]], legs: [leg] }, size, inset, TOUR_CLOSEST, TOUR_SWAY);
 		// Sul globo intero non si gira: si vedrebbe la Terra dondolare.
-		const sway = (leg.end.x < leg.start.x ? -TOUR_SWAY : TOUR_SWAY) * tiltShare(from.zoom);
-		const look = (x: number): Eye => ({ ...from, bearing: lerp(-sway, sway, sine(x)) });
-		return { from, look, ms: leg.mode === "aereo" ? TOUR_AIR_MS : TOUR_GROUND_MS, vehicle: wayOf(leg, false).vehicle };
+		const sway = (leg.end.x < leg.start.x ? -TOUR_SWAY : TOUR_SWAY) * tiltShare(eye.zoom);
+		const look = (x: number): Eye => ({ ...eye, bearing: lerp(-sway, sway, sine(x)) });
+		return { eye, look, ms: leg.mode === "aereo" ? TOUR_AIR_MS : TOUR_GROUND_MS, vehicle: wayOf(leg, false).vehicle };
 	});
 	if (plans.length === 0) return { ...globe, rides: [], views: [], vehicle: () => null };
 	/** Da dove si parte per ogni tratta. */
 	const before = [whole, ...plans.map(({ look }) => look(1))];
 	/** Più è lontana, e più lo zoom cambia, più ci si mette. */
-	const nears = plans.map(({ from: to }, i) => {
+	const nears = plans.map(({ eye }, i) => {
 		const from = before[i];
-		const far = (Math.hypot(across(from.x, to.x), to.y - from.y) * worldPx(Math.min(from.zoom, to.zoom))) / shortSide(size, inset);
-		return clamp(600 + 170 * Math.abs(to.zoom - from.zoom) + 400 * far, 800, 1700);
+		const far = (Math.hypot(across(from.x, eye.x), eye.y - from.y) * worldPx(Math.min(from.zoom, eye.zoom))) / shortSide(size, inset);
+		return clamp(600 + 170 * Math.abs(eye.zoom - from.zoom) + 400 * far, 800, 1700);
 	});
 	const pace = clamp(TOUR_MOST_MS / plans.reduce((sum, { ms }, i) => sum + nears[i] + ms, 0), TOUR_FASTEST, 1);
 
@@ -491,7 +495,7 @@ export function tour(route: Route, whole: Eye, size: Size, inset: Inset): Tour {
 	return {
 		ms: clock + back.ms,
 		rides: steps.map(({ starts, leaves, arrives }) => ({ starts, leaves, arrives })),
-		views: [...steps.map(({ starts, near, from }, ride) => ({ at: starts + OUT_FROM * near.ms, from, ride })), { at: clock + OUT_FROM * back.ms, from: whole }],
+		views: [...steps.map(({ starts, near, eye }, ride) => ({ at: starts + OUT_FROM * near.ms, from: eye, ride })), { at: clock + OUT_FROM * back.ms, from: whole }],
 		vehicle: (ride, elapsed) => {
 			const { starts, leaves, arrives, vehicle } = steps[ride];
 			return elapsed < starts ? null : vehicle(elapsed - starts, leaves - starts, arrives - leaves);
