@@ -152,15 +152,11 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	const charged = written === null || (written.saved && fromCash) ? null : written.text;
 	const lastRate = lastRated(rated, currency, payingAccount);
 	const fromExchange = lastRate?.kind === "cambio";
-	/*
-	 * Il cambio di oggi (#308) si chiede solo se non c'è altro da cui ricavare gli euro, e quando
-	 * il conto è sicuro: prima che i conti arrivino può essercene uno che un cambio ce l'ha.
-	 */
+	/** Il cambio di oggi (#308) si chiede solo se non c'è altro da cui ricavare gli euro. */
 	const unrated = currency !== home && charged === null && lastRate === undefined;
-	const accountKnown = !mine || pay.confirmed;
-	const todayRate = useTodayRate(currency, home, unrated && accountKnown);
+	const todayRate = useTodayRate(currency, home, unrated);
 	/** Non si sa ancora se un cambio c'è: dire che gli euro si scrivono dopo sarebbe già una risposta. */
-	const awaitingRate = unrated && (accountKnown ? todayRate === undefined : pay.load.status === "loading");
+	const awaitingRate = unrated && todayRate === undefined;
 	const proposed =
 		original === null ? null : proposeAmount(original, currency, payingAccount, rated, home, ownRate ? [] : cash, todayRate ?? null);
 	const rateSource = ownRate
