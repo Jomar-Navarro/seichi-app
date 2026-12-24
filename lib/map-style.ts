@@ -15,10 +15,29 @@ import type { Locale } from "@/lib/i18n/config";
 export const MAP_KINDS = ["mappa", "satellite", "rilievo", "trasporti"] as const;
 export type MapKind = (typeof MAP_KINDS)[number];
 
+/** Le foto del satellite. */
+export const PHOTO_SOURCE = "sat";
 /** La sorgente in più che un tipo chiede: se non risponde, si torna alla mappa semplice. */
-export const EXTRA_SOURCE: Partial<Record<MapKind, string>> = { satellite: "sat", rilievo: "dem" };
+export const EXTRA_SOURCE: Partial<Record<MapKind, string>> = { satellite: PHOTO_SOURCE, rilievo: "dem" };
 /** La sorgente senza la quale non c'è mappa: strade, coste, nomi. */
 export const BASE_SOURCE = "ofm";
+/** La libreria arrotonda: da qui le foto sono quelle del livello 7. */
+const PHOTO_CHANGE = 6.5;
+/** Lo zoom a cui il centro della mappa inclinata chiederebbe il livello 7. */
+const PHOTO_CENTER = 7.25;
+/** Più in là di così c'è la foschia dell'orizzonte: sarebbero tanti riquadri per niente. */
+const PHOTO_FAR = 4.5;
+/**
+ * Fino al livello 6 le foto sono un'altra raccolta, col fondo del mare disegnato di blu; dal 7 il mare è
+ * quasi nero. Inclinata, la mappa chiede livelli diversi da vicino e da lontano, e in acqua si vedevano
+ * i riquadri: così stanno tutti da una parte, quella del centro. `center` è lo zoom della mappa, `level`
+ * il livello che la libreria sceglierebbe per un riquadro.
+ */
+export function photoLevel(center: number, level: number): number {
+	if (center < PHOTO_CENTER) return Math.min(level, PHOTO_CHANGE - 0.01);
+	return level > PHOTO_FAR ? Math.max(level, PHOTO_CHANGE) : level;
+}
+
 /**
  * Le quote che alzano il terreno, nel 3D. Ne vengono anche le ombre: la libreria consiglia in console
  * una sorgente per ciascuna, ma si scaricherebbe quasi il triplo per vederle appena più fini.
@@ -201,7 +220,7 @@ export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly 
 		sources: {
 			[BASE_SOURCE]: { type: "vector", url: `${TILES}/planet` },
 			[TAKEN_SOURCE]: { type: "geojson", data: takenData(taken) },
-			...(photo ? { sat: { type: "raster", url: `${PHOTOS}/imagery/tilejson.json`, tileSize: 512, maxzoom: 13 } } : {}),
+			...(photo ? { [PHOTO_SOURCE]: { type: "raster", url: `${PHOTOS}/imagery/tilejson.json`, tileSize: 512, maxzoom: 13 } } : {}),
 			...(kind === "rilievo" ? { dem: heights } : {}),
 			...(relief === null ? {} : { [RELIEF_SOURCE]: heights }),
 		},

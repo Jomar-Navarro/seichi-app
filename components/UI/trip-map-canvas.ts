@@ -1,9 +1,9 @@
 import type { Point } from "@/lib/stops-motion";
 import { curveAt, type Leg, type Route, type Size } from "@/lib/trip-map";
-import { altitudeAt, carriages, facesOf, roadDots, see, shadowOf, type Dot, type Eye, type Hole, type Part, type Pose, type Vehicle } from "@/lib/trip-map-depth";
+import { altitudeAt, convoy, facesOf, roadDots, see, shadowOf, type Dot, type Eye, type Hole, type Part, type Pose, type Vehicle } from "@/lib/trip-map-depth";
 
 /**
- * La strada, il trenino e l'aereo di carta della mappa inclinata (#320; scheda
+ * La strada e i mezzi di carta della mappa inclinata (#320; scheda
  * `docs/design/schede/viaggi-movimento.md` § 5): una tela fra il mondo e i numeri. Le forme e i conti
  * stanno in `lib/trip-map-depth.ts`; qui si dipinge, quando lo dice la scena.
  *
@@ -123,9 +123,9 @@ export class TripMapCanvas {
 			return;
 		}
 		// Prima tutte le ombre: quella di una carrozza non deve cadere sopra la carrozza accanto.
-		const train = carriages(leg, vehicle, backwards, eye).map(({ part, t, heading }) => ({ part, pose: { ...this.ground(curveAt(leg, t)), heading, scale, climb: 0, roll: 0 } }));
-		for (const { part, pose } of train) this.shadow(part, { ...pose, x: pose.x + 2, y: pose.y + 2 }, eye, 0.4);
-		for (const { part, pose } of train) this.model(part, pose, eye, ink);
+		const pieces = convoy(leg, vehicle, backwards, eye).map(({ part, t, heading }) => ({ part, pose: { ...this.ground(curveAt(leg, t)), heading, scale, climb: 0, roll: 0 } }));
+		for (const { part, pose } of pieces) this.shadow(part, { ...pose, x: pose.x + 2, y: pose.y + 2 }, eye, 0.4);
+		for (const { part, pose } of pieces) this.model(part, pose, eye, ink);
 	}
 
 	/** Il filo di punti che lega l'aereo alla sua ombra. */

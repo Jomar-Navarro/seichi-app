@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import { RefreshCw, Share, WifiOff, X } from "lucide-react";
 import { useOffline } from "next/offline";
 import { useI18n } from "@/components/features/I18nProvider";
+import { getNewVersionCount, getServerNewVersionCount, subscribeNewVersion } from "@/lib/new-version";
 
 const IOS_HINT_KEY = "seichi-pwa-ios-hint-dismissed";
 
@@ -88,6 +89,11 @@ export default function PwaStatus() {
 	const isOffline = useOffline();
 
 	const [updateReady, setUpdateReady] = useState(false);
+	// #301 — dopo un'action rifiutata la versione nuova la dice `NewVersionNotice`,
+	// che galleggia: questa riga sarebbe lo stesso avviso due volte. Resta taciuta
+	// anche se quello viene chiuso, o la X sembrerebbe non aver chiuso niente.
+	const rejections = useSyncExternalStore(subscribeNewVersion, getNewVersionCount, getServerNewVersionCount);
+	const showUpdate = updateReady && rejections === 0;
 	// Letto una volta da un sistema esterno (userAgent/matchMedia/localStorage),
 	// non da un `useEffect` + `setState` — la regola già scritta in CLAUDE.md
 	// per lo stesso motivo di `EmailConfirmedStatus`: il valore differisce fra
@@ -140,7 +146,7 @@ export default function PwaStatus() {
 		}
 	}
 
-	if (!isOffline && !updateReady && !showIosHint) return null;
+	if (!isOffline && !showUpdate && !showIosHint) return null;
 
 	return (
 		// Da `lg:` la stessa cornice delle pagine della #108 — `lg:px-10`,
@@ -154,7 +160,7 @@ export default function PwaStatus() {
 				</Notice>
 			)}
 
-			{updateReady && (
+			{showUpdate && (
 				<Notice
 					accent="var(--color-ao)"
 					icon={<RefreshCw size={16} strokeWidth={1.6} className="shrink-0" style={{ color: "var(--color-ao)" }} />}

@@ -3,7 +3,8 @@ import { defineConfig } from "vitest/config";
 
 /*
  * Test unitari (#155): solo funzioni PURE di `lib/`, niente Supabase, niente
- * DOM. Le verifiche dell'app vera restano allo skill `collauda-app`.
+ * DOM. Le verifiche dell'app vera restano allo skill `collauda-app`. Un'eccezione,
+ * motivata in testa al file: `lib/signout-route.test.ts` (#301).
  *
  * ⚠️ Il fuso è FISSATO, e qui, prima che partano i processi dei test: lo
  * ereditano. Metà di `lib/` ragiona in ora locale (`lib/dates.ts`,

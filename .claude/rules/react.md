@@ -61,7 +61,9 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
    nav.
 5. **Per navigare dopo aver chiuso un pannello, aspetta `whenModalEntryGone()`**:
    lo smontaggio toglie la voce del pannello dalla cronologia (`history.go`), e
-   un `router.push` in volo verrebbe scartato.
+   un `router.push` in volo verrebbe scartato. Anche un `router.refresh()`, che Next
+   non rifà: i dati nuovi li porta la risposta dell'action, e ogni action che scrive
+   dati mostrati sotto un pannello chiama `revalidatePath` (#328).
 6. **Un form che resta montato fra un passo e l'altro fa sopravvivere ogni suo
    stato.**
    - Ciò che vale per un tipo (categoria, destinazione) si ricorda per tipo.
@@ -84,6 +86,9 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
    ripete il controllo, e ogni colonna che riceve quel testo ha lo stesso
    limite. Perché: la descrizione senza limite faceva saltare ogni notte una
    ricorrenza (#220, `issue-220-note-lunghe`).
+10. **Il `catch` di un'action passa l'errore a `logClientError()`**, anche se la
+    frase è generica. Perché: dopo un deploy l'action non esiste più, e solo lì
+    lo si riconosce e si dice di ricaricare (#301, `issue-301-versione-nuova`).
 
 ## Tocco, tastiera, mouse
 
@@ -122,21 +127,28 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
      pannello, con la sua profondità, così Indietro chiude il pannello in cima
      e solo lui, anche annidato. Mai una chiamata a parte, che spingerebbe una
      seconda voce per lo stesso pannello.
-   - La cronologia si riconta a ogni chiusura, anche dal gesto. Perché: un
-     pannello che se ne va da sotto un altro (la mappa a tutto schermo, girando
-     un tablet) lascia la sua voce in mezzo, e un Indietro andava a vuoto (#320).
+   - Le voci le dà e le toglie solo `sync()`, a ogni apertura e chiusura, anche
+     dal gesto. Perché: un pannello che se ne va da sotto un altro (la mappa a
+     tutto schermo, girando un tablet) lascia la sua voce in mezzo, e un Indietro
+     andava a vuoto (#320).
    - `onClose` chiude sempre, mai «non ora». Perché: con Indietro il pannello esce
      dalla pila prima che `onClose` parta; se restasse aperto non avrebbe più la
      sua voce, e l'Indietro dopo lascerebbe la pagina con ciò che c'era scritto.
    - ⚠️ Ciò che si scrive in `history.state` non è al sicuro: Next riscrive la
      voce corrente a ogni transizione del router. Il segno si rimette prima di
      spingerne un'altra (`remarkBelow()`), o chiudendo un pannello si chiude
-     anche quello sotto, con ciò che c'era scritto (#147).
+     anche quello sotto, con ciò che c'era scritto (#147). E senza segno la voce
+     è ancora del pannello finché l'indirizzo è lo stesso: se no resta appesa, e
+     dopo un salvataggio il primo Indietro non fa niente (#328).
+   - `history.go()` è asincrono: finché il passo non arriva la cronologia non si
+     legge e non si tocca. Perché: un pannello aperto in quell'istante prendeva
+     per sua la voce dell'altro, e si chiudeva da solo (#316).
    - Chi chiude e naviga aspetta `whenModalEntryGone()`; chi passa a un altro
      pannello `beforeNextPanel()`, che ferma anche i tocchi: il secondo di un
      doppio tocco cadeva sulla pagina sotto e apriva un pannello di troppo (#319).
 
-   Perché: #165 (`issue-165-dialog`), #214 (`issue-214-indietro`).
+   Perché: #165 (`issue-165-dialog`), #214 (`issue-214-indietro`), #328 e #316
+   (`issue-328-indietro-dopo-un-salvataggio`).
 5. **Una scelta fra poche voci in una riga delle impostazioni è `RowMenu`**
    (`components/UI/RowMenu.tsx`), mai una `<select>` nativa invisibile: il menu
    che apre è quello del sistema operativo, non il design. `RowMenu` porta
