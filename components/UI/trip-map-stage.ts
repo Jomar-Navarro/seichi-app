@@ -453,7 +453,8 @@ export class TripMapStage {
 		const [before, at] = backwards ? ends.reverse() : ends;
 		const trip = journey(from, leg, backwards, this.size, this.inset());
 		const paper = leg.mode === "treno" || leg.mode === "aereo";
-		const disc = paper ? null : this.mover(leg, 1.25);
+		// Nasce quando parte: prima non saprebbe che aspetto avere, e coprirebbe un numero.
+		let disc: ReturnType<TripMapStage["mover"]> | null = null;
 		if (paper) this.canvas?.el.setAttribute(MAP_TRAVELER_ATTR, leg.mode ?? "");
 		this.select(null);
 		this.ringed = { id: before };
@@ -482,7 +483,7 @@ export class TripMapStage {
 					this.beat(at);
 				}
 				if (paper) this.riding = vehicle && { leg, vehicle, backwards };
-				else if (vehicle) disc?.at(vehicle.t, vehicle.done, backwards);
+				else if (vehicle) (disc ??= this.mover(leg, 1.25)).at(vehicle.t, vehicle.done, backwards);
 				else if (arrived) disc?.remove();
 				this.show(trip.eye(elapsed));
 			},
