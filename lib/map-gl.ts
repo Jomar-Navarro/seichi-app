@@ -1,4 +1,4 @@
-import { LngLat, Map as GlMap, setWorkerUrl, type ErrorEvent, type GeoJSONSource } from "maplibre-gl";
+import { LngLat, Map as GlMap, setWorkerUrl, type ErrorEvent, type GeoJSONSource, type Source } from "maplibre-gl";
 import { BASE_SOURCE, EXTRA_SOURCE, mapStyle, RELIEF_SOURCE, TAKEN_IMAGE, TAKEN_SOURCE, takenData, type MapLook, type Taken } from "@/lib/map-style";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { Point } from "@/lib/stops-motion";
@@ -27,6 +27,13 @@ const MIN_ZOOM = -2;
 const MAX_ZOOM = 17;
 /** Quanto si inclina col 3D: oltre, il cielo si mangia la mappa. */
 const MAX_PITCH = 72;
+/**
+ * Quanto si perde dettaglio verso l'orizzonte, col 3D: livelli di zoom sullo schermo, e quante volte i
+ * riquadri di una mappa piatta. La libreria usa 9,3 e 3: laggiù c'è la foschia, e si scaricava per niente.
+ */
+const FAR_DETAIL = [14, 2] as const;
+/** Di passaggio non si chiedono riquadri più fini di questi: arriverebbero a movimento finito. */
+const PASSING_ZOOM = 1;
 /** In quanto il centro raggiunge la quota del terreno sotto di sé (costante di tempo). */
 const GROUND_MS = 250;
 /** Sotto il metro non si vede più: ci si ferma. */
@@ -64,6 +71,8 @@ export interface MapGl {
 	tilt: (relief: number | null) => void;
 	/** Dove cade a schermo un punto a terra, sul rilievo: inclinata lo sa solo la libreria. */
 	project: (p: Point) => Point;
+	/** Si attraversano molti livelli di zoom di corsa: bastano riquadri larghi, finché non si rallenta. */
+	passing: (on: boolean) => void;
 	look: (look: MapLook) => void;
 	/** Dove stanno i numeri e i loro nomi: la mappa non scrive i suoi lì sotto. */
 	keepClear: (taken: readonly Taken[]) => void;
@@ -189,11 +198,19 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	let lost = false;
 	/** La libreria confronta due stili solo se il primo ha finito di leggerlo, o lo scrive in console. */
 	let styled = false;
-	map.on("style.load", () => void (styled = true));
+	/** Vale per le sorgenti che ci sono: si ridice a ogni stile. */
+	const saveFar = () => {
+		if (!lost && styled && relief !== null) map.setSourceTileLodParams(...FAR_DETAIL);
+	};
+	map.on("style.load", () => {
+		styled = true;
+		saveFar();
+	});
 	const restyle = (diff = styled) => {
 		if (lost) return;
 		if (!diff) styled = false;
 		map.setStyle(mapStyle(current, taken, relief), { diff });
+		saveFar();
 	};
 
 	/*
@@ -205,6 +222,8 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	let climbing = 0;
 	/** Quanto è alta la mappa. ⚠️ Mai letta dentro un movimento: a ogni fotogramma la pagina rifarebbe i conti. */
 	let tall = container.clientHeight;
+	/** Le sorgenti tenute larghe mentre si passa, e fin dove vanno di solito. */
+	const held: { source: Source; maxzoom: number }[] = [];
 	/** La quota del terreno in un punto, o `null` finché non è arrivata. */
 	const groundAt = (center: LngLat): number | null => {
 		if (lost) return null;
@@ -365,6 +384,19 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 			map.setPixelRatio(window.devicePixelRatio * zoom);
 			map.resize();
 			tall = container.clientHeight;
+		},
+		passing(on) {
+			if (on === held.length > 0) return;
+			for (const { source, maxzoom } of held.splice(0)) source.maxzoom = maxzoom;
+			for (const id of on && !lost ? [BASE_SOURCE, RELIEF_SOURCE] : []) {
+				const source = map.getSource(id);
+				// Prima che arrivi la sua descrizione non si sa ancora fin dove va.
+				if (!source?.loaded()) continue;
+				held.push({ source, maxzoom: source.maxzoom });
+				source.maxzoom = PASSING_ZOOM;
+			}
+			// Se la camera è già ferma, i riquadri giusti si chiedono da qui.
+			saveFar();
 		},
 		redraw: () => void map.redraw(),
 		interactive(label) {

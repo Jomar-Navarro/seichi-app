@@ -555,11 +555,19 @@ export class TripMapStage {
 		const beats = this.beats(drawings);
 		// Dal mondo i numeri sono uno sull'altro: i nomi tornano quando ci si ferma.
 		for (const { label } of this.pins.values()) label.setAttribute("data-side", "none");
-		this.run(start, (elapsed) => {
-			beats(elapsed);
-			this.draw(drawings, elapsed);
-			this.show(globe.eye(elapsed));
-		});
+		this.gl?.passing(true);
+		this.run(
+			start,
+			(elapsed) => {
+				const eye = globe.eye(elapsed);
+				// Nello stesso livello di zoom dell'arrivo i riquadri sono già i suoi.
+				if (Math.floor(eye.zoom) >= Math.floor(target.zoom)) this.gl?.passing(false);
+				beats(elapsed);
+				this.draw(drawings, elapsed);
+				this.show(eye);
+			},
+			() => this.gl?.passing(false),
+		);
 	}
 
 	/** Un numero risponde quando la strada lo lascia, e quando lo raggiunge. */
