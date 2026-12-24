@@ -161,7 +161,8 @@ export function see(p: Point, metres: number, eye: Eye, size: Size): Seen {
 	return {
 		x: size.width / 2 + eye.dx + (D * x) / near,
 		y: size.height / 2 + eye.dy - (D * y) / near,
-		visible: depth > 1 && closest >= 1 - 1e-9,
+		// Un punto più in basso di quello guardato sta dentro la sfera, e non per questo è nascosto.
+		visible: depth > 1 && closest >= Math.min(1, r) - 1e-9,
 	};
 }
 

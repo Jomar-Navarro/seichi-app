@@ -38,6 +38,8 @@ const PASSING_ZOOM = 1;
 const GROUND_MS = 250;
 /** Sotto il metro non si vede più: ci si ferma. */
 const GROUND_NEAR_M = 1;
+/** Partendo da fermi l'ultimo passo è di chissà quando: più di un fotogramma lento alla volta sarebbe uno scatto. */
+const GROUND_STEP_MS = 32;
 /** L'equatore, in metri: serve a dire quanto sta in alto la camera. */
 const EQUATOR_M = 40_075_017;
 /** Due tocchi entro questo tempo sono un doppio tocco, per la libreria e per i browser. */
@@ -266,7 +268,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	/** Dove sta il centro a questo passo, andando verso la sua quota. */
 	const climb = (center: LngLat, zoom: number, pitch: number) => {
 		const time = performance.now();
-		const elapsed = time - climbed;
+		const elapsed = Math.min(time - climbed, GROUND_STEP_MS);
 		climbed = time;
 		const from = map.getCameraTargetElevation();
 		const to = levelAt(center);

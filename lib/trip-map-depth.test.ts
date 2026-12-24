@@ -123,6 +123,15 @@ describe("la camera", () => {
 		expect(see(mercator(0, edge + 1), 1_000_000, eye, size).visible).toBe(true);
 	});
 
+	it("un punto più in basso di quello guardato si vede lo stesso, se non è dietro il globo", () => {
+		const { size } = PHONE;
+		const eye: Eye = { ...TRIPS.giappone.stops[0].at, zoom: 9, pitch: 50, bearing: 0, dx: 0, dy: 0 };
+		const near = TRIPS.giappone.stops[1].at;
+		expect(see(eye, -3000, eye, size).visible).toBe(true);
+		expect(see(near, -3000, { ...eye, zoom: 6 }, size).visible).toBe(true);
+		expect(see(TRIPS.mondo.stops[3].at, -3000, { ...eye, zoom: 1, pitch: 0 }, size).visible).toBe(false);
+	});
+
 	it("inclinata, ciò che sta in alto a terra sale a schermo; dall'alto, al centro, non si muove", () => {
 		const eye: Eye = { ...mercator(35, 138), zoom: 6, pitch: 50, bearing: 30, dx: 0, dy: 0 };
 		const up = lift(eye, 100_000, eye, PHONE.size);
@@ -501,6 +510,10 @@ describe("il giro di tutte le tratte", () => {
 			SCREENS.map(({ size, inset }) => {
 				const { views, eye, rides } = tour(route, wholeEye(route, size, inset), size, inset, used);
 				expect(views[0].from.over).toEqual([valley.at, peak.at]);
+				// Non il globo intero, dove ci starebbero sempre.
+				const [a, b] = [valley.at, peak.at].map((p) => see(p, rise(p, [valley.at, peak.at]), views[0].from, size));
+				expect([a.visible, b.visible]).toEqual([true, true]);
+				expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(60);
 				return Math.max(
 					...[rides[0].leaves, rides[0].arrives].flatMap((ms) =>
 						[valley.at, peak.at].map((p) => {
