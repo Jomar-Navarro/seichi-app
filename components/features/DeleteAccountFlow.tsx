@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { isRedirectError } from "next/dist/client/components/redirect-error";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import PasswordInput from "@/components/UI/PasswordInput";
 import SubmitButton from "@/components/UI/SubmitButton";
@@ -38,9 +37,16 @@ export default function DeleteAccountFlow({ userId, email, hasPasswordIdentity }
 				const result = await deleteAccount(typedEmail, password);
 				if (result?.error) setError(result.error);
 			} catch (e) {
-				// In caso di successo la action fa redirect, che qui arriva come un errore: con
-				// l'account se ne vanno le sue spese annotate senza rete (#309).
-				if (isRedirectError(e)) clearOfflineNotes(userId);
+				// Riuscita, la action rimanda a /welcome, e il rimando arriva qui come un errore di
+				// Next: `unstable_rethrow()` lo riconosce e lo risolleva. Solo allora l'account non c'è
+				// più, e con lui se ne vanno le sue spese annotate senza rete (#309). Un guasto passa
+				// oltre, e le annotazioni restano.
+				try {
+					unstable_rethrow(e);
+				} catch (redirected) {
+					clearOfflineNotes(userId);
+					throw redirected;
+				}
 				throw e;
 			}
 		});
