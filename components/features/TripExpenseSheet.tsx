@@ -268,7 +268,8 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 					{step === "amount" && (
 						<>
 							<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
-								<div className="flex-1 min-h-44 flex flex-col items-center justify-center gap-1">
+								{/* Senza un `min-h` scritto a mano: il minimo è il contenuto, e le righe di chip non escono (#307). */}
+								<div className="flex-1 flex flex-col items-center justify-center gap-1">
 									<AmountTyped amount={amount} symbol={symbol(currency)} />
 									{amountProblem && (
 										<p role="alert" className="px-4 text-center text-note text-aka-ink">

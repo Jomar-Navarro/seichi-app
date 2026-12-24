@@ -29,7 +29,9 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   s16 · `currenciesInPlay()` che parte sempre dalla valuta del viaggio: cadono «uno scalo»,
  *        sulla spesa che deve partire in yuan, e «i contanti di due valute»;
  *   s17 · i contanti di `cashLeft()` raggruppati per conto e non anche per valuta: cade «i
- *        contanti di due valute», sulla riga degli yen.
+ *        contanti di due valute», sulla riga degli yen;
+ *   s18 · `min-h-44` rimesso sulla zona dell'importo di `TripExpenseSheet`: cade «su un
+ *        telefono basso», sui chip sopra gli importi rapidi;
  */
 /** La riga della pagina che apre il pannello di gruppo, e quella dei contanti. */
 const group = (page: Page) => page.getByRole("button", { name: /^Con il gruppo/ });
@@ -480,6 +482,54 @@ test("i contanti di due valute restano separati", async ({ page, account }) => {
 	await expect(yen).toContainText("200,00");
 	const [{ balance }] = await account.rest<{ balance: number }[]>("GET", "account_balances?type=eq.contanti&select=balance");
 	expect(Number(balance)).toBe(275);
+});
+
+/*
+ * Tre valute su un telefono basso: i chip vanno su due righe, e il passo scorre invece di
+ * lasciarli finire sotto gli importi rapidi, che prenderebbero il tocco (#307).
+ */
+test("su un telefono basso i chip delle valute non finiscono sotto gli importi rapidi", async ({ page, account }) => {
+	await page.setViewportSize({ width: 375, height: 667 });
+	const s = await seedBasic(account);
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	await account.rest("POST", "rpc/save_trip_expense", {
+		p_expense_id: randomUUID(),
+		p_trip_id: trip,
+		p_kind: "spesa",
+		p_date: todayNoon(),
+		p_payer_id: people[0],
+		p_original_amount: 120,
+		p_currency: "CNY",
+		p_amount: 15,
+		p_split: "uguali",
+		p_shares: people.map((person_id) => ({ person_id })),
+		p_account_id: s.accounts.principale,
+		p_category_id: s.cat("Ristoranti"),
+	});
+	await login(page, account);
+	await open(page, `/viaggi/${trip}?spesa=nuova`);
+	const expense = sheet(page, "Nuova spesa");
+	const typed = expense.locator('[data-amount="typed"]');
+	await expect(typed).toHaveText(/^CNY\s*0$/);
+	const other = expense.getByRole("button", { name: "Altra valuta" });
+	const chips = [
+		expense.getByRole("button", { name: "Scrivi in yen giapponesi" }),
+		expense.getByRole("button", { name: "Scrivi in euro" }),
+		other,
+	];
+	// Gli importi rapidi sono una riga: basta il primo pixel di uno.
+	const quick = (await expense.getByRole("button", { name: "100", exact: true }).boundingBox())!;
+	for (const chip of chips) {
+		const box = (await chip.boundingBox())!;
+		expect.soft(box.y + box.height, "il chip finisce sopra gli importi rapidi").toBeLessThanOrEqual(quick.y);
+	}
+
+	// Vicino al bordo basso, col mouse: ciò che sta sopra in quel punto prende il tocco.
+	await other.scrollIntoViewIfNeeded();
+	const box = (await other.boundingBox())!;
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
+	await expect(page.getByRole("listbox")).toBeVisible();
+	await expect(typed).toHaveText(/^CNY\s*0$/);
 });
 
 /*
