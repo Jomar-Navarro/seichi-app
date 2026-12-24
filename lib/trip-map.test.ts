@@ -10,6 +10,7 @@ import {
 	legPath,
 	lngLat,
 	mercator,
+	nameHolder,
 	nearestWorld,
 	placeLabels,
 	stopCamera,
@@ -68,6 +69,11 @@ describe("i punti", () => {
 		const { stops, legs } = tripRoute([TOKYO, KYOTO, { ...TOKYO, id: "ritorno" }]);
 		expect(stops.map((s) => [s.fan, s.together, s.named])).toEqual([[-13, 2, false], [0, 1, true], [13, 2, true]]);
 		expect(legs).toHaveLength(2);
+	});
+
+	it("il nome di un posto dove si torna è accanto all'ultimo numero, da qualunque tappa lo si cerchi", () => {
+		const { stops } = tripRoute([TOKYO, KYOTO, { ...TOKYO, id: "ancora" }]);
+		expect(stops.map((_, i) => nameHolder(stops, i))).toEqual([2, 1, 2]);
 	});
 
 	it("un giro del mondo finisce un mondo più in là: la strada non torna indietro, e la città di partenza c'è due volte", () => {

@@ -5,11 +5,12 @@ import {
 	altitudeAt,
 	blend,
 	cameraOf,
-	carriages,
+	convoy,
 	descent,
 	eyeOf,
 	facesOf,
 	hop,
+	isPaper,
 	journey,
 	lift,
 	reliefOf,
@@ -18,11 +19,12 @@ import {
 	shadowOf,
 	stopEye,
 	tiltAt,
+	tour,
 	wholeEye,
 	type Eye,
 	type Pose,
 } from "./trip-map-depth";
-import type { StopMode } from "./trip-stops";
+import { STOP_MODES, type StopMode } from "./trip-stops";
 
 const stop = (place: string, latitude: number, longitude: number, arrival_mode: StopMode | null = null) => ({ id: place, place, latitude, longitude, arrival_mode });
 const TOKYO = stop("Tokyo", 35.6895, 139.69171);
@@ -441,14 +443,138 @@ describe("il viaggio di un mezzo", () => {
 	});
 });
 
-describe("le carrozze", () => {
+describe("il giro di tutte le tratte", () => {
+	const tours = EVERY.map(({ name, route, size, inset }) => {
+		const whole = wholeEye(route, size, inset);
+		return { name, route, size, inset, whole, trip: tour(route, whole, size, inset) };
+	});
+
+	it("dal mondo a tutto il viaggio, poi una tratta alla volta, e di nuovo tutto il viaggio", () => {
+		for (const { name, route, size, inset, whole, trip } of tours) {
+			const globe = descent(whole, size, inset);
+			for (const ms of [0, 1500, 3000, globe.ms]) expect(trip.eye(ms), name).toEqual(globe.eye(ms));
+			expect(trip.rides, name).toHaveLength(route.legs.length);
+			let last = globe.ms;
+			for (const { starts, leaves, arrives } of trip.rides) {
+				expect(starts, name).toBeGreaterThanOrEqual(last);
+				expect(leaves, name).toBeGreaterThan(starts);
+				expect(arrives, name).toBeGreaterThan(leaves);
+				last = arrives;
+			}
+			if (route.legs.length === 0) expect(trip.ms, name).toBe(globe.ms);
+			// Prima di andare sulla prima tratta si guarda per mezzo secondo tutto il viaggio.
+			else for (const ms of [globe.ms + 100, trip.rides[0].starts]) expect(trip.eye(ms), name).toEqual(whole);
+			expect(trip.eye(trip.ms), name).toBe(whole);
+		}
+	});
+
+	it("mentre un mezzo va si vedono i due capi, e la tratta riempie lo schermo", () => {
+		for (const { name, route, size, inset, trip } of tours) {
+			for (const [i, leg] of route.legs.entries()) {
+				const { leaves, arrives } = trip.rides[i];
+				for (let ms = leaves; ms <= arrives; ms += 100) {
+					const eye = trip.eye(ms);
+					for (const end of [leg.start, leg.end]) {
+						const p = see(end, 0, eye, size);
+						expect(p.visible, name).toBe(true);
+						// I margini tengono un numero lontano dal bordo: girando di poco ne prende un pezzo.
+						const out = Math.max(inset.left - p.x, p.x - (size.width - inset.right), inset.top - p.y, p.y - (size.height - inset.bottom));
+						expect(out, `${name}, tratta ${i} a ${ms}`).toBeLessThan(30);
+					}
+				}
+				const { from } = trip.views[i];
+				const seen = [0, 0.25, 0.5, 0.75, 1].flatMap((t) => [see(curveAt(leg, t), 0, from, size), see(curveAt(leg, t), altitudeAt(leg, t), from, size)]);
+				const span = (values: number[]) => Math.max(...values) - Math.min(...values);
+				const fill = Math.max(span(seen.map((p) => p.x)) / (size.width - inset.left - inset.right), span(seen.map((p) => p.y)) / (size.height - inset.top - inset.bottom));
+				if (from.zoom < 12) expect(fill, `${name}, tratta ${i}`).toBeGreaterThan(0.9);
+			}
+		}
+	});
+
+	it("due tappe vicine, un puntino nel viaggio intero, si leggono", () => {
+		const { size, inset } = PHONE;
+		const between = (leg: Leg, eye: Eye) => {
+			const [a, b] = [see(leg.start, 0, eye, size), see(leg.end, 0, eye, size)];
+			return Math.hypot(a.x - b.x, a.y - b.y);
+		};
+		// Kyoto–Osaka, 43 km; Basilea–Saint-Louis, meno di quattro.
+		for (const [route, i, wide] of [[TRIPS.giappone, 1, 400], [TRIPS.confine, 0, 150]] as const) {
+			const whole = wholeEye(route, size, inset);
+			expect(between(route.legs[i], whole)).toBeLessThan(35);
+			expect(between(route.legs[i], tour(route, whole, size, inset).views[i].from)).toBeGreaterThan(wide);
+		}
+	});
+
+	it("un mezzo alla volta, che esce quando si è quasi arrivati: da lì ci sono anche i nomi", () => {
+		for (const { name, route, whole, trip } of tours) {
+			expect(trip.views.map(({ ride }) => ride), name).toEqual(route.legs.length === 0 ? [] : [...route.legs.keys(), undefined]);
+			if (trip.views.length > 0) expect(trip.views.at(-1)!.from, name).toBe(whole);
+			for (const [i, { starts, leaves, arrives }] of trip.rides.entries()) {
+				const { at } = trip.views[i];
+				expect((at - starts) / (leaves - starts), name).toBeCloseTo(0.55, 9);
+				expect(trip.vehicle(i, at - 1), name).toBeNull();
+				expect(trip.vehicle(i, at + 1), name).not.toBeNull();
+				expect(trip.vehicle(i, arrives + 1), name).toBeNull();
+				let done = 0;
+				for (let ms = leaves; ms < arrives; ms += 50) {
+					const vehicle = trip.vehicle(i, ms)!;
+					expect(vehicle.done, name).toBeGreaterThanOrEqual(done);
+					done = vehicle.done;
+					expect(route.legs.filter((_, j) => trip.vehicle(j, ms) !== null), name).toHaveLength(1);
+				}
+				expect(done, name).toBeGreaterThan(0.95);
+			}
+		}
+	});
+
+	it("la camera non fa salti", () => {
+		const worst = { px: 0, zoom: 0, bearing: 0, pitch: 0 };
+		for (const { trip } of tours) {
+			let before = trip.eye(4100);
+			for (let ms = 4116; ms < trip.ms + 16; ms += 16) {
+				const eye = trip.eye(ms);
+				const dx = eye.x - before.x;
+				worst.px = Math.max(worst.px, Math.hypot(dx - Math.round(dx), eye.y - before.y) * worldPx(Math.min(eye.zoom, before.zoom)));
+				worst.zoom = Math.max(worst.zoom, Math.abs(eye.zoom - before.zoom));
+				worst.bearing = Math.max(worst.bearing, Math.abs(wrap(eye.bearing - before.bearing)));
+				worst.pitch = Math.max(worst.pitch, Math.abs(eye.pitch - before.pitch));
+				before = eye;
+			}
+		}
+		expect(worst.px).toBeLessThan(45);
+		expect(worst.zoom).toBeLessThan(0.2);
+		expect(worst.bearing).toBeLessThan(1);
+		expect(worst.pitch).toBeLessThan(3);
+	});
+
+	it("con tante tratte si va più in fretta, fino a un limite", () => {
+		const { size, inset } = PHONE;
+		const length = (legs: number) => {
+			const route = trip(...Array.from({ length: legs + 1 }, (_, i) => stop(`${i}`, 35 + (i % 2), 135 + 0.8 * i, "treno")));
+			const { rides } = tour(route, wholeEye(route, size, inset), size, inset);
+			return { ride: rides[0].arrives - rides[0].leaves, all: rides.at(-1)!.arrives - rides[0].starts };
+		};
+		expect(length(2).ride).toBe(2200);
+		expect(length(7).all).toBeCloseTo(15_000, 6);
+		expect(length(20).ride).toBeCloseTo(0.6 * 2200, 6);
+	});
+});
+
+describe("i pezzi di un mezzo a terra", () => {
 	const leg: Leg = TRIPS.giappone.legs[0];
 	const eye: Eye = { ...curveAt(leg, 0.5), zoom: 7.5, pitch: 60, bearing: 0, dx: 0, dy: 0 };
 	const vehicle = (done: number) => ({ t: done, done, heading: 0, metres: 0, scale: 1, climb: 0, roll: 0 });
 	const step = 39 / (Math.hypot(leg.end.x - leg.start.x, leg.end.y - leg.start.y) * worldPx(7.5));
 
-	it("tre, a 39 px l'una dall'altra, l'ultima girata, dalla più lontana", () => {
-		const train = carriages(leg, vehicle(0.5), false, eye);
+	it("l'autobus è uno solo, dove sta il mezzo", () => {
+		const bus = { ...leg, mode: "autobus" as const };
+		expect(convoy(bus, { ...vehicle(0.3), heading: 70 }, false, eye)).toEqual([{ part: "bus", t: 0.3, heading: 70 }]);
+		expect(convoy(bus, { ...vehicle(0), heading: 70 }, true, eye)).toHaveLength(1);
+		expect(([...STOP_MODES, null] as const).filter(isPaper)).toEqual(["treno", "aereo", "autobus"]);
+	});
+
+	it("tre carrozze, a 39 px l'una dall'altra, l'ultima girata, dalla più lontana", () => {
+		const train = convoy(leg, vehicle(0.5), false, eye);
 		const byT = [...train].sort((a, b) => a.t - b.t);
 		expect(byT.map((c) => c.part)).toEqual(["locomotive", "carriage", "locomotive"]);
 		expect(byT[1].t - byT[0].t).toBeCloseTo(step, 9);
@@ -457,14 +583,14 @@ describe("le carrozze", () => {
 		// Verso ovest e nord in alto: la più a nord, cioè più lontana, per prima.
 		const north = train.map((c) => curveAt(leg, c.t).y);
 		expect(north).toEqual([...north].sort((a, b) => a - b));
-		const south = carriages(leg, vehicle(0.5), false, { ...eye, bearing: 180 });
+		const south = convoy(leg, vehicle(0.5), false, { ...eye, bearing: 180 });
 		expect(south.map((c) => c.t)).toEqual(train.map((c) => c.t).reverse());
 	});
 
 	it("escono dal numero e ci rientrano, anche al contrario", () => {
-		expect(carriages(leg, vehicle(0), false, eye).map((c) => c.t)).toEqual([step]);
-		expect(carriages(leg, vehicle(1), false, eye)).toHaveLength(1);
-		const back = carriages(leg, vehicle(0), true, eye);
+		expect(convoy(leg, vehicle(0), false, eye).map((c) => c.t)).toEqual([step]);
+		expect(convoy(leg, vehicle(1), false, eye)).toHaveLength(1);
+		const back = convoy(leg, vehicle(0), true, eye);
 		expect(back).toHaveLength(1);
 		expect(back[0].t).toBeCloseTo(1 - step, 9);
 	});
@@ -517,6 +643,8 @@ describe("le facce dei mezzi", () => {
 			if (face.glass) expect([faces[i - 1].glass, faces[i - 1].light]).toEqual([false, face.light]);
 		});
 		expect(facesOf("carriage", pose, above).filter((f) => f.glass)).toHaveLength(2);
+		// L'autobus: su ogni fiancata quattro finestrini e due ruote, e un vetro davanti e uno dietro.
+		expect(facesOf("bus", pose, above).filter((f) => f.glass)).toHaveLength(14);
 		expect(facesOf("plane", pose, above).filter((f) => f.glass)).toHaveLength(0);
 	});
 

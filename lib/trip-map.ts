@@ -85,6 +85,9 @@ export interface Route {
 	legs: Leg[];
 }
 
+/** Accanto a quale numero è scritto il nome del posto di una tappa: il suo, o l'ultimo se ci si torna. */
+export const nameHolder = (stops: readonly MapStop[], index: number): number => stops.findIndex((stop) => stop.named && near(stop.at, stops[index].at));
+
 type Placed = Pick<TripStop, "id" | "place" | "latitude" | "longitude" | "arrival_mode">;
 
 export const hasPoint = <T extends Pick<TripStop, "latitude" | "longitude">>(stop: T): stop is T & { latitude: number; longitude: number } =>
@@ -374,7 +377,7 @@ export function legPath(leg: Leg, camera: Camera, size: Size, gaps: { from: numb
 
 export type LabelSide = "right" | "left" | "top" | "bottom";
 
-interface Box {
+export interface Box {
 	left: number;
 	top: number;
 	right: number;
