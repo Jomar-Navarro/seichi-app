@@ -1,5 +1,6 @@
 import { currencyDecimals } from "@/lib/i18n/format";
 import type { TripLimit } from "@/lib/plan";
+import type { TripFlight } from "@/lib/trip-flights";
 import type { TripStop } from "@/lib/trip-stops";
 
 /**
@@ -328,6 +329,8 @@ export interface Trip extends TripSummary {
 	tasks: TripTask[];
 	/** In ordine di data (#319). */
 	stops: TripStop[];
+	/** In ordine, voli e coincidenze (#340). */
+	flights: TripFlight[];
 }
 
 /** Quale spesa aprire arrivando: l'id di una voce, o `NEW_EXPENSE`. */
