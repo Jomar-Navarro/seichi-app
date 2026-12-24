@@ -212,7 +212,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		setTimeout(() => setRejected(false), APP_LOCK_REJECT_DISPLAY_MS);
 	}
 
-	async function forgotPin() {
+	async function forgotPin(button: HTMLButtonElement) {
 		// Il PIN giusto è già accettato e lo sblocco sta arrivando: uscire adesso
 		// correrebbe contro di lui (29f).
 		if (accepted) return;
@@ -231,8 +231,12 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		} catch (e) {
 			// ⚠️ Sessione forse ancora aperta: il PIN resta.
 			logClientError("[app-lock] uscita:", e);
-			setSignOutFailed(true);
-			setSigningOut(false);
+			flushSync(() => {
+				setSignOutFailed(true);
+				setSigningOut(false);
+			});
+			// Da spento aveva perso il fuoco, finito su `body`.
+			button.focus();
 			return;
 		}
 		// Toglie anche i due cookie. Un'accensione ancora in viaggio (#125) che
@@ -244,7 +248,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 
 	const escapeCommand = (
 		<>
-			<Button variant="secondary" onClick={forgotPin} disabled={signingOut}>
+			<Button variant="secondary" onClick={(e) => forgotPin(e.currentTarget)} disabled={signingOut}>
 				{signingOut ? "…" : t.appLock.signOutAndReset}
 			</Button>
 			{signOutFailed && (

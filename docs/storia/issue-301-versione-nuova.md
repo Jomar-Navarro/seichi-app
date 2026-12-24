@@ -38,7 +38,8 @@ pagina non si ricarica. Era una lettura; può capitare a un salvataggio.
   uscita riuscita; altrimenti resta, e una riga lo dice. Riuscita è solo il
   redirect della route, non seguito (`redirect: "manual"`): seguendolo, un
   `/sign` che non si carica avrebbe detto «non uscito» a chi era uscito.
-  `/signout` riesporta la stessa route.
+  `/signout` riesporta la stessa route. Dopo un fallimento il fuoco torna sul
+  bottone.
 - **«Esci» dalla barra laterale** dopo un deploy sostituiva tutta l'app con la
   pagina d'errore di Next, perché sta fuori da `error.tsx`.
   `signOutOrNotice()` ferma solo quel rifiuto.

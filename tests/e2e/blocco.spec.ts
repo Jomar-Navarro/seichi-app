@@ -134,6 +134,7 @@ for (const [caso, guasto] of [
 
 		await forgetPin(page);
 		await expect(page.getByRole("alert").filter({ hasText: "Non è stato possibile uscire" })).toBeInViewport();
+		await expect(page.getByRole("button", { name: "Esci e accedi di nuovo" })).toBeFocused();
 		await expect(veil(page)).toBeVisible();
 		expect(await pinStored(page)).toBe("123456");
 
