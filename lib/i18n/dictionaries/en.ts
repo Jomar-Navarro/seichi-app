@@ -130,6 +130,7 @@ export const en: Dictionary = {
 		offlineBack: "Back to home",
 		offlineRetrying: "You're offline — retries on its own once you reconnect",
 		updateAvailable: "A new version of Seichi is available",
+		updateNeeded: "Reload to continue. Anything you haven't saved will need retyping.",
 		updateReload: "Reload",
 		installIosTitle: "Add Seichi to your Home Screen",
 		installIosHint: "Tap Share, then “Add to Home Screen”.",

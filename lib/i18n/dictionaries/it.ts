@@ -240,6 +240,7 @@ export const it = {
 		 *  freddo): `experimental.useOffline`, non il service worker. */
 		offlineRetrying: "Sei offline — riprova da solo appena torni in rete",
 		updateAvailable: "È disponibile una nuova versione di Seichi",
+		updateNeeded: "Ricarica per continuare. Ciò che non hai salvato andrà riscritto.",
 		updateReload: "Ricarica",
 		installIosTitle: "Aggiungi Seichi alla schermata Home",
 		installIosHint: "Tocca Condividi, poi «Aggiungi alla schermata Home».",
