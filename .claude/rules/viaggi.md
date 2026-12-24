@@ -70,7 +70,8 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
    quello che un `cambio` ha riempito è `to_account_id`. Possono essere lo stesso conto: euro
    in contanti dati per yen in contanti.
 10. **La valuta proposta e quelle a un tocco vengono da `currenciesInPlay()`**, mai da un
-    rimborso. Perché: un rimborso è nella mia valuta anche dove si spende in un'altra.
+    rimborso, e «l'ultima» da `lastEntry()`. Perché: un rimborso è nella mia valuta ovunque, e un
+    albergo col giorno del check-in resterebbe il primo fino ad allora.
 
 ## Il budget
 

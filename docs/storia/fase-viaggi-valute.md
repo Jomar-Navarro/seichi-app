@@ -28,16 +28,31 @@ arrivarci dalla spesa.
 - **Si propone la valuta dell'ultima spesa o dell'ultimo cambio.** La issue diceva solo la
   spesa, ma chi ha appena cambiato dei soldi sta per spenderli. Un rimborso non conta mai: è
   sempre nella propria valuta, anche dove si spende in un'altra.
+- **«L'ultima» è la più recente che non sia dopo oggi** (`lastEntry()`), per giorno e con
+  l'oggi del telefono; se sono tutte future, come prenotando prima di partire, vale la prima.
+  Decide la valuta proposta, per chi e la categoria; i cambi proposti restano come prima.
 - **Il chip lasciato prende il posto di quello toccato**, così un secondo tocco nello stesso
   punto torna indietro.
 - **«Altra valuta» c'è anche in un viaggio nella propria valuta**: è l'unica strada per
   scrivere una spesa fatta oltre confine.
 - **La valuta del profilo resta fra le sue**: un conto principale in yuan è un'altra richiesta.
 
+### Trovato dalla revisione
+
+- Con due righe di chip, su un telefono basso, «Altra valuta» finiva sotto gli importi rapidi: la zona dell'importo aveva un `min-h` scritto a mano.
+- L'elenco delle valute, aperto verso l'alto, usciva dallo schermo: `ChoiceMenu` ora è alto quanto il posto che ha.
+- Con l'elenco aperto la tastiera fisica scriveva nell'importo dietro.
+- «120,» passando allo yen non si poteva più continuare: il separatore in coda ora si toglie (`carryAmount()`).
+- Un albergo segnato col giorno del check-in restava «l'ultima» fino a quel giorno.
+
 ### Collaudo
 
-- `lib/trips.test.ts`: `currenciesInPlay()` e `pickCurrency()`. `lib/trip-money.test.ts`: lo
-  yuan nell'elenco, in italiano e in inglese, e i decimali di yuan e yen.
+- `lib/trips.test.ts`: `currenciesInPlay()`, `lastEntry()` e `pickCurrency()`;
+  `lib/amount.test.ts`: `carryAmount()`. `lib/trip-money.test.ts`: lo yuan nell'elenco, in
+  italiano e in inglese, e i decimali di yuan e yen.
+- `viaggi.spec.ts`, «su un telefono basso» (375×667, tre chip): i chip sopra gli importi
+  rapidi e l'elenco tutto dentro la finestra (s18, s19). Il tasto con l'elenco aperto sta in
+  «uno scalo» (s20).
 - `tests/e2e/viaggi.spec.ts`: «uno scalo in un'altra valuta» (yen e yuan nello stesso viaggio,
   i centesimi, i due cambi proposti, totali e posizioni a schermo e in `trip_positions`) e «i
   contanti di due valute restano separati».
