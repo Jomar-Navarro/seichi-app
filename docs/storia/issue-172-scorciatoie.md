@@ -16,8 +16,8 @@ tasti: `N` per un movimento nuovo e `/` per cercare.
   l'ascoltatore, o non fa niente.
 - **«/» da un'altra pagina**: la richiesta resta in `useUIStore` (`searchAsked`) finché il campo non
   c'è, e scade. La navigazione è quella della voce della barra, che si accende subito.
-- **I tasti si leggono accanto alla voce**, col puntatore sopra o col fuoco; allo screen reader li
-  dice `aria-keyshortcuts`.
+- **I tasti si leggono sulla voce**, col puntatore sopra o col fuoco; allo screen reader li dice
+  `aria-keyshortcuts`.
 
 ### Cosa è stato deciso, e perché
 
@@ -29,7 +29,18 @@ tasti: `N` per un movimento nuovo e `/` per cercare.
 - **Limite noto**: le WCAG (2.1.4) chiedono di poter spegnere le scorciatoie di un tasto solo, per
   chi detta alla tastiera. Un'impostazione non c'è: se servirà, sta in Preferenze.
 
+### Trovato dalla revisione
+
+- Il riquadro del tasto copriva la fine di «Nuovo movimento»: accanto alla scritta restano 27 pixel.
+  Ora prende il posto del «+», nella stessa casella.
+- **Chi preme «/» e poi va altrove non vuole più la ricerca**: la richiesta restava accesa, e la
+  visita dopo a Movimenti prendeva il fuoco da sola. Decade al cambio di pagina.
+- «/» aspetta `whenModalEntryGone()`: premuto subito dopo Esc, il passo indietro del pannello appena
+  chiuso avrebbe scartato la navigazione.
+- Due scenari guardavano «non si è aperto niente» nell'istante del tasto, o prima dell'idratazione:
+  sarebbero stati verdi anche senza la difesa.
+
 ### Collaudo
 
-`lib/shortcuts.test.ts` per i tasti, `tests/e2e/scorciatoie.spec.ts` per le tre difese e per il
+`lib/shortcuts.test.ts` per i tasti, `tests/e2e/scorciatoie.spec.ts` per le difese e per il
 telefono. Le controprove sono in testa al file.

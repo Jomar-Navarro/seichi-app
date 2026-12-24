@@ -238,8 +238,9 @@ in `.claude/rules/stili.md`.
 - **La barra laterale del computer** ha tutte le pagine, nello stesso ordine.
 - **La voce attiva** si riconosce dal fondo, senza altri segni.
 - **Le scorciatoie del computer** (#172): `N` apre un movimento nuovo, `/` porta
-  alla ricerca di Movimenti. Il tasto si legge accanto alla sua voce, col
-  puntatore sopra o col fuoco da tastiera: chi non lo usa non lo vede.
+  alla ricerca di Movimenti. Il tasto si legge sulla sua voce, col puntatore
+  sopra o col fuoco da tastiera: chi non lo usa non lo vede. È un cerchio grande
+  come un'icona, e in «Nuovo movimento» prende il posto del «+».
 
 ## 11. Parole
 
