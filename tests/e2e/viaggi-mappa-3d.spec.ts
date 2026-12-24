@@ -437,8 +437,9 @@ test("La scheda grafica tolta e ridata col 3D acceso", async ({ page, account })
 	await choose(page, "Osaka");
 	await expect(button(page, "Osaka")).toHaveAttribute("data-chosen", /.*/);
 	await expect.poll(() => offCenter(page, "Osaka")).toBeLessThan(40);
-	// I numeri si vedono mentre il fondo non c'è: si spegne la sola tela del mondo.
-	await expect.poll(() => shown(button(page, "Osaka"))).toBe(1);
+	// I numeri si vedono mentre il fondo non c'è: si spegne la sola tela del mondo. Letto subito, o dopo 12
+	// secondi l'app rinuncia al fondo, e i numeri tornano comunque.
+	expect(await shown(button(page, "Osaka"))).toBe(1);
 
 	await page.evaluate(() => (window as unknown as { __gpu: WEBGL_lose_context }).__gpu.restoreContext());
 	await expect.poll(opacity).toBe(1);
