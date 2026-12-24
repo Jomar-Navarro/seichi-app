@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { choose, homeFlow, newMovement } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
-import { seedBasic } from "./support/seed";
+import { seedBasic, todayNoon } from "./support/seed";
 import { seedStop, seedStopsTrip } from "./support/stops";
 
 /**
@@ -353,4 +353,47 @@ test("un pannello aperto mentre l'altro si chiude resta, e Indietro chiude solo 
 	await back(page);
 	await expect(sheet).toHaveCount(0);
 	await expect(page).toHaveURL(/\/impostazioni\/categorie$/);
+});
+
+/**
+ * ⚠️ Due pannelli chiusi in due momenti sono due passi indietro, e il secondo parte quando arriva
+ * il primo: una navigazione chiesta lì veniva scartata, e si restava dov'eravamo (#328).
+ *
+ * Controprova: `whenModalEntryGone()` che si risolve al primo `popstate`.
+ */
+test("chiusi in due momenti il visore e il pannello sotto, la pagina chiesta si apre", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const [rule] = await account.rest<{ id: string }[]>("POST", "recurring_rules", {
+		user_id: account.id,
+		account_id: s.accounts.principale,
+		category_id: s.cat("Spotify"),
+		type: "abbonamento",
+		amount: 11.99,
+		frequency: "mensile",
+		start_date: "2099-01-01",
+		next_run: "2099-01-01",
+	});
+	await account.rest("POST", "transactions", {
+		user_id: account.id,
+		account_id: s.accounts.principale,
+		category_id: s.cat("Spotify"),
+		type: "abbonamento",
+		amount: 11.99,
+		date: todayNoon(),
+		recurring_rule_id: rule.id,
+	});
+	await login(page, account);
+	await open(page, "/?conto=");
+
+	await page.getByRole("button", { name: /Spotify/ }).first().click();
+	const movement = page.getByRole("dialog", { name: "Modifica movimento" });
+	await movement.locator('input[type="file"]').setInputFiles({ name: "scontrino.png", mimeType: "image/png", buffer: PNG_1X1 });
+	await movement.getByRole("button", { name: "Apri a schermo intero" }).click();
+	await expect(page.getByRole("dialog", { name: "Ricevuta" })).toBeVisible();
+
+	await tapWhileClosing(page, ["Modifica la ricorrenza"]);
+	const sheet = page.getByRole("dialog", { name: "Modifica ricorrenza" });
+	await expect(sheet, "la regola si apre").toBeVisible();
+	await page.waitForTimeout(500);
+	await expect(page).toHaveURL(new RegExp(`/impostazioni/ricorrenti\\?regola=${rule.id}$`));
 });

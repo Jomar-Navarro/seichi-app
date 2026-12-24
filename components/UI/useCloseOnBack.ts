@@ -240,6 +240,10 @@ export function useCloseOnBack(onClose: () => void) {
  * togliere» e lascerebbe partire la navigazione che il ritorno scarterà.
  * Serve ai pannelli di primo livello che chiudono e navigano: nessuno chiude
  * un pannello annidato per navigare.
+ *
+ * ⚠️ E la guarda a ogni `popstate`, non si ferma al primo: il visore chiuso dalla
+ * X e, un attimo dopo, il pannello sotto sono due passi. Il secondo parte quando
+ * arriva il primo, e scarterebbe una navigazione chiesta lì.
  */
 export function whenModalEntryGone(timeoutMs = 1000): Promise<void> {
 	return new Promise((resolve) => {
@@ -248,12 +252,15 @@ export function whenModalEntryGone(timeoutMs = 1000): Promise<void> {
 			return;
 		}
 		const done = () => {
-			window.removeEventListener("popstate", done);
+			window.removeEventListener("popstate", onStep);
 			clearTimeout(timer);
 			resolve();
 		};
+		const onStep = () => {
+			if (historyDepth() === 0) done();
+		};
 		const timer = setTimeout(done, timeoutMs);
-		window.addEventListener("popstate", done);
+		window.addEventListener("popstate", onStep);
 	});
 }
 
