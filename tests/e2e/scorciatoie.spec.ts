@@ -24,8 +24,9 @@ test("@desktop N apre un movimento nuovo, e / porta alla ricerca", async ({ page
 	await open(page, "/?conto=");
 
 	// I tasti si leggono sulla voce, col puntatore sopra: «N» prende il posto del «+».
-	const add = page.getByRole("button", { name: "Nuovo movimento", exact: true });
-	await expect(add).toHaveAttribute("aria-keyshortcuts", "N");
+	// La home vuota ha altri due bottoni con questo nome: quello della barra è l'unico col tasto.
+	const add = page.locator("button[aria-keyshortcuts=N]");
+	await expect(add).toHaveAccessibleName("Nuovo movimento");
 	const hint = add.getByText("N", { exact: true });
 	await expect(hint).toHaveCSS("opacity", "0");
 	await add.hover();
