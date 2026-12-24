@@ -235,9 +235,8 @@ jobs:
   # Il riassunto: `e2e` è il nome che la protezione di `master` richiede verde.
   #
   # ⚠️ `always()`: senza, una parte rossa farebbe SALTARE questo job, e per
-  # GitHub un controllo richiesto e saltato è verde. La PR si potrebbe mergiare.
-  # Nemmeno `!cancelled()`, che la guida di GitHub consiglia al suo posto: un
-  # giro annullato a mano darebbe lo stesso verde.
+  # GitHub un controllo richiesto e saltato è verde. La PR si potrebbe mergiare
+  # (provato: con due parti rosse lo era).
   e2e:
     name: e2e
     needs: [database, scenari]
