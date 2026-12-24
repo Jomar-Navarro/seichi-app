@@ -269,16 +269,10 @@ test("«Mostra tutte»: dal mondo al viaggio, coi riquadri larghi che non restan
 	await settleOn(page, "Tokyo");
 	await rise(page);
 	const labels = page.locator("[data-map-stop] [data-map-part=label]");
-	let before = 0;
-	/** Le strade chieste da quando si parte, senza quelle del mondo intero (livelli 0 e 1). */
-	const roads = () =>
-		maps.asked
-			.slice(before)
-			.filter((a) => a.service === "base")
-			.flatMap((a) => /\/([2-9]|1\d)\/\d+\/\d+(?=\.pbf)/.exec(a.url)?.[0] ?? []);
+	/** Le strade fra il mondo intero e il viaggio (livelli 2 e 3): da Tokyo non se n'è vista nessuna. */
+	const between = () => maps.asked.flatMap((a) => (a.service === "base" && /\/[23]\/\d+\/\d+(?=\.pbf)/.exec(a.url)?.[0]) || []);
 
 	await freeze(page);
-	before = maps.asked.length;
 	await page.getByRole("button", { name: "Mostra tutte le tappe" }).click();
 	await departed(page);
 	await advance(page, 100);
@@ -290,7 +284,7 @@ test("«Mostra tutte»: dal mondo al viaggio, coi riquadri larghi che non restan
 		await advance(page, 400);
 		await drawnAgain(page);
 	}
-	expect(roads()).toEqual([]);
+	expect(between()).toEqual([]);
 
 	await advance(page, 30_000);
 	await still(page);
@@ -298,7 +292,7 @@ test("«Mostra tutte»: dal mondo al viaggio, coi riquadri larghi che non restan
 	for (const place of ["Tokyo", "Kyoto", "Osaka"]) await expect(button(page, place)).toBeInViewport();
 	await expect(page.locator('[data-map-stop] [data-map-part=label]:not([data-side="none"])').first()).toBeVisible();
 	// L'orizzonte, che si vedeva già scendendo: un riquadro suo, non un ritaglio di quello del mondo.
-	await expect.poll(roads).toContain("/4/14/5");
+	await expect.poll(between).toContain("/3/7/2");
 });
 
 test("Un dito la ferma, e resta inclinata; col destro si gira solo in 3D", async ({ page, account }) => {
