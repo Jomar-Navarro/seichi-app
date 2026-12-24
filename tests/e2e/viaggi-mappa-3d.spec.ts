@@ -24,7 +24,9 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  * t8 il guasto del rilievo non si scrive → «Il rilievo che non risponde»;
  * t9 la scheda grafica tolta spegne anche i numeri → «La scheda grafica»;
  * t10 la tastiera su un numero dietro il globo non gira la mappa → «Dietro il globo»;
- * t11 stringendo la finestra il 3D resta acceso → «sul computer».
+ * t11 stringendo la finestra il 3D resta acceso → «sul computer»;
+ * t12 il rilievo arrivato tardi non toglie la frase → «Il rilievo che non risponde»;
+ * t13 il disco dell'auto nasce prima di partire → «Il mezzo fa la strada».
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
 // Il 3D disegnato dal processore tiene la pagina occupata per secondi a ogni fotogramma: con i tempi
@@ -221,11 +223,13 @@ test("Il mezzo fa la strada: treno e aereo sulla tela, l'auto col suo disco, anc
 			await freeze(page);
 			await choose(page, to);
 			await departed(page);
+			const onCanvas = mode !== "auto";
+			// Finché ci si avvicina il disco non c'è: coprirebbe il numero da cui parte.
+			if (!onCanvas) await expect(traveler(page)).toHaveCount(0);
 			await advance(page, half);
 			// Il treno e l'aereo sono dipinti sulla tela, che lo dice; gli altri hanno un disco loro.
 			await expect(traveler(page)).toHaveCount(1);
 			await expect(traveler(page)).toHaveAttribute("data-map-traveler", mode);
-			const onCanvas = mode !== "auto";
 			await expect(page.locator("canvas[data-map-traveler]")).toHaveCount(onCanvas ? 1 : 0);
 			await expect(state(page)).toHaveAttribute("data-map-state", "moving");
 			await expect(button(page, to)).not.toHaveAttribute("data-chosen");
@@ -362,7 +366,8 @@ test.describe("con il movimento ridotto", () => {
 	});
 });
 
-test("Il rilievo che non risponde: la mappa si inclina lo stesso, e lo dice", async ({ page, account, maps }) => {
+test("Il rilievo che non risponde: la mappa si inclina lo stesso, e lo dice; se poi arriva la frase se ne va", async ({ page, account, maps }) => {
+	await page.clock.install();
 	await openStops(page, account);
 	await expand(page);
 	const places = ["Tokyo", "Kyoto", "Osaka"];
@@ -379,11 +384,17 @@ test("Il rilievo che non risponde: la mappa si inclina lo stesso, e lo dice", as
 	await lower(page);
 	await expect(sentence).toHaveCount(0);
 	const asked = relief(maps).length;
+	// Riaccendendo si richiede. Stavolta la rete è lenta: prima la frase, poi i monti.
+	let answer = () => {};
+	maps.hold = new Promise<void>((resolve) => (answer = resolve));
 	await rise(page);
-	await expect.poll(() => relief(maps).filter((a) => a.url.endsWith(".webp")).length).toBeGreaterThan(0);
-	expect(relief(maps).length).toBeGreaterThan(asked);
+	await expect.poll(() => relief(maps).length).toBeGreaterThan(asked);
+	await page.clock.fastForward(13_000);
+	await expect(sentence).toBeInViewport();
+	answer();
 	await expect(full(page).getByText("Con due dita la giri e la inclini")).toBeVisible();
 	await expect(sentence).toHaveCount(0);
+	expect(relief(maps).filter((a) => a.url.endsWith(".webp")).length).toBeGreaterThan(0);
 });
 
 test("La scheda grafica tolta e ridata col 3D acceso", async ({ page, account }) => {

@@ -874,10 +874,9 @@ test("sul computer la mappa si usa accanto all'elenco: una riga sceglie, il pann
 	await expect(opener(page)).toBeVisible();
 	await still(page);
 	const small = (await card(page).boundingBox())!;
+	// La mappa dice «ferma» anche un istante prima di accorgersi che la finestra si è stretta.
 	for (const name of ["Tokyo", "Kyoto", "Osaka"]) {
-		const { x } = await pin(page, name);
-		expect(x).toBeGreaterThan(small.x + 14);
-		expect(x).toBeLessThan(small.x + small.width - 14);
+		await expect.poll(async () => Math.abs((await pin(page, name)).x - small.x - small.width / 2)).toBeLessThan(small.width / 2 - 14);
 	}
 });
 
