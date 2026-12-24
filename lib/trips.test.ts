@@ -5,6 +5,7 @@ import {
 	cashLeft,
 	currenciesInPlay,
 	divideExpense,
+	lastEntry,
 	likelyTripTwins,
 	pickCurrency,
 	proposeAmount,
@@ -139,7 +140,9 @@ describe("proposeAmount", () => {
 });
 
 describe("currenciesInPlay — le valute a portata di tocco (#307)", () => {
-	const entry = (kind: TripExpense["kind"], currency: string) => ({ kind, currency });
+	const today = "2026-11-05";
+	const entry = (kind: TripExpense["kind"], currency: string, date = `${today}T10:00:00`) => ({ kind, currency, date });
+	const later = "2026-11-09T12:00:00";
 
 	it.each([
 		["la prima spesa: quella del viaggio, e la mia", [], ["JPY", "EUR"]],
@@ -147,13 +150,22 @@ describe("currenciesInPlay — le valute a portata di tocco (#307)", () => {
 		["un cambio appena fatto la propone", [entry("cambio", "CNY"), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
 		["un rimborso no", [entry("rimborso", "EUR"), entry("spesa", "JPY")], ["JPY", "EUR"]],
 		["il volo pagato nella mia", [entry("spesa", "EUR")], ["EUR", "JPY"]],
+		["un albergo col giorno del check-in non è l'ultima", [entry("spesa", "EUR", later), entry("spesa", "CNY"), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
+		["più tardi oggi conta, per giorno e non per istante", [entry("spesa", "CNY", `${today}T23:59:00`), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
+		["tutte future, come prenotando prima di partire: la prima", [entry("spesa", "EUR", later), entry("spesa", "CNY", later)], ["EUR", "JPY", "CNY"]],
 		["ognuna una volta sola", [entry("spesa", "JPY"), entry("spesa", "THB"), entry("cambio", "THB"), entry("spesa", "JPY")], ["JPY", "THB", "EUR"]],
 	])("%s", (_, entries, expected) => {
-		expect(currenciesInPlay(entries, "JPY", "EUR")).toEqual(expected);
+		expect(currenciesInPlay(entries, "JPY", "EUR", today)).toEqual(expected);
 	});
 
 	it("un viaggio nella mia valuta non ne ha altre", () => {
-		expect(currenciesInPlay([], "EUR", "EUR")).toEqual(["EUR"]);
+		expect(currenciesInPlay([], "EUR", "EUR", today)).toEqual(["EUR"]);
+	});
+
+	it("«l'ultima» è la stessa per chi e la categoria", () => {
+		const entries = [entry("spesa", "EUR", later), entry("spesa", "CNY", "2026-11-04T12:00:00")];
+		expect(lastEntry(entries, today)).toBe(entries[1]);
+		expect(lastEntry([], today)).toBeUndefined();
 	});
 });
 

@@ -203,19 +203,33 @@ export function proposeAmount(
 }
 
 /**
+ * «L'ultima» voce, quella da cui si riparte scrivendone una (#307): la più recente che non sia
+ * dopo `today` (`YYYY-MM-DD` del client), perché un albergo segnato col giorno del check-in
+ * resterebbe il primo dell'elenco fino a quel giorno. Se sono tutte future, come prenotando prima
+ * di partire, vale la prima. `entries` dalla più recente.
+ *
+ * Il confronto è per giorno: `sameDayInstant()` salva un istante il cui prefisso è il giorno scelto.
+ */
+export function lastEntry<E extends Pick<TripExpense, "date">>(entries: readonly E[], today: string): E | undefined {
+	return entries.find((e) => e.date.slice(0, 10) <= today) ?? entries[0];
+}
+
+/**
  * Le valute a portata di tocco scrivendo una spesa (#307). Davanti quella proposta: è quella
- * dell'ultima voce, cambi compresi, perché chi ha appena cambiato dei soldi sta per spenderli.
+ * dell'ultima voce (`lastEntry()`), cambi compresi, perché chi ha appena cambiato dei soldi sta per spenderli.
  * Poi quella del viaggio, le altre già usate e la mia. `entries` dalla più recente.
  *
  * Un rimborso non conta: è sempre nella mia valuta, anche nel paese dove si spende in un'altra.
  */
 export function currenciesInPlay(
-	entries: readonly Pick<TripExpense, "kind" | "currency">[],
+	entries: readonly Pick<TripExpense, "kind" | "currency" | "date">[],
 	tripCurrency: string,
 	homeCurrency: string,
+	today: string,
 ): string[] {
-	const used = entries.filter((e) => e.kind !== "rimborso").map((e) => e.currency);
-	return [...new Set([used[0] ?? tripCurrency, tripCurrency, ...used, homeCurrency])];
+	const used = entries.filter((e) => e.kind !== "rimborso");
+	const first = lastEntry(used, today)?.currency ?? tripCurrency;
+	return [...new Set([first, tripCurrency, ...used.map((e) => e.currency), homeCurrency])];
 }
 
 /**

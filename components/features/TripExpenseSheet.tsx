@@ -18,7 +18,7 @@ import { StoneGroup } from "@/components/UI/Surface";
 import { optionsLoad, rowsOf, useCategoryRows } from "@/components/UI/useClientRows";
 import { amountErrorMessage, amountInputMode, applyAmountKey, carryAmount, formatAmountInput, parseAmountInput } from "@/lib/amount";
 import { buildCategoryOptions } from "@/lib/category-options";
-import { dbInstant, sameDayInstant } from "@/lib/dates";
+import { dbInstant, sameDayInstant, todayLocalISO } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
 import { currencyPlural, formatOriginal, tripCurrencyOptions } from "@/lib/trip-money";
@@ -27,6 +27,7 @@ import {
 	cashLeft,
 	currenciesInPlay,
 	divideExpense,
+	lastEntry,
 	pickCurrency,
 	proposeAmount,
 	unassigned,
@@ -71,8 +72,10 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	/** In viaggio senza compagnia non c'è niente da dividere: né chi ha pagato, né per chi. */
 	const alone = trip.people.length === 1;
 	const spese = trip.expenses.filter((e) => e.kind === "spesa");
-	/** Da dove vengono i valori proposti: la voce stessa, o l'ultima registrata. */
-	const last = spese[0];
+	// Il pannello si monta solo nel browser: l'oggi è quello di chi scrive.
+	const [today] = useState(todayLocalISO);
+	/** Da dove vengono i valori proposti: la voce stessa, o l'ultima (`lastEntry()`). */
+	const last = lastEntry(spese, today);
 
 	const { step, goTo, carrierRef } = useSteps(expense ? "form" : "amount");
 	const [formReached, setFormReached] = useState(expense !== null);
@@ -80,7 +83,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 
 	/** Le valute fra cui si passa con un tocco: davanti c'è quella in cui si scrive. */
 	const [currencies, setCurrencies] = useState(() => {
-		const inPlay = currenciesInPlay(trip.expenses, trip.currency, home);
+		const inPlay = currenciesInPlay(trip.expenses, trip.currency, home, today);
 		return expense ? pickCurrency(inPlay, expense.currency) : inPlay;
 	});
 	const currency = currencies[0];
