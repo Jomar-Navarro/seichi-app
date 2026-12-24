@@ -255,6 +255,17 @@ describe("dal mondo al viaggio", () => {
 		}
 	});
 
+	it("mentre ci si avvicina, il viaggio non esce di lato", () => {
+		for (const { name, route, size, inset } of EVERY) {
+			const to = wholeEye(route, size, inset);
+			const move = descent(to, size, inset);
+			const room = Math.max(wantedRadius(size, inset), 0.45 * (size.width - inset.left - inset.right));
+			for (let ms = 500; ms <= move.ms; ms += 50) {
+				expect(Math.abs(see(to, 0, move.eye(ms), size).x - visibleCenter(size, inset).x), `${name} a ${ms}`).toBeLessThan(room + 8);
+			}
+		}
+	});
+
 	it("il globo di partenza è grande quanto si è deciso", () => {
 		for (const { nome, size, inset } of SCREENS) {
 			const start = descent(wholeEye(TRIPS.giappone, size, inset), size, inset).eye(0);
@@ -325,7 +336,8 @@ describe("il viaggio di un mezzo", () => {
 		expect(worst.px).toBeLessThan(45);
 		expect(worst.zoom).toBeLessThan(0.2);
 		expect(worst.bearing).toBeLessThan(1);
-		expect(worst.turnIn).toBeLessThan(9);
+		// Più di un quarto di giro ci mette 1500 ms, o la mappa schizza.
+		expect(worst.turnIn).toBeLessThan(6);
 		expect(worst.pitch).toBeLessThan(3);
 		expect(worst.dy).toBeLessThan(8);
 	});

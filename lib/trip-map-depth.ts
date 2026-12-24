@@ -171,11 +171,13 @@ export function lift(p: Point, metres: number, eye: Eye, size: Size): Point {
 
 const middleOf = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
 
-/** Lo zoom a cui il globo si vede tutto, con un po' d'aria intorno. */
+/** Il raggio del globo a schermo quando si vede tutto, con un po' d'aria intorno. */
+const globeRadius = (size: Size, inset: Inset) => Math.min(0.38 * size.width, 0.475 * Math.max(1, size.height - inset.top - inset.bottom));
+
+/** Lo zoom a cui il globo si vede tutto. */
 function globeZoom(y: number, size: Size, inset: Inset): number {
-	const radius = Math.min(0.38 * size.width, 0.475 * Math.max(1, size.height - inset.top - inset.bottom));
 	const D = distanceToCamera(size);
-	const s = Math.sin(Math.atan(radius / D));
+	const s = Math.sin(Math.atan(globeRadius(size, inset) / D));
 	const R = (s * D) / (1 - s);
 	return Math.log2((R * 2 * Math.PI * Math.cos(lngLat({ x: 0, y })[1] * RAD)) / worldPx(0));
 }
@@ -289,6 +291,10 @@ export function hop(from: Eye, to: Eye, size: Size): EyeMove {
 
 const DESCENT_WAIT = 500;
 const DESCENT_MS = 3600;
+/** Quando il globo ha finito di girare, in parti della discesa: di solito, e al più presto. */
+const DESCENT_TURNED = 0.82;
+const DESCENT_TURNED_LEAST = 0.5;
+const DESCENT_SAMPLES = Array.from({ length: 40 }, (_, i) => (i + 1) / 40);
 
 /** Dal mondo al viaggio: il globo sta fermo un attimo, gira, si avvicina. */
 export function descent(to: Eye, size: Size, inset: Inset): EyeMove {
@@ -296,17 +302,20 @@ export function descent(to: Eye, size: Size, inset: Inset): EyeMove {
 	const y = mercator(latitude * 0.84, longitude).y;
 	// Non `blend`: deve girare sempre verso est, anche dove l'altra parte sarebbe più corta.
 	const from: Eye = { x: to.x - 142 / 360, y, zoom: globeZoom(y, size, inset), pitch: 0, bearing: 0, ...offsets(size, inset) };
+	const at = (part: number, turned: number): Eye => {
+		const g = sine(Math.min(1, part / turned));
+		const z = smooth(Math.max(0, (part - 0.28) / 0.72));
+		return { ...blend(from, to, z), x: lerp(from.x, to.x, g), y: lerp(from.y, to.y, g) };
+	};
+	// Il viaggio resta in vista mentre cresce: più ci si avvicina, prima il globo finisce di girare.
+	const room = Math.max(globeRadius(size, inset), 0.45 * (size.width - inset.left - inset.right));
+	const strays = (turned: number) => DESCENT_SAMPLES.some((part) => Math.abs(see(to, 0, at(part, turned), size).x - size.width / 2 - to.dx) > room);
+	let turned = DESCENT_TURNED;
+	while (turned > DESCENT_TURNED_LEAST && strays(turned)) turned -= 0.02;
 	const ms = DESCENT_WAIT + DESCENT_MS;
 	return {
 		ms,
-		eye: (elapsed) => {
-			if (elapsed >= ms) return to;
-			const part = clamp((elapsed - DESCENT_WAIT) / DESCENT_MS, 0, 1);
-			const g = sine(Math.min(1, part / 0.82));
-			const z = smooth(Math.max(0, (part - 0.28) / 0.72));
-			const mixed = blend(from, to, z);
-			return { ...mixed, x: lerp(from.x, to.x, g), y: lerp(from.y, to.y, g) };
-		},
+		eye: (elapsed) => (elapsed >= ms ? to : at(clamp((elapsed - DESCENT_WAIT) / DESCENT_MS, 0, 1), turned)),
 	};
 }
 
@@ -369,7 +378,8 @@ export function journey(from: Eye, leg: Leg, backwards: boolean, size: Size, ins
 
 	const begin = following(0);
 	const gap = Math.hypot(across(from.x, begin.x), begin.y - from.y) * worldPx(from.zoom);
-	const approach = glide(from, begin, size, Math.abs(begin.zoom - from.zoom) > 1.2 || gap > short ? 1500 : 1000);
+	const far = Math.abs(begin.zoom - from.zoom) > 1.2 || gap > short || Math.abs(turn(from.bearing, begin.bearing)) > 90;
+	const approach = glide(from, begin, size, far ? 1500 : 1000);
 	const leaves = approach.ms;
 	const arrives = leaves + style.ms;
 	const ms = arrives + SETTLE_MS;
