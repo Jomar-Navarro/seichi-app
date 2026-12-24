@@ -144,6 +144,7 @@ export const en: Dictionary = {
 		tryAgain: "Try again.",
 		forgotPin: "Forgot your PIN?",
 		signOutAndReset: "Sign out and sign in again",
+		signOutFailed: "Couldn't sign you out. Check your connection and try again.",
 		deleteKey: "Delete",
 
 		unlockWithBiometric: "Unlock with biometrics",

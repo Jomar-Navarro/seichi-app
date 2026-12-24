@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import PinPad from "@/components/UI/PinPad";
 import { useI18n } from "@/components/features/I18nProvider";
@@ -18,8 +18,6 @@ import {
 	readStoredPin,
 	verifyBiometric,
 } from "@/lib/app-lock";
-import { signOut } from "@/app/(main)/impostazioni/actions";
-import { setAppLockCookie } from "@/app/(main)/app-lock-actions";
 import { logClientError } from "@/lib/client-errors";
 
 /**
@@ -73,7 +71,15 @@ import { logClientError } from "@/lib/client-errors";
  * garantisce che i dati non si vedano un istante prima del PIN giusto.
  * Movimento ridotto: `onUnlock()` subito e il velo sfuma e basta. Il biometrico
  * riuscito sblocca subito, come prima.
+ *
+ * #301 — l'uscita passa dalla route `/auth/signout`, non da una server action:
+ * dopo un deploy l'action della scheda vecchia non esiste più, e sotto il velo
+ * l'avviso di versione nuova è inerte. ⚠️ Il PIN si toglie solo a uscita
+ * riuscita.
  */
+
+/** Oltre questo l'uscita si dà per non riuscita, e si può ritentare. */
+const SIGN_OUT_TIMEOUT_MS = 10_000;
 
 /** Il tempo dei punti che pulsano (300 ms, `PinPad`) meno uno scarto: poi si sblocca. */
 const ACCEPT_PULSE_MS = 290;
@@ -134,7 +140,11 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		flushSync(() => setConfirmingForgot(true));
 		forgotSlot.current?.querySelector("button")?.focus();
 	}
-	const [signingOut, startSignOut] = useTransition();
+	// Stato e non una transizione: a uscita riuscita resta acceso fino alla
+	// pagina nuova. Un altro render troverebbe il PIN appena tolto, e il velo
+	// direbbe «il PIN non c'è più».
+	const [signingOut, setSigningOut] = useState(false);
+	const [signOutFailed, setSignOutFailed] = useState(false);
 	const [biometricBusy, setBiometricBusy] = useState(false);
 
 	// `hasBiometricCredential()` legge `localStorage`: non esiste sul server,
@@ -202,30 +212,43 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		setTimeout(() => setRejected(false), APP_LOCK_REJECT_DISPLAY_MS);
 	}
 
-	function forgotPin() {
+	async function forgotPin() {
 		// Il PIN giusto è già accettato e lo sblocco sta arrivando: uscire adesso
 		// correrebbe contro di lui (29f).
 		if (accepted) return;
-		startSignOut(async () => {
-			// `clearPin()` PRIMA, non dopo: `signOut()` fa `redirect()` di suo,
-			// cioè lancia e non ritorna mai — qualunque riga scritta DOPO
-			// `await signOut()` non girerebbe mai, quindi il PIN non verrebbe
-			// mai tolto. Nel caso raro in cui `signOut()` fallisse davvero
-			// (rete assente), resta un residuo accettabile: il blocco sparisce
-			// ma la sessione resta quella di prima — non un utente chiuso fuori.
-			clearPin();
-			// Anche dal server (#125): un'accensione ancora in viaggio non deve
-			// riaccenderlo dopo. Le server action vanno una alla volta, e un suo
-			// guasto non deve fermare l'uscita.
-			await setAppLockCookie(false).catch((e) => logClientError("[app-lock] cookie del PIN:", e));
-			await signOut();
-		});
+		setSigningOut(true);
+		setSignOutFailed(false);
+		try {
+			const res = await fetch("/auth/signout", {
+				method: "POST",
+				signal: AbortSignal.timeout(SIGN_OUT_TIMEOUT_MS),
+			});
+			if (!res.ok) throw new Error(`uscita rifiutata: ${res.status}`);
+		} catch (e) {
+			// ⚠️ Sessione forse ancora aperta: il PIN resta.
+			logClientError("[app-lock] uscita:", e);
+			setSignOutFailed(true);
+			setSigningOut(false);
+			return;
+		}
+		// Toglie anche i due cookie. Un'accensione ancora in viaggio (#125) che
+		// riscrivesse il flag porterebbe al più al velo «il PIN non c'è più».
+		clearPin();
+		// Una pagina intera, che porta anche la versione nuova; il velo resta su.
+		window.location.replace("/welcome");
 	}
 
 	const escapeCommand = (
-		<Button variant="secondary" onClick={forgotPin} disabled={signingOut}>
-			{signingOut ? "…" : t.appLock.signOutAndReset}
-		</Button>
+		<>
+			<Button variant="secondary" onClick={forgotPin} disabled={signingOut}>
+				{signingOut ? "…" : t.appLock.signOutAndReset}
+			</Button>
+			{signOutFailed && (
+				<p role="alert" className="mt-3 text-note text-aka-ink text-center">
+					{t.appLock.signOutFailed}
+				</p>
+			)}
+		</>
 	);
 
 	return (
