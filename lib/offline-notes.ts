@@ -110,6 +110,18 @@ export function parseBookmark(raw: string | null): OfflineBookmark | null {
 	}
 }
 
+/** Quanto basta di un viaggio aperto a scegliere la valuta del segnalibro. */
+export interface OpenTrip {
+	currency: string;
+	start_date: string;
+}
+
+/** La valuta del viaggio in cui si è: quello partito per ultimo o, se devono ancora partire tutti, il primo. */
+export function currentTripCurrency(trips: readonly OpenTrip[], today: string): string | null {
+	const byStart = [...trips].sort((a, b) => a.start_date.localeCompare(b.start_date));
+	return (byStart.findLast((trip) => trip.start_date <= today) ?? byStart[0])?.currency ?? null;
+}
+
 /* -------------------------------------------------------------- solo client --- */
 
 /** Una chiave per account: chi entra dopo sullo stesso telefono non le vede, e ognuno ritrova le sue. */

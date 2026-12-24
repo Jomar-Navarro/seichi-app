@@ -1,22 +1,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import PasswordInput from "@/components/UI/PasswordInput";
 import SubmitButton from "@/components/UI/SubmitButton";
 import { deleteAccount } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { clearOfflineNotes } from "@/lib/offline-notes";
 
 const AKA = "var(--color-aka)";
 
 interface DeleteAccountFlowProps {
+	userId: string;
 	email: string;
 	/** Gli account OAuth non hanno password: si conferma solo digitando l'email */
 	hasPasswordIdentity: boolean;
 }
 
-export default function DeleteAccountFlow({ email, hasPasswordIdentity }: DeleteAccountFlowProps) {
+export default function DeleteAccountFlow({ userId, email, hasPasswordIdentity }: DeleteAccountFlowProps) {
 	const router = useRouter();
 	const { t } = useI18n();
 	const [confirmed, setConfirmed] = useState(false);
@@ -31,9 +34,15 @@ export default function DeleteAccountFlow({ email, hasPasswordIdentity }: Delete
 	function handleDelete() {
 		setError(null);
 		startTransition(async () => {
-			// In caso di successo la action fa redirect: qui torna solo l'errore.
-			const result = await deleteAccount(typedEmail, password);
-			if (result?.error) setError(result.error);
+			try {
+				const result = await deleteAccount(typedEmail, password);
+				if (result?.error) setError(result.error);
+			} catch (e) {
+				// In caso di successo la action fa redirect, che qui arriva come un errore: con
+				// l'account se ne vanno le sue spese annotate senza rete (#309).
+				if (isRedirectError(e)) clearOfflineNotes(userId);
+				throw e;
+			}
 		});
 	}
 

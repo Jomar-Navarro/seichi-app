@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	addOfflineNote,
 	clearOfflineNotes,
+	currentTripCurrency,
 	getOfflineBookmark,
 	getOfflineNotes,
 	noteTime,
@@ -101,6 +102,15 @@ describe("il segnalibro (#309)", () => {
 		JSON.stringify({ account: A, trip: "JPY", home: "THB" }),
 	])("rovinato (%s), non c'è", (raw) => {
 		expect(parseBookmark(raw)).toBeNull();
+	});
+
+	it("con più viaggi aperti la valuta è quella dell'ultimo partito, poi del primo che parte", () => {
+		const trip = (currency: string, start_date: string) => ({ currency, start_date });
+		const open = [trip("THB", "2026-12-20"), trip("JPY", "2026-11-03"), trip("GBP", "2026-09-01"), trip("NOK", "2027-02-01")];
+		expect(currentTripCurrency(open, "2026-11-13")).toBe("JPY");
+		expect(currentTripCurrency(open, "2026-11-03")).toBe("JPY");
+		expect(currentTripCurrency(open, "2026-08-31")).toBe("GBP");
+		expect(currentTripCurrency([], "2026-11-13")).toBeNull();
 	});
 });
 

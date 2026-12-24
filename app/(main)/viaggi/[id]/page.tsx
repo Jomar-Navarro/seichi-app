@@ -2,6 +2,7 @@ import TripDetailClient from "@/components/features/TripDetailClient";
 import LoadError from "@/components/UI/LoadError";
 import PageHeader from "@/components/UI/PageHeader";
 import { getDictionary } from "@/lib/i18n/server";
+import OpenTripsBookmark from "../OpenTripsBookmark";
 import { TRIP_PAGE } from "../page-frame";
 import { loadTrip } from "../trips-data";
 
@@ -36,6 +37,7 @@ export default async function ViaggioPage({
 					)}
 				</>
 			)}
+			<OpenTripsBookmark />
 		</div>
 	);
 }
