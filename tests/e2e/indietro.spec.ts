@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
-import { choose, newMovement } from "./support/app";
+import { choose, homeFlow, newMovement } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic } from "./support/seed";
+import { seedStop, seedStopsTrip } from "./support/stops";
 
 /**
  * Indietro chiude il pannello in cima, e solo lui (#214).
@@ -30,6 +31,61 @@ const PNG_1X1 = Buffer.from(
 /** Indietro, dal pulsante del browser: la stessa strada del gesto di iOS. */
 async function back(page: Page) {
 	await page.evaluate(() => window.history.back());
+}
+
+/**
+ * Il posto della voce corrente nella cronologia: la pagina ha il suo, un pannello aperto quello
+ * dopo. Lo stato della voce non basta: Next può averne tolto il segno (#328).
+ */
+const place = (page: Page) =>
+	page.evaluate(() => (window as Window & { navigation?: { currentEntry: { index: number } } }).navigation!.currentEntry.index);
+
+/**
+ * Chiude dalla X il pannello in cima e, col passo indietro ancora in volo, tocca i bottoni di
+ * `names` uno dopo l'altro; poi aspetta che il passo sia arrivato (#316).
+ *
+ * Tutto dentro la pagina e senza mai cederle il turno: il `popstate` è un evento e non può
+ * arrivare in mezzo. A mano la finestra dura pochi millisecondi, col telefono occupato di più.
+ */
+async function tapWhileClosing(page: Page, names: string[]) {
+	await page.evaluate(async (names) => {
+		const tap = (name: string) => {
+			const button = [...document.querySelectorAll<HTMLElement>("button")]
+				.filter((b) => b.checkVisibility() && !b.closest("[data-sheet-exits]"))
+				.filter((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").trim() === name)
+				// L'ultimo: con due pannelli aperti, la X di quello in cima.
+				.at(-1);
+			if (!button) throw new Error(`manca il bottone «${name}»`);
+			button.click();
+		};
+		const dialogs = () => document.querySelectorAll('[role="dialog"]').length;
+		const asked = new Promise<void>((resolve) => {
+			window.history.go = (delta) => {
+				delete (window.history as Partial<History>).go;
+				window.history.go(delta);
+				resolve();
+			};
+		});
+		let landed = false;
+		const landing = new Promise<void>((resolve) => {
+			window.addEventListener("popstate", () => { landed = true; resolve(); }, { once: true });
+		});
+
+		tap("Chiudi");
+		await asked;
+		for (const name of names) {
+			const before = dialogs();
+			tap(name);
+			for (let i = 0; dialogs() === before; i++) {
+				if (i > 10_000) throw new Error(`«${name}» non ha aperto né chiuso niente`);
+				await null;
+			}
+		}
+		if (landed) throw new Error("il passo è arrivato prima dei tocchi");
+		await landing;
+		// Ciò che il passo provoca è a schermo due fotogrammi dopo.
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	}, names);
 }
 
 test("col visore aperto, Indietro chiude il visore; poi il wizard; poi lascia la pagina", async ({ page, account }) => {
@@ -175,6 +231,125 @@ test("chiudere il pannello sopra lascia quello sotto, anche se Next ha riscritto
 	await expect.poll(() => page.evaluate(() => window.history.state?.seichiDepth ?? 0)).not.toBe(2);
 	await expect(sheet.getByLabel("Nome"), "ciò che era scritto resta").toHaveValue("Libri");
 
+	await back(page);
+	await expect(sheet).toHaveCount(0);
+	await expect(page).toHaveURL(/\/impostazioni\/categorie$/);
+});
+
+/**
+ * ⚠️ Il difetto che custodisce (#328): la risposta di una server action fa riscrivere a Next la
+ * voce corrente mentre il pannello è ancora aperto, e il segno spariva. Alla chiusura la voce
+ * sembrava non nostra e restava appesa: dopo ogni salvataggio il primo Indietro non faceva niente.
+ *
+ * Controprova: `historyDepth()` di `useCloseOnBack` che guarda solo il segno (`return mark()`).
+ */
+test("dopo un salvataggio basta un Indietro", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const trip = await seedStopsTrip(account, s.accounts.principale, 2, -9);
+	await seedStop(account, trip, "Tokyo", 2, -3);
+	await login(page, account);
+
+	await open(page, "/conti");
+	await page.getByRole("link", { name: "Home" }).filter({ visible: true }).first().click();
+	await expect(page.getByRole("region", { name: "Saldo e flusso" })).toBeVisible();
+	const home = await place(page);
+	const flow = await homeFlow(page);
+	await newMovement(page, "Spesa", "12");
+	await choose(page, "Categoria", "Ristoranti");
+	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
+	await wizard.getByRole("button", { name: "Salva movimento" }).click();
+	await expect(wizard).toHaveCount(0);
+	await expect.poll(() => place(page), "la voce del pannello se n'è andata").toBe(home);
+	// Il ritorno alla voce della pagina non riporta anche i suoi numeri di prima.
+	await expect.poll(() => homeFlow(page)).toBeCloseTo(flow - 12, 2);
+	await page.waitForTimeout(800);
+	expect(await homeFlow(page), "e resta aggiornata").toBeCloseTo(flow - 12, 2);
+	await back(page);
+	await expect(page).toHaveURL(/\/conti$/);
+
+	await open(page, `/viaggi/${trip}`);
+	await open(page, `/viaggi/${trip}/tappe`);
+	const stops = await place(page);
+	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
+	const stop = page.getByRole("dialog", { name: "Nuova tappa" });
+	await stop.getByLabel("Dove", { exact: true }).fill("Kyoto");
+	await stop.getByRole("button", { name: "Salva tappa" }).click();
+	await expect(stop).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /Kyoto/ })).toBeVisible();
+	await expect.poll(() => place(page)).toBe(stops);
+	await back(page);
+	await expect(page).toHaveURL(new RegExp(`/viaggi/${trip}$`));
+});
+
+/**
+ * L'altra faccia della #328: la voce corrente si toglie solo se è quella del pannello.
+ *
+ * Controprova: `historyDepth()` che non guarda l'indirizzo (`mark() || (here?.depth ?? 0)`): dalla
+ * pagina nuova si torna da soli a quella di prima.
+ */
+test("una navigazione partita col pannello aperto non viene annullata", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni/categorie");
+	await page.getByRole("button", { name: "Nuova spesa" }).click();
+	const sheet = page.getByRole("dialog", { name: "Nuova categoria" });
+	await expect(sheet).toBeVisible();
+	// Dallo script: sotto un pannello la barra è inerte, e un dito non ci arriva.
+	await page.evaluate(() => document.querySelector<HTMLElement>('a[href="/conti"]')!.click());
+	await expect(sheet).toHaveCount(0);
+	await expect(page).toHaveURL(/\/conti$/);
+	await page.waitForTimeout(500);
+	await expect(page, "si resta dove si è andati").toHaveURL(/\/conti$/);
+});
+
+/**
+ * ⚠️ Il difetto che custodisce (#316): la voce di un pannello chiuso si toglie con `history.go()`,
+ * che è asincrono. Un pannello aperto prima che arrivasse credeva sua quella voce, e all'arrivo si
+ * chiudeva da solo; aperto e richiuso, i passi indietro erano due, e si lasciava la pagina.
+ *
+ * Controprova: `sync()` senza `if (stepping !== null) return`.
+ */
+test("un pannello aperto mentre l'altro si chiude resta, e Indietro chiude solo lui", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/impostazioni");
+	await open(page, "/?conto=");
+	const home = await place(page);
+	const wizard = page.getByRole("dialog", { name: "Nuovo movimento" });
+
+	await page.locator("[data-fab]").first().click();
+	await expect(wizard).toBeVisible();
+	await tapWhileClosing(page, ["Nuovo movimento"]);
+	await expect(wizard, "il pannello nuovo resta").toBeVisible();
+	expect(await place(page), "con una voce sola").toBe(home + 1);
+
+	// Riaperto e richiuso mentre il passo è in volo: ne serve uno solo.
+	await tapWhileClosing(page, ["Nuovo movimento", "Chiudi"]);
+	await expect(wizard).toHaveCount(0);
+	await expect(page).toHaveURL(/\/\?conto=$/);
+	expect(await place(page)).toBe(home);
+
+	await page.locator("[data-fab]").first().click();
+	await tapWhileClosing(page, ["Nuovo movimento"]);
+	await back(page);
+	await expect(wizard).toHaveCount(0);
+	await expect(page, "si chiude lui, e si resta sulla pagina").toHaveURL(/\/\?conto=$/);
+	await back(page);
+	await expect(page).toHaveURL(/\/impostazioni$/);
+
+	// Uno sopra l'altro: quello sotto non se ne accorge.
+	await open(page, "/impostazioni/categorie");
+	await page.getByRole("button", { name: "Nuova spesa" }).click();
+	const sheet = page.getByRole("dialog", { name: "Nuova categoria" });
+	await sheet.getByLabel("Nome").fill("Libri");
+	await sheet.getByRole("button", { name: "Tutte le icone" }).click();
+	const library = page.getByRole("dialog", { name: "Scegli un'icona" });
+	await expect(library).toBeVisible();
+	await tapWhileClosing(page, ["Tutte le icone"]);
+	await expect(library).toBeVisible();
+	await back(page);
+	await expect(library).toHaveCount(0);
+	await expect(sheet.getByLabel("Nome")).toHaveValue("Libri");
 	await back(page);
 	await expect(sheet).toHaveCount(0);
 	await expect(page).toHaveURL(/\/impostazioni\/categorie$/);
