@@ -191,6 +191,12 @@ jobs:
       - name: Build contro il database locale
         run: npm run e2e:build
 
+      # Lo stesso audit di `verifica`, sull'altra build: qui i file stanno dove
+      # li mette Vercel (`e2e-adapter.mjs`), e la mappa può tornare nel precache
+      # di ogni telefono solo in questa disposizione.
+      - name: Audit della cache PWA
+        run: npm run audit:pwa-cache
+
       - name: Browser di Playwright
         run: npx playwright install --with-deps chromium firefox
 
