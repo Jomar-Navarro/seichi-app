@@ -336,20 +336,30 @@ export class TripMapStage {
 			flat = this.aim === "free" && isEye(camera) ? keepInWorld(cameraOf(camera), size) : this.target();
 			to = eyeOf(flat, size, at);
 		}
+		let arrived = false;
 		const end = () => {
 			if (!flat) return;
+			// Fermata a metà da un dito si raddrizza dov'è, e il dito la trascina.
 			this.flatten();
-			this.show(flat);
+			if (arrived) this.show(flat);
 		};
 		if (prefersReducedMotion()) {
 			this.show(to);
+			arrived = true;
 			end();
 			this.fade();
 			this.rest();
 			return;
 		}
 		const move = this.toward(to, TILT_MS, TILT_MS);
-		this.run(move.ms, (elapsed) => this.show(move.camera(elapsed)), end, !on);
+		this.run(
+			move.ms,
+			(elapsed) => {
+				arrived = elapsed >= move.ms;
+				this.show(move.camera(elapsed));
+			},
+			end,
+		);
 	}
 
 	/** Piatta, subito. */

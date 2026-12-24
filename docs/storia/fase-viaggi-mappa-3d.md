@@ -95,6 +95,16 @@ esce» di `viaggi-mappa.spec.ts`.
 - **`filter` su una tela Safari non lo conosce**: l'ombra morbida è quella di una forma disegnata fuori dallo
   schermo.
 
+### Trovato dalla revisione
+
+- **Il disco dell'auto compariva a piena grandezza sopra un numero**, spariva, e rinasceva partendo: era creato
+  subito, e prendeva il suo aspetto solo al primo passo. Tornando indietro copriva la città d'arrivo.
+- **Con la rete lenta restava scritto «Il rilievo non risponde»** coi monti già a schermo: la frase la toglieva solo
+  il bottone.
+- **Col tipo «Rilievo» la discesa dal mondo scaricava tutto**: il tetto valeva per due sorgenti su tre.
+- **Spegnendo il 3D e trascinando subito**, la mappa saltava all'arrivo e il gesto andava perso. Ora sotto un dito
+  si raddrizza dov'è.
+
 ### Limiti
 
 - **Un giro del mondo** che torna alla città di partenza ha lì due numeri uno sull'altro: sulla mappa piatta sono

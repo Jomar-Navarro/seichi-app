@@ -26,7 +26,8 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  * t10 la tastiera su un numero dietro il globo non gira la mappa → «Dietro il globo»;
  * t11 stringendo la finestra il 3D resta acceso → «sul computer»;
  * t12 il rilievo arrivato tardi non toglie la frase → «Il rilievo che non risponde»;
- * t13 il disco dell'auto nasce prima di partire → «Il mezzo fa la strada».
+ * t13 il disco dell'auto nasce prima di partire → «Il mezzo fa la strada»;
+ * t14 un dito non ferma il 3D che si spegne → «Un dito la ferma».
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
 // Il 3D disegnato dal processore tiene la pagina occupata per secondi a ogni fotogramma: con i tempi
@@ -325,6 +326,21 @@ test("Un dito la ferma, e resta inclinata; col destro si gira solo in 3D", async
 	const tilted = await heading();
 	await twist();
 	await expect.poll(async () => Math.abs((await heading()) - tilted)).toBeGreaterThan(8);
+
+	// Spento e subito trascinato: si raddrizza sotto il dito, e il dito la porta con sé.
+	await freeze(page);
+	await tilt(page).click();
+	await departed(page);
+	await advance(page, 400);
+	await page.mouse.move(100, 180);
+	await page.mouse.down();
+	await page.mouse.move(130, 180, { steps: 4 });
+	await expect(paper(page)).toHaveCount(0);
+	await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+	const held = await pin(page, "Tokyo");
+	await page.mouse.move(190, 180, { steps: 6 });
+	await expect.poll(async () => Math.round((await pin(page, "Tokyo")).x - held.x)).toBe(60);
+	await page.mouse.up();
 });
 
 test.describe("con il movimento ridotto", () => {
