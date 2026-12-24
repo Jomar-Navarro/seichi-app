@@ -7,6 +7,7 @@ import { SheetLayers } from "@/components/UI/SheetLayer";
 import AppLockProvider from "@/components/features/AppLockProvider";
 import Announcer from "@/components/UI/Announcer";
 import PwaStatus from "@/components/features/PwaStatus";
+import NewVersionNotice from "@/components/features/NewVersionNotice";
 import ClientErrorReporter from "@/components/features/ClientErrorReporter";
 import { getSidebarProfile } from "@/lib/account";
 import { SIDEBAR_COOKIE, sidebarVisibleFromCookie } from "@/lib/sidebar";
@@ -115,6 +116,9 @@ export default async function RootLayout({
 				    dietro di loro, ma dentro ciò che il velo del PIN rende inerte.
 				    Vedi SheetLayer. */}
 				<SheetLayers />
+				{/* #301 — sopra i pannelli, e inerte sotto il velo del PIN come
+				    tutto ciò che sta qui dentro. */}
+				<NewVersionNotice />
 			</AppLockProvider>
 			{/* #165 — la regione degli annunci: una sola, sempre montata, fuori dal
 			    contenuto che il velo del PIN rende inerte. Vedi Announcer. */}

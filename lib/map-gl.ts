@@ -1,5 +1,5 @@
 import { LngLat, Map as GlMap, setWorkerUrl, type ErrorEvent, type GeoJSONSource, type Source } from "maplibre-gl";
-import { BASE_SOURCE, EXTRA_SOURCE, mapStyle, RELIEF_SOURCE, TAKEN_IMAGE, TAKEN_SOURCE, takenData, type MapLook, type Taken } from "@/lib/map-style";
+import { BASE_SOURCE, EXTRA_SOURCE, mapStyle, PHOTO_SOURCE, photoLevel, RELIEF_SOURCE, TAKEN_IMAGE, TAKEN_SOURCE, takenData, type MapLook, type Taken } from "@/lib/map-style";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { Point } from "@/lib/stops-motion";
 import { lngLat, mercator, type Camera } from "@/lib/trip-map";
@@ -38,6 +38,8 @@ const PASSING_ZOOM = 1;
 const GROUND_MS = 250;
 /** Sotto il metro non si vede più: ci si ferma. */
 const GROUND_NEAR_M = 1;
+/** Partendo da fermi l'ultimo passo è di chissà quando: più di un fotogramma lento alla volta sarebbe uno scatto. */
+const GROUND_STEP_MS = 32;
 /** L'equatore, in metri: serve a dire quanto sta in alto la camera. */
 const EQUATOR_M = 40_075_017;
 /** Due tocchi entro questo tempo sono un doppio tocco, per la libreria e per i browser. */
@@ -73,6 +75,8 @@ export interface MapGl {
 	tilt: (relief: number | null) => void;
 	/** Dove cade a schermo un punto a terra, sul rilievo: inclinata lo sa solo la libreria. */
 	project: (p: Point) => Point;
+	/** Di quanti metri il terreno in un punto sta sopra la quota media di `over`, coi monti alzati: 0 finché non si sa. */
+	rise: (p: Point, over: readonly Point[]) => number;
 	/** Si attraversano molti livelli di zoom di corsa: bastano riquadri larghi, finché non si rallenta. */
 	passing: (on: boolean) => void;
 	look: (look: MapLook) => void;
@@ -210,7 +214,11 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	let styled = false;
 	/** Vale per le sorgenti che ci sono: si ridice a ogni stile. */
 	const saveFar = () => {
-		if (!lost && styled && relief !== null) map.setSourceTileLodParams(...FAR_DETAIL);
+		if (lost || !styled || relief === null) return;
+		map.setSourceTileLodParams(...FAR_DETAIL);
+		const photos = map.getSource(PHOTO_SOURCE);
+		const usual = photos?.calculateTileZoom;
+		if (photos && usual) photos.calculateTileZoom = (center, ...rest) => photoLevel(center, usual(center, ...rest));
 	};
 	map.on("style.load", () => {
 		styled = true;
@@ -227,6 +235,8 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	 * La quota del centro, col 3D. Incollato al terreno (il default della libreria) il centro sobbalza
 	 * su ogni monte mentre si segue un treno; fermo al livello del mare, con le montagne alzate, una
 	 * città alta esce dall'inquadratura. Nei movimenti nostri lo insegue piano; nei gesti torna alla libreria.
+	 * Inquadrando più tappe conta la quota delle tappe: in mezzo c'è spesso una cresta, e loro, a valle,
+	 * finivano sotto il pannello.
 	 */
 	let climbed = -Infinity;
 	let climbing = 0;
@@ -240,6 +250,14 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		const found = map.terrain?.getElevationAndDEMStateForLngLat(center, Math.floor(map.getZoom()));
 		return found?.demState === "loaded" ? found.elevation : null;
 	};
+	/** Le tappe che si inquadrano: nessuna, se si guarda un punto. */
+	let framed: readonly Point[] = [];
+	/** La quota media di alcuni punti, contando quelli di cui si sa. */
+	const levelOf = (points: readonly Point[]): number | null => {
+		const known = points.flatMap((p) => groundAt(LngLat.convert(lngLat(p))) ?? []);
+		return known.length > 0 ? known.reduce((sum, metres) => sum + metres, 0) / known.length : null;
+	};
+	const levelAt = (center: LngLat) => (framed.length > 0 ? levelOf(framed) : groundAt(center));
 	/** Quanti metri la camera sta sopra il punto che guarda. */
 	const height = (center: LngLat, zoom: number, pitch: number) => {
 		const radians = Math.PI / 180;
@@ -247,13 +265,13 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		const away = (0.5 * tall) / Math.tan((map.getVerticalFieldOfView() * radians) / 2);
 		return away * metres * Math.cos(pitch * radians);
 	};
-	/** Dove sta il centro a questo passo, andando verso il terreno sotto `center`. */
+	/** Dove sta il centro a questo passo, andando verso la sua quota. */
 	const climb = (center: LngLat, zoom: number, pitch: number) => {
 		const time = performance.now();
-		const elapsed = time - climbed;
+		const elapsed = Math.min(time - climbed, GROUND_STEP_MS);
 		climbed = time;
 		const from = map.getCameraTargetElevation();
-		const to = groundAt(center);
+		const to = levelAt(center);
 		if (to === null) return from;
 		// ⚠️ Con la camera sotto terra la libreria cambia zoom e inclinazione, e non li rimette: da molto
 		// vicino a una città alta la quota si prende di colpo.
@@ -273,7 +291,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 			// Incollato vuol dire che la mappa l'ha presa un dito, e ci pensa la libreria.
 			if (map.getCenterClampedToGround()) return;
 			const center = map.getCenter();
-			const to = groundAt(center);
+			const to = levelAt(center);
 			if (to === null || Math.abs(to - map.getCameraTargetElevation()) < GROUND_NEAR_M) return;
 			map.jumpTo({ elevation: climb(center, map.getZoom(), map.getPitch()) });
 			climbing = requestAnimationFrame(step);
@@ -343,6 +361,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 			if (relief === null) return void map.jumpTo({ center, zoom: to.zoom });
 			map.setCenterClampedToGround(false);
 			const eye = "pitch" in to ? to : null;
+			framed = eye?.over ?? [];
 			map.jumpTo({
 				center,
 				zoom: to.zoom,
@@ -380,6 +399,10 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		project: (p) => {
 			const { x, y } = map.project(lngLat(p));
 			return { x, y };
+		},
+		rise(p, over) {
+			const [ground, level] = [levelOf([p]), levelOf(over)];
+			return ground === null || level === null ? 0 : ground - level;
 		},
 		look(next) {
 			current = next;

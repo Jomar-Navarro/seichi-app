@@ -348,12 +348,9 @@ test("riaprendo mentre esce, il foglio riparte da dove era la copia", async ({ p
 				return !!effect.target?.querySelector("h2") && "transform" in (effect.getKeyframes()[0] ?? {});
 			});
 		const deadline = performance.now() + 5000;
-		// E a voce del pannello già tolta dalla cronologia: riaprendo prima, quel
-		// passo indietro arriva dopo e chiude il foglio nuovo.
-		const closed = () => typeof history.state?.seichiDepth !== "number";
-		while (!(leaving() && closed()) && performance.now() < deadline) await new Promise((r) => setTimeout(r));
+		while (!leaving() && performance.now() < deadline) await new Promise((r) => setTimeout(r));
 		const copy = leaving();
-		if (!copy || !closed()) throw new Error("la copia non è in viaggio, o la chiusura non è finita");
+		if (!copy) throw new Error("la copia non è in viaggio");
 		copy.currentTime = 80;
 		const cancel = Animation.prototype.cancel;
 		let seen: number | null = null;

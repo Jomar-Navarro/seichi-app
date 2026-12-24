@@ -10,6 +10,7 @@ import {
 	legPath,
 	lngLat,
 	mercator,
+	nameHolder,
 	nearestWorld,
 	placeLabels,
 	stopCamera,
@@ -68,6 +69,11 @@ describe("i punti", () => {
 		const { stops, legs } = tripRoute([TOKYO, KYOTO, { ...TOKYO, id: "ritorno" }]);
 		expect(stops.map((s) => [s.fan, s.together, s.named])).toEqual([[-13, 2, false], [0, 1, true], [13, 2, true]]);
 		expect(legs).toHaveLength(2);
+	});
+
+	it("il nome di un posto dove si torna è accanto all'ultimo numero, da qualunque tappa lo si cerchi", () => {
+		const { stops } = tripRoute([TOKYO, KYOTO, { ...TOKYO, id: "ancora" }]);
+		expect(stops.map((_, i) => nameHolder(stops, i))).toEqual([2, 1, 2]);
 	});
 
 	it("un giro del mondo finisce un mondo più in là: la strada non torna indietro, e la città di partenza c'è due volte", () => {
@@ -350,5 +356,17 @@ describe("i nomi accanto ai numeri", () => {
 
 	it("un numero senza nome resta senza", () => {
 		expect(placeLabels([pin(60, 140, 0)], CARD, [0])).toEqual([null]);
+	});
+
+	it("dove non c'è posto rinuncia prima al bordo, poi alla strada, e ognuno per conto suo", () => {
+		const everywhere = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+		const rim = [{ ...everywhere, right: 40 }];
+		const road = [{ ...everywhere, left: 70, right: 300, top: 130, bottom: 150 }];
+		const near = pin(60, 140);
+		expect(placeLabels([near], CARD, [0], [], [rim])).toEqual(["right"]);
+		expect(placeLabels([near], CARD, [0], [], [rim, road])).toEqual(["top"]);
+		// Sopra e sotto scrive la pagina: un nome sulla strada è meglio di nessun nome. L'altro ha ancora posto.
+		const page = [{ left: 0, right: 100, top: 0, bottom: 125 }, { left: 0, right: 100, top: 155, bottom: 236 }];
+		expect(placeLabels([near, pin(270, 140)], CARD, [0, 1], page, [rim, road])).toEqual(["right", "top"]);
 	});
 });
