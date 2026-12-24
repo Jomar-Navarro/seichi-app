@@ -123,9 +123,9 @@ jobs:
         shell: bash
     steps:
       # Le porte di `supabase/config.toml` stanno fra quelle che Linux dà alle
-      # connessioni in uscita (32768-60999). Una presa da `npm ci`, anche già
-      # chiusa, basta a non far partire il database: così il kernel le salta. Sta
-      # per primo, prima che qualcuno si colleghi.
+      # connessioni in uscita (32768-60999). Se una si prende la 54322, anche se è
+      # già chiusa, il database non parte: così il kernel le salta. Sta per primo
+      # perché vale solo per le connessioni che vengono dopo.
       - name: Porte di Supabase
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
 
@@ -174,7 +174,8 @@ jobs:
       matrix:
         # Per averne sei si aggiunge 6, e basta: il totale lo conta GitHub.
         # Scritto a mano nel comando, con «/6» e cinque voci un sesto degli
-        # scenari non girerebbe più, in verde.
+        # scenari non girerebbe più, in verde. Lo stesso con una seconda
+        # dimensione qui sotto: il totale conta le combinazioni, non le parti.
         parte: [1, 2, 3, 4, 5]
     defaults:
       run:
