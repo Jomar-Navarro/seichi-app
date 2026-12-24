@@ -1,0 +1,462 @@
+import { describe, expect, it } from "vitest";
+
+import {
+	arrivalDay,
+	cleanFlightNumber,
+	dayOf,
+	flightFromRow,
+	flightOutsideTrip,
+	flightPlaces,
+	flightsByGap,
+	isStorableFlight,
+	layover,
+	minutesBetween,
+	missesConnection,
+	orderFlights,
+	proposeFlight,
+	samePlace,
+	timeOf,
+	tripBrief,
+	tripCount,
+	type FlightEnd,
+	type TripFlight,
+} from "./trip-flights";
+import { stopsInBrief, type TripStop } from "./trip-stops";
+
+/* I voli di un viaggio (#340), con quello della scheda: Giappone, 3–16 novembre. */
+const day = (d: string) => `2026-11-${d}`;
+const at = (d: string, time: string) => `${day(d)}T${time}`;
+
+const end = (place: string, point: [number, number] | null = null): FlightEnd => ({
+	place,
+	latitude: point?.[0] ?? null,
+	longitude: point?.[1] ?? null,
+	country: null,
+});
+const flight = (id: string, from: string, to: string, departs: string, arrives: string): TripFlight => ({
+	id,
+	from: end(from),
+	to: end(to),
+	departs_at: departs,
+	arrives_at: arrives,
+	flight_number: id,
+	notes: null,
+});
+const stop = (place: string, from: string, to: string): TripStop => ({
+	id: place,
+	place,
+	start_date: day(from),
+	end_date: day(to),
+	lodging: null,
+	arrival_mode: null,
+	arrival: null,
+	notes: null,
+	latitude: null,
+	longitude: null,
+	country: null,
+});
+
+const TRIP = { start_date: day("03"), end_date: day("16") };
+const TOKYO = stop("Tokyo", "03", "08");
+const KYOTO = stop("Kyoto", "08", "13");
+const OSAKA = stop("Osaka", "13", "16");
+const STOPS = [TOKYO, KYOTO, OSAKA];
+
+const AY1762 = flight("AY1762", "Roma", "Helsinki", at("02", "10:35"), at("02", "14:55"));
+const AY73 = flight("AY73", "Helsinki", "Tokyo", at("02", "17:30"), at("03", "13:40"));
+const AY68 = flight("AY68", "Osaka", "Helsinki", at("16", "10:50"), at("16", "17:20"));
+const AY1763 = flight("AY1763", "Helsinki", "Roma", at("16", "19:10"), at("16", "21:40"));
+const FLIGHTS = [AY1762, AY73, AY68, AY1763];
+
+/* L'esempio del cambio di data: per sola ora di partenza l'ultimo finirebbe primo. */
+const NORTH = flight("north", "Sapporo", "Tokyo", at("16", "18:00"), at("16", "19:40"));
+const EAST = flight("east", "Tokyo", "Honolulu", at("16", "22:00"), at("16", "10:00"));
+const ON = flight("on", "Honolulu", "Los Angeles", at("16", "13:00"), at("16", "20:00"));
+
+const ids = (flights: readonly TripFlight[]) => flights.map((f) => f.id);
+
+describe("le ore del biglietto", () => {
+	it("giorno, ora e minuti di orologio, anche negativi", () => {
+		expect(dayOf(AY73.arrives_at)).toBe("2026-11-03");
+		expect(timeOf(AY73.arrives_at)).toBe("13:40");
+		expect(minutesBetween(AY1762.arrives_at, AY73.departs_at)).toBe(155);
+		expect(minutesBetween(AY73.departs_at, AY1762.arrives_at)).toBe(-155);
+	});
+
+	it("il cambio dell'ora del telefono non conta: in Italia è il 25 ottobre", () => {
+		expect(minutesBetween("2026-10-25T01:00", "2026-10-25T04:00")).toBe(180);
+	});
+});
+
+describe("lo stesso posto", () => {
+	const haneda = end("Haneda", [35.5494, 139.7798]);
+	const narita = end("Narita", [35.772, 140.3929]);
+
+	it("coi punti decide la distanza, non il nome", () => {
+		expect(samePlace(haneda, narita)).toBe(true);
+		expect(samePlace(end("Tokyo", [35.68, 139.69]), end("Osaka", [34.69, 135.5]))).toBe(false);
+		// Stesso nome, due paesi.
+		expect(samePlace(end("Osaka", [34.69, 135.5]), end("Osaka", [36.94, -82.28]))).toBe(false);
+	});
+
+	it("senza un punto vale il nome, senza badare a maiuscole, accenti e spazi", () => {
+		expect(samePlace(end("  Kyōto "), end("kyoto", [35.02, 135.75]))).toBe(true);
+		expect(samePlace(end("Los  Angeles"), end("los angeles"))).toBe(true);
+		expect(samePlace(haneda, end("Narita"))).toBe(false);
+		expect(samePlace(end("ガ"), end("カ"))).toBe(false);
+	});
+});
+
+describe("l'ordine", () => {
+	it("per partenza, senza toccare l'elenco ricevuto", () => {
+		const given = [AY1763, AY73, AY68, AY1762];
+		expect(ids(orderFlights(given))).toEqual(["AY1762", "AY73", "AY68", "AY1763"]);
+		expect(ids(given)).toEqual(["AY1763", "AY73", "AY68", "AY1762"]);
+	});
+
+	it("a parità di partenza, com'erano", () => {
+		const twin = { ...AY1762, id: "twin" };
+		expect(ids(orderFlights([twin, AY1762]))).toEqual(["twin", "AY1762"]);
+		expect(ids(orderFlights([AY1762, twin]))).toEqual(["AY1762", "twin"]);
+	});
+
+	it("passando il cambio di data verso est", () => {
+		expect(ids(orderFlights([ON, EAST, NORTH]))).toEqual(["north", "east", "on"]);
+	});
+
+	it("e si porta dietro anche chi continua da lì", () => {
+		const further = flight("further", "Los Angeles", "San Francisco", at("16", "21:00"), at("16", "22:30"));
+		expect(ids(orderFlights([further, ON, EAST, NORTH]))).toEqual(["north", "east", "on", "further"]);
+	});
+
+	it("ma non chi è partito da lì prima del suo arrivo", () => {
+		const early = flight("early", "Honolulu", "Hilo", at("16", "08:00"), at("16", "09:00"));
+		expect(ids(orderFlights([EAST, early]))).toEqual(["early", "east"]);
+	});
+});
+
+describe("fra quali tappe", () => {
+	const gaps = (stops: TripStop[], flights: TripFlight[]) => flightsByGap(stops, flights).map(ids);
+
+	it("l'andata prima di tutte, il ritorno dopo", () => {
+		expect(gaps(STOPS, [AY1763, AY68, AY73, AY1762])).toEqual([["AY1762", "AY73"], [], [], ["AY68", "AY1763"]]);
+	});
+
+	it("il giorno in cui comincia una tappa: chi parte da lì va dopo, chi ci arriva prima", () => {
+		const out = flight("out", "Kyoto", "Sapporo", at("08", "18:00"), at("08", "20:00"));
+		const into = flight("into", "Sapporo", "Kyoto", at("08", "07:00"), at("08", "09:00"));
+		expect(gaps(STOPS, [out, into])).toEqual([[], ["into"], ["out"], []]);
+	});
+
+	it("col cambio di data conta il giorno più piccolo", () => {
+		const back = flight("back", "Tokyo", "Honolulu", at("09", "00:30"), at("08", "13:00"));
+		expect(gaps(STOPS, [back])).toEqual([[], ["back"], [], []]);
+	});
+
+	it("nessun volo finisce prima di quello che lo precede", () => {
+		// Si arriva a Osaka la mattina del 16, e il volo delle 19:10 non parte da lì.
+		const late = stop("Osaka", "16", "16");
+		expect(gaps([late], [AY68, AY1763])).toEqual([[], ["AY68", "AY1763"]]);
+		expect(tripCount([late], [AY68, AY1763]).layovers).toBe(1);
+	});
+
+	it("senza tappe stanno tutti insieme; senza voli restano i posti vuoti", () => {
+		expect(gaps([], FLIGHTS)).toEqual([["AY1762", "AY73", "AY68", "AY1763"]]);
+		expect(gaps(STOPS, [])).toEqual([[], [], [], []]);
+		expect(gaps([], [])).toEqual([[]]);
+	});
+});
+
+describe("gli scali", () => {
+	it("due ore e trentacinque, un'ora e cinquanta", () => {
+		expect(layover(AY1762, AY73)).toBe(155);
+		expect(layover(AY68, AY1763)).toBe(110);
+		expect(layover(AY73, AY68)).toBeNull();
+	});
+
+	it("a cavallo della mezzanotte", () => {
+		const late = flight("late", "Roma", "Helsinki", at("02", "19:00"), at("02", "23:30"));
+		const night = flight("night", "Helsinki", "Tokyo", at("03", "00:45"), at("03", "20:00"));
+		expect(layover(late, night)).toBe(75);
+		expect(missesConnection(late, night)).toBe(false);
+	});
+
+	it("oltre le 24 ore è una sosta", () => {
+		const after = (departs: string) => flight("x", "Helsinki", "Tokyo", departs, departs);
+		expect(layover(AY1762, after(at("03", "14:54")))).toBe(1439);
+		expect(layover(AY1762, after(at("03", "14:55")))).toBeNull();
+		expect(layover(AY1762, after(AY1762.arrives_at))).toBe(0);
+	});
+
+	it("la coincidenza persa si segnala, e non è uno scalo", () => {
+		const gone = flight("gone", "Helsinki", "Tokyo", at("02", "14:00"), at("03", "10:00"));
+		expect(missesConnection(AY1762, gone)).toBe(true);
+		expect(layover(AY1762, gone)).toBeNull();
+		expect(missesConnection(AY1762, AY73)).toBe(false);
+		// Da un altro posto non è una coincidenza.
+		expect(missesConnection(AY1762, { ...gone, from: end("Oslo") })).toBe(false);
+	});
+
+	it("tre tappe, quattro voli, due scali", () => {
+		expect(tripCount(STOPS, FLIGHTS)).toEqual({ stops: 3, flights: 4, layovers: 2 });
+		expect(tripCount([], [])).toEqual({ stops: 0, flights: 0, layovers: 0 });
+	});
+
+	it("una tappa di un giorno in mezzo toglie lo scalo", () => {
+		const out = stop("Helsinki", "16", "16");
+		expect(tripCount([...STOPS, out], FLIGHTS)).toEqual({ stops: 4, flights: 4, layovers: 1 });
+	});
+});
+
+describe("cosa mostrare nella pagina del viaggio", () => {
+	const brief = (stops: TripStop[], flights: TripFlight[], today: string | null) =>
+		tripBrief(stops, flights, today).map((item) => (item.kind === "stop" ? stops[item.index].place : item.flight.id));
+
+	it.each([
+		["2026-10-20", ["AY1762", "AY73", "Tokyo"]],
+		[day("02"), ["AY1762", "AY73", "Tokyo"]],
+		[day("03"), ["AY73", "Tokyo", "Kyoto"]],
+		[day("05"), ["Tokyo", "Kyoto"]],
+		[day("14"), ["Osaka", "AY68", "AY1763"]],
+		[day("16"), ["Osaka", "AY68", "AY1763"]],
+		[day("17"), ["Kyoto", "Osaka"]],
+		[day("18"), ["Kyoto", "Osaka"]],
+	])("il %s", (today, expected) => {
+		expect(brief(STOPS, FLIGHTS, today)).toEqual(expected);
+	});
+
+	it("senza voli è com'era", () => {
+		for (const today of [null, "2026-10-20", day("03"), day("08"), day("16"), day("18")]) {
+			expect(tripBrief(STOPS, [], today)).toEqual(stopsInBrief(STOPS, today).map((index) => ({ kind: "stop", index })));
+		}
+	});
+
+	it("finché il browser non dice il suo giorno, solo le tappe", () => {
+		expect(brief(STOPS, FLIGHTS, null)).toEqual(["Tokyo", "Kyoto"]);
+	});
+
+	it("il ritorno che atterra il giorno dopo, a viaggio finito", () => {
+		const late = flight("late", "Osaka", "Roma", at("16", "22:00"), at("17", "07:00"));
+		expect(brief(STOPS, [late], day("17"))).toEqual(["late"]);
+		expect(brief(STOPS, [late], day("18"))).toEqual(["Kyoto", "Osaka"]);
+	});
+
+	it("un volo di oggi si vede anche lontano dalla tappa in corso, e sta al suo posto", () => {
+		const hop = flight("hop", "Sapporo", "Okinawa", at("05", "09:00"), at("05", "12:00"));
+		expect(brief(STOPS, [hop], day("05"))).toEqual(["Tokyo", "hop", "Kyoto"]);
+	});
+
+	it("col cambio di data è di oggi anche nel giorno in cui arriva", () => {
+		const back = flight("back", "Tokyo", "Honolulu", at("06", "00:30"), at("05", "13:00"));
+		expect(brief(STOPS, [back], day("05"))).toContain("back");
+		expect(brief(STOPS, [back], day("06"))).toContain("back");
+	});
+
+	it("in gita restano davanti i voli di oggi, e le tappe nel loro ordine", () => {
+		const stops = [TOKYO, KYOTO, stop("Nara", "10", "10"), OSAKA];
+		const today = flight("today", "Osaka", "Sapporo", at("10", "20:00"), at("10", "22:00"));
+		const later = flight("later", "Sapporo", "Osaka", at("11", "08:00"), at("11", "10:00"));
+		expect(brief(stops, [today, later], day("10"))).toEqual(["today", "Nara", "Kyoto"]);
+	});
+
+	it("nessuna tappa: i voli che restano", () => {
+		expect(brief([], FLIGHTS, "2026-10-20")).toEqual(["AY1762", "AY73", "AY68", "AY1763"]);
+		expect(brief([], FLIGHTS, day("16"))).toEqual(["AY68", "AY1763"]);
+		expect(brief([], FLIGHTS, day("18"))).toEqual([]);
+		expect(brief([], [], day("05"))).toEqual([]);
+	});
+});
+
+describe("il volo da proporre", () => {
+	const none = { from: null, day: null, why: null };
+
+	it("si continua da un atterraggio che non è una tappa né casa", () => {
+		expect(proposeFlight(STOPS, [AY1762])).toEqual({ from: end("Helsinki"), day: day("02"), why: "continues" });
+		expect(proposeFlight(STOPS, [AY68])).toEqual({ from: end("Helsinki"), day: day("16"), why: "continues" });
+	});
+
+	it("con l'andata fatta, si torna dall'ultima tappa il suo ultimo giorno", () => {
+		expect(proposeFlight(STOPS, [AY73, AY1762])).toEqual({ from: end("Osaka"), day: day("16"), why: "return" });
+	});
+
+	it("una gita dentro l'ultima città non è da dove si riparte", () => {
+		const stops = [...STOPS, stop("Nara", "15", "15")];
+		expect(proposeFlight(stops, [AY1762, AY73])).toEqual({ from: end("Osaka"), day: day("16"), why: "return" });
+	});
+
+	it("a parità di fine, l'ultima in ordine", () => {
+		const stops = [...STOPS, stop("Nara", "16", "16")];
+		expect(proposeFlight(stops, [AY1762, AY73])).toEqual({ from: end("Nara"), day: day("16"), why: "return" });
+	});
+
+	it("negli altri casi niente", () => {
+		expect(proposeFlight(STOPS, FLIGHTS)).toEqual(none);
+		expect(proposeFlight(STOPS, [])).toEqual(none);
+		expect(proposeFlight([], [])).toEqual(none);
+		// Tornati a casa, senza tappe.
+		expect(proposeFlight([], FLIGHTS)).toEqual(none);
+	});
+});
+
+describe("i posti già scritti", () => {
+	it("una volta sola, nell'ordine del viaggio", () => {
+		expect(flightPlaces(STOPS, FLIGHTS).map((p) => p.place)).toEqual(["Roma", "Helsinki", "Tokyo", "Kyoto", "Osaka"]);
+		expect(flightPlaces(STOPS, []).map((p) => p.place)).toEqual(["Tokyo", "Kyoto", "Osaka"]);
+		expect(flightPlaces([], [AY68]).map((p) => p.place)).toEqual(["Osaka", "Helsinki"]);
+		expect(flightPlaces([], [])).toEqual([]);
+	});
+
+	it("di una tappa resta solo ciò che serve a un volo", () => {
+		expect(flightPlaces([TOKYO], [])).toEqual([end("Tokyo")]);
+	});
+
+	it("di due voci dello stesso posto resta quella col punto, dove stava la prima", () => {
+		const point = end("tokyo", [35.68, 139.69]);
+		const home = { ...flight("home", "x", "Roma", at("09", "10:00"), at("09", "20:00")), from: point };
+		expect(flightPlaces([TOKYO, KYOTO], [home])).toEqual([point, end("Kyoto"), end("Roma")]);
+		// Senza punti resta la prima com'è scritta.
+		expect(flightPlaces([TOKYO], [{ ...home, from: end("TOKYO") }])[0]).toEqual(end("Tokyo"));
+		// E quella col punto non la scalza un altro punto.
+		const other = { ...home, id: "other", from: end("Haneda", [35.55, 139.78]), departs_at: at("10", "10:00"), arrives_at: at("10", "20:00") };
+		expect(flightPlaces([], [home, other])).toEqual([point, end("Roma")]);
+	});
+});
+
+describe("il giorno dell'arrivo", () => {
+	const FCO = end("Roma", [41.80028, 12.23889]);
+	const HEL = end("Helsinki", [60.31722, 24.96333]);
+	const HND = end("Tokyo", [35.55, 139.78]);
+	const LAX = end("Los Angeles", [33.94, -118.41]);
+	const MAD = end("Madrid", [40.47, -3.56]);
+	const HNL = end("Honolulu", [21.32, -157.92]);
+	const VVO = end("Vladivostok", [43.4, 132.15]);
+	const HRB = end("Harbin", [45.62, 126.25]);
+
+	it.each([
+		["Roma → Helsinki", FCO, HEL, at("02", "10:35"), "14:55", day("02")],
+		["Helsinki → Tokyo, il giorno dopo", HEL, HND, at("02", "17:30"), "13:40", day("03")],
+		["Tokyo → Los Angeles, arriva prima di partire", HND, LAX, at("16", "17:00"), "10:00", day("16")],
+		["Los Angeles → Tokyo, l'ora è più tarda e il giorno anche", LAX, HND, at("16", "11:00"), "16:00", day("17")],
+		["Los Angeles → Tokyo di notte, due giorni dopo", LAX, HND, at("16", "23:00"), "05:00", day("18")],
+		["Roma → Madrid", FCO, MAD, at("02", "10:00"), "12:35", day("02")],
+		["un volo breve a cavallo della mezzanotte", FCO, MAD, at("02", "23:00"), "01:35", day("03")],
+		["a fine mese", HEL, HND, at("30", "17:30"), "13:40", "2026-12-01"],
+		["Tokyo → Honolulu dopo mezzanotte, il giorno prima", HND, HNL, at("16", "00:30"), "12:00", day("15")],
+		["Vladivostok → Harbin, due fusi e sei gradi", VVO, HRB, at("02", "12:00"), "11:10", day("02")],
+	])("%s", (_, from, to, departs, time, expected) => {
+		expect(arrivalDay(from, to, departs, time)).toBe(expected);
+	});
+
+	it.each([
+		["la stessa ora", "10:00", day("02")],
+		["più tardi", "23:59", day("02")],
+		["un minuto prima", "09:59", day("03")],
+	])("senza un punto vale l'orologio: %s", (_, time, expected) => {
+		for (const [from, to] of [
+			[end("Roma"), end("Helsinki")],
+			[FCO, end("Helsinki")],
+			[end("Roma"), HND],
+		]) {
+			expect(arrivalDay(from, to, at("02", "10:00"), time)).toBe(expected);
+		}
+	});
+
+	it("a cavallo dell'antimeridiano la stima non vale, e resta il giorno di partenza", () => {
+		expect(arrivalDay(end("Ovest", [0, 179]), end("Est", [0, -179]), at("02", "00:00"), "23:00")).toBe(day("02"));
+	});
+});
+
+describe("fuori dalle date del viaggio", () => {
+	it("un giorno non conta, da due sì", () => {
+		expect(flightOutsideTrip(AY1762, TRIP)).toEqual({ before: 0, after: 0 });
+		expect(flightOutsideTrip({ departs_at: at("01", "10:00"), arrives_at: at("18", "10:00") }, TRIP)).toEqual({ before: 2, after: 2 });
+		expect(flightOutsideTrip({ departs_at: at("16", "22:00"), arrives_at: at("17", "07:00") }, TRIP)).toEqual({ before: 0, after: 0 });
+	});
+
+	it("senza data di ritorno non c'è un dopo", () => {
+		expect(flightOutsideTrip({ departs_at: at("20", "10:00"), arrives_at: at("20", "12:00") }, { ...TRIP, end_date: null })).toEqual({
+			before: 0,
+			after: 0,
+		});
+	});
+});
+
+describe("il numero del volo", () => {
+	it.each([
+		["ay 1762", "AY1762"],
+		["  AY73 ", "AY73"],
+		["u2 4321", "U24321"],
+		["ezy 12a", "EZY12A"],
+		["  il mio volo ", "il mio volo"],
+		["volo 12", "volo 12"],
+		["12 34", "12 34"],
+		["AY 123456", "AY 123456"],
+		["AY 12345", "AY 12345"],
+		["9w 123", "9W123"],
+		["a1b 23", "a1b 23"],
+		// Tre lettere e una cifra hanno la forma di un numero di volo.
+		["bus 3", "BUS3"],
+		["   ", null],
+		["", null],
+	])("«%s»", (text, expected) => {
+		expect(cleanFlightNumber(text)).toBe(expected);
+	});
+});
+
+describe("cosa accetta il database", () => {
+	const storable = (departs: string, arrives: string, from = end("Roma"), to = end("Helsinki")) =>
+		isStorableFlight({ from, to, departs_at: departs, arrives_at: arrives });
+	const departs = at("02", "10:35");
+
+	it("gli stessi limiti del vincolo sulle ore", () => {
+		expect(storable(departs, at("01", "08:35"))).toBe(true);
+		expect(storable(departs, at("01", "08:34"))).toBe(false);
+		expect(storable(departs, at("04", "08:35"))).toBe(true);
+		expect(storable(departs, at("04", "08:36"))).toBe(false);
+	});
+
+	it.each(["2026-02-31T10:00", "2026-11-02T25:00", "2026-11-02T10:60", "2026-11-02 10:00", "2026-11-02T10:00:00", "2026-11-02", ""])(
+		"un'ora che non c'è: «%s»",
+		(bad) => {
+			expect(storable(bad, departs)).toBe(false);
+			expect(storable(departs, bad)).toBe(false);
+		},
+	);
+
+	// Entro i limiti fra le due ore, così a rifiutarlo è solo il giorno inesistente.
+	it("un giorno che non c'è non scorre al mese dopo", () => {
+		expect(storable("2026-11-31T10:00", "2026-12-01T12:00")).toBe(false);
+		expect(storable("2026-11-30T10:00", "2026-11-31T12:00")).toBe(false);
+		expect(storable("2026-11-30T10:00", "2026-12-01T12:00")).toBe(true);
+	});
+
+	it("i punti, ai due capi", () => {
+		const half = { ...end("x"), latitude: 35 };
+		expect(storable(departs, departs, end("x", [90, 180]), end("y", [-90, -180]))).toBe(true);
+		expect(storable(departs, departs, half)).toBe(false);
+		expect(storable(departs, departs, end("x"), half)).toBe(false);
+		expect(storable(departs, departs, { ...end("x"), country: "IT" })).toBe(false);
+	});
+});
+
+describe("dalla riga del database", () => {
+	it("i secondi di PostgREST si tagliano", () => {
+		expect(
+			flightFromRow({
+				id: "AY1762",
+				from_place: "Roma",
+				from_latitude: 41.80028,
+				from_longitude: 12.23889,
+				from_country: "IT",
+				to_place: "Helsinki",
+				to_latitude: null,
+				to_longitude: null,
+				to_country: null,
+				departs_at: `${at("02", "10:35")}:00`,
+				arrives_at: `${at("02", "14:55")}:00`,
+				flight_number: "AY1762",
+				notes: null,
+			}),
+		).toEqual({ ...AY1762, from: { place: "Roma", latitude: 41.80028, longitude: 12.23889, country: "IT" } });
+	});
+});

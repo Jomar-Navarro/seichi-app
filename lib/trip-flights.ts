@@ -1,0 +1,321 @@
+import { addDaysISO, daysBetweenISO, isISODate } from "@/lib/dates";
+import { currentStop, isStorablePoint, stopsInBrief, type TripStop } from "@/lib/trip-stops";
+
+/**
+ * I voli di un viaggio (#340): in che ordine stanno, fra quali tappe, dove si fa scalo.
+ * Funzioni pure, senza testo: le parole le mettono le schermate.
+ *
+ * ⚠️ Le ore sono quelle del posto, come sul biglietto: stringhe senza fuso, «2026-11-02T10:35».
+ * Mai `new Date(stringa)` né confronti con l'orologio del server. I conti le trattano come UTC,
+ * e valgono solo fra due ore dello stesso posto.
+ */
+
+export interface FlightEnd {
+	place: string;
+	latitude: number | null;
+	longitude: number | null;
+	country: string | null;
+}
+
+export interface TripFlight {
+	id: string;
+	from: FlightEnd;
+	to: FlightEnd;
+	departs_at: string;
+	arrives_at: string;
+	flight_number: string | null;
+	notes: string | null;
+}
+
+/** La colonna `trip_flights.flight_number`. */
+export const FLIGHT_NUMBER_MAX = 10;
+
+export const dayOf = (at: string): string => at.slice(0, 10);
+export const timeOf = (at: string): string => at.slice(11, 16);
+
+function clockMs(at: string): number {
+	const [y, m, d, hour, minute] = at.split(/[-T:]/).map(Number);
+	return Date.UTC(y, m - 1, d, hour, minute);
+}
+
+/** Minuti di orologio da `a` a `b`, negativi se `b` viene prima. */
+export function minutesBetween(a: string, b: string): number {
+	return (clockMs(b) - clockMs(a)) / 60_000;
+}
+
+/** Haneda e Narita, Heathrow e Gatwick: stessa città e stesso orologio. */
+const SAME_PLACE_KM = 100;
+
+function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+	const rad = Math.PI / 180;
+	const h =
+		Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+		Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+	return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Solo gli accenti latini: togliendo ogni segno, in giapponese «ガ» diventerebbe «カ». */
+const plainName = (name: string) =>
+	name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+
+type Place = Pick<FlightEnd, "place" | "latitude" | "longitude">;
+
+/** Lo stesso posto: per i punti se ci sono tutti e due, altrimenti per il nome. */
+export function samePlace(a: Place, b: FlightEnd): boolean {
+	if (a.latitude !== null && a.longitude !== null && b.latitude !== null && b.longitude !== null) {
+		return distanceKm(a.latitude, a.longitude, b.latitude, b.longitude) <= SAME_PLACE_KM;
+	}
+	return plainName(a.place) === plainName(b.place);
+}
+
+/**
+ * Per ora di partenza, a parità com'erano. Poi il cambio di data: un volo che sull'orologio
+ * arriva prima di partire si porta dietro chi riparte da lì dopo il suo arrivo, anche se
+ * l'ora di quella partenza viene prima della sua.
+ */
+export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
+	const ordered = [...flights].sort((a, b) => (a.departs_at < b.departs_at ? -1 : a.departs_at > b.departs_at ? 1 : 0));
+	const moved = new Set<TripFlight>();
+	for (const crossing of ordered.filter((f) => f.arrives_at < f.departs_at)) {
+		let anchor = crossing;
+		for (;;) {
+			const next = ordered
+				.slice(0, ordered.indexOf(anchor))
+				.find((f) => !moved.has(f) && f.departs_at >= anchor.arrives_at && samePlace(anchor.to, f.from));
+			if (!next) break;
+			moved.add(next);
+			ordered.splice(ordered.indexOf(next), 1);
+			ordered.splice(ordered.indexOf(anchor) + 1, 0, next);
+			anchor = next;
+		}
+	}
+	return ordered;
+}
+
+const firstDay = (f: TripFlight) => (f.arrives_at < f.departs_at ? dayOf(f.arrives_at) : dayOf(f.departs_at));
+const lastDay = (f: TripFlight) => (f.arrives_at < f.departs_at ? dayOf(f.departs_at) : dayOf(f.arrives_at));
+
+/**
+ * I voli fra le tappe: `[0]` prima della prima, `[k]` fra la `k-1` e la `k`, l'ultimo dopo
+ * l'ultima. Un volo va dopo l'ultima tappa cominciata prima del suo giorno, o cominciata quel
+ * giorno nel posto da cui parte. Le tappe arrivano già in ordine (`loadTrip`). E mai prima del
+ * volo che lo precede: chi il giorno stesso riparte dal posto dove si è appena arrivati resta
+ * dopo di lui.
+ */
+export function flightsByGap(stops: readonly TripStop[], flights: readonly TripFlight[]): TripFlight[][] {
+	const gaps = Array.from({ length: stops.length + 1 }, (): TripFlight[] => []);
+	let gap = 0;
+	for (const flight of orderFlights(flights)) {
+		const day = firstDay(flight);
+		const before = stops.findLastIndex((s) => s.start_date < day || (s.start_date === day && samePlace(s, flight.from)));
+		gap = Math.max(gap, before + 1);
+		gaps[gap].push(flight);
+	}
+	return gaps;
+}
+
+/** Oltre le 24 ore non è uno scalo: è una sosta, e si scrive come tappa. */
+const LAYOVER_LIMIT = 24 * 60;
+
+/** I minuti di scalo fra `a` e `b`, o `null` se non è uno scalo. */
+export function layover(a: TripFlight, b: TripFlight): number | null {
+	if (!samePlace(a.to, b.from)) return null;
+	const minutes = minutesBetween(a.arrives_at, b.departs_at);
+	return minutes >= 0 && minutes < LAYOVER_LIMIT ? minutes : null;
+}
+
+/** La coincidenza non si prende: `b` parte da dove `a` non è ancora arrivato. */
+export function missesConnection(a: TripFlight, b: TripFlight): boolean {
+	return samePlace(a.to, b.from) && minutesBetween(a.arrives_at, b.departs_at) < 0;
+}
+
+/** Quante tappe, voli e scali. Una tappa fra due voli (si esce a vedere la città) toglie lo scalo. */
+export function tripCount(
+	stops: readonly TripStop[],
+	flights: readonly TripFlight[],
+): { stops: number; flights: number; layovers: number } {
+	let layovers = 0;
+	for (const gap of flightsByGap(stops, flights)) {
+		for (let i = 1; i < gap.length; i++) if (layover(gap[i - 1], gap[i]) !== null) layovers++;
+	}
+	return { stops: stops.length, flights: flights.length, layovers };
+}
+
+export type BriefItem = { kind: "stop"; index: number } | { kind: "flight"; flight: TripFlight };
+
+/**
+ * Cosa mostrare nella pagina del viaggio: le tappe di `stopsInBrief()`, i voli di oggi e quelli
+ * non finiti subito dopo la tappa in corso (o, senza, prima della prossima).
+ */
+export function tripBrief(stops: readonly TripStop[], flights: readonly TripFlight[], today: string | null): BriefItem[] {
+	let picks = stopsInBrief(stops, today);
+	const stopItem = (index: number): BriefItem => ({ kind: "stop", index });
+	const flightItem = (flight: TripFlight): BriefItem => ({ kind: "flight", flight });
+	// Finché il browser non dice il suo giorno, nessun volo è «di oggi» né «non finito».
+	if (today === null) return picks.map(stopItem);
+
+	const gaps = flightsByGap(stops, flights);
+	const ofToday = new Set(gaps.flat().filter((f) => firstDay(f) <= today && today <= lastDay(f)));
+	const now = currentStop(stops, today);
+
+	// In gita la città dove si dorme viene dopo la gita: si tiene quell'ordine, coi soli voli di oggi davanti.
+	if (now >= 0 && picks.length > 1 && stops[picks[1]].start_date <= today) {
+		return [...[...ofToday].map(flightItem), ...picks.map(stopItem)];
+	}
+
+	const next = stops.findIndex((s) => s.start_date > today);
+	const ahead = now >= 0 ? now + 1 : next >= 0 ? next : stops.length;
+	const shown = new Set([...ofToday, ...gaps[ahead].filter((f) => dayOf(f.arrives_at) >= today)]);
+	if (now < 0 && shown.size > 0) picks = next >= 0 ? [next] : [];
+
+	return gaps.flatMap((gap, i) => [
+		...gap.filter((f) => shown.has(f)).map(flightItem),
+		...(picks.includes(i) ? [stopItem(i)] : []),
+	]);
+}
+
+export interface ProposedFlight {
+	from: FlightEnd | null;
+	day: string | null;
+	why: "continues" | "return" | null;
+}
+
+const endOf = ({ place, latitude, longitude, country }: FlightEnd): FlightEnd => ({ place, latitude, longitude, country });
+
+/**
+ * Da dove e in che giorno proporre un volo nuovo: si continua da un atterraggio che non è né
+ * una tappa né casa, o si torna dall'ultima tappa. Altrimenti niente: un giorno indovinato su
+ * un volo è un volo perso.
+ */
+export function proposeFlight(stops: readonly TripStop[], flights: readonly TripFlight[]): ProposedFlight {
+	const ordered = orderFlights(flights);
+	const last = ordered.at(-1);
+	if (last && !stops.some((s) => samePlace(s, last.to)) && !samePlace(ordered[0].from, last.to)) {
+		return { from: endOf(last.to), day: dayOf(last.arrives_at), why: "continues" };
+	}
+	// Si riparte da dove si finisce: la tappa con la fine più tarda, non una gita dentro l'ultima.
+	const final = stops.reduce<TripStop | undefined>((a, b) => (!a || b.end_date >= a.end_date ? b : a), undefined);
+	if (last && final && flightsByGap(stops, ordered)[stops.length].length === 0) {
+		return { from: endOf(final), day: final.end_date, why: "return" };
+	}
+	return { from: null, day: null, why: null };
+}
+
+/**
+ * I posti già scritti in questo viaggio, una volta sola, nel suo ordine: le scelte rapide.
+ * Di due voci dello stesso posto resta quella col punto, dove stava la prima.
+ */
+export function flightPlaces(stops: readonly TripStop[], flights: readonly TripFlight[]): FlightEnd[] {
+	const places: FlightEnd[] = [];
+	const add = (end: FlightEnd) => {
+		const i = places.findIndex((p) => samePlace(p, end));
+		if (i < 0) places.push(endOf(end));
+		else if (places[i].latitude === null && end.latitude !== null) places[i] = endOf(end);
+	};
+	flightsByGap(stops, flights).forEach((gap, i) => {
+		for (const flight of gap) {
+			add(flight.from);
+			add(flight.to);
+		}
+		if (i < stops.length) add(stops[i]);
+	});
+	return places;
+}
+
+/** Sotto questa durata stimata il giorno è sbagliato: copre i fusi che non seguono la longitudine. */
+const ARRIVAL_SLACK = 150;
+
+/**
+ * Il giorno da PROPORRE per l'arrivo quando si è scritta solo l'ora: chi scrive lo vede e lo
+ * cambia. I fusi si stimano dalla longitudine (15° l'ora, cioè 4 minuti al grado) e si sceglie
+ * il giorno in cui la durata stimata sta nelle 24 ore che partono da −150 minuti. Senza tutti
+ * e due i punti le ore si leggono sullo stesso orologio.
+ */
+export function arrivalDay(from: FlightEnd, to: FlightEnd, departs_at: string, time: string): string {
+	const both = from.longitude !== null && to.longitude !== null;
+	const offset = both ? (to.longitude! - from.longitude!) * 4 : 0;
+	const earliest = both ? -ARRIVAL_SLACK : 0;
+	const day = dayOf(departs_at);
+	const shift = [-1, 0, 1, 2].find((k) => {
+		const minutes = minutesBetween(departs_at, `${addDaysISO(day, k)}T${time}`) - offset;
+		return minutes >= earliest && minutes < earliest + 24 * 60;
+	});
+	// Nessuno dei quattro: solo a cavallo dell'antimeridiano, dove la stima non vale.
+	return addDaysISO(day, shift ?? 0);
+}
+
+/**
+ * Di quanti giorni il volo parte prima dell'inizio o arriva dopo la fine. Un giorno non conta:
+ * si parte la sera prima e si torna la mattina dopo.
+ */
+export function flightOutsideTrip(
+	flight: Pick<TripFlight, "departs_at" | "arrives_at">,
+	trip: { start_date: string; end_date: string | null },
+): { before: number; after: number } {
+	const over = (days: number) => (days > 1 ? days : 0);
+	return {
+		before: over(daysBetweenISO(dayOf(flight.departs_at), trip.start_date)),
+		after: trip.end_date === null ? 0 : over(daysBetweenISO(trip.end_date, dayOf(flight.arrives_at))),
+	};
+}
+
+/** La compagnia (due caratteri con almeno una lettera, o tre lettere), il numero, una lettera facoltativa. */
+const FLIGHT_NUMBER = /^(?:(?=[A-Z0-9]?[A-Z])[A-Z0-9]{2}|[A-Z]{3})\d{1,4}[A-Z]?$/;
+
+/** «ay 1762» → «AY1762»; ciò che non ha la forma di un numero di volo resta com'è scritto. */
+export function cleanFlightNumber(text: string): string | null {
+	const trimmed = text.trim();
+	const compact = trimmed.replace(/\s+/g, "").toUpperCase();
+	if (FLIGHT_NUMBER.test(compact)) return compact;
+	return trimmed || null;
+}
+
+/** «2026-11-02T10:35», di un giorno e di un'ora che esistono. */
+function isClock(at: string): boolean {
+	const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d$/.exec(at);
+	return match !== null && isISODate(match[1]);
+}
+
+/** Quanto l'arrivo può stare prima o dopo la partenza, in minuti: `trip_flights_times_check`. */
+const EARLIEST_ARRIVAL = -26 * 60;
+const LATEST_ARRIVAL = 46 * 60;
+
+/** Le ore e i punti che `trip_flights` accetta. Le lunghezze le controlla l'action. */
+export function isStorableFlight(flight: Pick<TripFlight, "from" | "to" | "departs_at" | "arrives_at">): boolean {
+	const { from, to, departs_at, arrives_at } = flight;
+	if (!isClock(departs_at) || !isClock(arrives_at)) return false;
+	const minutes = minutesBetween(departs_at, arrives_at);
+	return minutes >= EARLIEST_ARRIVAL && minutes <= LATEST_ARRIVAL && isStorablePoint(from) && isStorablePoint(to);
+}
+
+/** Le colonne di `trip_flights` che l'app legge. */
+export interface FlightRow {
+	id: string;
+	from_place: string;
+	from_latitude: number | null;
+	from_longitude: number | null;
+	from_country: string | null;
+	to_place: string;
+	to_latitude: number | null;
+	to_longitude: number | null;
+	to_country: string | null;
+	departs_at: string;
+	arrives_at: string;
+	flight_number: string | null;
+	notes: string | null;
+}
+
+/** PostgREST manda anche i secondi: si tagliano qui. */
+const toClock = (at: string) => at.slice(0, 16);
+
+export function flightFromRow(row: FlightRow): TripFlight {
+	return {
+		id: row.id,
+		from: { place: row.from_place, latitude: row.from_latitude, longitude: row.from_longitude, country: row.from_country },
+		to: { place: row.to_place, latitude: row.to_latitude, longitude: row.to_longitude, country: row.to_country },
+		departs_at: toClock(row.departs_at),
+		arrives_at: toClock(row.arrives_at),
+		flight_number: row.flight_number,
+		notes: row.notes,
+	};
+}
