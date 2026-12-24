@@ -62,7 +62,7 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
 - **Primo passo, l'importo**, con gli euro sotto che si aggiornano mentre si scrive. Parte
   nella valuta dell'ultima spesa o dell'ultimo cambio, la prima volta in quella del viaggio;
   un rimborso non conta. «L'ultima» è la più recente che non sia dopo oggi (se sono tutte
-  future, la prima dell'elenco): vale anche per chi e la categoria.
+  future, la prima dell'elenco): vale anche per il conto, per chi e la categoria.
   - Sotto, un chip «Scrivi in …» per ogni altra valuta in gioco: quella del viaggio, quelle
     già usate, la propria (il volo pagato in euro). Il chip toccato e la valuta lasciata si
     scambiano di posto, così un secondo tocco torna indietro.

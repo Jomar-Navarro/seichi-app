@@ -30,7 +30,7 @@ arrivarci dalla spesa.
   sempre nella propria valuta, anche dove si spende in un'altra.
 - **«L'ultima» è la più recente che non sia dopo oggi** (`lastEntry()`), per giorno e con
   l'oggi del telefono; se sono tutte future, come prenotando prima di partire, vale la prima.
-  Decide la valuta proposta, per chi e la categoria; i cambi proposti restano come prima.
+  Decide la valuta proposta, il conto («Carta» o «Contanti»), per chi e la categoria; i cambi proposti restano come prima.
 - **Il chip lasciato prende il posto di quello toccato**, così un secondo tocco nello stesso
   punto torna indietro.
 - **«Altra valuta» c'è anche in un viaggio nella propria valuta**: è l'unica strada per
@@ -43,7 +43,7 @@ arrivarci dalla spesa.
 - L'elenco delle valute, aperto verso l'alto, usciva dallo schermo: `ChoiceMenu` ora è alto quanto il posto che ha.
 - Con l'elenco aperto la tastiera fisica scriveva nell'importo dietro.
 - «120,» passando allo yen non si poteva più continuare: il separatore in coda ora si toglie (`carryAmount()`).
-- Un albergo segnato col giorno del check-in restava «l'ultima» fino a quel giorno.
+- Un albergo segnato col giorno del check-in restava «l'ultima» fino a quel giorno, anche per il conto proposto (`entriesToDate()`).
 
 ### Collaudo
 
