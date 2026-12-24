@@ -103,7 +103,8 @@ export default function ChoiceMenu({
 		const up = below < needed && above > below;
 		/*
 		 * L'elenco non è più alto del posto sul lato scelto, o le prime voci escono dallo schermo e
-		 * non si raggiungono scorrendo (#307). Dove il posto basta non cambia niente.
+		 * non si raggiungono scorrendo (#307). Il posto si conta come per scegliere il lato: sotto, sopra
+		 * la barra di navigazione anche dove non c'è.
 		 */
 		const room = (up ? above - EDGE : below) - (note ? NOTE_HEIGHT : 0);
 		const maxHeight = Math.max(MIN_OPTIONS * OPTION_HEIGHT + MENU_PADDING, Math.min(MAX_HEIGHT, room));
