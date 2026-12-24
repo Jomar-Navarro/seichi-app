@@ -202,6 +202,31 @@ export function proposeAmount(
 	return proposed > 0 ? proposed : null;
 }
 
+/**
+ * Le valute a portata di tocco scrivendo una spesa (#307). Davanti quella proposta: è quella
+ * dell'ultima voce, cambi compresi, perché chi ha appena cambiato dei soldi sta per spenderli.
+ * Poi quella del viaggio, le altre già usate e la mia. `entries` dalla più recente.
+ *
+ * Un rimborso non conta: è sempre nella mia valuta, anche nel paese dove si spende in un'altra.
+ */
+export function currenciesInPlay(
+	entries: readonly Pick<TripExpense, "kind" | "currency">[],
+	tripCurrency: string,
+	homeCurrency: string,
+): string[] {
+	const used = entries.filter((e) => e.kind !== "rimborso").map((e) => e.currency);
+	return [...new Set([used[0] ?? tripCurrency, tripCurrency, ...used, homeCurrency])];
+}
+
+/**
+ * Mette davanti la valuta scelta, e quella lasciata al suo posto: un secondo tocco nello stesso
+ * punto torna indietro. Una valuta mai usata si aggiunge, e quella lasciata resta la più vicina.
+ */
+export function pickCurrency(currencies: readonly string[], next: string): string[] {
+	if (!currencies.includes(next)) return [next, ...currencies];
+	return currencies.map((code, i) => (i === 0 ? next : code === next ? currencies[0] : code));
+}
+
 /** Un movimento nato da un viaggio, quanto basta a riconoscerlo in un estratto conto. */
 export interface TripMovement {
 	account_id: string;

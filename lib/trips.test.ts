@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { cashByCurrency, cashLeft, divideExpense, likelyTripTwins, proposeAmount, settleUp, unassigned, type CashEntry, type Participant, type RatedExpense } from "./trips";
+import {
+	cashByCurrency,
+	cashLeft,
+	currenciesInPlay,
+	divideExpense,
+	likelyTripTwins,
+	pickCurrency,
+	proposeAmount,
+	settleUp,
+	unassigned,
+	type CashEntry,
+	type Participant,
+	type RatedExpense,
+	type TripExpense,
+} from "./trips";
 
 /*
  * I conti di un viaggio (#305). I casi di `divideExpense` sono gli stessi di
@@ -121,6 +135,41 @@ describe("proposeAmount", () => {
 		["meno di un centesimo", 0.5, "JPY", "carta", null],
 	])("%s", (_, original, currency, account, expected) => {
 		expect(proposeAmount(original, currency, account, expenses, "EUR")).toBe(expected);
+	});
+});
+
+describe("currenciesInPlay — le valute a portata di tocco (#307)", () => {
+	const entry = (kind: TripExpense["kind"], currency: string) => ({ kind, currency });
+
+	it.each([
+		["la prima spesa: quella del viaggio, e la mia", [], ["JPY", "EUR"]],
+		["quella dell'ultima spesa davanti", [entry("spesa", "CNY"), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
+		["un cambio appena fatto la propone", [entry("cambio", "CNY"), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
+		["un rimborso no", [entry("rimborso", "EUR"), entry("spesa", "JPY")], ["JPY", "EUR"]],
+		["il volo pagato nella mia", [entry("spesa", "EUR")], ["EUR", "JPY"]],
+		["ognuna una volta sola", [entry("spesa", "JPY"), entry("spesa", "THB"), entry("cambio", "THB"), entry("spesa", "JPY")], ["JPY", "THB", "EUR"]],
+	])("%s", (_, entries, expected) => {
+		expect(currenciesInPlay(entries, "JPY", "EUR")).toEqual(expected);
+	});
+
+	it("un viaggio nella mia valuta non ne ha altre", () => {
+		expect(currenciesInPlay([], "EUR", "EUR")).toEqual(["EUR"]);
+	});
+});
+
+describe("pickCurrency", () => {
+	it("la valuta lasciata prende il posto di quella scelta, e lo stesso tocco torna indietro", () => {
+		const there = pickCurrency(["JPY", "CNY", "EUR"], "EUR");
+		expect(there).toEqual(["EUR", "CNY", "JPY"]);
+		expect(pickCurrency(there, there[2])).toEqual(["JPY", "CNY", "EUR"]);
+	});
+
+	it("una mai usata si aggiunge, e non fa sparire le altre", () => {
+		expect(pickCurrency(["JPY", "EUR"], "THB")).toEqual(["THB", "JPY", "EUR"]);
+	});
+
+	it("scegliere quella in cui si scrive non cambia niente", () => {
+		expect(pickCurrency(["JPY", "EUR"], "JPY")).toEqual(["JPY", "EUR"]);
 	});
 });
 
