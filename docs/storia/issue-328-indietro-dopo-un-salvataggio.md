@@ -47,18 +47,30 @@ uno per uno:
 - **chi chiude e naviga**: `whenModalEntryGone()` si risolveva all'istante se il
   segno mancava, e la voce restava appesa sotto la pagina nuova. Ora aspetta
   davvero. Tutti i pannelli che navigano la chiamano già; la campanella no, ma è
-  una tendina e una voce non ce l'ha.
+  una tendina e una voce non ce l'ha;
+- **il `router.refresh()` chiesto prima di chiudere**: il passo arriva al router
+  come un ritorno, e Next scarta un refresh ancora in volo senza rifarlo. Non si
+  perde niente, perché ogni action che scrive chiama `revalidatePath` e la sua
+  risposta porta già la pagina nuova. Controllate una per una.
+
+### Trovato dalla revisione
+
+`whenModalEntryGone()` si risolveva al primo `popstate`. Chiudendo il visore di una
+ricevuta e, un attimo dopo, il pannello sotto, i passi sono due: il secondo parte
+quando arriva il primo, e scartava la navigazione chiesta lì. Ora a ogni passo
+guarda se in cima c'è ancora una voce nostra.
 
 ### Il collaudo
 
-`tests/e2e/indietro.spec.ts`, tre scenari nuovi:
+`tests/e2e/indietro.spec.ts`, quattro scenari nuovi:
 
 1. dopo un salvataggio basta un Indietro, in home e nelle tappe di un viaggio;
 2. una navigazione partita col pannello aperto non viene annullata;
 3. un pannello aperto mentre l'altro si chiude resta, con una voce sola, e
    Indietro chiude solo lui; anche uno sopra l'altro. I tocchi partono dentro la
    pagina, dopo la richiesta del passo e senza mai cedere il turno: a mano la
-   finestra dura pochi millisecondi.
+   finestra dura pochi millisecondi;
+4. chiusi in due momenti il visore e il pannello sotto, la pagina chiesta si apre.
 
 Lo scenario «riaprendo mentre esce» di `foglio.spec.ts` aspettava la fine della
 chiusura per non cadere nella #316: ora riapre subito.
@@ -69,4 +81,5 @@ Controprove, ciascuna con la sua build, e ognuna cade nel punto del suo difetto:
   cronologia resta una voce più avanti;
 - il ricordo che non guarda l'indirizzo: dalla pagina nuova si torna da soli a
   quella di prima;
-- `sync()` che non aspetta il passo in volo: il pannello appena aperto sparisce.
+- `sync()` che non aspetta il passo in volo: il pannello appena aperto sparisce;
+- `whenModalEntryGone()` che si ferma al primo passo: la pagina della regola non si apre.

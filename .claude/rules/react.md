@@ -61,7 +61,9 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
    nav.
 5. **Per navigare dopo aver chiuso un pannello, aspetta `whenModalEntryGone()`**:
    lo smontaggio toglie la voce del pannello dalla cronologia (`history.go`), e
-   un `router.push` in volo verrebbe scartato.
+   un `router.push` in volo verrebbe scartato. Anche un `router.refresh()`, che Next
+   non rifà: i dati nuovi li porta la risposta dell'action, e ogni action che scrive
+   chiama `revalidatePath` (#328).
 6. **Un form che resta montato fra un passo e l'altro fa sopravvivere ogni suo
    stato.**
    - Ciò che vale per un tipo (categoria, destinazione) si ricorda per tipo.
