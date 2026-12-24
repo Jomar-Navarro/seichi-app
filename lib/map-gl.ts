@@ -1,5 +1,5 @@
 import { LngLat, Map as GlMap, setWorkerUrl, type ErrorEvent, type GeoJSONSource, type Source } from "maplibre-gl";
-import { BASE_SOURCE, EXTRA_SOURCE, mapStyle, RELIEF_SOURCE, TAKEN_IMAGE, TAKEN_SOURCE, takenData, type MapLook, type Taken } from "@/lib/map-style";
+import { BASE_SOURCE, EXTRA_SOURCE, mapStyle, PHOTO_SOURCE, photoLevel, RELIEF_SOURCE, TAKEN_IMAGE, TAKEN_SOURCE, takenData, type MapLook, type Taken } from "@/lib/map-style";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { Point } from "@/lib/stops-motion";
 import { lngLat, mercator, type Camera } from "@/lib/trip-map";
@@ -210,7 +210,11 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	let styled = false;
 	/** Vale per le sorgenti che ci sono: si ridice a ogni stile. */
 	const saveFar = () => {
-		if (!lost && styled && relief !== null) map.setSourceTileLodParams(...FAR_DETAIL);
+		if (lost || !styled || relief === null) return;
+		map.setSourceTileLodParams(...FAR_DETAIL);
+		const photos = map.getSource(PHOTO_SOURCE);
+		const usual = photos?.calculateTileZoom;
+		if (photos && usual) photos.calculateTileZoom = (center, ...rest) => photoLevel(center, usual(center, ...rest));
 	};
 	map.on("style.load", () => {
 		styled = true;
