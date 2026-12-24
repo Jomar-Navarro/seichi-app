@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeftRight, Check } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { deleteTripExpense, saveTripExpense } from "@/app/(main)/viaggi/actions";
 import { AmountKeypad, AmountSummary, AmountTyped, QuickAmounts } from "@/components/UI/AmountPad";
 import Button from "@/components/UI/Button";
 import { CheckMark } from "@/components/UI/Checkbox";
 import Chip, { ChipRow } from "@/components/UI/Chip";
+import ChoiceMenu from "@/components/UI/ChoiceMenu";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
 import NotesCounter from "@/components/UI/NotesCounter";
@@ -20,8 +21,18 @@ import { buildCategoryOptions } from "@/lib/category-options";
 import { dbInstant, sameDayInstant } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
-import { currencyPlural, formatOriginal } from "@/lib/trip-money";
-import { cashFor, cashLeft, divideExpense, proposeAmount, unassigned, type Trip, type TripExpense } from "@/lib/trips";
+import { currencyPlural, formatOriginal, tripCurrencyOptions } from "@/lib/trip-money";
+import {
+	cashFor,
+	cashLeft,
+	currenciesInPlay,
+	divideExpense,
+	pickCurrency,
+	proposeAmount,
+	unassigned,
+	type Trip,
+	type TripExpense,
+} from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 import { TripPayField, useTripPay } from "./TripPay";
@@ -67,7 +78,14 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	const [formReached, setFormReached] = useState(expense !== null);
 	const [id] = useState(() => expense?.id ?? newUuid());
 
-	const [currency, setCurrency] = useState(expense?.currency ?? trip.currency);
+	/** Le valute fra cui si passa con un tocco: davanti c'è quella in cui si scrive. */
+	const [currencies, setCurrencies] = useState(() => {
+		const inPlay = currenciesInPlay(trip.expenses, trip.currency, home);
+		return expense ? pickCurrency(inPlay, expense.currency) : inPlay;
+	});
+	const currency = currencies[0];
+	/** Il chip che ha aperto l'elenco di tutte le valute, o `null` da chiuso. */
+	const [currencyMenu, setCurrencyMenu] = useState<HTMLElement | null>(null);
 	const [amount, setAmount] = useState(() => (expense ? formatAmountInput(expense.original_amount, locale) : ""));
 	const [payerId, setPayerId] = useState(expense?.payer_id ?? me);
 	const pay = useTripPay(trip, expense?.account_id ?? null, "last");
@@ -173,18 +191,10 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 		setWritten(null);
 	};
 
-	/*
-	 * Le valute fra cui si passa con un tocco: quella del viaggio, quelle dei contanti che ho e
-	 * la mia, e correggendo anche quella con cui la spesa è nata. Non partono da `currency`: un
-	 * tocco la farebbe sparire.
-	 */
-	const held = cash.filter((c) => c.original > 0).map((c) => c.currency);
-	const currencies = [...new Set([expense?.currency ?? trip.currency, trip.currency, ...held, home])];
-	const other = currencies.length > 1 ? currencies[(currencies.indexOf(currency) + 1) % currencies.length] : null;
 	function switchCurrency(next: string) {
 		// La cifra resta se si può scrivere anche nell'altra: lo yen non ha i centesimi.
 		if (parseAmountInput(amount, locale, next).status !== "ok") setAmount("");
-		setCurrency(next);
+		setCurrencies((prev) => pickCurrency(prev, next));
 		setWritten(null);
 		setParts({});
 	}
@@ -278,11 +288,38 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 												<p className="text-note text-muted">{t.trips.expense.noRate}</p>
 											))}
 									</div>
-									{other && (
-										<Chip onClick={() => switchCurrency(other)}>
-											<ArrowLeftRight size={14} strokeWidth={1.75} aria-hidden />
-											{fill(t.trips.expense.writeIn, { currency: currencyPlural(other, locale) })}
+									<div className="flex flex-wrap justify-center gap-x-2">
+										{/* La chiave è il posto e non la valuta: il fuoco resta sul chip toccato. */}
+										{currencies.slice(1).map((code, place) => (
+											<Chip key={place} onClick={() => switchCurrency(code)}>
+												<ArrowLeftRight size={14} strokeWidth={1.75} aria-hidden />
+												{fill(t.trips.expense.writeIn, { currency: currencyPlural(code, locale) })}
+											</Chip>
+										))}
+										<Chip
+											aria-haspopup="listbox"
+											aria-expanded={currencyMenu !== null}
+											onClick={(e) => {
+												const chip = e.currentTarget;
+												setCurrencyMenu((open) => (open ? null : chip));
+											}}
+											trailing={<ChevronDown size={16} strokeWidth={1.75} aria-hidden />}
+										>
+											{t.trips.expense.otherCurrency}
 										</Chip>
+									</div>
+									{currencyMenu && (
+										<ChoiceMenu
+											anchor={currencyMenu}
+											label={t.trips.expense.otherCurrency}
+											options={tripCurrencyOptions(locale)}
+											selected={currency}
+											onSelect={switchCurrency}
+											onClose={(refocus) => {
+												setCurrencyMenu(null);
+												if (refocus) currencyMenu.focus();
+											}}
+										/>
 									)}
 								</div>
 								<QuickAmounts

@@ -978,6 +978,8 @@ export const it = {
 			cashShortHint: "Restano {amount}: forse manca un cambio da segnare.",
 			noRate: "Quanto ti è costata lo scrivi dopo",
 			writeIn: "Scrivi in {currency}",
+			/** Apre l'elenco di tutte, per la prima spesa in una valuta mai usata nel viaggio. */
+			otherCurrency: "Altra valuta",
 			whoPaid: "Chi ha pagato",
 			forWhom: "Per chi",
 			each: "{amount} a testa",
