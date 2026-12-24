@@ -18,8 +18,11 @@ export type KeyPress = Pick<
  *
  * ⚠️ Maiuscole e Maiusc non contano: sulla tastiera italiana «/» si fa con Maiusc+7. Con Ctrl, Cmd
  * o Alt il tasto è del browser (Ctrl+N apre una finestra), e tenuto premuto vale una volta sola.
+ *
+ * ⚠️ Un `keydown` può arrivare senza tasto: Chrome ne manda uno quando compila da solo un campo.
  */
 export function shortcutOf(press: KeyPress): Shortcut | null {
+	if (typeof press.key !== "string") return null;
 	if (press.defaultPrevented || press.repeat || press.isComposing) return null;
 	if (press.ctrlKey || press.metaKey || press.altKey) return null;
 	const key = press.key.toUpperCase();
