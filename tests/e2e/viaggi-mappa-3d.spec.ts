@@ -33,7 +33,8 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  * t17 nel giro la camera resta su tutto il viaggio → «Mostra tutte»;
  * t18 nel giro la strada si disegna senza mezzo → «Mostra tutte»;
  * t19 premuto durante il giro, il comando riparte dal mondo → «Mostra tutte»;
- * t20 il secondo colpo di un doppio clic salta il giro → «Mostra tutte».
+ * t20 il secondo colpo di un doppio clic salta il giro → «Mostra tutte»;
+ * t21 la colonna dei bottoni tondi non si conta (`data-map-column` tolto) → «Steso».
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
 // Il 3D disegnato dal processore tiene la pagina occupata per secondi a ogni fotogramma: con i tempi
@@ -318,6 +319,20 @@ test("«Mostra tutte»: dal mondo al viaggio, poi ogni tratta col suo mezzo, e p
 	await expect(page.locator('[data-map-stop] [data-map-part=label]:not([data-side="none"])').first()).toBeVisible();
 	// L'orizzonte, che si vedeva già scendendo: un riquadro suo, non un ritaglio di quello del mondo.
 	await expect.poll(between).toContain("/3/7/2");
+});
+
+test.describe("su un telefono steso", () => {
+	test.use({ viewport: { width: 844, height: 390 } });
+	test("Steso: un viaggio largo riempie lo schermo, e nessun numero finisce sotto i bottoni tondi", async ({ page, account }) => {
+		await openStops(page, account);
+		await expand(page);
+		await rise(page);
+		const column = (await tilt(page).boundingBox())!.x;
+		// Tokyo arriva vicino al bordo: è la larghezza a decidere, e la prova sta guardando il caso giusto.
+		await expect.poll(async () => (await pin(page, "Tokyo")).x).toBeGreaterThan(column - 60);
+		await still(page);
+		for (const { x } of await pins(page, ["Tokyo", "Kyoto", "Osaka"])) expect(x + 14).toBeLessThan(column);
+	});
 });
 
 test("Un dito la ferma, e resta inclinata; col destro si gira solo in 3D", async ({ page, account }) => {

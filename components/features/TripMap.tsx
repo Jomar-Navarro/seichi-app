@@ -125,11 +125,13 @@ const subscribeKind = (listener: () => void) => {
 // ── quanto spazio resta per le tappe ───────────────────────────────────────
 
 const PANEL_ATTR = "data-map-panel";
+const COLUMN_ATTR = "data-map-column";
 const CARD_INSET: Inset = { top: 48, right: 46, bottom: 52, left: 40 };
 
 /**
  * Quanto spazio coprono i comandi e il pannello. Le tappe stanno sopra il pannello, o di fianco dove
- * lì ce n'è di più: su un telefono steso, sopra non ne resta.
+ * lì ce n'è di più: su un telefono steso, sopra non ne resta. Lì i bottoni tondi arrivano a metà
+ * schermo, e ci si ferma prima di loro: un numero gli finiva sotto.
  */
 function insetOf(frame: HTMLElement, wide: boolean): Inset {
 	const base = layoutPlace(frame);
@@ -137,9 +139,11 @@ function insetOf(frame: HTMLElement, wide: boolean): Inset {
 		const el = frame.querySelector<HTMLElement>(`[${attr}]`);
 		if (!el) return null;
 		const { x, y } = layoutPlace(el);
-		return { top: y - base.y, bottom: y - base.y + el.offsetHeight, right: x - base.x + el.offsetWidth };
+		return { top: y - base.y, bottom: y - base.y + el.offsetHeight, left: x - base.x, right: x - base.x + el.offsetWidth };
 	};
-	const free = wide ? { top: 64, right: 80, bottom: 64, left: 48 } : { top: (edges(MAP_CHROME_ATTR)?.bottom ?? 72) + 24, right: 48, bottom: 48, left: 40 };
+	const column = frame.clientWidth > frame.clientHeight ? edges(COLUMN_ATTR) : null;
+	const right = column ? frame.clientWidth - column.left + 24 : 48;
+	const free = wide ? { top: 64, right: 80, bottom: 64, left: 48 } : { top: (edges(MAP_CHROME_ATTR)?.bottom ?? 72) + 24, right, bottom: 48, left: 40 };
 	const panel = edges(PANEL_ATTR);
 	if (!panel) return free;
 	const above = { ...free, bottom: frame.clientHeight - panel.top + 48 };
@@ -487,7 +491,9 @@ function FullMap({
 							onClick={leave}
 							className="absolute z-1 left-[max(1rem,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+1rem)]"
 						/>
-						<div className="absolute z-1 right-[max(1rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top)+1rem)] flex flex-col gap-3">{controls}</div>
+						<div {...{ [COLUMN_ATTR]: "" }} className="absolute z-1 right-[max(1rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top)+1rem)] flex flex-col gap-3">
+							{controls}
+						</div>
 						<div ref={host} className="absolute inset-0" />
 						<div
 							{...{ [MAP_CHROME_ATTR]: "" }}
