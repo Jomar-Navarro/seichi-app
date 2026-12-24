@@ -9,6 +9,7 @@ import {
 	monthBoundsOf,
 	parseLocalDate,
 	sameDayInstant,
+	toLocalClock,
 	toLocalISODate,
 } from "./dates";
 
@@ -33,6 +34,16 @@ describe("parseLocalDate / toLocalISODate", () => {
 			expect(toLocalISODate(parseLocalDate(iso))).toBe(iso);
 		},
 	);
+});
+
+describe("toLocalClock", () => {
+	it.each([
+		[new Date(2026, 10, 2, 10, 35, 59), "2026-11-02T10:35"],
+		[new Date(2026, 0, 1, 0, 0), "2026-01-01T00:00"],
+		[new Date(2026, 6, 9, 23, 5), "2026-07-09T23:05"],
+	])("%s → %s", (date, expected) => {
+		expect(toLocalClock(date)).toBe(expected);
+	});
 });
 
 describe("isISODate", () => {
