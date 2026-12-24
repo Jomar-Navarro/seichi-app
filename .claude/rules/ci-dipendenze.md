@@ -66,3 +66,7 @@ Storia: `docs/storia/issue-151-dipendenze`, `issue-152-ci`,
 10. **In CI niente `apt`**: `playwright install` senza `--with-deps`. Perché: i runner
     hanno già le librerie dei browser, e una volta il giro è rimasto fermo dodici
     minuti a scaricare caratteri (#332).
+11. **Un job che avvia Supabase riserva prima le sue porte**: il passo «Porte di
+    Supabase», il primo di tutti. Perché: Linux dà quelle stesse porte alle
+    connessioni in uscita, e una chiusa da meno di un minuto basta a non far partire
+    il database, in un giro a caso (#332).

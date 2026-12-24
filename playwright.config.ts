@@ -58,12 +58,6 @@ export default defineConfig({
 	},
 	projects: [
 		{
-			// Il telefono: la forma per cui l'app è disegnata (Fase 27).
-			name: "telefono",
-			use: { ...devices["Desktop Chrome"], viewport: { width: 414, height: 896 } },
-			grepInvert: /@desktop|@firefox/,
-		},
-		{
 			// Sidebar, griglie, dialog centrati (Fase 28): da `lg:` in su.
 			name: "desktop",
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
@@ -74,6 +68,12 @@ export default defineConfig({
 			name: "firefox",
 			use: { ...devices["Desktop Firefox"], viewport: { width: 1024, height: 768 } },
 			grep: /@firefox/,
+		},
+		{
+			// Il telefono: la forma per cui l'app è disegnata (Fase 27).
+			name: "telefono",
+			use: { ...devices["Desktop Chrome"], viewport: { width: 414, height: 896 } },
+			grepInvert: /@desktop|@firefox/,
 		},
 	],
 	webServer: {

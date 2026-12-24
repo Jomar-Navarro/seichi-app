@@ -122,6 +122,13 @@ jobs:
       run:
         shell: bash
     steps:
+      # Le porte di `supabase/config.toml` stanno fra quelle che Linux dà alle
+      # connessioni in uscita (32768-60999). Una presa da `npm ci`, anche già
+      # chiusa, basta a non far partire il database: così il kernel le salta. Sta
+      # per primo, prima che qualcuno si colleghi.
+      - name: Porte di Supabase
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
@@ -175,6 +182,10 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
+      # Per primo: il perché è nel job `database`.
+      - name: Porte di Supabase
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
@@ -192,8 +203,9 @@ jobs:
         run: npm run e2e:build
 
       # Lo stesso audit di `verifica`, sull'altra build: qui i file stanno dove
-      # li mette Vercel (`e2e-adapter.mjs`), e la mappa può tornare nel precache
-      # di ogni telefono solo in questa disposizione.
+      # li mette Vercel (`e2e-adapter.mjs`). Un'esclusione che vale solo per
+      # l'altra porterebbe la mappa nel precache di ogni telefono, e `verifica`
+      # resterebbe verde.
       - name: Audit della cache PWA
         run: npm run audit:pwa-cache
 
