@@ -85,7 +85,8 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
   campo degli euro è vuoto e lo si compila.
 - **Il cambio di oggi** (#308) arriva da un servizio, quindi può tardare: intanto il suo posto
   resta vuoto e non si dice che manca, e quando arriva niente si sposta. Sotto il campo degli
-  euro una frase dice che la carta può usarne uno un po' diverso.
+  euro una frase invita a correggerlo, e a chi ha pagato con la carta dice che lei può usarne
+  uno un po' diverso.
 
 Chi ha pagato e per chi sono due file di chip coi nomi (la **A**, scelta il
 2026-12-22). Scartata la **B**, una riga per persona con un segno per «ha pagato» e

@@ -7,7 +7,8 @@ import { logClientError } from "@/lib/client-errors";
 const PATIENCE_MS = 6_000;
 
 async function askTodayRate(currency: string, home: string, signal: AbortSignal): Promise<number | null> {
-	const response = await fetch(`/api/cambio?${new URLSearchParams({ da: currency, a: home })}`, { signal });
+	// `redirect`: a sessione finita il proxy manda a /welcome, e una pagina letta come JSON sembrerebbe un guasto.
+	const response = await fetch(`/api/cambio?${new URLSearchParams({ da: currency, a: home })}`, { signal, redirect: "error" });
 	if (!response.ok) throw new Error(`stato ${response.status}`);
 	const { rate } = (await response.json()) as { rate?: unknown };
 	return typeof rate === "number" && rate > 0 ? rate : null;

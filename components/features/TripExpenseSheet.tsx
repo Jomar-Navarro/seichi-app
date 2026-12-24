@@ -203,10 +203,11 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	/*
 	 * ⚠️ Chi è già nel campo vuoto sta per scrivere: la proposta che arriva in quel momento si
 	 * seleziona, e la prima cifra la sostituisce. Se no «30» e «31,50» farebbero 3031,50.
+	 * `setSelectionRange()` e non `select()`, che su iOS in un campo già attivo può non selezionare.
 	 */
 	const makeWay = useEffectEvent(() => {
 		const field = document.activeElement;
-		if (charged === null && field instanceof HTMLInputElement && field.id === homeField) field.select();
+		if (charged === null && field instanceof HTMLInputElement && field.id === homeField) field.setSelectionRange(0, field.value.length);
 	});
 	useEffect(() => {
 		if (todayRate) makeWay();

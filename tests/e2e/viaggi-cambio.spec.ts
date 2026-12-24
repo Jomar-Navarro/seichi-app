@@ -23,7 +23,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   c7 · la riga degli euro nei dettagli solo quando c'è: cade «mentre il cambio arriva», sulle posizioni;
  *   c8 · il cambio che arrivando azzera ciò che è scritto, e poi `makeWay()` tolta (3031,50): cade «ciò
  *        che si scrive a mano»;
- *   c9 · `useTodayRate()` con un cambio solo per tutte le valute: cade «una valuta lasciata».
+ *   c9 · `useTodayRate()` con un cambio solo per tutte le valute: cade «una valuta lasciata»;
+ *   c10 · la frase della carta anche a chi non ha pagato con la carta: cade «la prima spesa».
  */
 const NO_RATE = "Quanto ti è costata lo scrivi dopo";
 const expenseOf = (page: Page) => page.getByRole("dialog", { name: "Nuova spesa" });
@@ -94,7 +95,15 @@ test("la prima spesa in una valuta propone gli euro col cambio di oggi, e il ser
 	await next(page).click();
 	await expect(expense.getByText("€ 30,84 · cambio di oggi")).toBeVisible();
 	await expect(euros(page)).toHaveValue("30,84");
-	await expect(expense.getByText("Dal cambio di riferimento di oggi. La tua carta può usarne uno un po' diverso")).toBeVisible();
+	// La carta è mia, e solo se ho pagato io.
+	const byCard = expense.getByText("Dal cambio di riferimento di oggi. La tua carta può usarne uno un po' diverso");
+	const payer = expense.getByRole("radiogroup", { name: "Chi ha pagato" });
+	await expect(byCard).toBeVisible();
+	await payer.getByRole("radio", { name: "Anna" }).click();
+	await expect(expense.getByText("Dal cambio di riferimento di oggi. Se è diverso, correggilo.")).toBeVisible();
+	await expect(byCard).toHaveCount(0);
+	await payer.getByRole("radio", { name: "Tu" }).click();
+	await expect(byCard).toBeVisible();
 	await choose(expense, "Categoria", "Ristoranti");
 	await save(page).click();
 	await expect(expense).toHaveCount(0);
@@ -270,7 +279,7 @@ test("la route del cambio prende solo le nostre valute, e solo da chi è entrato
 		expect(await status(query), query).toBe(400);
 	}
 	const out = await request.get("/api/cambio?da=PLN&a=EUR", { maxRedirects: 0 });
-	// Il proxy rimanda a /welcome; senza proxy la route risponderebbe 401.
+	// Il proxy rimanda a /welcome prima che la route risponda: il suo 401 qui non si prova.
 	expect([307, 401]).toContain(out.status());
 	expect(ratesAsked().filter((r) => /PLN|XXX|latest/i.test(r.url))).toEqual([]);
 	// Con le stesse due valute, chi è entrato ci arriva.
