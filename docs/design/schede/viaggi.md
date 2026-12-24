@@ -40,7 +40,8 @@ Una pagina sola, dall'alto in basso:
 - **Il vetro** (D12): «Puoi ancora spendere», la cifra, la barra con speso e budget, e quanto
   al giorno. Senza budget «Hai speso» e «Decidi quanto spendere».
 - **Contanti** e **Con il gruppo**, una riga l'uno. La prima dice quanti ne restano e segna un
-  cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare»). Da soli non c'è.
+  cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare») e in fondo ha «Manda il
+  riepilogo». Da soli non c'è.
 - **Aggiungi spesa**, l'unico bottone pieno.
 - **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Senza
   tappe una riga, «Aggiungi le tappe».
@@ -115,6 +116,18 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 
 «Da ricordare» e «Regali da portare». Si scrive e si preme Invio, uno dopo l'altro; toccando
 una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato.
+
+### Il riepilogo per il gruppo (#308)
+
+Gli altri non usano Seichi. Dal pannello «Con il gruppo» un tocco manda in chat un testo
+semplice: nome e date, speso in tutto, la parte di ognuno e quanto ha pagato, i rimborsi già
+fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
+
+- **Chi scrive ha il suo nome**, quello del profilo, e sta in fondo: in una chat «tu» è chi
+  legge. Senza un nome è «Io».
+- **Dove non si può condividere** il bottone è «Copia il riepilogo», già prima del tocco.
+  L'esito prende il posto della frase sotto. Chiudere il foglio del telefono non è un errore.
+- **A viaggio chiuso c'è ancora**: è quando serve di più.
 
 ### Le tappe (#319)
 
