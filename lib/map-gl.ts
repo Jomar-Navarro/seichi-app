@@ -401,7 +401,9 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		passing(on) {
 			if (on === held.length > 0) return;
 			for (const { source, maxzoom } of held.splice(0)) source.maxzoom = maxzoom;
-			for (const id of on && !lost ? [BASE_SOURCE, RELIEF_SOURCE] : []) {
+			// Non le foto: pesano un decimo delle strade, e larghe si vedrebbero sfocate.
+			const heavy = [BASE_SOURCE, RELIEF_SOURCE, ...(extra && current.kind !== "satellite" ? [extra] : [])];
+			for (const id of on && !lost ? heavy : []) {
 				const source = map.getSource(id);
 				// Prima che arrivi la sua descrizione non si sa ancora fin dove va.
 				if (!source?.loaded()) continue;

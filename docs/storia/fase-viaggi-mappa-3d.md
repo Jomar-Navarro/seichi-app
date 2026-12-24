@@ -68,7 +68,8 @@ tagliata tre scelte:
 - **Scendendo dal globo non si chiedono i riquadri di passaggio** (`passing()`). Erano 7,6 MB in quattro
   secondi, col telefono arrivati a movimento finito: un riquadro del mondo a livello 2 pesa mezzo megabyte. Il
   tetto si mette al `maxzoom` della sorgente, e non a `calculateTileZoom`: sul globo, da lontano, quello la
-  libreria non lo guarda.
+  libreria non lo guarda. Le foto del satellite restano fuori: un riquadro pesa 40 KB, e larghe si vedevano
+  sfocate per tutto l'ultimo secondo.
 
 ⚠️ Chi rimisura conti le richieste dal contesto del browser (`requestfinished`), non dalla pagina: le strade le
 scarica un worker, e il protocollo della pagina non le vede. Una prima misura dava alla mappa piatta 99 KB.
