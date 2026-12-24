@@ -2,13 +2,16 @@ import { appZoom } from "@/lib/app-zoom";
 import type { MapGl } from "@/lib/map-gl";
 import type { Taken } from "@/lib/map-style";
 import { EASE_DRAW, EASE_OUT, EASE_TRAVEL, prefersReducedMotion } from "@/lib/motion";
+import type { Point } from "@/lib/stops-motion";
 import {
 	bezier,
 	cameraWith,
 	curveAt,
 	fitRoute,
 	flight,
+	GAP_PX,
 	headingAt,
+	keepInWorld,
 	legPath,
 	lngLat,
 	nearestWorld,
@@ -16,6 +19,7 @@ import {
 	stopCamera,
 	toScreen,
 	visibleCenter,
+	worldPx,
 	type Camera,
 	type Inset,
 	type LabelSide,
@@ -23,16 +27,21 @@ import {
 	type Route,
 	type Size,
 } from "@/lib/trip-map";
+import { cameraOf, descent, eyeOf, hop, isEye, journey, reliefOf, see, stopEye, tiltAt, wholeEye, type Eye, type Seen } from "@/lib/trip-map-depth";
 import { traveler } from "./traveler";
+import { TripMapCanvas, type Riding } from "./trip-map-canvas";
 
 /**
- * La mappa delle tappe in scena (#320; scheda `docs/design/schede/viaggi-movimento.md` § 4): dove
+ * La mappa delle tappe in scena (#320; scheda `docs/design/schede/viaggi-movimento.md` § 4 e 5): dove
  * sta ogni numero, la strada, e come ci si sposta. È una sola: passa dalla card a tutto schermo con
  * il suo fondo già disegnato, e per questo aprendola non si ricarica niente.
  *
  * I numeri, la strada e l'anello li disegna React dentro `overlay` (`TripMapPins`), con i nomi di
  * `MAP_PART_ATTR`; qui si mettono al loro posto. Il fondo (`MapGl`) arriva dopo, o non arriva: i
  * numeri ci sono già.
+ *
+ * Con `tilt()` la mappa si inclina: la camera diventa un `Eye`, dove cade un punto lo dice la libreria,
+ * che conosce il rilievo, e la strada passa su una tela (`TripMapCanvas`), dove corre anche il mezzo.
  *
  * ⚠️ L'ECCEZIONE alla regola «mai un ciclo `requestAnimationFrame`» (`movimento.md`): la camera di
  * una mappa non è un `transform`. A ogni fotogramma la libreria ridisegna il mondo, e i numeri
@@ -43,10 +52,12 @@ import { traveler } from "./traveler";
  */
 
 export const MAP_PART_ATTR = "data-map-part";
-type MapPart = "road" | "ring" | "pin" | "disc" | "label" | "mode";
+type MapPart = "road" | "ring" | "pin" | "disc" | "label" | "mode" | "canvas";
 export const mapPart = (name: MapPart) => ({ [MAP_PART_ATTR]: name });
 /** Su un numero: l'id della tappa. */
 export const MAP_STOP_ATTR = "data-map-stop";
+/** Su un numero che il globo nasconde: non si vede e non si tocca, ma la tastiera ci arriva. */
+const BEHIND_ATTR = "data-behind";
 /** Su ciò che la pagina scrive sopra la mappa: i nomi ci girano intorno. */
 export const MAP_OVER_ATTR = "data-map-over";
 /** Il mezzo che corre sulla mappa: lo leggono gli scenari e2e. */
@@ -63,6 +74,13 @@ const RIDE_PLANE_MS = 2000;
 const FLY_MS = 620;
 const FLY_FIRST_MS = 760;
 const ARRIVE_AT = 0.88;
+/** La mappa si alza, o si stende. */
+const TILT_MS = 1000;
+/** Quanto si inclina dove l'ha portata un dito. */
+const TILT_FREE = 50;
+/** Dopo il globo, una tratta alla volta. */
+const DRAW_MS = 520;
+const DRAW_PLANE_MS = 900;
 const FADE_REDUCED_MS = 200;
 const CHROME_IN_MS = 240;
 const CHROME_AFTER_MS = 160;
@@ -74,6 +92,12 @@ const DOUBLE_MS = 500;
 const easeOut = bezier(EASE_OUT);
 const easeDraw = bezier(EASE_DRAW);
 const easeTravel = bezier(EASE_TRAVEL);
+
+type View = Camera | Eye;
+const sameView = (a: View, b: View) => {
+	const [p, q] = [a, b].map((view) => [view.x, view.y, view.zoom, ...(isEye(view) ? [view.pitch, view.bearing, view.dx, view.dy] : [])]);
+	return p.length === q.length && p.every((value, i) => value === q[i]);
+};
 
 interface Pin {
 	el: HTMLElement;
@@ -111,7 +135,12 @@ export class TripMapStage {
 	private size: Size = { width: 0, height: 0 };
 	/** Quanto spazio coprono i comandi e il pannello, letto a ogni spostamento: la mappa non insegue un pannello che cambia altezza. */
 	private inset: () => Inset = () => ({ top: 0, right: 0, bottom: 0, left: 0 });
-	private camera: Camera | null = null;
+	private camera: View | null = null;
+	/** Il 3D è acceso. Spegnendolo la camera resta un `Eye` finché non si è raddrizzata. */
+	private tilted = false;
+	private canvas: TripMapCanvas | null = null;
+	/** Il mezzo di carta che corre adesso. */
+	private riding: Riding | null = null;
 	/** Che cosa si sta inquadrando: tutto, una tappa, o ciò che ha scelto chi trascina. */
 	private aim: "all" | "stop" | "free" = "all";
 	private chosen: string | null = null;
@@ -167,6 +196,7 @@ export class TripMapStage {
 	/** Dove sta la mappa quando non è a tutto schermo. */
 	dock(host: HTMLElement, inset: () => Inset) {
 		this.halt();
+		this.flatten();
 		if (this.root.parentElement !== host) host.append(this.root);
 		this.inset = inset;
 		this.aim = this.chosenIndex() >= 0 ? "stop" : "all";
@@ -201,6 +231,7 @@ export class TripMapStage {
 		}
 		this.halt();
 		this.drawn = route.legs.map(() => 1);
+		if (this.tilted) this.gl?.tilt(reliefOf(route));
 		if (this.chosen !== null && this.chosenIndex() < 0) this.choose(null);
 		if (this.size.width === 0) return this.resized();
 		if (this.aim === "free" || route.stops.length === 0) {
@@ -216,14 +247,13 @@ export class TripMapStage {
 			return;
 		}
 		// La mappa si allarga sul viaggio nuovo; la tappa nuova compare, e la sua strada si disegna.
-		const target = this.target();
-		const move = flight(from, target, this.size);
+		const move = this.toward(this.target(), FLY_MS);
 		const drawings = route.legs.flatMap((leg, i): Drawing[] => (added.includes(leg.from) || added.includes(leg.to) ? [{ leg: i, start: 0, ms: 0, ease: easeDraw, ride: false }] : []));
 		drawings.forEach((drawing, i) => Object.assign(drawing, { start: 180 + (i === 0 ? 0 : 560 + (i - 1) * 320), ms: i === 0 ? 560 : 320 }));
 		for (const i of added) this.pulse(route.stops[i].id, [{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], 360, 640);
-		this.run(Math.max(FLY_MS, ...drawings.map(({ start, ms }) => start + ms)), (elapsed) => {
+		this.run(Math.max(move.ms, ...drawings.map(({ start, ms }) => start + ms)), (elapsed) => {
 			this.draw(drawings, elapsed);
-			this.show(move.camera(easeOut(elapsed / FLY_MS)));
+			this.show(move.camera(elapsed));
 		});
 	}
 
@@ -250,6 +280,8 @@ export class TripMapStage {
 	}
 
 	detach() {
+		this.halt();
+		this.flatten();
 		this.rehome((overlay) => this.root.append(overlay));
 		this.gl = null;
 		this.dim();
@@ -263,7 +295,7 @@ export class TripMapStage {
 	}
 
 	/** La libreria ha disegnato: i numeri vanno dove il mondo è adesso. */
-	drawnAt(camera: Camera) {
+	drawnAt(camera: View) {
 		// Finché il fondo non si vede comanda la scena, tranne sotto il dito di chi trascina.
 		if (!this.lit && this.aim !== "free") return;
 		this.camera = nearestWorld(camera, this.route);
@@ -277,6 +309,73 @@ export class TripMapStage {
 
 	settled() {
 		this.rest();
+	}
+
+	/** Accende e spegne il 3D, da dove si è. Vuole il fondo acceso. */
+	tilt(on: boolean) {
+		if (on === this.tilted) return;
+		// Se si stava ancora raddrizzando, adesso è piatta.
+		this.halt();
+		const { gl, camera, size } = this;
+		if (!gl || !camera) return;
+		this.tilted = on;
+		const at = visibleCenter(size, this.inset());
+		let to: View;
+		let flat: Camera | null = null;
+		if (on) {
+			gl.tilt(reliefOf(this.route));
+			this.root.classList.replace("bg-map-sea", "bg-map-sky");
+			this.canvas = new TripMapCanvas((p) => gl.project(p));
+			this.canvas.el.setAttribute(MAP_PART_ATTR, "canvas" satisfies MapPart);
+			this.canvas.resize(size, this.ratio);
+			this.overlay.prepend(this.canvas.el);
+			const from = eyeOf(camera, size, at);
+			this.camera = from;
+			to = this.aim === "free" ? { ...from, pitch: tiltAt(from.zoom, TILT_FREE) } : this.target();
+		} else {
+			flat = this.aim === "free" && isEye(camera) ? keepInWorld(cameraOf(camera), size) : this.target();
+			to = eyeOf(flat, size, at);
+		}
+		let arrived = false;
+		const end = () => {
+			if (!flat) return;
+			// Fermata a metà da un dito si raddrizza dov'è, e il dito la trascina.
+			this.flatten();
+			if (arrived) this.show(flat);
+		};
+		if (prefersReducedMotion()) {
+			this.show(to);
+			arrived = true;
+			end();
+			this.fade();
+			this.rest();
+			return;
+		}
+		const move = this.toward(to, TILT_MS, TILT_MS);
+		this.run(
+			move.ms,
+			(elapsed) => {
+				arrived = elapsed >= move.ms;
+				this.show(move.camera(elapsed));
+			},
+			end,
+			// Spegnendosi cede subito: raddrizzata a trascinamento cominciato, la libreria perderebbe il gesto.
+			on ? DOUBLE_MS : 0,
+		);
+	}
+
+	/** Piatta, subito. */
+	private flatten() {
+		const { camera } = this;
+		this.tilted = false;
+		this.root.classList.replace("bg-map-sky", "bg-map-sea");
+		this.canvas?.el.remove();
+		this.canvas = null;
+		if (!camera || !isEye(camera)) return;
+		const flat = keepInWorld(cameraOf(camera), this.size);
+		this.camera = flat;
+		this.gl?.tilt(null);
+		this.gl?.jump(flat);
 	}
 
 	/**
@@ -310,19 +409,18 @@ export class TripMapStage {
 
 		const leg = before < 0 ? undefined : legs.find((l) => (l.from === before && l.to === index) || (l.from === index && l.to === before));
 		if (!leg) {
-			const ms = before < 0 ? FLY_FIRST_MS : FLY_MS;
-			const move = flight(from, target, this.size);
+			const move = this.toward(target, before < 0 ? FLY_FIRST_MS : FLY_MS);
 			this.mark(at, before < 0 ? undefined : stops[before].id);
-			if (before < 0) this.animateRing([{ transform: "scale(1.7)", opacity: 0 }, { transform: "none", opacity: 1 }], ms, EASE_OUT);
-			this.run(ms, (elapsed) => {
-				const t = easeOut(elapsed / ms);
-				if (this.ringed) this.ringed.t = t;
-				this.show(move.camera(t));
+			if (before < 0) this.animateRing([{ transform: "scale(1.7)", opacity: 0 }, { transform: "none", opacity: 1 }], move.ms, EASE_OUT);
+			this.run(move.ms, (elapsed) => {
+				if (this.ringed) this.ringed.t = easeOut(elapsed / move.ms);
+				this.show(move.camera(elapsed));
 			}, () => this.mark(at));
 			return;
 		}
 
 		const backwards = leg.from === index;
+		if (isEye(from)) return this.follow(from, leg, backwards);
 		const ms = leg.mode === "aereo" ? RIDE_PLANE_MS : RIDE_MS;
 		const move = flight(from, target, this.size, { leg, backwards });
 		const mover = this.mover(leg, 1.25);
@@ -361,21 +459,70 @@ export class TripMapStage {
 		);
 	}
 
+	/** Inclinata si segue il mezzo da vicino: il treno e l'aereo sono di carta, gli altri hanno il loro disco. */
+	private follow(from: Eye, leg: Leg, backwards: boolean) {
+		const ends = [this.route.stops[leg.from].id, this.route.stops[leg.to].id];
+		const [before, at] = backwards ? ends.reverse() : ends;
+		const trip = journey(from, leg, backwards, this.size, this.inset());
+		const paper = leg.mode === "treno" || leg.mode === "aereo";
+		// Nasce quando parte: prima non saprebbe che aspetto avere, e coprirebbe un numero.
+		let disc: ReturnType<TripMapStage["mover"]> | null = null;
+		if (paper) this.canvas?.el.setAttribute(MAP_TRAVELER_ATTR, leg.mode ?? "");
+		this.select(null);
+		this.ringed = { id: before };
+		const [leaves, arrives] = [trip.leaves / trip.ms, trip.arrives / trip.ms];
+		this.animateRing(
+			[
+				{ transform: "none", opacity: 1, offset: 0 },
+				{ transform: "none", opacity: 1, offset: leaves * 0.5 },
+				{ transform: "scale(1.5)", opacity: 0, offset: leaves },
+				{ transform: "scale(1.8)", opacity: 0, offset: arrives - 0.05, easing: EASE_OUT },
+				{ transform: "none", opacity: 1, offset: arrives + 0.05 },
+				{ transform: "none", opacity: 1, offset: 1 },
+			],
+			trip.ms,
+			"linear",
+		);
+		let arrived = false;
+		this.run(
+			trip.ms,
+			(elapsed) => {
+				const vehicle = trip.vehicle(elapsed);
+				if (elapsed > trip.leaves) this.ringed = { id: at };
+				if (elapsed >= trip.arrives && !arrived) {
+					arrived = true;
+					this.select(at);
+					this.beat(at);
+				}
+				if (paper) this.riding = vehicle && { leg, vehicle, backwards };
+				else if (vehicle) (disc ??= this.mover(leg, 1.25)).at(vehicle.t, vehicle.done, backwards);
+				else if (arrived) disc?.remove();
+				this.show(trip.eye(elapsed));
+			},
+			() => {
+				disc?.remove();
+				this.canvas?.el.removeAttribute(MAP_TRAVELER_ATTR);
+				this.mark(at);
+			},
+		);
+	}
+
 	/** Il fuoco della tastiera è su questo numero: se non si vede, la mappa ci si sposta, senza sceglierlo. */
 	reveal(id: string) {
 		const index = this.route.stops.findIndex((stop) => stop.id === id);
 		if (index < 0 || !this.camera) return;
-		const { x, y } = this.pinAt(index);
+		const { x, y, visible } = this.pinAt(index);
 		const { width, height } = this.size;
 		const inset = this.inset();
-		if (x > inset.left && x < width - inset.right && y > inset.top && y < height - inset.bottom) return;
+		if (visible && x > inset.left && x < width - inset.right && y > inset.top && y < height - inset.bottom) return;
 		this.halt();
 		this.aim = "free";
-		this.show(cameraWith(this.route.stops[index].at, visibleCenter(this.size, inset), this.camera.zoom, this.size));
+		const { at } = this.route.stops[index];
+		this.show(isEye(this.camera) ? { ...this.camera, x: at.x, y: at.y } : cameraWith(at, visibleCenter(this.size, inset), this.camera.zoom, this.size));
 		this.rest();
 	}
 
-	/** Tutto l'itinerario: la mappa si allarga e il mezzo disegna la strada, una tappa alla volta. */
+	/** Tutto l'itinerario: la mappa si allarga e il mezzo disegna la strada, una tappa alla volta. Inclinata, si arriva dal mondo. */
 	playAll() {
 		this.halt();
 		this.chosen = null;
@@ -390,23 +537,61 @@ export class TripMapStage {
 			this.rest();
 			return;
 		}
-		const { stops, legs } = this.route;
+		if (isEye(target)) return this.fromAfar(target);
 		const moved = Math.abs(from.zoom - target.zoom) > 0.01 || Math.hypot(from.x - target.x, from.y - target.y) > 1e-6;
-		const move = flight(from, target, this.size);
+		const move = this.toward(target, OPEN_MS);
 		let start = moved ? 420 : 60;
-		const drawings = legs.map((leg, i): Drawing => {
+		const drawings = this.route.legs.map((leg, i): Drawing => {
 			const [a, b] = [toScreen(leg.start, target, this.size), toScreen(leg.end, target, this.size)];
 			const ms = leg.mode === "aereo" ? 1300 : Math.hypot(b.x - a.x, b.y - a.y) > 60 ? 900 : 560;
 			const drawing = { leg: i, start, ms, ease: easeTravel, ride: true };
 			start += ms + PAUSE_MS;
 			return drawing;
 		});
-		const beats = drawings.flatMap(({ leg, start: at, ms }) => [{ stop: legs[leg].from, at }, { stop: legs[leg].to, at: at + ms }]).filter(({ stop, at }, i, all) => i === 0 || stop !== all[i - 1].stop || at - all[i - 1].at > PAUSE_MS + 1);
+		const beats = this.beats(drawings);
 		this.run(Math.max(OPEN_MS, start), (elapsed) => {
-			while (beats.length > 0 && elapsed >= beats[0].at) this.beat(stops[beats.shift()!.stop].id);
+			beats(elapsed);
 			this.draw(drawings, elapsed);
-			this.show(moved ? move.camera(easeOut(elapsed / OPEN_MS)) : target);
+			this.show(moved ? move.camera(elapsed) : target);
 		});
+	}
+
+	/** Il globo gira e si avvicina al viaggio; poi la strada si disegna, senza mezzo. */
+	private fromAfar(target: Eye) {
+		const globe = descent(target, this.size, this.inset());
+		let start = globe.ms;
+		const drawings = this.route.legs.map((leg, i): Drawing => {
+			const ms = leg.mode === "aereo" ? DRAW_PLANE_MS : DRAW_MS;
+			start += ms;
+			return { leg: i, start: start - ms, ms, ease: easeDraw, ride: false };
+		});
+		const beats = this.beats(drawings);
+		// Dal mondo i numeri sono uno sull'altro: i nomi tornano quando ci si ferma.
+		for (const { label } of this.pins.values()) label.setAttribute("data-side", "none");
+		this.gl?.passing(true);
+		this.run(
+			start,
+			(elapsed) => {
+				const eye = globe.eye(elapsed);
+				// Nello stesso livello di zoom dell'arrivo i riquadri sono già i suoi.
+				if (Math.floor(eye.zoom) >= Math.floor(target.zoom)) this.gl?.passing(false);
+				beats(elapsed);
+				this.draw(drawings, elapsed);
+				this.show(eye);
+			},
+			() => this.gl?.passing(false),
+		);
+	}
+
+	/** Un numero risponde quando la strada lo lascia, e quando lo raggiunge. */
+	private beats(drawings: readonly Drawing[]) {
+		const { stops, legs } = this.route;
+		const due = drawings
+			.flatMap(({ leg, start, ms }) => [{ stop: legs[leg].from, at: start }, { stop: legs[leg].to, at: start + ms }])
+			.filter(({ stop, at }, i, all) => i === 0 || stop !== all[i - 1].stop || at - all[i - 1].at > PAUSE_MS + 1);
+		return (elapsed: number) => {
+			while (due.length > 0 && elapsed >= due[0].at) this.beat(stops[due.shift()!.stop].id);
+		};
 	}
 
 	// ── a tutto schermo, e ritorno ───────────────────────────────────────────
@@ -443,7 +628,7 @@ export class TripMapStage {
 			OPEN_MS,
 			(elapsed) => this.show(move.camera(easeOut(elapsed / OPEN_MS))),
 			() => clip.cancel(),
-			true,
+			Infinity,
 		);
 	}
 
@@ -456,13 +641,14 @@ export class TripMapStage {
 		if (!from || to.width === 0 || prefersReducedMotion()) return then();
 		const card = { width: to.width, height: to.height };
 		const target = this.fromBox(fitRoute(this.route, card, inset), card, to);
-		const move = flight(from, target, this.size);
+		// Inclinata si raddrizza chiudendosi: piatta davvero la rimette `dock()`.
+		const move = this.toward(isEye(from) ? eyeOf(target, this.size, { x: to.left + to.width / 2, y: to.top + to.height / 2 }) : target, CLOSE_MS, CLOSE_MS);
 		// Tengono l'ultimo fotogramma: fra la fine e lo smontaggio lo schermo intero tornerebbe a vedersi.
 		for (const el of shell.querySelectorAll(`[${MAP_CHROME_ATTR}]`)) {
 			el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CHROME_OUT_MS, easing: EASE_OUT, fill: "forwards" });
 		}
 		shell.animate([{ clipPath: "inset(0px round 0px)" }, { clipPath: this.clip(to, 28) }], { duration: CLOSE_MS, easing: EASE_OUT, fill: "forwards" });
-		this.run(CLOSE_MS, (elapsed) => this.show(move.camera(easeOut(elapsed / CLOSE_MS))), then, true);
+		this.run(CLOSE_MS, (elapsed) => this.show(move.camera(elapsed)), then, Infinity);
 	}
 
 	/** La camera di una card, spostata perché dallo schermo intero si veda la stessa cosa nello stesso punto. */
@@ -476,7 +662,20 @@ export class TripMapStage {
 
 	// ── un movimento alla volta ──────────────────────────────────────────────
 
-	private run(ms: number, frame: (elapsed: number) => void, end: () => void = () => {}, firm = false) {
+	/** Da qui a lì. Inclinata si gira e si alza intanto, e ci mette il tempo suo se non se ne dice un altro. */
+	private toward(to: View, ms: number, tilted?: number): { ms: number; camera: (elapsed: number) => View } {
+		const from = this.camera ?? to;
+		if (isEye(from) && isEye(to)) {
+			const move = hop(from, to, this.size);
+			const lasts = tilted ?? move.ms;
+			return { ms: lasts, camera: (elapsed) => move.eye(Math.min(1, elapsed / lasts) * move.ms) };
+		}
+		const move = flight(from, to, this.size);
+		return { ms, camera: (elapsed) => move.camera(easeOut(elapsed / ms)) };
+	}
+
+	/** `firm`: per quanto un tocco non la ferma. Di solito il tempo del secondo clic di un doppio clic. */
+	private run(ms: number, frame: (elapsed: number) => void, end: () => void = () => {}, firm = DOUBLE_MS) {
 		const started = performance.now();
 		let handle = 0;
 		let over = false;
@@ -488,6 +687,7 @@ export class TripMapStage {
 			this.firmUntil = 0;
 			this.rider?.remove();
 			this.rider = null;
+			this.riding = null;
 			this.drawn = this.route.legs.map(() => 1);
 			end();
 			this.rest();
@@ -501,7 +701,7 @@ export class TripMapStage {
 		};
 		this.root.setAttribute(MAP_STATE_ATTR, "moving");
 		this.stopMotion = finish;
-		this.firmUntil = firm ? Infinity : started + DOUBLE_MS;
+		this.firmUntil = started + firm;
 		step();
 	}
 
@@ -529,17 +729,25 @@ export class TripMapStage {
 		return this.route.stops.findIndex((stop) => stop.id === this.chosen);
 	}
 
-	private target(): Camera {
+	private target(): View {
+		const { route, size } = this;
 		const index = this.chosenIndex();
 		const inset = this.inset();
-		if (this.route.stops.length === 0) return cameraWith({ x: 0.5, y: 0.5 }, visibleCenter(this.size, inset), 0, this.size);
-		return this.aim === "stop" && index >= 0 ? stopCamera(this.route, index, this.size, inset) : fitRoute(this.route, this.size, inset);
+		if (route.stops.length === 0) return cameraWith({ x: 0.5, y: 0.5 }, visibleCenter(size, inset), 0, size);
+		const near = this.aim === "stop" && index >= 0;
+		if (this.tilted) return near ? stopEye(route, index, size, inset) : wholeEye(route, size, inset);
+		return near ? stopCamera(route, index, size, inset) : fitRoute(route, size, inset);
 	}
 
 	/** La tappa scelta è già dove la si guarda. */
 	private there(): boolean {
 		const index = this.chosenIndex();
 		if (!this.camera || index < 0) return true;
+		// Inclinata ci si arriva in due modi, dietro un mezzo o volando: basta che sia lei al centro, e che nessuno l'abbia spostata.
+		if (isEye(this.camera)) {
+			const { at } = this.route.stops[index];
+			return this.aim === "stop" && Math.hypot(at.x - this.camera.x, at.y - this.camera.y) * worldPx(this.camera.zoom) < 2;
+		}
 		const target = stopCamera(this.route, index, this.size, this.inset());
 		const off = toScreen(target, this.camera, this.size);
 		return Math.abs(target.zoom - this.camera.zoom) < 0.01 && Math.hypot(off.x - this.size.width / 2, off.y - this.size.height / 2) < 2;
@@ -547,6 +755,12 @@ export class TripMapStage {
 
 	private measure() {
 		this.size = { width: this.root.clientWidth, height: this.root.clientHeight };
+		this.canvas?.resize(this.size, this.ratio);
+	}
+
+	/** Pixel veri per pixel del layout. */
+	private get ratio() {
+		return window.devicePixelRatio * appZoom(this.root);
 	}
 
 	/** In un posto nuovo si vede subito l'inquadratura giusta. */
@@ -575,8 +789,8 @@ export class TripMapStage {
 
 	// ── il disegno ───────────────────────────────────────────────────────────
 
-	private show(camera: Camera) {
-		const still = this.camera?.x === camera.x && this.camera.y === camera.y && this.camera.zoom === camera.zoom;
+	private show(camera: View) {
+		const still = this.camera !== null && sameView(this.camera, camera);
 		this.camera = camera;
 		if (!still) this.gl?.jump(camera);
 		// Col fondo acceso dipinge `drawnAt`, nello stesso fotogramma in cui il mondo si sposta.
@@ -599,38 +813,51 @@ export class TripMapStage {
 		if (!this.stopMotion) this.select(this.chosen);
 	}
 
-	private pinAt(index: number) {
-		const stop = this.route.stops[index];
-		const at = toScreen(stop.at, this.camera!, this.size);
-		return { x: at.x + stop.fan, y: at.y };
+	/** Dove cade un punto a schermo, e se il globo lo nasconde. */
+	private place(p: Point): Seen {
+		const { gl, size } = this;
+		const camera = this.camera!;
+		if (gl && isEye(camera)) return { ...gl.project(p), visible: see(p, 0, camera, size).visible };
+		return { ...toScreen(p, camera, size), visible: true };
+	}
+
+	private pinAt(index: number): Seen {
+		const { at, fan } = this.route.stops[index];
+		const { x, y, visible } = this.place(at);
+		return { x: x + fan, y, visible };
 	}
 
 	private paint() {
 		const { camera, size, route } = this;
 		if (!camera || size.width === 0) return;
+		const pins = route.stops.map((_, i) => this.pinAt(i));
+		// Prima la tela, che legge i colori: dopo aver spostato i numeri il browser rifarebbe i conti dello stile.
+		if (isEye(camera)) {
+			const holes = pins.map(({ x, y }, i) => ({ x, y, radius: GAP_PX + (route.stops[i].id === this.chosen ? 8 : 0) }));
+			this.canvas?.paint({ eye: camera, size, route, drawn: this.drawn, holes, riding: this.riding });
+		}
 		for (const [i, stop] of route.stops.entries()) {
 			const pin = this.pins.get(stop.id);
 			if (!pin) continue;
-			const { x, y } = this.pinAt(i);
+			const { x, y, visible } = pins[i];
 			pin.el.style.transform = `translate(${x}px, ${y}px)`;
 			pin.el.style.visibility = "visible";
+			pin.el.toggleAttribute(BEHIND_ATTR, !visible);
 		}
 		// Più lontano da un numero grande, o da una fila di numeri nello stesso posto.
 		const gap = (index: number) => {
 			const { id, together } = route.stops[index];
 			return (id === this.chosen ? 8 : 0) + (together - 1) * 13;
 		};
-		const path = route.legs.map((leg, i) => legPath(leg, camera, size, { from: gap(leg.from), to: gap(leg.to) }, this.drawn[i] ?? 1)).join("");
-		for (const line of this.road) line.setAttribute("d", path);
+		const path = isEye(camera) ? "" : route.legs.map((leg, i) => legPath(leg, camera, size, { from: gap(leg.from), to: gap(leg.to) }, this.drawn[i] ?? 1)).join("");
+		for (const line of this.road) if (line.getAttribute("d") !== path) line.setAttribute("d", path);
 
 		if (this.ring) {
 			const index = (id?: string) => route.stops.findIndex((stop) => stop.id === id);
 			const [a, b] = [index(this.ringed?.id), index(this.ringed?.to)];
-			this.ring.style.visibility = a < 0 ? "hidden" : "visible";
-			if (a >= 0) {
-				const [p, q, t] = [this.pinAt(a), this.pinAt(b < 0 ? a : b), this.ringed?.t ?? 0];
-				this.ring.style.transform = `translate(${p.x + (q.x - p.x) * t}px, ${p.y + (q.y - p.y) * t}px)`;
-			}
+			const [p, q, t] = [pins[a], pins[b < 0 ? a : b], this.ringed?.t ?? 0];
+			this.ring.style.visibility = p?.visible && q.visible ? "visible" : "hidden";
+			if (p) this.ring.style.transform = `translate(${p.x + (q.x - p.x) * t}px, ${p.y + (q.y - p.y) * t}px)`;
 		}
 		this.moved?.();
 	}
@@ -647,7 +874,7 @@ export class TripMapStage {
 		let on = 0;
 		const place = () => {
 			if (!this.camera) return;
-			const p = toScreen(curveAt(leg, on), this.camera, this.size);
+			const p = this.place(curveAt(leg, on));
 			el.style.transform = `translate(${p.x}px, ${p.y}px) scale(${scale})`;
 		};
 		this.moved = place;
@@ -725,7 +952,12 @@ export class TripMapStage {
 		const rank = (id: string) => (id === this.chosen ? 0 : id === this.today ? 1 : 2);
 		const order = stops.map((_, i) => i).sort((a, b) => rank(stops[a].id) - rank(stops[b].id) || a - b);
 		const sides = placeLabels(
-			stops.map((stop, i) => ({ ...this.pinAt(i), radius: stop.id === this.chosen ? 23 : 15, label: stop.named ? (this.pins.get(stop.id)?.width ?? 0) : 0 })),
+			stops.map((stop, i) => {
+				const { x, y, visible } = this.pinAt(i);
+				// Dietro il globo non c'è: né il suo nome, né il posto che toglierebbe agli altri.
+				if (!visible) return { x: -Infinity, y: -Infinity, radius: 0, label: 0 };
+				return { x, y, radius: stop.id === this.chosen ? 23 : 15, label: stop.named ? (this.pins.get(stop.id)?.width ?? 0) : 0 };
+			}),
 			this.size,
 			order,
 			over,

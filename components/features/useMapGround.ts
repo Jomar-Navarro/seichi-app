@@ -17,7 +17,7 @@ export type MapStatus = "waiting" | "ready" | "failed" | "unsupported";
 export function useMapGround(
 	stage: TripMapStage | null,
 	look: MapLook,
-	on: { status: (status: MapStatus) => void; extraFailed: () => void },
+	on: { status: (status: MapStatus) => void; extraFailed: () => void; reliefFailed: () => void; reliefCame: () => void },
 ) {
 	const gl = useRef<MapGl | null>(null);
 	const latest = useRef({ look, on });
@@ -61,8 +61,10 @@ export function useMapGround(
 					failed: (what, error) => {
 						if (what === "base") return fail(error);
 						logClientError("[mappa]", error);
-						latest.current.on.extraFailed();
+						if (what === "relief") latest.current.on.reliefFailed();
+						else latest.current.on.extraFailed();
 					},
+					reliefCame: () => latest.current.on.reliefCame(),
 				});
 				stage.attach(gl.current);
 			} catch (error) {

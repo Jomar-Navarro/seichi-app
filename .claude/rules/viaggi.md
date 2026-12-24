@@ -13,12 +13,7 @@ paths:
   - "lib/stops-motion.ts"
   - "components/UI/stops-motion.ts"
   - "components/features/useStopsMotion.ts"
-  - "lib/trip-map.ts"
-  - "lib/map-*.ts"
-  - "lib/places.ts"
-  - "components/UI/trip-map-stage.ts"
   - "components/UI/traveler.ts"
-  - "components/features/useMapGround.ts"
   - "supabase/migrations/*trips*.sql"
   - "supabase/migrations/*budget_plans*.sql"
   - "supabase/migrations/*trip_tasks*.sql"
@@ -33,8 +28,9 @@ paths:
 # Viaggi
 
 Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget`,
-`fase-viaggi-tappe`, `fase-viaggi-movimento` e `fase-viaggi-mappa`. Il contratto sui soldi è
-`docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`.
+`fase-viaggi-tappe` e `fase-viaggi-movimento`. Il contratto sui soldi è
+`docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`. La mappa delle
+tappe ha le sue regole in `mappa.md`.
 
 ## Le parole
 
@@ -105,31 +101,6 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
    e uno senza nome compare di colpo. Dal viaggio all'elenco volano gli elementi veri, non le copie di
    `journey-motion.ts`: lo scheletro ha già le tappe (`tripPreview`).
 7. **Il mezzo non si ricava dal testo**: NULL vuol dire «non detto».
-
-## La mappa
-
-1. **`maplibre-gl` lo importa solo `lib/map-gl.ts`, e quel file si carica solo con `loadMapGl()`.**
-   Perché: un `import` normale porta 255 KB in ogni pagina. Numeri, strada e movimento sono nostri
-   (`trip-map-stage.ts`): niente `Marker`, `Popup` né `flyTo()`.
-2. ⚠️ **Verso i servizi escono solo i riquadri della zona e il testo di «Dove»**: mai il nome del
-   viaggio, le date, le persone, l'alloggio, un importo. Una richiesta nuova entra nello scenario
-   «che cosa esce» e nell'inventario dei dati (#135).
-3. **Il punto lo sceglie chi scrive la tappa**, e cambiare il testo lo toglie. Mai cercarlo da un nome
-   già salvato. Perché: due città hanno lo stesso nome.
-4. **Ciò che la mappa mostra sta anche nell'elenco**, e senza mappa la pagina non perde niente. Un
-   guasto ha «Riprova», un browser senza WebGL no; foto o rilievo muti lasciano la mappa semplice.
-5. **L'attribuzione si vede sempre** (`MapCredits`, e sotto i posti trovati): è la condizione per usare
-   i servizi. Quello della ricerca è gratuito solo per un uso non commerciale.
-6. **Ciò che si scrive sopra la mappa porta `data-map-over`**, o un nome gli finisce sotto.
-7. **Il fondo si accende e si spegne sulla sola tela** (`seen()`), mai sul suo contenitore: lì dentro
-   stanno anche i numeri. Perché: sparivano per tutta l'attesa, e `toBeVisible()` non se ne accorge.
-8. **Il fondo può andarsene mentre lo si guarda** (iOS toglie la scheda grafica): tra `lost` e il
-   ritorno lo stile non si tocca, e i numeri li sposta la scena. Un'attesa riparte quando si torna
-   nell'app, e la ricerca di un posto si rifà. Perché: in secondo piano il tempo passa e non arriva
-   niente.
-9. **La scena e lo schermo intero tagliano con `overflow-clip`**, mai `overflow-hidden`, che per il
-   browser scorre ancora. Perché: portando in vista un numero lontano, da tastiera o con un lettore di
-   schermo, tutta la schermata scivolava via coi suoi comandi.
 
 ## Il resto dell'app
 

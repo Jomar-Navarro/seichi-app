@@ -1192,9 +1192,16 @@ export const it = {
 				title: "Le tappe sulla mappa",
 				/** Il nome della mappa quando ci si arriva con la tastiera: non si legge a schermo. */
 				hands: "Mappa: le frecce la spostano, + e − la ingrandiscono e la riducono",
+				handsTilted: "Mappa in 3D: le frecce la spostano, + e − la ingrandiscono e la riducono, Maiusc e le frecce la girano e la inclinano",
 				open: "Apri la mappa a tutto schermo",
 				back: "Torna alle tappe",
 				all: "Mostra tutte le tappe",
+				/** Il bottone che la inclina: ciò che ci si legge sopra, e il suo nome intero. */
+				tilt: "3D",
+				tiltName: "Mappa in 3D",
+				tiltHint: "Con due dita la giri e la inclini",
+				/** Mancano le montagne, il resto c'è. */
+				reliefFailed: "Il rilievo non risponde: per ora mancano i monti.",
 				count: { one: "{n} tappa sulla mappa", other: "{n} tappe sulla mappa" },
 				hint: "Tocca un numero per andarci",
 				pin: "Tappa {n}, {place}",

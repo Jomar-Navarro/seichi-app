@@ -40,6 +40,7 @@ export function useTripMap(present: boolean) {
 	const [asked, setAsked] = useState(0);
 	const [full, setFull] = useState(false);
 	const [kinds, setKinds] = useState(false);
+	const [tilted, setTilted] = useState(false);
 	// Lo schermo intero può finire senza che nessuno lo chiuda: la finestra si allarga, o se ne va
 	// l'ultima tappa con un punto. Segnato ancora aperto, si riaprirebbe da solo.
 	const [before, setBefore] = useState({ wide, present });
@@ -47,13 +48,17 @@ export function useTripMap(present: boolean) {
 		setBefore({ wide, present });
 		setFull(false);
 		setKinds(false);
+		setTilted(false);
 		if (!wide || !present) setChosen(null);
 		if (!present) setStatus("waiting");
 	}
 	const alive = status === "waiting" || status === "ready";
 	return {
 		status,
-		setStatus,
+		setStatus(next: MapStatus) {
+			setStatus(next);
+			if (next !== "ready") setTilted(false);
+		},
 		/** Una tappa, o nessuna. Anche la stessa di prima: la mappa ci torna, se intanto è andata altrove. */
 		choose(id: string | null) {
 			setKinds(false);
@@ -62,7 +67,14 @@ export function useTripMap(present: boolean) {
 		},
 		/** Cresce a ogni scelta. */
 		asked,
-		setFull,
+		/** Si apre, e si riapre, sempre piatta (D30). */
+		setFull(open: boolean) {
+			setFull(open);
+			setTilted(false);
+		},
+		/** Il 3D è acceso. */
+		tilted,
+		setTilted,
 		/** Il pannello mostra i tipi di mappa. */
 		kinds,
 		setKinds,
@@ -164,6 +176,9 @@ export default function TripMap({
 	const dates = useTripDates();
 	const dark = useTheme().resolved === "dark";
 	const { wide, full, status, setStatus, choose, asked, kinds, setKinds } = map;
+	/** La mappa si usa dov'è, o a tutto schermo; nella card è una figura. */
+	const usable = !still && (wide || full);
+	const tilted = map.tilted && usable && status === "ready";
 
 	// Il pannello che salva copre la mappa: la tappa nuova compare quando si torna a vederla.
 	const [stops, setStops] = useState(trip.stops);
@@ -176,6 +191,8 @@ export default function TripMap({
 
 	const wanted = useSyncExternalStore(subscribeKind, savedKind, () => "mappa" as const);
 	const [mute, setMute] = useState<MapKind | null>(null);
+	/** Il rilievo non risponde: la mappa si inclina lo stesso. */
+	const [bare, setBare] = useState(false);
 	const kind = mute === wanted ? "mappa" : wanted;
 	const look = useMemo<MapLook>(() => ({ kind, dark, locale, hide: route.stops.map((stop) => stop.place) }), [kind, dark, locale, route]);
 
@@ -197,6 +214,11 @@ export default function TripMap({
 			// Col pannello dei tipi aperto lo dice lui.
 			if (!kinds) announce(kindFailed);
 		},
+		reliefFailed: () => {
+			setBare(true);
+			announce(words.reliefFailed);
+		},
+		reliefCame: () => setBare(false),
 	});
 	useEffect(() => {
 		// Se non arriva lo dirà la pagina vera, che la chiede di nuovo.
@@ -225,7 +247,6 @@ export default function TripMap({
 	const notice = useRef<HTMLDivElement>(null);
 	const cardHost = useRef<HTMLDivElement>(null);
 	const shell = useRef<HTMLDivElement>(null);
-	const usable = !still && (wide || full);
 
 	// La mappa e il suo avviso si danno il cambio, e chi se ne va porta via il fuoco: passa a chi resta.
 	// ⚠️ Non in `useLayoutEffect`: chiudendo lo schermo intero la pagina è inerte finché non ha finito `useDialog`.
@@ -250,15 +271,29 @@ export default function TripMap({
 		// `missing`: i numeri che se ne vanno con la mappa tornano nuovi, e la scena deve ritrovarli.
 	}, [stage, route, today, missing]);
 	useLayoutEffect(() => void stage?.root.classList.toggle("map-over-photo", kind === "satellite"), [stage, kind]);
-	useLayoutEffect(() => stage?.setHands(usable ? words.hands : null), [stage, usable, words.hands]);
+	const hands = tilted ? words.handsTilted : words.hands;
+	useLayoutEffect(() => stage?.setHands(usable ? hands : null), [stage, usable, hands]);
+	useLayoutEffect(() => stage?.tilt(tilted), [stage, tilted]);
 	useLayoutEffect(() => {
 		if (shows > 0) stage?.playAll();
 	}, [stage, shows]);
 
 	const controls = (
 		<>
-			<MapRound ref={kindsButton} label={words.kind} icon={<Layers size={22} strokeWidth={1.75} aria-hidden />} active={kinds} expanded={kinds} onClick={() => setKinds(!kinds)} />
+			<MapRound ref={kindsButton} label={words.kind} icon={<Layers size={22} strokeWidth={1.75} aria-hidden />} expanded={kinds} onClick={() => setKinds(!kinds)} />
 			<MapRound label={words.all} icon={<RouteIcon size={22} strokeWidth={1.75} aria-hidden />} onClick={showAll} />
+			{status === "ready" && (
+				<MapRound
+					label={words.tiltName}
+					icon={<span className="text-note font-semibold">{words.tilt}</span>}
+					pressed={tilted}
+					onClick={() => {
+						// Riaccendendolo il rilievo che non rispondeva si richiede.
+						setBare(false);
+						map.setTilted(!tilted);
+					}}
+				/>
+			)}
 		</>
 	);
 	const from = chosen < 0 ? null : directionsFrom(stops, chosen);
@@ -296,8 +331,10 @@ export default function TripMap({
 		</>
 	) : null;
 
-	/** Con i tipi di mappa aperti lo dice già il loro pannello. */
-	const mutes = mute === wanted && !kinds;
+	/** Ciò che manca alla mappa. Con i tipi aperti, il loro lo dice già il pannello. */
+	const lacks = [mute === wanted && !kinds && kindFailed, bare && tilted && words.reliefFailed].filter(Boolean).join(" ");
+	/** Le quote sono di Mapterhorn, come le foto: col 3D acceso si nomina su ogni tipo di mappa. */
+	const credited = tilted && kind !== "satellite" ? "rilievo" : kind;
 
 	const note = !missing ? null : status === "failed" ? (
 		<MapNote title={words.failed} hint={words.listStays} onRetry={() => setStatus("waiting")} />
@@ -325,13 +362,13 @@ export default function TripMap({
 			{stage && createPortal(<TripMapPins route={route} today={today} chosen={picked} onPick={pick} onReach={(id) => stage.reveal(id)} />, stage.overlay)}
 
 			<div className="hidden xl:flex absolute right-4 top-4 flex-col gap-3">{wide && controls}</div>
-			{wide && (panel || mutes) && (
+			{wide && (panel || lacks) && (
 				<div {...{ [PANEL_ATTR]: "", [MAP_OVER_ATTR]: "" }} className="absolute left-4 bottom-4 w-[414px] max-w-[calc(100%-11.5rem)] p-5 rounded-card surface-sheet">
 					{panel}
-					{mutes && <p className={`text-note text-muted ${panel ? "mt-4" : ""}`}>{kindFailed}</p>}
+					{lacks && <p className={`text-note text-muted ${panel ? "mt-4" : ""}`}>{lacks}</p>}
 				</div>
 			)}
-			<MapCredits kind={kind} links stacked className="hidden xl:block absolute right-3.5 bottom-4" />
+			<MapCredits kind={credited} links stacked className="hidden xl:block absolute right-3.5 bottom-4" />
 
 			<MapCredits kind={kind} links={false} className="xl:hidden absolute left-2.5 bottom-2.5 max-w-[calc(100%-3.75rem)]" />
 			<button
@@ -359,7 +396,7 @@ export default function TripMap({
 					label={words.title}
 					back={words.back}
 					controls={controls}
-					credits={<MapCredits kind={kind} links className="mx-3 mb-2.5 sm:mr-0 sm:mb-0 pointer-events-auto" />}
+					credits={<MapCredits kind={credited} links className="mx-3 mb-2.5 sm:mr-0 sm:mb-0 pointer-events-auto" />}
 					onClosed={() => {
 						choose(null);
 						map.setFull(false);
@@ -367,11 +404,11 @@ export default function TripMap({
 				>
 					{note && <div className={panel ? "mb-5" : ""}>{note}</div>}
 					{panel}
-					{panel && mutes && <p className="mt-4 text-note text-muted">{kindFailed}</p>}
+					{panel && lacks && <p className="mt-4 text-note text-muted">{lacks}</p>}
 					{!panel && !note && (
 						<div role="status">
 							<h2 className="text-section">{plural(words.count, route.stops.length, locale)}</h2>
-							<p className="text-note text-muted">{mutes ? kindFailed : words.hint}</p>
+							<p className="text-note text-muted">{lacks || (tilted ? words.tiltHint : words.hint)}</p>
 						</div>
 					)}
 				</FullMap>

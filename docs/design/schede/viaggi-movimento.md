@@ -113,16 +113,20 @@ proposto qui):
 
 ## 5. Il 3D (#320)
 
-Un bottone «3D» sulla mappa a tutto schermo. Spento all'apertura, ogni volta (D30).
+Un bottone «3D» dove la mappa si usa: a tutto schermo sul telefono, accanto all'elenco sul computer.
+Spento all'apertura, ogni volta (D30).
 
 ### Cosa si vede
 
-- **Dal mondo al viaggio**: il globo gira e si avvicina, 3600; poi la strada si disegna, 520 a
-  tratta e 900 in aereo.
-- **In treno**: la mappa si inclina, 1000, e segue un trenino di tre carrozze che escono dal numero
-  e ci rientrano, 4200. All'arrivo si raddrizza un po', 900.
+- **Accendendolo** la mappa si alza da dove si trova, 1000; spegnendolo si stende, 1000.
+- **Dal mondo al viaggio**, toccando «Mostra tutte le tappe»: il globo sta fermo 500, gira e si
+  avvicina, 3600; poi la strada si disegna, 520 a tratta e 900 in aereo.
+- **In treno**: la mappa si avvicina, 1000 (1500 se deve andare lontano o girarsi molto), e segue un
+  trenino di tre carrozze che escono dal numero e ci rientrano, 4200. All'arrivo si raddrizza un po', 900.
 - **In aereo**: un aereo di carta si alza, vira e atterra, 3600. L'ombra resta a terra, legata a lui
   da un filo di punti.
+- **Con gli altri mezzi** si segue la stessa strada, col disco della mappa piatta.
+- **Fra due tappe lontane** nessun mezzo: la mappa ci vola inclinata, 1400.
 
 Il dito trascina, gira e inclina la mappa. Un tocco a metà riparte da dove si è.
 
@@ -133,10 +137,16 @@ Il dito trascina, gira e inclina la mappa. Un tocco a metà riparte da dove si �
 | inclinazione in viaggio | 64° | 60° |
 | inclinazione all'arrivo | 48° | 48° |
 | sguardo rispetto alla rotta | +58°, che cala di 26° | +48°, che cala di 26° |
-| zoom ai capi, e a metà | 7,5 → 7,25 | 6 → 5,35 |
+| zoom ai capi, e a metà (Tokyo – Kyoto, Fukuoka – Seul) | 7,5 → 7,25 | 6 → 5,35 |
 | quota massima | a terra | 0,34 della distanza, esagerata apposta |
 
-Il rilievo è alzato di 3 volte: con le altezze vere, a questa distanza, il Fuji non si vede.
+Lo zoom viene dalla lunghezza della tratta. Da lontano la mappa si inclina meno, e a misura di globo
+per niente: inclinata, la Terra uscirebbe dallo schermo.
+
+Il rilievo è alzato di 3 volte per un viaggio largo come un paese: con le altezze vere il Fuji non si
+vede. Scende fino a 1,2 quando le tappe sono vicine (`reliefOf()`): a 3, nelle Alpi, le montagne
+coprono le città. Intorno al globo c'è il colore del cielo e non quello del mare, o la Terra non si
+stacca dallo sfondo.
 
 ### Con cosa è fatto
 
@@ -146,16 +156,14 @@ Il rilievo è alzato di 3 volte: con le altezze vere, a questa distanza, il Fuji
   profondità e schiarite secondo una luce fissa. Niente motore 3D, niente modelli da scaricare.
 - Sul chiaro le facce hanno un contorno sottile: carta chiara su terra chiara si perde.
 
-Il codice del prototipo è il file `mondo.js` dell'artifact. È un riferimento, non codice da
-incollare: non ha tipi, dizionari né test.
+I conti stanno in `lib/trip-map-depth.ts`, il disegno in `components/UI/trip-map-canvas.ts`.
 
 ### Trappole già pagate
 
 - **I numeri si spostano nello stesso fotogramma della strada**, dentro `render`. Con i `Marker` di
   MapLibre restavano un fotogramma indietro, e la strada si staccava da loro.
-- **`map.transform` non esiste più** nella 6: ciò che sta dietro il globo si calcola (oltre 72° dal
-  centro della vista).
-- **`setStyle()` toglie il rilievo**: al cambio di tema si rimette, dopo `styledata`.
+- **`map.transform` non esiste più** nella 6: ciò che sta dietro il globo si calcola (`see()`).
+- **`setStyle()` toglie il rilievo**: sta nello stile, insieme al globo e al cielo.
 - **La camera la muove un orologio nostro** con `jumpTo()` a ogni fotogramma, non `flyTo()`: è ciò
   che permette di fermarsi a metà e di ripartire da lì.
 - **I punti della strada saltano i numeri** (18 px intorno), o ci passano sopra.
@@ -164,14 +172,13 @@ incollare: non ha tipi, dizionari né test.
 - **Senza scheda grafica** (Playwright) un fotogramma dura centinaia di millisecondi: per
   fotografare un momento il tempo lo dà la prova, o le foto cadono a caso. E il disegno carica la
   macchina abbastanza da far cadere altri test.
-- **`filter` sulla tela** sfoca l'ombra: su Safari è da verificare. Senza, l'ombra è netta.
+- **`filter` sulla tela**, su Safari, non c'è: l'ombra morbida è quella (`shadowBlur`) di una forma
+  disegnata fuori dalla tela.
 
-### Da misurare prima di dire che è fatto
+### Quanto costa
 
-- fluidità su un iPhone e un Android veri, con la batteria a metà;
-- quanto scarica il rilievo: nel prototipo 1,8 MB per Giappone e Corea, con le quote arrotondate;
-  quelle di Mapterhorn pesano di più;
-- cosa succede senza WebGL: il bottone non si offre, e la mappa piatta resta.
+Il rilievo si scarica solo accendendo il 3D: le misure sono in `docs/storia/fase-viaggi-mappa-3d.md`.
+Senza WebGL il bottone non c'è, perché non c'è la mappa. La fluidità si giudica su un telefono vero.
 
 ## 6. Movimento ridotto
 
@@ -180,7 +187,7 @@ incollare: non ha tipi, dizionari né test.
 | tappa nuova, date, ingresso | dissolvenza |
 | cambio di città | il numero giusto è già pieno: nessun mezzo |
 | mappa, da una tappa all'altra | la mappa cambia di colpo, e sfuma |
-| 3D | il bottone c'è: la mappa si inclina di colpo, nessun viaggio e nessun globo che gira |
+| 3D | il bottone c'è: la mappa si inclina di colpo e sfuma, nessun viaggio e nessun globo che gira |
 
 `flyTo()` e `easeTo()` non usano mai `essential`, che scavalca la preferenza.
 

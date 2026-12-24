@@ -8,7 +8,7 @@ paths:
   - "components/UI/sheet-motion.ts"
   - "components/UI/useSheetMotion.ts"
   - "components/UI/*-motion.ts"
-  - "components/UI/trip-map-stage.ts"
+  - "components/UI/trip-map-*.ts"
   - "components/UI/useRollingDigits.ts"
   - "components/UI/useInkDrop.ts"
   - "lib/digits.ts"
@@ -56,8 +56,8 @@ D28 nella v2. Per le tappe e la mappa dei viaggi, `viaggi-movimento.md` (D29, D3
    larghezze o margini; da JavaScript con `element.animate()`, senza `fill`, e
    chiedendo `prefersReducedMotion()`. Mai un ciclo `requestAnimationFrame`.
    Perché: si ferma mentre React monta la pagina, cioè proprio durante il gesto.
-   Unica eccezione la camera della mappa (`trip-map-stage.ts`), che non è un
-   `transform`.
+   Unica eccezione la camera della mappa (`trip-map-stage.ts`, e la sua quota in
+   `map-gl.ts`), che non è un `transform`.
    Ciò che si può interrompere usa la molla (`lib/spring.ts`).
 
 ## I pannelli (#280)

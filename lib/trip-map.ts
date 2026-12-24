@@ -175,7 +175,7 @@ export function keepInWorld(camera: Camera, { height }: Size): Camera {
 }
 
 /** La libreria riporta la longitudine fra −180 e 180; il viaggio può stare un giro più in là. */
-export function nearestWorld(camera: Camera, { stops }: Route): Camera {
+export function nearestWorld<C extends Camera>(camera: C, { stops }: Route): C {
 	if (stops.length === 0) return camera;
 	const xs = stops.map((stop) => stop.at.x);
 	const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
@@ -293,7 +293,7 @@ export function bezier(css: string): (t: number) => number {
 /** Un punto ogni 8 pixel: lo sa anche `stroke-dasharray` di `TripMapStage`. */
 export const DOT_STEP = 8;
 /** I punti si fermano prima del numero. */
-const GAP_PX = 18;
+export const GAP_PX = 18;
 /** Quanto si disegna fuori dal bordo, perché scorrendo non si veda nascere. */
 const MARGIN_PX = 40;
 

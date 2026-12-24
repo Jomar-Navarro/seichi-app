@@ -41,6 +41,16 @@ export const SOFTWARE_WEBGL = { args: ["--use-gl=angle", "--use-angle=swiftshade
 
 export async function fakeMaps(context: BrowserContext): Promise<MapServers> {
 	const servers: MapServers = { asked: [], down: new Set(), places: [], hold: null };
+	// Le ombre dei monti si disegnano trasparenti, senza calcolarle: a zero metri non se ne vedono, e senza scheda
+	// grafica costavano più di tutto il resto. Un fotogramma arrivava a 13 secondi, e sulle macchine lente della
+	// CI cadevano scenari sani. Se dopo un aggiornamento di MapLibre il 3D torna lento, si guardi questo nome.
+	await context.addInitScript(() => {
+		const { shaderSource } = WebGL2RenderingContext.prototype;
+		WebGL2RenderingContext.prototype.shaderSource = function (shader, source) {
+			const shades = source.includes("standard_hillshade");
+			shaderSource.call(this, shader, shades ? source.replace(/void main\(\)[^]*$/, "void main() { fragColor = vec4(0.0); }") : source);
+		};
+	});
 	const serviceOf = (request: Request) => HOSTS[new URL(request.url()).host];
 	await context.route(
 		(url) => url.host in HOSTS,
