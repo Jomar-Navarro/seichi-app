@@ -27,7 +27,9 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  * t11 stringendo la finestra il 3D resta acceso → «sul computer»;
  * t12 il rilievo arrivato tardi non toglie la frase → «Il rilievo che non risponde»;
  * t13 il disco dell'auto nasce prima di partire → «Il mezzo fa la strada»;
- * t14 un dito non ferma il 3D che si spegne → «Un dito la ferma».
+ * t14 un dito non ferma il 3D che si spegne → «Un dito la ferma»;
+ * t15 scendendo dal mondo si chiede ogni livello → «Mostra tutte»;
+ * t16 i riquadri larghi si ritagliano (`zoomLevelsToOverscale`) → «Mostra tutte».
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
 // Il 3D disegnato dal processore tiene la pagina occupata per secondi a ogni fotogramma: con i tempi
@@ -87,6 +89,12 @@ const release = (page: Page) =>
 		const at = w.__clock!;
 		w.__clock = null;
 		w.__skew += at - performance.now();
+	});
+
+/** La scena si sposta in un fotogramma, e la libreria disegna in quello dopo. */
+const drawnAgain = (page: Page) =>
+	page.evaluate(async () => {
+		for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next));
 	});
 
 // ── dove stanno i numeri ───────────────────────────────────────────────────
@@ -253,26 +261,44 @@ test("Il mezzo fa la strada: treno e aereo sulla tela, l'auto col suo disco, anc
 	}
 });
 
-test("«Mostra tutte»: dal mondo al viaggio", async ({ page, account }) => {
+test("«Mostra tutte»: dal mondo al viaggio, coi riquadri larghi che non restano al posto di quelli buoni", async ({ page, account, maps }) => {
 	await installClock(page);
 	await openStops(page, account);
 	await expand(page);
+	// Da vicino: i riquadri larghi del viaggio non ci sono ancora.
+	await settleOn(page, "Tokyo");
 	await rise(page);
 	const labels = page.locator("[data-map-stop] [data-map-part=label]");
+	let before = 0;
+	/** Le strade chieste da quando si parte, senza quelle del mondo intero (livelli 0 e 1). */
+	const roads = () =>
+		maps.asked
+			.slice(before)
+			.filter((a) => a.service === "base")
+			.flatMap((a) => /\/([2-9]|1\d)\/\d+\/\d+(?=\.pbf)/.exec(a.url)?.[0] ?? []);
 
 	await freeze(page);
+	before = maps.asked.length;
 	await page.getByRole("button", { name: "Mostra tutte le tappe" }).click();
 	await departed(page);
 	await advance(page, 100);
 	await expect.poll(async () => apart(await pin(page, "Tokyo"), await pin(page, "Osaka"))).toBeLessThan(15);
 	await expect(page.locator('[data-map-stop] [data-map-part=label][data-side="none"]')).toHaveCount(3);
 	for (const label of await labels.all()) await expect(label).toBeHidden();
+	// A metà strada, un passo alla volta: la libreria sceglie i riquadri quando disegna.
+	for (let step = 0; step < 7; step++) {
+		await advance(page, 400);
+		await drawnAgain(page);
+	}
+	expect(roads()).toEqual([]);
 
 	await advance(page, 30_000);
 	await still(page);
 	await expect.poll(async () => apart(await pin(page, "Tokyo"), await pin(page, "Osaka"))).toBeGreaterThan(60);
 	for (const place of ["Tokyo", "Kyoto", "Osaka"]) await expect(button(page, place)).toBeInViewport();
 	await expect(page.locator('[data-map-stop] [data-map-part=label]:not([data-side="none"])').first()).toBeVisible();
+	// L'orizzonte, che si vedeva già scendendo: un riquadro suo, non un ritaglio di quello del mondo.
+	await expect.poll(roads).toContain("/4/14/5");
 });
 
 test("Un dito la ferma, e resta inclinata; col destro si gira solo in 3D", async ({ page, account }) => {
@@ -336,7 +362,7 @@ test("Un dito la ferma, e resta inclinata; col destro si gira solo in 3D", async
 	await page.mouse.down();
 	await page.mouse.move(130, 180, { steps: 4 });
 	await expect(paper(page)).toHaveCount(0);
-	await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+	await drawnAgain(page);
 	const held = await pin(page, "Tokyo");
 	await page.mouse.move(190, 180, { steps: 6 });
 	await expect.poll(async () => Math.round((await pin(page, "Tokyo")).x - held.x)).toBe(60);
