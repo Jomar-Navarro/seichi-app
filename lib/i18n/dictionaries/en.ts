@@ -669,7 +669,7 @@ export const en: Dictionary = {
 		summary: {
 			send: "Send the summary",
 			copy: "Copy the summary",
-			hint: "A text message, for those who don't use Seichi.",
+			hint: "A plain-text message, for those who don't use Seichi.",
 			copied: "Summary copied: paste it into the group chat.",
 			notSent: "Sharing did not work: you can copy the summary.",
 			failed: "The summary could not be copied: the browser does not allow it.",

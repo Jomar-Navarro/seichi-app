@@ -124,7 +124,7 @@ semplice: nome e date, speso in tutto, la parte di ognuno e quanto ha pagato, i 
 fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
 
 - **Chi scrive ha il suo nome**, quello del profilo, e sta in fondo: in una chat «tu» è chi
-  legge. Senza un nome è «Io».
+  legge. Senza un nome, o se un altro del gruppo ha lo stesso, è «Io».
 - **Dove non si può condividere** il bottone è «Copia il riepilogo», già prima del tocco.
   L'esito prende il posto della frase sotto. Chiudere il foglio del telefono non è un errore.
 - **A viaggio chiuso c'è ancora**: è quando serve di più.

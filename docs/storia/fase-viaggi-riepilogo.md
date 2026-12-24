@@ -22,7 +22,8 @@ tocco. L'altra metà della issue è il cambio di oggi.
 
 - **Chi scrive sta in fondo, e i pagamenti seguono l'ordine dei nomi**, come nella tavola. Il
   pannello tiene l'ordine di `settleUp()`, che comincia da chi deve di più.
-- **Il nome del profilo, intero, com'è scritto.** Senza nome «Io» (e «Anna → me»). Mai
+- **Il nome del profilo, intero, com'è scritto.** Senza nome «Io» (e «Anna → me»), e così pure
+  se un altro del gruppo ha lo stesso nome: «Marco → Marco» non direbbe chi paga. Mai
   `displayName`: ripiega sull'inizio dell'indirizzo email, che finirebbe nella chat di altri.
 - **Il nome si legge con la pagina**, una riga di `profiles` in parallelo alle letture del viaggio.
   Quello del layout sul telefono non c'è: lì la promise della barra laterale non parte (#108).
@@ -51,6 +52,9 @@ tocco. L'altra metà della issue è il cambio di oggi.
 - **WebKit ha avuto condivisioni che restano appese** dopo la chiusura del foglio (bug 216913 e
   231995, corretti): la promise non risponde e ogni `share()` dopo è rifiutata. Per questo il
   bottone non si spegne mentre aspetta, e il tocco dopo lo porta su «Copia».
+- **A viaggio chiuso il profilo può cambiare valuta, e il messaggio ne porta il simbolo nuovo**,
+  come il pannello (#171: cambia il simbolo, non i numeri). Chi lo riceve non può saperlo:
+  l'unica via per averlo giusto è mandarlo prima di cambiare valuta.
 - **Condivisione e appunti esistono solo in un contesto sicuro**: dalla LAN in http il bottone è
   «Copia» e dice di non poterlo fare. Sul telefono si prova dal deploy.
 

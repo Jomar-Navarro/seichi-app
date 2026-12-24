@@ -75,6 +75,12 @@ Per pareggiare
 Io → Anna € 290,00`);
 	});
 
+	it("se un altro del gruppo si chiama come me sono «Io», e si capisce chi paga chi", () => {
+		const text = tripSummary(japan([-290, 290, 0]), { ...IT, myName: " anna" });
+		expect(text).toContain("\nIo € 260,00, ho pagato € 110,00\n");
+		expect(after(text)).toEqual(["Per pareggiare\nIo → Anna € 290,00"]);
+	});
+
 	it("senza la data di ritorno dice da quando", () => {
 		const trip = { ...japan([-150, 290, -140]), end_date: null };
 		expect(tripSummary(trip, IT)).toMatch(/^Giappone, dal 3 novembre\nSpeso in tutto/);
