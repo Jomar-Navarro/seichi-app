@@ -50,8 +50,9 @@ uno per uno:
   una tendina e una voce non ce l'ha;
 - **il `router.refresh()` chiesto prima di chiudere**: il passo arriva al router
   come un ritorno, e Next scarta un refresh ancora in volo senza rifarlo. Non si
-  perde niente, perché ogni action che scrive chiama `revalidatePath` e la sua
-  risposta porta già la pagina nuova. Controllate una per una.
+  perde niente, perché ogni action che scrive dati mostrati sotto un pannello
+  chiama `revalidatePath`, e la sua risposta porta già la pagina nuova.
+  Controllate una per una.
 
 ### Trovato dalla revisione
 
@@ -59,6 +60,12 @@ uno per uno:
 ricevuta e, un attimo dopo, il pannello sotto, i passi sono due: il secondo parte
 quando arriva il primo, e scartava la navigazione chiesta lì. Ora a ogni passo
 guarda se in cima c'è ancora una voce nostra.
+
+⚠️ E la correzione ne portava un altro, trovato rileggendola: dalla mappa a tutto
+schermo «Registra la spesa dell'alloggio» chiude il pannello della tappa, ma sotto
+resta la mappa con la sua voce. Aspettare la pagina voleva dire aspettare la rete
+di un secondo, coi tocchi fermi. `beforeNextPanel()` ora aspetta la voce del
+pannello chiuso, non tutte; chi naviga le aspetta tutte, come prima.
 
 ### Il collaudo
 
@@ -72,6 +79,9 @@ guarda se in cima c'è ancora una voce nostra.
    finestra dura pochi millisecondi;
 4. chiusi in due momenti il visore e il pannello sotto, la pagina chiesta si apre.
 
+E in `viaggi-mappa.spec.ts`: dalla mappa a tutto schermo la spesa dell'alloggio si
+apre subito, con la rete allungata a mezzo minuto perché non sia lei ad aprirla.
+
 Lo scenario «riaprendo mentre esce» di `foglio.spec.ts` aspettava la fine della
 chiusura per non cadere nella #316: ora riapre subito.
 
@@ -82,4 +92,5 @@ Controprove, ciascuna con la sua build, e ognuna cade nel punto del suo difetto:
 - il ricordo che non guarda l'indirizzo: dalla pagina nuova si torna da soli a
   quella di prima;
 - `sync()` che non aspetta il passo in volo: il pannello appena aperto sparisce;
-- `whenModalEntryGone()` che si ferma al primo passo: la pagina della regola non si apre.
+- `whenModalEntryGone()` che si ferma al primo passo: la pagina della regola non si apre;
+- `beforeNextPanel()` che aspetta la voce della pagina: la spesa dell'alloggio non si apre.

@@ -50,7 +50,8 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   p37 · `overflow-hidden` sullo schermo intero al posto di `clip`: cade «molto più a sud»;
  *   p38 · `canDrawMap()` non chiesto dallo scheletro (`TripMap`): cade «senza WebGL»;
  *   p39 · dopo un gesto la cronologia non si riconta (`useCloseOnBack`): cade «girando un tablet»;
- *   p40 · `visibilitychange` non ascoltato in `TripPlaceField`: cade «tornando da un'altra app la ricerca si rifà».
+ *   p40 · `visibilitychange` non ascoltato in `TripPlaceField`: cade «tornando da un'altra app la ricerca si rifà»;
+ *   p41 · `beforeNextPanel()` che aspetta la voce della pagina: cade «la spesa dell'alloggio si apre subito».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -180,6 +181,36 @@ test("dalla card allo schermo intero e ritorno: una tappa si sceglie, si apre, e
 	await expect(opener(page)).toBeFocused();
 	expect((await pin(page, "Tokyo")).x).toBeCloseTo(tokyo.x, 0);
 	expect((await pin(page, "Tokyo")).y).toBeCloseTo(tokyo.y, 0);
+});
+
+/**
+ * Chiuso il pannello della tappa, sotto resta lo schermo intero con la sua voce. Aspettando che la
+ * cronologia tornasse alla pagina si aspettava la rete di un secondo, coi tocchi fermi (#328). Qui la
+ * rete dura mezzo minuto: se la spesa si apre, non è stata lei.
+ */
+test("dalla mappa a tutto schermo la spesa dell'alloggio si apre subito, e Indietro torna alla mappa", async ({ page, account }) => {
+	const id = await japan(account);
+	await openStops(page, account, id);
+	await ready(page);
+	await opener(page).click();
+	await full(page).getByRole("button", { name: "Tappa 1, Tokyo, oggi" }).click();
+	await full(page).getByRole("button", { name: /^1 Tokyo/ }).click();
+	const stop = page.getByRole("dialog", { name: "Tokyo", exact: true });
+	await expect(stop).toBeVisible();
+
+	await page.evaluate(() => {
+		const real = window.setTimeout;
+		window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) => real(run, ms === 1000 ? 30_000 : ms, ...rest)) as typeof window.setTimeout;
+	});
+	await stop.getByRole("button", { name: /^Registra la spesa dell'alloggio/ }).click();
+	const expense = page.getByRole("dialog", { name: "Nuova spesa" });
+	await expect(expense, "senza aspettare la rete").toBeVisible();
+	await page.goBack();
+	await expect(expense).toHaveCount(0);
+	await expect(full(page)).toBeVisible();
+	await page.goBack();
+	await expect(full(page)).toHaveCount(0);
+	await expect(page).toHaveURL(new RegExp(`/viaggi/${id}/tappe$`));
 });
 
 test("trascinando da un numero si trascina la mappa, e i numeri restano sotto il dito", async ({ page, account }) => {

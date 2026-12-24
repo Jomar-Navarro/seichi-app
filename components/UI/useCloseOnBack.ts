@@ -239,15 +239,18 @@ export function useCloseOnBack(onClose: () => void) {
  * ancora nella pila. Confrontare la cronologia con la pila direbbe «niente da
  * togliere» e lascerebbe partire la navigazione che il ritorno scarterà.
  * Serve ai pannelli di primo livello che chiudono e navigano: nessuno chiude
- * un pannello annidato per navigare.
+ * un pannello annidato per navigare. Per aprirne un altro c'è `beforeNextPanel()`.
  *
  * ⚠️ E la guarda a ogni `popstate`, non si ferma al primo: il visore chiuso dalla
  * X e, un attimo dopo, il pannello sotto sono due passi. Il secondo parte quando
  * arriva il primo, e scarterebbe una navigazione chiesta lì.
  */
-export function whenModalEntryGone(timeoutMs = 1000): Promise<void> {
+export const whenModalEntryGone = (): Promise<void> => whenDownTo(0);
+
+/** Si risolve quando sopra la profondità `floor` non c'è più una voce nostra. */
+function whenDownTo(floor: number, timeoutMs = 1000): Promise<void> {
 	return new Promise((resolve) => {
-		if (historyDepth() === 0) {
+		if (historyDepth() <= floor) {
 			resolve();
 			return;
 		}
@@ -257,7 +260,7 @@ export function whenModalEntryGone(timeoutMs = 1000): Promise<void> {
 			resolve();
 		};
 		const onStep = () => {
-			if (historyDepth() === 0) done();
+			if (historyDepth() <= floor) done();
 		};
 		const timer = setTimeout(done, timeoutMs);
 		window.addEventListener("popstate", onStep);
@@ -282,8 +285,11 @@ function releaseTaps() {
 
 /**
  * Da un pannello a un altro (#319): va chiamata dopo aver chiuso il primo, e quando si risolve si
- * apre il secondo. Aspetta la cronologia (`whenModalEntryGone`) e intanto ferma i tocchi, che
- * tornano quando il pannello nuovo si monta (`useCloseOnBack`).
+ * apre il secondo. Aspetta la cronologia e intanto ferma i tocchi, che tornano quando il pannello
+ * nuovo si monta (`useCloseOnBack`).
+ *
+ * ⚠️ Aspetta che se ne vada la voce del pannello chiuso, non tutte: sotto può restarne uno, come
+ * la mappa a tutto schermo, e la pagina restava ferma un secondo intero, fino alla rete (#328).
  *
  * ⚠️ In quell'istante la pagina sotto è viva, e il secondo di un doppio tocco ci cadeva:
  * «Registra la spesa dell'alloggio» apriva la spesa e, dal «+» della barra lì sotto, anche «Nuovo
@@ -294,6 +300,7 @@ function releaseTaps() {
 export async function beforeNextPanel(): Promise<void> {
 	clearTimeout(tapsBack);
 	window.addEventListener("click", stopTap, true);
-	await whenModalEntryGone();
+	// Chi chiama ha appena chiesto di chiuderlo: React non l'ha ancora smontato, ed è quello in cima.
+	await whenDownTo(Math.max(0, wantedDepth() - 1));
 	tapsBack = setTimeout(releaseTaps, TAPS_BACK_MS);
 }
