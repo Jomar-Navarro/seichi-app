@@ -78,5 +78,9 @@ pagina non si ricarica. Era una lettura; può capitare a un salvataggio.
   `action={signOut}` nudo, `onKeyDown` spento fanno cadere ciascuna il suo
   scenario; tolto il controllo sulla risposta di `/auth/signout`, cade quello
   del 503.
+- Quel 503 però lo finge Playwright, e la route non gira. Che sia lei a darlo
+  quando `signOut()` fallisce lo prova `lib/signout-route.test.ts`, con le
+  dipendenze finte: ignorando l'errore, risponde 302 e cade.
+- Senza una prova sua: il ramo `onError` di `ClientErrorReporter`.
 - Non provato: un deploy vero, un telefono vero, VoiceOver (un pannello
   `aria-modal` potrebbe tenergli nascosto ciò che sta fuori).
