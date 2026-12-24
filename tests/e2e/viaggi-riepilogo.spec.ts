@@ -19,7 +19,7 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        l'inizio dell'indirizzo email;
  *   r6 · il bottone solo con dei pagamenti da fare: cade «a viaggio chiuso»;
  *   r7 · un'attesa prima di `share()` o `copy()`, come sarebbe chiedere il nome alla rete:
- *        cadono tutti, perché il tocco è già finito.
+ *        cadono tutti. A tocco finito la richiesta non c'è ancora, e quando arriva è rifiutata.
  */
 
 /** Cosa fa il foglio di condivisione del telefono finto. */
