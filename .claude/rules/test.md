@@ -111,8 +111,7 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
      un antenato trasparente moltiplicando le opacità (`fase-viaggi-mappa`);
    - nelle fixture il parametro si chiama `provide`, non `use`;
    - dopo un aggiornamento di Playwright, `npx playwright install chromium
-     firefox` (la CI aggiunge `--with-deps`, che porta le librerie di sistema
-     di Linux): senza, ogni test cade su `Executable doesn't exist` prima di
+     firefox`: senza, ogni test cade su `Executable doesn't exist` prima di
      aprire una pagina, e il rosso non dice niente dell'app.
    - una navigazione CLIENT si trattiene fermando il GET con `rsc: 1` e senza
      `next-router-prefetch` (`hold()` in `riga-al-dettaglio.spec.ts`);

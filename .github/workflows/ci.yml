@@ -197,8 +197,13 @@ jobs:
       - name: Audit della cache PWA
         run: npm run audit:pwa-cache
 
+      # Senza `--with-deps`: i runner di GitHub hanno già ogni libreria che i due
+      # browser chiedono, e quei 55 MB erano caratteri e codec. Il 2026-12-23
+      # `apt` li ha scaricati a 78 kB/s, e il giro è durato 25 minuti. Se un
+      # giorno ne mancasse una, Playwright si ferma prima di aprire una pagina e
+      # dice quale. `--only-shell`: il Chrome con la finestra qui non si apre.
       - name: Browser di Playwright
-        run: npx playwright install --with-deps chromium firefox
+        run: npx playwright install --only-shell chromium firefox
 
       - name: Collaudo end-to-end
         run: npm run test:e2e -- --shard=${{ matrix.parte }}/${{ strategy.job-total }}
