@@ -1,6 +1,8 @@
 import { Map as GlMap, setWorkerUrl, type ErrorEvent, type GeoJSONSource } from "maplibre-gl";
 import { BASE_SOURCE, EXTRA_SOURCE, mapStyle, TAKEN_IMAGE, TAKEN_SOURCE, takenData, type MapLook, type Taken } from "@/lib/map-style";
+import type { Point } from "@/lib/stops-motion";
 import { lngLat, mercator, type Camera } from "@/lib/trip-map";
+import type { Eye } from "@/lib/trip-map-depth";
 
 /**
  * Il fondo della mappa: MapLibre, dietro un'interfaccia piccola (#320).
@@ -26,8 +28,8 @@ const MAX_ZOOM = 17;
 const DOUBLE_MS = 500;
 
 export interface MapGlEvents {
-	/** Si è disegnato un fotogramma, e la camera era questa. */
-	drawn: (camera: Camera) => void;
+	/** Si è disegnato un fotogramma, e la camera era questa: un `Eye` finché la mappa è inclinata. */
+	drawn: (camera: Camera | Eye) => void;
 	/** È arrivato il primo riquadro: c'è qualcosa da guardare. */
 	ready: () => void;
 	/** Il dispositivo ha tolto la scheda grafica alla pagina: non c'è più niente disegnato. Se torna, `ready`. */
@@ -36,12 +38,23 @@ export interface MapGlEvents {
 	grabbed: () => void;
 	/** La mappa si è fermata dopo un gesto. */
 	settled: () => void;
-	/** `base`: non c'è mappa. `extra`: mancano le foto o il rilievo, il resto sì. */
-	failed: (what: "base" | "extra", error: unknown) => void;
+	/**
+	 * `base`: non c'è mappa. `extra`: mancano le foto o il rilievo del tipo scelto, il resto sì.
+	 * `relief`: la mappa è inclinata, ma senza montagne.
+	 */
+	failed: (what: "base" | "extra" | "relief", error: unknown) => void;
 }
 
 export interface MapGl {
-	jump: (camera: Camera) => void;
+	/** Porta la camera lì. Un `Eye` vuole la mappa inclinata (`tilt`). */
+	jump: (camera: Camera | Eye) => void;
+	/**
+	 * Accende il 3D: il globo, il rilievo alzato di `relief` volte, il cielo, e i gesti che girano e
+	 * inclinano. `null` rimette la mappa piatta col nord in alto, com'era. Il rilievo si scarica solo da qui.
+	 */
+	tilt: (relief: number | null) => void;
+	/** Dove cade a schermo un punto a terra, sul rilievo: inclinata lo sa solo la libreria. */
+	project: (p: Point) => Point;
 	look: (look: MapLook) => void;
 	/** Dove stanno i numeri e i loro nomi: la mappa non scrive i suoi lì sotto. */
 	keepClear: (taken: readonly Taken[]) => void;
@@ -184,6 +197,11 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 
 	const gl: MapGl = {
 		jump: (to) => void map.jumpTo({ center: lngLat(to), zoom: to.zoom }),
+		tilt: () => {},
+		project: (p) => {
+			const { x, y } = map.project(lngLat(p));
+			return { x, y };
+		},
 		look(next) {
 			current = next;
 			// Solo se cambia: una sorgente già arrivata non manda altri riquadri, e sembrerebbe muta.
