@@ -221,9 +221,13 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		try {
 			const res = await fetch("/auth/signout", {
 				method: "POST",
+				// L'esito è quello del POST: il redirect a `/sign` non si segue, o una
+				// pagina che non si carica direbbe «non uscito» a chi è uscito. I
+				// cookie della risposta il browser li applica lo stesso.
+				redirect: "manual",
 				signal: AbortSignal.timeout(SIGN_OUT_TIMEOUT_MS),
 			});
-			if (!res.ok) throw new Error(`uscita rifiutata: ${res.status}`);
+			if (res.type !== "opaqueredirect") throw new Error(`uscita rifiutata: ${res.status}`);
 		} catch (e) {
 			// ⚠️ Sessione forse ancora aperta: il PIN resta.
 			logClientError("[app-lock] uscita:", e);
