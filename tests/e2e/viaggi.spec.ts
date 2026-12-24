@@ -32,6 +32,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        contanti di due valute», sulla riga degli yen;
  *   s18 · `min-h-44` rimesso sulla zona dell'importo di `TripExpenseSheet`: cade «su un
  *        telefono basso», sui chip sopra gli importi rapidi;
+ *   s19 · `ChoiceMenu` con `maxHeight: MAX_HEIGHT` fisso: cade «su un telefono basso»,
+ *        sull'elenco che esce dal bordo alto;
  */
 /** La riga della pagina che apre il pannello di gruppo, e quella dei contanti. */
 const group = (page: Page) => page.getByRole("button", { name: /^Con il gruppo/ });
@@ -528,8 +530,17 @@ test("su un telefono basso i chip delle valute non finiscono sotto gli importi r
 	await other.scrollIntoViewIfNeeded();
 	const box = (await other.boundingBox())!;
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
-	await expect(page.getByRole("listbox")).toBeVisible();
+	const list = page.getByRole("listbox");
+	await expect(list).toBeVisible();
 	await expect(typed).toHaveText(/^CNY\s*0$/);
+
+	// L'elenco sta tutto nella finestra, e scorrendo si arriva alla prima voce. Si aspetta la
+	// fine del movimento con cui nasce, o il riquadro è ancora più piccolo di com'è.
+	await list.evaluate((el) => Promise.all(document.getAnimations().map((a) => a.finished)).then(() => el.scrollTo(0, 0)));
+	const frame = (await list.boundingBox())!;
+	expect(frame.y, "il bordo alto").toBeGreaterThanOrEqual(0);
+	expect(frame.y + frame.height, "il bordo basso").toBeLessThanOrEqual(667);
+	await expect(list.getByRole("option").first()).toBeInViewport({ ratio: 1 });
 });
 
 /*

@@ -33,6 +33,8 @@ const OPTION_HEIGHT = 44;
 const MENU_PADDING = 16;
 /** Oltre, le voci scorrono dentro il menu: le categorie possono essere decine. */
 const MAX_HEIGHT = 320;
+/** Sotto queste voci l'elenco non si stringe, anche dove il posto non c'è. */
+const MIN_OPTIONS = 3;
 /** La larghezza minima, per un chip più stretto delle sue voci. */
 const MIN_WIDTH = 224;
 const EDGE = 16;
@@ -78,6 +80,7 @@ export default function ChoiceMenu({
 	const [place] = useState<{
 		left: number;
 		width: number;
+		maxHeight: number;
 		top?: number;
 		bottom?: number;
 		/** Dov'era il comando all'apertura: se si sposta, il menu si chiude. */
@@ -97,9 +100,16 @@ export default function ChoiceMenu({
 		const below = view.height - rect.bottom - NAV_CLEARANCE;
 		const above = rect.top - 8;
 		const at = { anchorTop: rect.top, anchorLeft: rect.left };
-		return below < needed && above > below
-			? { ...at, left, width: menuWidth, bottom: view.height - rect.top + 8 }
-			: { ...at, left, width: menuWidth, top: rect.bottom + 8 };
+		const up = below < needed && above > below;
+		/*
+		 * L'elenco non è più alto del posto sul lato scelto, o le prime voci escono dallo schermo e
+		 * non si raggiungono scorrendo (#307). Dove il posto basta non cambia niente.
+		 */
+		const room = (up ? above - EDGE : below) - (note ? NOTE_HEIGHT : 0);
+		const maxHeight = Math.max(MIN_OPTIONS * OPTION_HEIGHT + MENU_PADDING, Math.min(MAX_HEIGHT, room));
+		return up
+			? { ...at, left, width: menuWidth, maxHeight, bottom: view.height - rect.top + 8 }
+			: { ...at, left, width: menuWidth, maxHeight, top: rect.bottom + 8 };
 	});
 
 	// #165 — Esc chiude il menu e riporta il fuoco al comando.
@@ -186,7 +196,7 @@ export default function ChoiceMenu({
 						onClose(false);
 					}}
 					className="relative p-2 overflow-y-auto overscroll-contain scrollbar-none"
-					style={{ maxHeight: MAX_HEIGHT }}
+					style={{ maxHeight: place.maxHeight }}
 				>
 					{options.map((option, i) => {
 						const isSelected = option.value === selected;
