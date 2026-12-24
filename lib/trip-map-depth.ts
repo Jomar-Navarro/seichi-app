@@ -21,6 +21,8 @@ export interface Eye extends Camera {
 	/** Dove cade a schermo il punto guardato, dal centro della mappa, in pixel: un pannello copre il resto. */
 	dx: number;
 	dy: number;
+	/** Le tappe che inquadra: guarda alla loro quota media, non a quella del terreno sotto il centro. */
+	over?: readonly Point[];
 }
 
 export const isEye = (camera: Camera): camera is Eye => "pitch" in camera;
@@ -127,7 +129,7 @@ export function cameraOf({ x, y, zoom, dx, dy }: Eye): Camera {
 	return { x: x - dx / world, y: y - dy / world, zoom };
 }
 
-/** Dove cade a schermo un punto alto `metres` sul mare. */
+/** Dove cade a schermo un punto che sta `metres` più in alto di quello guardato. */
 export function see(p: Point, metres: number, eye: Eye, size: Size): Seen {
 	const lat = lngLat(p)[1] * RAD;
 	const lat0 = lngLat(eye)[1] * RAD;
@@ -187,19 +189,29 @@ const WHOLE_TILT = 50;
 const WHOLE_MAX_ZOOM = 9;
 const WHOLE_STEPS = 24;
 
+/** Di quanti metri un punto a terra sta sopra la quota media di `over`, coi monti alzati: 0 finché non si sa. */
+export type Rise = (p: Point, over: readonly Point[]) => number;
+
 /**
  * Tutto il viaggio, inclinato. `closest`: più vicino di così non si va. `sway`: di quanti gradi girerà
- * lo sguardo, da una parte e dall'altra: deve starci tutto anche allora.
+ * lo sguardo, da una parte e dall'altra: deve starci tutto anche allora, e coi monti di `rise`.
  */
-export function wholeEye(route: Route, size: Size, inset: Inset, closest = WHOLE_MAX_ZOOM, sway = 0): Eye {
-	const points = [...route.stops.map((stop) => stop.at), ...route.legs.flatMap((leg) => CURVE_SAMPLES.map((t) => curveAt(leg, t)))];
+export function wholeEye(
+	route: Route,
+	size: Size,
+	inset: Inset,
+	{ closest = WHOLE_MAX_ZOOM, sway = 0, rise = () => 0 }: { closest?: number; sway?: number; rise?: Rise } = {},
+): Eye {
+	const over = route.stops.map((stop) => stop.at);
+	const points = [...over, ...route.legs.flatMap((leg) => CURVE_SAMPLES.map((t) => curveAt(leg, t)))];
+	const heights = points.map((p) => rise(p, over));
 	/** L'arco di un aereo, che sta più in alto della sua ombra. */
-	const arcs = route.legs.flatMap((leg) => (leg.mode === "aereo" ? CURVE_SAMPLES.map((t) => ({ p: curveAt(leg, t), metres: altitudeAt(leg, t) })) : []));
+	const arcs = route.legs.flatMap((leg) => (leg.mode === "aereo" ? CURVE_SAMPLES.map((t) => ({ p: curveAt(leg, t), metres: altitudeAt(leg, t) + rise(curveAt(leg, t), over) })) : []));
 	const shift = offsets(size, inset);
 	const at = visibleCenter(size, inset);
 	const room = { width: Math.max(1, size.width - inset.left - inset.right), height: Math.max(1, size.height - inset.top - inset.bottom) };
 	const middle = { x: middleOf(points.map((p) => p.x)), y: middleOf(points.map((p) => p.y)) };
-	const whole: Eye = { ...middle, zoom: globeZoom(middle.y, size, inset), pitch: 0, bearing: 0, ...shift };
+	const whole: Eye = { ...middle, zoom: globeZoom(middle.y, size, inset), pitch: 0, bearing: 0, ...shift, over };
 
 	// Si parte dall'inquadratura piatta e si corregge guardando dove cade davvero ogni punto.
 	let { x, y, zoom } = eyeOf(fitRoute(route, size, inset), size, at);
@@ -210,9 +222,9 @@ export function wholeEye(route: Route, size: Size, inset: Inset, closest = WHOLE
 	const radius = (eye: Eye) => worldPx(eye.zoom) / Math.cos(lngLat(eye)[1] * RAD);
 	for (let i = 0; i < WHOLE_STEPS; i++) {
 		zoom = Math.min(zoom, closest);
-		const eye: Eye = { x, y, zoom, pitch: tiltAt(zoom, WHOLE_TILT), bearing: 0, ...shift };
+		const eye: Eye = { x, y, zoom, pitch: tiltAt(zoom, WHOLE_TILT), bearing: 0, ...shift, over };
 		const looks = sway === 0 ? [eye] : [-1, 1].map((side): Eye => ({ ...eye, bearing: side * sway * tiltShare(zoom) }));
-		const seen = looks.flatMap((look) => points.map((p) => see(p, 0, look, size)));
+		const seen = looks.flatMap((look) => points.map((p, j) => see(p, heights[j], look, size)));
 		if (seen.some((p) => !p.visible)) {
 			zoom -= 0.4;
 			continue;
@@ -268,6 +280,7 @@ export function blend(from: Eye, to: Eye, t: number): Eye {
 		bearing: from.bearing + turn(from.bearing, to.bearing) * t,
 		dx: lerp(from.dx, to.dx, t),
 		dy: lerp(from.dy, to.dy, t),
+		over: to.over,
 	};
 }
 
@@ -463,10 +476,10 @@ const TOUR_MOST_MS = 15_000;
 const TOUR_FASTEST = 0.6;
 
 /** Di ogni tratta si vedono sempre i due capi: è così che si capisce chi va dove, anche se nel viaggio intero sono vicini. */
-export function tour(route: Route, whole: Eye, size: Size, inset: Inset): Tour {
+export function tour(route: Route, whole: Eye, size: Size, inset: Inset, rise?: Rise): Tour {
 	const globe = descent(whole, size, inset);
 	const plans = route.legs.map((leg) => {
-		const eye = wholeEye({ stops: [route.stops[leg.from], route.stops[leg.to]], legs: [leg] }, size, inset, TOUR_CLOSEST, TOUR_SWAY);
+		const eye = wholeEye({ stops: [route.stops[leg.from], route.stops[leg.to]], legs: [leg] }, size, inset, { closest: TOUR_CLOSEST, sway: TOUR_SWAY, rise });
 		// Sul globo intero non si gira: si vedrebbe la Terra dondolare.
 		const sway = (leg.end.x < leg.start.x ? -TOUR_SWAY : TOUR_SWAY) * tiltShare(eye.zoom);
 		const look = (x: number): Eye => ({ ...eye, bearing: lerp(-sway, sway, sine(x)) });

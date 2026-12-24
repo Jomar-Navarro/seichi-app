@@ -595,7 +595,7 @@ export class TripMapStage {
 	/** Il globo gira e si avvicina al viaggio; poi si va su una tratta alla volta, dove il suo mezzo parte e disegna la strada, e si torna a vederle tutte. */
 	private visitAll(whole: Eye) {
 		const { legs } = this.route;
-		const trip = tour(this.route, whole, this.size, this.inset());
+		const trip = tour(this.route, whole, this.size, this.inset(), this.rise);
 		const beats = this.beats(trip.rides.map(({ leaves, arrives }, leg) => ({ leg, start: leaves, ms: arrives - leaves })));
 		const views = [...trip.views];
 		let ride = -1;
@@ -781,13 +781,15 @@ export class TripMapStage {
 		return this.route.stops.findIndex((stop) => stop.id === this.chosen);
 	}
 
+	private readonly rise = (p: Point, over: readonly Point[] = []) => this.gl?.rise(p, over) ?? 0;
+
 	private target(): View {
 		const { route, size } = this;
 		const index = this.chosenIndex();
 		const inset = this.inset();
 		if (route.stops.length === 0) return cameraWith({ x: 0.5, y: 0.5 }, visibleCenter(size, inset), 0, size);
 		const near = this.aim === "stop" && index >= 0;
-		if (this.tilted) return near ? stopEye(route, index, size, inset) : wholeEye(route, size, inset);
+		if (this.tilted) return near ? stopEye(route, index, size, inset) : wholeEye(route, size, inset, { rise: this.rise });
 		return near ? stopCamera(route, index, size, inset) : fitRoute(route, size, inset);
 	}
 
@@ -1009,7 +1011,7 @@ export class TripMapStage {
 		const { size } = this;
 		const { stops } = this.route;
 		const seen = (i: number): Seen => {
-			const at = see(stops[i].at, 0, from, size);
+			const at = see(stops[i].at, this.rise(stops[i].at, from.over), from, size);
 			return { ...at, x: at.x + stops[i].fan };
 		};
 		const order = leg ? [leg.from, leg.to].map((i) => nameHolder(stops, i)).filter((i) => i >= 0) : this.order();
@@ -1027,7 +1029,8 @@ export class TripMapStage {
 		const all = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
 		const rim = [{ ...all, right: RIM }, { ...all, left: width - RIM }, { ...all, bottom: RIM }, { ...all, top: height - RIM }];
 		const road = ROAD_SAMPLES.map((t): LabelBox => {
-			const { x, y } = see(curveAt(leg, t), altitudeAt(leg, t), from, this.size);
+			const p = curveAt(leg, t);
+			const { x, y } = see(p, altitudeAt(leg, t) + this.rise(p, from.over), from, this.size);
 			return { left: x - ROAD_ROOM, right: x + ROAD_ROOM, top: y - ROAD_ROOM, bottom: y + ROAD_ROOM };
 		});
 		return [rim, road];

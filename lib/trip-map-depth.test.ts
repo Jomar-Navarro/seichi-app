@@ -491,6 +491,30 @@ describe("il giro di tutte le tratte", () => {
 		}
 	});
 
+	it("fra i monti si guarda alla quota delle tappe, e chi sta in basso non finisce sotto il pannello", () => {
+		const route = trip(stop("Valle", 46.68387, 7.86638), stop("Cima", 46.54749, 7.9854, "treno"));
+		const [valley, peak] = route.stops;
+		// Una valle e una cima a 18 km, con la cresta in mezzo, coi monti alzati.
+		const ground = (p: Point) => (p.y === valley.at.y ? 1000 : p.y === peak.at.y ? 6000 : 7000);
+		const rise = (p: Point, over: readonly Point[]) => ground(p) - over.reduce((sum, q) => sum + ground(q), 0) / over.length;
+		const outside = (used?: typeof rise) =>
+			SCREENS.map(({ size, inset }) => {
+				const { views, eye, rides } = tour(route, wholeEye(route, size, inset), size, inset, used);
+				expect(views[0].from.over).toEqual([valley.at, peak.at]);
+				return Math.max(
+					...[rides[0].leaves, rides[0].arrives].flatMap((ms) =>
+						[valley.at, peak.at].map((p) => {
+							const { x, y } = see(p, rise(p, [valley.at, peak.at]), eye(ms), size);
+							return Math.max(inset.left - x, x - (size.width - inset.right), inset.top - y, y - (size.height - inset.bottom));
+						}),
+					),
+				);
+			});
+		for (const out of outside(rise)) expect(out).toBeLessThan(3);
+		// Senza contarli almeno su uno schermo un capo uscirebbe.
+		expect(Math.max(...outside())).toBeGreaterThan(10);
+	});
+
 	it("due tappe vicine, un puntino nel viaggio intero, si leggono", () => {
 		const { size, inset } = PHONE;
 		const between = (leg: Leg, eye: Eye) => {
