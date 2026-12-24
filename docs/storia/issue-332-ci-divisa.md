@@ -65,11 +65,11 @@ Scartate:
   port 0.0.0.0:54322/tcp: address already in use`. Linux dà alle connessioni in uscita una porta fra
   32768 e 60999, e quelle di `supabase/config.toml` stanno lì in mezzo. Chi prende la 54322 la tiene per
   un altro minuto dopo aver chiuso, e Docker non riesce ad aprirla. Mentre il database parte ne sono
-  impegnate circa 180 su 28.232 (una misura sola), e allo stack ne servono due: a conti fatti fallisce un
-  avvio su ottanta, e con sei avvii per giro sarebbe un giro rosso su quattordici, per niente. Il primo
-  passo dei due job riserva 54320-54329: il kernel le salta, Docker le prende lo stesso. Scartati un
-  secondo tentativo alla cieca, che nasconderebbe anche gli altri guasti, e porte diverse in
-  `config.toml`, che toccherebbero lo sviluppo in locale.
+  impegnate circa 180 (una misura sola), e Linux comincia dalle pari, che sono 14.116: la 54322 è una di
+  quelle. A conti fatti fallisce un avvio su ottanta, e con sei avvii per giro sarebbe un giro rosso su
+  quattordici, per niente. Il primo passo dei due job riserva 54320-54329: il kernel le salta, Docker le
+  prende lo stesso. Scartati un secondo tentativo alla cieca, che nasconderebbe anche gli altri guasti, e
+  porte diverse in `config.toml`, che toccherebbero lo sviluppo in locale.
 - **`apt`.** `playwright install --with-deps` scaricava a ogni giro 55 MB di caratteri e codec. Il
   2026-12-23 sono arrivati a 78 kB/s: dodici minuti fermi, venticinque in tutto. I runner hanno già le
   librerie dei due browser. Senza, e con `--only-shell` che salta il Chrome con la finestra, il passo

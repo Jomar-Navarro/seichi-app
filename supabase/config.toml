@@ -25,8 +25,6 @@ project_id = "seichi-app"
 [api]
 enabled = true
 # Port to use for the API URL.
-# Le porte 5432x di questo file: la CI riserva 54320-54329 (`ci.yml`, #332). Chi ne cambia una la
-# cambia anche lì, o in un giro a caso il database non parte.
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
@@ -51,6 +49,8 @@ enabled = false
 
 [db]
 # Port to use for the local database URL.
+# Le porte 5432x di questo file: la CI riserva 54320-54329 (`ci.yml`, #332). Chi ne cambia una la
+# cambia anche lì, o in un giro a caso il database non parte.
 port = 54322
 # Port used by db diff command to initialize the shadow database.
 shadow_port = 54320

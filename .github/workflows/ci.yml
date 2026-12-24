@@ -124,8 +124,8 @@ jobs:
     steps:
       # Le porte di `supabase/config.toml` stanno fra quelle che Linux dà alle
       # connessioni in uscita (32768-60999). Se una si prende la 54322, anche se è
-      # già chiusa, il database non parte: così il kernel le salta. Sta per primo
-      # perché vale solo per le connessioni che vengono dopo.
+      # chiusa da poco, il database non parte: così il kernel le salta. Sta per
+      # primo perché vale solo per le connessioni che vengono dopo.
       - name: Porte di Supabase
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
 
