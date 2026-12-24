@@ -237,9 +237,9 @@ export const it = {
 		/** Al posto della frase sopra, con un viaggio aperto e ancora niente di annotato (#309). */
 		offlineInvite: "Saldi e movimenti tornano con la rete. Intanto puoi annotare una spesa e confermarla dopo.",
 		offlineBack: "Torna alla home",
-		/** Banner in-sessione (rete caduta durante l'uso, non un'apertura a
-		 *  freddo): `experimental.useOffline`, non il service worker. */
-		offlineRetrying: "Sei offline — riprova da solo appena torni in rete",
+		/** Sotto «Sei offline», quando la rete cade con l'app aperta. Ciò che è in attesa
+		 *  vive nella memoria della pagina (`experimental.useOffline`): chiusa l'app, si perde. */
+		offlineWaiting: "Quello che salvi aspetta la rete, e si perde se chiudi l'app.",
 		updateAvailable: "È disponibile una nuova versione di Seichi",
 		updateNeeded: "Ricarica per continuare. Ciò che non hai salvato andrà riscritto.",
 		updateReload: "Ricarica",

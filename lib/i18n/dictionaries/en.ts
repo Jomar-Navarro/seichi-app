@@ -128,7 +128,7 @@ export const en: Dictionary = {
 		offlineDescription: "Balances and transactions come back with the connection.",
 		offlineInvite: "Balances and transactions come back with the connection. Meanwhile you can note an expense and confirm it later.",
 		offlineBack: "Back to home",
-		offlineRetrying: "You're offline — retries on its own once you reconnect",
+		offlineWaiting: "What you save waits for the connection, and is lost if you close the app.",
 		updateAvailable: "A new version of Seichi is available",
 		updateNeeded: "Reload to continue. Anything you haven't saved will need retyping.",
 		updateReload: "Reload",

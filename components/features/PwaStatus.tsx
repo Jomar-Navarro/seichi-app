@@ -4,12 +4,26 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import { RefreshCw, Share, WifiOff, X } from "lucide-react";
 import { useOffline } from "next/offline";
 import { useI18n } from "@/components/features/I18nProvider";
+import OfflineNoteSheet from "@/components/features/OfflineNoteSheet";
+import { useOfflineBookmark } from "@/components/features/useOfflineNotes";
+import TextAction from "@/components/UI/TextAction";
 import { getNewVersionCount, getServerNewVersionCount, subscribeNewVersion } from "@/lib/new-version";
+import type { OfflineBookmark } from "@/lib/offline-notes";
 
 const IOS_HINT_KEY = "seichi-pwa-ios-hint-dismissed";
 
 /** Non c'è nulla a cui iscriversi: la risposta non cambia durante la vita del componente. */
 const subscribeNever = () => () => {};
+
+function subscribeNetwork(onChange: () => void) {
+	window.addEventListener("online", onChange);
+	window.addEventListener("offline", onChange);
+	return () => {
+		window.removeEventListener("online", onChange);
+		window.removeEventListener("offline", onChange);
+	};
+}
+const isDisconnected = () => !navigator.onLine;
 
 /**
  * Va bene solo iOS + non già installata + non già respinta in passato.
@@ -29,9 +43,9 @@ function shouldShowIosHint() {
 }
 
 /**
- * La riga dismissibile che i tre avvisi qui sotto condividono — stessa forma
+ * La riga che la versione nuova e il suggerimento di iOS condividono — stessa forma
  * di `JobHealthNotice.tsx` (issue #81: anello via box-shadow, non bordo, per
- * lo stesso motivo — il colore è traslucido). Locale a questo file: i tre
+ * lo stesso motivo — il colore è traslucido). Locale a questo file: gli
  * avvisi della Fase 25 sono nuovi e nascono già uniformi, mentre unificarla
  * con `JobHealthNotice` (Fase 17b, un file diverso con la propria storia)
  * è un refactoring a sé, non un effetto collaterale di questa fase.
@@ -65,9 +79,9 @@ function Notice({
 
 /**
  * Tre avvisi minori della Fase 25 (PWA), montati insieme perché condividono
- * la stessa forma (`Notice` sopra) e lo stesso ciclo di vita (client-only,
- * nessuno dei tre ha nulla da dire in un render server): rete assente
- * DURANTE l'uso, aggiornamento disponibile, suggerimento di installazione iOS.
+ * lo stesso ciclo di vita (client-only, nessuno dei tre ha nulla da dire in un
+ * render server): rete assente DURANTE l'uso, aggiornamento disponibile,
+ * suggerimento di installazione iOS.
  *
  * Montato da `app/(main)/layout.tsx`, non dal root layout: riguardano l'app
  * autenticata che si usa ogni giorno, non le pagine di benvenuto/accesso —
@@ -76,8 +90,22 @@ function Notice({
  * questa fase precede il blocco PIN). La registrazione VERA del service
  * worker è `<SerwistProvider>` in app/layout.tsx — quello sì app-wide,
  * perché l'installabilità deve funzionare anche da /welcome.
+ *
+ * ⚠️ Il pannello per annotare (#309) sta fuori dagli avvisi: la rete che torna
+ * toglie l'avviso che l'ha aperto, non ciò che si sta scrivendo.
  */
 export default function PwaStatus() {
+	/** Il segnalibro con cui il pannello si è aperto, o `null` da chiuso. */
+	const [noting, setNoting] = useState<OfflineBookmark | null>(null);
+	return (
+		<>
+			<Notices onNote={setNoting} />
+			{noting && <OfflineNoteSheet bookmark={noting} onClose={() => setNoting(null)} />}
+		</>
+	);
+}
+
+function Notices({ onNote }: { onNote: (bookmark: OfflineBookmark) => void }) {
 	const { t } = useI18n();
 
 	// `experimental.useOffline` (next.config.ts): rete che cade DURANTE l'uso —
@@ -85,8 +113,15 @@ export default function PwaStatus() {
 	// la copre app/~offline via il service worker). Il framework fa già il
 	// retry da solo; questo hook è SOLO la parte del contratto che manca senza
 	// consumarlo — dirlo all'utente invece di lasciare un bottone che sembra
-	// bloccato senza spiegazione.
-	const isOffline = useOffline();
+	// bloccato senza spiegazione. Ciò che aspetta vive nella memoria della pagina:
+	// chiusa l'app si perde, e una spesa in viaggio si può annotare (#309).
+	//
+	// ⚠️ E finché è il browser a dire che la rete non c'è, l'avviso resta: Next la dà
+	// per tornata se una sua prova non fallisce in 200 ms, il che capita anche a un
+	// telefono che si risveglia. Con l'avviso se ne andava «Annota una spesa».
+	const disconnected = useSyncExternalStore(subscribeNetwork, isDisconnected, () => false);
+	const isOffline = useOffline() || disconnected;
+	const bookmark = useOfflineBookmark();
 
 	const [updateReady, setUpdateReady] = useState(false);
 	// #301 — dopo un'action rifiutata la versione nuova la dice `NewVersionNotice`,
@@ -155,9 +190,14 @@ export default function PwaStatus() {
 		<div className="px-5 pt-3 space-y-2 lg:px-10 lg:pt-5 lg:max-w-360 lg:mx-auto lg:w-full">
 
 			{isOffline && (
-				<Notice accent="var(--color-aka)" icon={<WifiOff size={16} strokeWidth={1.6} className="shrink-0 mt-0.5" style={{ color: "var(--color-aka)" }} />}>
-					<p className="text-[13px] font-medium text-aka-ink">{t.pwa.offlineRetrying}</p>
-				</Notice>
+				<div role="status" className={`surface-stone rounded-card flex gap-3.5 px-5 pt-3.5 ${bookmark ? "pb-0.5" : "pb-3.5"}`}>
+					<WifiOff size={22} strokeWidth={1.5} aria-hidden className="shrink-0 mt-px text-aka" />
+					<div className="flex-1 min-w-0">
+						<p className="text-body font-medium">{t.pwa.offlineTitle}</p>
+						<p className="text-note text-muted">{t.pwa.offlineWaiting}</p>
+						{bookmark && <TextAction onClick={() => onNote(bookmark)}>{t.trips.offline.title}</TextAction>}
+					</div>
+				</div>
 			)}
 
 			{showUpdate && (
