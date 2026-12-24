@@ -359,6 +359,8 @@ export class TripMapStage {
 				this.show(move.camera(elapsed));
 			},
 			end,
+			// Spegnendosi cede subito: raddrizzata a trascinamento cominciato, la libreria perderebbe il gesto.
+			on ? DOUBLE_MS : 0,
 		);
 	}
 
@@ -626,7 +628,7 @@ export class TripMapStage {
 			OPEN_MS,
 			(elapsed) => this.show(move.camera(easeOut(elapsed / OPEN_MS))),
 			() => clip.cancel(),
-			true,
+			Infinity,
 		);
 	}
 
@@ -646,7 +648,7 @@ export class TripMapStage {
 			el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CHROME_OUT_MS, easing: EASE_OUT, fill: "forwards" });
 		}
 		shell.animate([{ clipPath: "inset(0px round 0px)" }, { clipPath: this.clip(to, 28) }], { duration: CLOSE_MS, easing: EASE_OUT, fill: "forwards" });
-		this.run(CLOSE_MS, (elapsed) => this.show(move.camera(elapsed)), then, true);
+		this.run(CLOSE_MS, (elapsed) => this.show(move.camera(elapsed)), then, Infinity);
 	}
 
 	/** La camera di una card, spostata perché dallo schermo intero si veda la stessa cosa nello stesso punto. */
@@ -672,7 +674,8 @@ export class TripMapStage {
 		return { ms, camera: (elapsed) => move.camera(easeOut(elapsed / ms)) };
 	}
 
-	private run(ms: number, frame: (elapsed: number) => void, end: () => void = () => {}, firm = false) {
+	/** `firm`: per quanto un tocco non la ferma. Di solito il tempo del secondo clic di un doppio clic. */
+	private run(ms: number, frame: (elapsed: number) => void, end: () => void = () => {}, firm = DOUBLE_MS) {
 		const started = performance.now();
 		let handle = 0;
 		let over = false;
@@ -698,7 +701,7 @@ export class TripMapStage {
 		};
 		this.root.setAttribute(MAP_STATE_ATTR, "moving");
 		this.stopMotion = finish;
-		this.firmUntil = firm ? Infinity : started + DOUBLE_MS;
+		this.firmUntil = started + firm;
 		step();
 	}
 
