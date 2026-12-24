@@ -71,9 +71,11 @@ pagina non si ricarica. Era una lettura; può capitare a un salvataggio.
   `logClientError()`, tolto il `return`, cadono sugli stessi due i rapporti
   partiti verso `/api/errori`. Il 500 resta verde in entrambe.
 - Dalla revisione: in `blocco.spec.ts` l'uscita con ogni action rifiutata, e
-  quella che non riesce; in `versione-nuova.spec.ts` «Esci» dalla barra
+  quella che non riesce (rete assente, e 503 della route); in
+  `versione-nuova.spec.ts` «Esci» dalla barra
   laterale ed Esc dall'avviso. Controprove: `clearPin()` prima dell'uscita,
   `action={signOut}` nudo, `onKeyDown` spento fanno cadere ciascuna il suo
-  scenario.
+  scenario; tolto il controllo sulla risposta di `/auth/signout`, cade quello
+  del 503.
 - Non provato: un deploy vero, un telefono vero, VoiceOver (un pannello
   `aria-modal` potrebbe tenergli nascosto ciò che sta fuori).

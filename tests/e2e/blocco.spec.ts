@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import type { TestAccount } from "./support/accounts";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic } from "./support/seed";
@@ -103,7 +103,8 @@ async function forgetPin(page: Page) {
  * il PIN spariva e la sessione no: chi aveva il telefono in mano entrava.
  *
  * Controprova: in `forgotPin()` (`AppLockScreen`) chiamare `clearPin()` prima
- * del `fetch`: cade il secondo scenario, col velo che dice «il PIN non c'è più».
+ * del `fetch`: cadono i due scenari dell'uscita non riuscita, col velo che dice
+ * «il PIN non c'è più». E togliere il controllo su `res.type`: cade quello col 503.
  */
 test("«Hai dimenticato il PIN?» esce anche se ogni server action è rifiutata", async ({ page, account }) => {
 	await lockedApp(page, account);
@@ -121,16 +122,23 @@ test("«Hai dimenticato il PIN?» esce anche se ogni server action è rifiutata"
 	await page.waitForURL((u) => u.pathname === "/welcome");
 });
 
-test("se l'uscita non riesce il PIN resta, e lo si dice", async ({ page, account }) => {
-	await lockedApp(page, account);
-	await page.route("**/auth/signout", (route) => route.abort());
+// Le due strade del fallimento: la rete che non c'è (`fetch` rigetta) e la
+// route che risponde di no, che è la difesa per il servizio giù.
+for (const [caso, guasto] of [
+	["la rete non c'è", (route: Route) => route.abort()],
+	["la route risponde 503", (route: Route) => route.fulfill({ status: 503 })],
+] as const) {
+	test(`se l'uscita non riesce (${caso}) il PIN resta, e lo si dice`, async ({ page, account }) => {
+		await lockedApp(page, account);
+		await page.route("**/auth/signout", guasto);
 
-	await forgetPin(page);
-	await expect(page.getByRole("alert").filter({ hasText: "Non è stato possibile uscire" })).toBeInViewport();
-	await expect(veil(page)).toBeVisible();
-	expect(await pinStored(page)).toBe("123456");
+		await forgetPin(page);
+		await expect(page.getByRole("alert").filter({ hasText: "Non è stato possibile uscire" })).toBeInViewport();
+		await expect(veil(page)).toBeVisible();
+		expect(await pinStored(page)).toBe("123456");
 
-	await open(page, "/?conto=");
-	await expect(veil(page)).toBeVisible();
-	expect(await pinStored(page)).toBe("123456");
-});
+		await open(page, "/?conto=");
+		await expect(veil(page)).toBeVisible();
+		expect(await pinStored(page)).toBe("123456");
+	});
+}
