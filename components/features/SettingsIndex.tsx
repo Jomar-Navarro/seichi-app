@@ -11,7 +11,7 @@ import ExplainTerm from "@/components/UI/ExplainTerm";
 import { StoneGroup } from "@/components/UI/Surface";
 import { isComputer, isPinEnabledOnClient, subscribeComputer, subscribePin } from "@/lib/app-lock";
 import { useUIStore } from "@/store/useUIStore";
-import { signOut } from "@/app/(main)/impostazioni/actions";
+import { signOutOrNotice } from "./signOutOrNotice";
 import { fill } from "@/lib/i18n/format";
 import pkg from "@/package.json";
 
@@ -247,7 +247,7 @@ export function ExitGroup() {
 	return (
 		<div>
 			<StoneGroup>
-				<form action={signOut}>
+				<form action={signOutOrNotice}>
 					<button
 						type="submit"
 						className="w-full text-left cursor-pointer hover:bg-selected active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"

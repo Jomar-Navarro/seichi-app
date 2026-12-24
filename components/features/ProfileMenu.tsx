@@ -7,7 +7,7 @@ import Avatar from "@/components/UI/Avatar";
 import MenuSurface from "@/components/UI/MenuSurface";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import ThemeToggle from "./ThemeToggle";
-import { signOut } from "@/app/(main)/impostazioni/actions";
+import { signOutOrNotice } from "./signOutOrNotice";
 import { useI18n } from "./I18nProvider";
 
 interface ProfileMenuProps {
@@ -106,7 +106,7 @@ export default function ProfileMenu({
 					<span className="text-sm font-medium">{t.profileMenu.settings}</span>
 				</Link>
 			)}
-			<form action={signOut}>
+			<form action={signOutOrNotice}>
 				<button
 					type="submit"
 					className={`flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-70 ${itemHover}`}
