@@ -229,6 +229,8 @@
 	   contorno, la strada di punti, e le parole scritte sopra. I colori del
 	   mondo stanno in `lib/map-style.ts`, che non può leggere questi. */
 	--map-sea: #c9d4d8;
+	/* Intorno al globo, quando la mappa è in 3D: come il cielo di `lib/map-style.ts`. */
+	--map-sky: #dfe6e6;
 	--shadow-map: 0 14px 32px rgba(74, 66, 50, 0.14);
 	--map-pin: #fdfbf6;
 	--map-edge: #fdfbf6;
@@ -236,6 +238,13 @@
 	--map-road: #33373d;
 	--map-note: rgba(253, 251, 246, 0.88);
 	--map-ink: #33373d;
+	/* Il treno e l'aereo di carta, e la traccia a terra di chi vola. Li legge la
+	   tela della mappa in 3D (`trip-map-canvas.ts`), che mescola le due carte: a sei cifre. */
+	--map-paper: #fffdf8;
+	--map-paper-shade: #96886c;
+	--map-paper-line: rgba(51, 55, 61, 0.55);
+	--map-glass: #33373d;
+	--map-trace: rgba(51, 55, 61, 0.35);
 }
 
 /* ============================================================
@@ -382,6 +391,7 @@
 
 	/* La mappa delle tappe (#320). */
 	--map-sea: #15191b;
+	--map-sky: #0f1214;
 	--shadow-map: 0 18px 40px rgba(0, 0, 0, 0.35);
 	--map-pin: #34312c;
 	--map-edge: #1b1a18;
@@ -389,6 +399,10 @@
 	--map-road: #ece6da;
 	--map-note: rgba(27, 26, 24, 0.8);
 	--map-ink: #ece6da;
+	--map-paper: #fffcf4;
+	--map-paper-shade: #968b76;
+	--map-paper-line: transparent;
+	--map-trace: rgba(236, 230, 218, 0.4);
 }
 
 /* ============================================================
@@ -457,6 +471,7 @@
 	--color-track: var(--track);
 	--color-field: var(--field);
 	--color-map-sea: var(--map-sea);
+	--color-map-sky: var(--map-sky);
 	--color-map-pin: var(--map-pin);
 	--color-map-note: var(--map-note);
 	--color-map-ink: var(--map-ink);
@@ -822,12 +837,17 @@ body {
    loro il numero di oggi e il mezzo, che sono d'inchiostro pieno. */
 @utility map-over-photo {
 	--map-sea: #1d2a33;
+	--map-sky: #0f1214;
 	--map-pin: #34312c;
 	--map-rim: rgba(236, 230, 218, 0.55);
 	--map-edge: rgba(20, 24, 27, 0.75);
 	--map-road: #ffffff;
 	--map-note: rgba(20, 24, 27, 0.82);
 	--map-ink: #ece6da;
+	--map-paper: #fffcf4;
+	--map-paper-shade: #968b76;
+	--map-paper-line: transparent;
+	--map-trace: rgba(255, 255, 255, 0.5);
 	--cta-bg: #ece6da;
 	--cta-text: #1b1a18;
 }
