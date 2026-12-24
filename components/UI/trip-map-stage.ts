@@ -84,6 +84,8 @@ const NAME_IN_MS = 240;
 /** Dove si guarda che un nome non copra la strada, e quanto spazio le si lascia da ogni parte. */
 const ROAD_SAMPLES = Array.from({ length: 25 }, (_, i) => i / 24);
 const ROAD_ROOM = 10;
+/** Nel giro lo sguardo gira un po': un nome che al bordo ci sta appena ne uscirebbe. */
+const RIM = 24;
 const FADE_REDUCED_MS = 200;
 const CHROME_IN_MS = 240;
 const CHROME_AFTER_MS = 160;
@@ -1006,11 +1008,7 @@ export class TripMapStage {
 		};
 		const order = leg ? [leg.from, leg.to].map((i) => nameHolder(stops, i)).filter((i) => i >= 0) : this.order();
 		const over = this.over();
-		const road = (leg ? ROAD_SAMPLES : []).map((t): LabelBox => {
-			const { x, y } = see(curveAt(leg!, t), altitudeAt(leg!, t), from, size);
-			return { left: x - ROAD_ROOM, right: x + ROAD_ROOM, top: y - ROAD_ROOM, bottom: y + ROAD_ROOM };
-		});
-		let sides = this.sides(order, seen, [...over, ...road]);
+		let sides = this.sides(order, seen, leg ? [...over, ...this.shy(leg, from)] : over);
 		// Un nome sulla strada è meglio di nessun nome.
 		if (leg && order.some((i) => !sides[i])) sides = this.sides(order, seen, over);
 		const before = stops.map(({ id }) => this.pins.get(id)?.label.getAttribute("data-side"));
@@ -1018,6 +1016,17 @@ export class TripMapStage {
 		for (const [i, { id }] of stops.entries()) {
 			if (sides[i] && sides[i] !== before[i]) this.accompany(this.pins.get(id)?.label, [{ opacity: 0 }, { opacity: 1 }], { duration: NAME_IN_MS, easing: EASE_OUT });
 		}
+	}
+
+	/** Dove i nomi dei capi di una tratta stanno solo se non c'è altro posto: sulla sua strada, e contro il bordo. */
+	private shy(leg: Leg, from: Eye): LabelBox[] {
+		const { width, height } = this.size;
+		const all = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+		const road = ROAD_SAMPLES.map((t): LabelBox => {
+			const { x, y } = see(curveAt(leg, t), altitudeAt(leg, t), from, this.size);
+			return { left: x - ROAD_ROOM, right: x + ROAD_ROOM, top: y - ROAD_ROOM, bottom: y + ROAD_ROOM };
+		});
+		return [...road, { ...all, right: RIM }, { ...all, left: width - RIM }, { ...all, bottom: RIM }, { ...all, top: height - RIM }];
 	}
 
 	/** Ciò che la pagina scrive sopra la mappa. ⚠️ Misura la pagina: mai a ogni fotogramma. */
