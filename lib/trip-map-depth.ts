@@ -1,5 +1,6 @@
 import type { Point } from "@/lib/stops-motion";
 import { curveAt, fitRoute, flight, headingAt, lngLat, mercator, visibleCenter, worldPx, type Camera, type Inset, type Leg, type Route, type Size } from "@/lib/trip-map";
+import type { StopMode } from "@/lib/trip-stops";
 
 /**
  * La mappa inclinata (#320; scheda `docs/design/schede/viaggi-movimento.md` § 5), la parte che si
@@ -20,6 +21,8 @@ export interface Eye extends Camera {
 	/** Dove cade a schermo il punto guardato, dal centro della mappa, in pixel: un pannello copre il resto. */
 	dx: number;
 	dy: number;
+	/** Le tappe che inquadra: guarda alla loro quota media, non a quella del terreno sotto il centro. */
+	over?: readonly Point[];
 }
 
 export const isEye = (camera: Camera): camera is Eye => "pitch" in camera;
@@ -62,14 +65,14 @@ export interface Journey extends EyeMove {
 	vehicle: (elapsed: number) => Vehicle | null;
 }
 
-export type Part = "locomotive" | "carriage" | "plane";
+export type Part = "locomotive" | "carriage" | "bus" | "plane";
 
 /** Una faccia piana di un mezzo, a schermo. */
 export interface Face {
 	points: Point[];
 	/** Quanta luce prende: 0 in ombra, 1 in piena luce. */
 	light: number;
-	/** Un finestrino, che è scuro. */
+	/** Un vetro o una ruota: scuri. */
 	glass: boolean;
 }
 
@@ -126,7 +129,7 @@ export function cameraOf({ x, y, zoom, dx, dy }: Eye): Camera {
 	return { x: x - dx / world, y: y - dy / world, zoom };
 }
 
-/** Dove cade a schermo un punto alto `metres` sul mare. */
+/** Dove cade a schermo un punto che sta `metres` più in alto di quello guardato. */
 export function see(p: Point, metres: number, eye: Eye, size: Size): Seen {
 	const lat = lngLat(p)[1] * RAD;
 	const lat0 = lngLat(eye)[1] * RAD;
@@ -158,7 +161,8 @@ export function see(p: Point, metres: number, eye: Eye, size: Size): Seen {
 	return {
 		x: size.width / 2 + eye.dx + (D * x) / near,
 		y: size.height / 2 + eye.dy - (D * y) / near,
-		visible: depth > 1 && closest >= 1 - 1e-9,
+		// Un punto più in basso di quello guardato sta dentro la sfera, e non per questo è nascosto.
+		visible: depth > 1 && closest >= Math.min(1, r) - 1e-9,
 	};
 }
 
@@ -186,16 +190,29 @@ const WHOLE_TILT = 50;
 const WHOLE_MAX_ZOOM = 9;
 const WHOLE_STEPS = 24;
 
-/** Tutto il viaggio, inclinato. */
-export function wholeEye(route: Route, size: Size, inset: Inset): Eye {
-	const points = [...route.stops.map((stop) => stop.at), ...route.legs.flatMap((leg) => CURVE_SAMPLES.map((t) => curveAt(leg, t)))];
+/** Di quanti metri un punto a terra sta sopra la quota media di `over`, coi monti alzati: 0 finché non si sa. */
+export type Rise = (p: Point, over: readonly Point[]) => number;
+
+/**
+ * Tutto il viaggio, inclinato. `closest`: più vicino di così non si va. `sway`: di quanti gradi girerà
+ * lo sguardo, da una parte e dall'altra: deve starci tutto anche allora, e coi monti di `rise`.
+ */
+export function wholeEye(
+	route: Route,
+	size: Size,
+	inset: Inset,
+	{ closest = WHOLE_MAX_ZOOM, sway = 0, rise = () => 0 }: { closest?: number; sway?: number; rise?: Rise } = {},
+): Eye {
+	const over = route.stops.map((stop) => stop.at);
+	const points = [...over, ...route.legs.flatMap((leg) => CURVE_SAMPLES.map((t) => curveAt(leg, t)))];
+	const heights = points.map((p) => rise(p, over));
 	/** L'arco di un aereo, che sta più in alto della sua ombra. */
-	const arcs = route.legs.flatMap((leg) => (leg.mode === "aereo" ? CURVE_SAMPLES.map((t) => ({ p: curveAt(leg, t), metres: altitudeAt(leg, t) })) : []));
+	const arcs = route.legs.flatMap((leg) => (leg.mode === "aereo" ? CURVE_SAMPLES.map((t) => ({ p: curveAt(leg, t), metres: altitudeAt(leg, t) + rise(curveAt(leg, t), over) })) : []));
 	const shift = offsets(size, inset);
 	const at = visibleCenter(size, inset);
 	const room = { width: Math.max(1, size.width - inset.left - inset.right), height: Math.max(1, size.height - inset.top - inset.bottom) };
 	const middle = { x: middleOf(points.map((p) => p.x)), y: middleOf(points.map((p) => p.y)) };
-	const whole: Eye = { ...middle, zoom: globeZoom(middle.y, size, inset), pitch: 0, bearing: 0, ...shift };
+	const whole: Eye = { ...middle, zoom: globeZoom(middle.y, size, inset), pitch: 0, bearing: 0, ...shift, over };
 
 	// Si parte dall'inquadratura piatta e si corregge guardando dove cade davvero ogni punto.
 	let { x, y, zoom } = eyeOf(fitRoute(route, size, inset), size, at);
@@ -205,14 +222,15 @@ export function wholeEye(route: Route, size: Size, inset: Inset): Eye {
 	// Sul globo lo stesso zoom è più grande lontano dall'equatore: fra due centri si confrontano i raggi.
 	const radius = (eye: Eye) => worldPx(eye.zoom) / Math.cos(lngLat(eye)[1] * RAD);
 	for (let i = 0; i < WHOLE_STEPS; i++) {
-		zoom = Math.min(zoom, WHOLE_MAX_ZOOM);
-		const eye: Eye = { x, y, zoom, pitch: tiltAt(zoom, WHOLE_TILT), bearing: 0, ...shift };
-		const seen = points.map((p) => see(p, 0, eye, size));
+		zoom = Math.min(zoom, closest);
+		const eye: Eye = { x, y, zoom, pitch: tiltAt(zoom, WHOLE_TILT), bearing: 0, ...shift, over };
+		const looks = sway === 0 ? [eye] : [-1, 1].map((side): Eye => ({ ...eye, bearing: side * sway * tiltShare(zoom) }));
+		const seen = looks.flatMap((look) => points.map((p, j) => see(p, heights[j], look, size)));
 		if (seen.some((p) => !p.visible)) {
 			zoom -= 0.4;
 			continue;
 		}
-		seen.push(...arcs.map(({ p, metres }) => see(p, metres, eye, size)));
+		seen.push(...looks.flatMap((look) => arcs.map(({ p, metres }) => see(p, metres, look, size))));
 		const xs = seen.map((p) => p.x);
 		const ys = seen.map((p) => p.y);
 		const [wide, high] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
@@ -263,6 +281,7 @@ export function blend(from: Eye, to: Eye, t: number): Eye {
 		bearing: from.bearing + turn(from.bearing, to.bearing) * t,
 		dx: lerp(from.dx, to.dx, t),
 		dy: lerp(from.dy, to.dy, t),
+		over: to.over,
 	};
 }
 
@@ -335,6 +354,40 @@ function metresBetween(a: Point, b: Point): number {
 	return 2 * EARTH_M * Math.asin(Math.min(1, Math.sqrt(half)));
 }
 
+/** Un mezzo esce dal numero quando ci si è quasi arrivati: da qui, in parti dell'avvicinamento. */
+const OUT_FROM = 0.55;
+
+/** La strada di un mezzo nel tempo: `x` è la parte del tempo passata, `done` quella di strada. */
+function wayOf(leg: Leg, backwards: boolean) {
+	const along = (x: number) => 0.75 * sine(x) + 0.25 * x;
+	const onLeg = (done: number) => (backwards ? 1 - done : done);
+	const heading = (x: number) => course(leg, onLeg(along(x)), backwards);
+
+	/** Il mezzo a `elapsed`: parte a `leaves` e corre per `ms`. `null` prima che esca e dopo che è rientrato. */
+	const vehicle = (elapsed: number, leaves: number, ms: number): Vehicle | null => {
+		const x = clamp((elapsed - leaves) / ms, 0, 1);
+		const done = along(x);
+		// Esce crescendo mentre ci si avvicina, rientra nell'ultimo ventesimo della strada.
+		const out = clamp((elapsed / leaves - OUT_FROM) / (1 - OUT_FROM), 0, 1);
+		const scale = elapsed < leaves ? easeOut(out) : Math.min(1, (1 - x) / 0.05);
+		if (scale <= 0 || elapsed >= leaves + ms) return null;
+		const plane = leg.mode === "aereo";
+		const h = 1e-3;
+		const [before, after] = [Math.max(0, x - h), Math.min(1, x + h)];
+		const rate = turn(heading(before), heading(after)) / (after - before);
+		return {
+			t: onLeg(done),
+			done,
+			heading: course(leg, onLeg(done), backwards),
+			metres: altitudeAt(leg, onLeg(done)),
+			scale,
+			climb: plane ? 24 * Math.cos(Math.PI * done) : 0,
+			roll: plane ? clamp(0.12 * rate, -24, 24) * Math.max(0, Math.min(1, x / 0.1, (1 - x) / 0.1)) : 0,
+		};
+	};
+	return { along, onLeg, heading, vehicle };
+}
+
 /** La quota del volo nel punto `t` della tratta, in metri. A terra 0. */
 export function altitudeAt(leg: Leg, t: number): number {
 	if (leg.mode !== "aereo") return 0;
@@ -359,9 +412,7 @@ export function journey(from: Eye, leg: Leg, backwards: boolean, size: Size, ins
 	const [first, last] = backwards ? [leg.end, leg.start] : [leg.start, leg.end];
 	const chord = towards(first, last);
 
-	const along = (x: number) => 0.75 * sine(x) + 0.25 * x;
-	const onLeg = (done: number) => (backwards ? 1 - done : done);
-	const headingAfter = (x: number) => course(leg, onLeg(along(x)), backwards);
+	const { along, onLeg, heading, vehicle } = wayOf(leg, backwards);
 
 	/** Lo sguardo durante il viaggio; `x` è la parte del tempo passata. */
 	const following = (x: number): Eye => {
@@ -371,7 +422,7 @@ export function journey(from: Eye, leg: Leg, backwards: boolean, size: Size, ins
 			...curveAt(leg, onLeg(Math.min(1, t + 0.04))),
 			zoom,
 			pitch: tiltAt(zoom, style.pitch),
-			bearing: chord + style.follow * turn(chord, headingAfter(x)) + style.side - 26 * t,
+			bearing: chord + style.follow * turn(chord, heading(x)) + style.side - 26 * t,
 			...shift,
 		};
 		// L'aereo sta in alto: si abbassa lo sguardo perché resti in mezzo.
@@ -389,32 +440,11 @@ export function journey(from: Eye, leg: Leg, backwards: boolean, size: Size, ins
 	const landed = following(1);
 	const rest: Eye = { ...last, zoom: landed.zoom + 0.2, pitch: tiltAt(landed.zoom + 0.2, STOP_TILT), bearing: landed.bearing, ...shift };
 
-	const vehicle = (elapsed: number): Vehicle | null => {
-		const x = clamp((elapsed - leaves) / style.ms, 0, 1);
-		const done = along(x);
-		// Esce crescendo mentre ci si avvicina, rientra nell'ultimo ventesimo della strada.
-		const out = clamp((elapsed / leaves - 0.55) / 0.45, 0, 1);
-		const scale = elapsed < leaves ? easeOut(out) : Math.min(1, (1 - x) / 0.05);
-		if (scale <= 0 || elapsed >= arrives) return null;
-		const h = 1e-3;
-		const [before, after] = [Math.max(0, x - h), Math.min(1, x + h)];
-		const rate = turn(headingAfter(before), headingAfter(after)) / (after - before);
-		return {
-			t: onLeg(done),
-			done,
-			heading: course(leg, onLeg(done), backwards),
-			metres: altitudeAt(leg, onLeg(done)),
-			scale,
-			climb: plane ? 24 * Math.cos(Math.PI * done) : 0,
-			roll: plane ? clamp(0.12 * rate, -24, 24) * Math.max(0, Math.min(1, x / 0.1, (1 - x) / 0.1)) : 0,
-		};
-	};
-
 	return {
 		ms,
 		leaves,
 		arrives,
-		vehicle,
+		vehicle: (elapsed) => vehicle(elapsed, leaves, style.ms),
 		eye: (elapsed) => {
 			if (elapsed <= leaves) return approach.eye(elapsed);
 			if (elapsed <= arrives) return following((elapsed - leaves) / style.ms);
@@ -423,13 +453,92 @@ export function journey(from: Eye, leg: Leg, backwards: boolean, size: Size, ins
 	};
 }
 
+/** Tutto l'itinerario: dal mondo al viaggio, poi una tratta alla volta col suo mezzo, e di nuovo il viaggio. */
+export interface Tour extends EyeMove {
+	/** Una per tratta: quando ci si va, quando il mezzo parte, quando arriva. */
+	rides: { starts: number; leaves: number; arrives: number }[];
+	/** Dove si sta per arrivare, e da quando i numeri sono abbastanza lontani fra loro da scriverci i nomi. `ride` manca quando si torna a tutto il viaggio. */
+	views: { at: number; from: Eye; ride?: number }[];
+	/** Il mezzo di una tratta: `null` prima che esca e dopo che è rientrato. */
+	vehicle: (ride: number, elapsed: number) => Vehicle | null;
+}
+
+const TOUR_GROUND_MS = 2200;
+const TOUR_AIR_MS = 2600;
+/** Fin dove ci si avvicina: due tappe a pochi chilometri si staccano già bene. */
+const TOUR_CLOSEST = 12;
+/** Di quanti gradi gira lo sguardo mentre il mezzo va. Il nord resta in alto: fra una tratta e l'altra ci si perderebbe. */
+const TOUR_SWAY = 6;
+/** Il viaggio intero, prima di andare sulla prima tratta. */
+const TOUR_HOLD_MS = 500;
+const TOUR_BACK_MS = 1400;
+/** Con tante tratte si va più in fretta, ma non più di così. */
+const TOUR_MOST_MS = 15_000;
+const TOUR_FASTEST = 0.6;
+
+/** Di ogni tratta si vedono sempre i due capi: è così che si capisce chi va dove, anche se nel viaggio intero sono vicini. */
+export function tour(route: Route, whole: Eye, size: Size, inset: Inset, rise?: Rise): Tour {
+	const globe = descent(whole, size, inset);
+	const plans = route.legs.map((leg) => {
+		const eye = wholeEye({ stops: [route.stops[leg.from], route.stops[leg.to]], legs: [leg] }, size, inset, { closest: TOUR_CLOSEST, sway: TOUR_SWAY, rise });
+		// Sul globo intero non si gira: si vedrebbe la Terra dondolare.
+		const sway = (leg.end.x < leg.start.x ? -TOUR_SWAY : TOUR_SWAY) * tiltShare(eye.zoom);
+		const look = (x: number): Eye => ({ ...eye, bearing: lerp(-sway, sway, sine(x)) });
+		return { eye, look, ms: leg.mode === "aereo" ? TOUR_AIR_MS : TOUR_GROUND_MS, vehicle: wayOf(leg, false).vehicle };
+	});
+	if (plans.length === 0) return { ...globe, rides: [], views: [], vehicle: () => null };
+	/** Da dove si parte per ogni tratta. */
+	const before = [whole, ...plans.map(({ look }) => look(1))];
+	/** Più è lontana, e più lo zoom cambia, più ci si mette. */
+	const nears = plans.map(({ eye }, i) => {
+		const from = before[i];
+		const far = (Math.hypot(across(from.x, eye.x), eye.y - from.y) * worldPx(Math.min(from.zoom, eye.zoom))) / shortSide(size, inset);
+		return clamp(600 + 170 * Math.abs(eye.zoom - from.zoom) + 400 * far, 800, 1700);
+	});
+	const pace = clamp(TOUR_MOST_MS / plans.reduce((sum, { ms }, i) => sum + nears[i] + ms, 0), TOUR_FASTEST, 1);
+
+	let clock = globe.ms + TOUR_HOLD_MS;
+	const steps = plans.map((plan, i) => {
+		const starts = clock;
+		const near = glide(before[i], plan.look(0), size, nears[i] * pace);
+		const leaves = starts + near.ms;
+		const arrives = (clock = leaves + plan.ms * pace);
+		return { ...plan, starts, leaves, arrives, near };
+	});
+	const back = glide(before[plans.length], whole, size, TOUR_BACK_MS);
+	return {
+		ms: clock + back.ms,
+		rides: steps.map(({ starts, leaves, arrives }) => ({ starts, leaves, arrives })),
+		views: [...steps.map(({ starts, near, eye }, ride) => ({ at: starts + OUT_FROM * near.ms, from: eye, ride })), { at: clock + OUT_FROM * back.ms, from: whole }],
+		vehicle: (ride, elapsed) => {
+			const { starts, leaves, arrives, vehicle } = steps[ride];
+			return elapsed < starts ? null : vehicle(elapsed - starts, leaves - starts, arrives - leaves);
+		},
+		eye: (elapsed) => {
+			if (elapsed <= globe.ms) return globe.eye(elapsed);
+			const step = steps.findLast(({ starts }) => elapsed >= starts);
+			if (!step) return whole;
+			if (elapsed <= step.leaves) return step.near.eye(elapsed - step.starts);
+			if (elapsed <= step.arrives) return step.look((elapsed - step.leaves) / (step.arrives - step.leaves));
+			return back.eye(elapsed - clock);
+		},
+	};
+}
+
 // ── i mezzi ────────────────────────────────────────────────────────────────
+
+/** Quelli di carta. Gli altri, e una strada di cui non si sa il mezzo, hanno il disco della mappa piatta. */
+export const isPaper = (mode: StopMode | null): boolean => mode === "aereo" || mode === "treno" || mode === "autobus";
 
 /** Quanto distano le carrozze lungo la strada, in pixel. */
 const CARRIAGE_PX = 39;
 
-/** Le tre carrozze, ognuna sul suo punto della strada, dalla più lontana: escono dal numero e ci rientrano. */
-export function carriages(leg: Leg, vehicle: Vehicle, backwards: boolean, eye: Eye): { part: Part; t: number; heading: number }[] {
+/**
+ * I pezzi di un mezzo che va a terra, ognuno sul suo punto della strada, dal più lontano. L'autobus è
+ * uno solo; il treno ha tre carrozze, che escono dal numero e ci rientrano una alla volta.
+ */
+export function convoy(leg: Leg, vehicle: Vehicle, backwards: boolean, eye: Eye): { part: Part; t: number; heading: number }[] {
+	if (leg.mode === "autobus") return [{ part: "bus", t: vehicle.t, heading: vehicle.heading }];
 	const step = CARRIAGE_PX / (Math.hypot(leg.end.x - leg.start.x, leg.end.y - leg.start.y) * worldPx(eye.zoom));
 	const away = { x: Math.sin(eye.bearing * RAD), y: -Math.cos(eye.bearing * RAD) };
 	return [1, 0, -1]
@@ -449,7 +558,8 @@ export function carriages(leg: Leg, vehicle: Vehicle, backwards: boolean, eye: E
 type Corner = readonly [number, number, number];
 
 interface Model {
-	faces: readonly { points: readonly Corner[]; window?: readonly Corner[] }[];
+	/** `dark`: i vetri, e le ruote, disegnati sopra la loro faccia. */
+	faces: readonly { points: readonly Corner[]; dark?: readonly (readonly Corner[])[] }[];
 	shadow: readonly Corner[];
 }
 
@@ -466,6 +576,9 @@ const PLANE: Model = {
 	shadow: [NOSE, [-17, -18, 0], [-13, 0, 0], [-17, 18, 0]],
 };
 
+/** Un vetro su una fiancata: da `a` a `b` nella lunghezza, da `low` a `high` in altezza. */
+const pane = (a: number, b: number, r: number, low: number, high: number): Corner[] => [[a, r, low], [b, r, low], [b, r, high], [a, r, high]];
+
 /** Una carrozza; la motrice ha il muso spiovente, col suo vetro. */
 function wagon(nose: boolean): Model {
 	const [w, h, L] = [5.2, 9.5, 16];
@@ -473,7 +586,7 @@ function wagon(nose: boolean): Model {
 	const low = nose ? 2.6 : h;
 	const side = (r: number) => ({
 		points: [[-L, r, 0], [L, r, 0], [L, r, low], [end, r, h], [-L, r, h]] as Corner[],
-		window: [[-L + 1.5, r, 5], [end - 1.5, r, 5], [end - 1.5, r, 7.4], [-L + 1.5, r, 7.4]] as Corner[],
+		dark: [pane(-L + 1.5, end - 1.5, r, 5, 7.4)],
 	});
 	const faces: Model["faces"] = [
 		side(-w),
@@ -486,10 +599,31 @@ function wagon(nose: boolean): Model {
 	if (!nose) return { faces, shadow };
 	const slope = (t: number, r: number): Corner => [end + 15 * t, r, h - (h - low) * t];
 	const glass = [slope(0.14, -w + 1.3), slope(0.46, -w + 1.3), slope(0.46, w - 1.3), slope(0.14, w - 1.3)];
-	return { faces: [...faces, { points: [[end, -w, h], [L, -w, low], [L, w, low], [end, w, h]], window: glass }], shadow };
+	return { faces: [...faces, { points: [[end, -w, h], [L, -w, low], [L, w, low], [end, w, h]], dark: [glass] }], shadow };
 }
 
-const MODELS: Record<Part, Model> = { plane: PLANE, locomotive: wagon(true), carriage: wagon(false) };
+/** L'autobus: è solo, e più grande di una carrozza, coi finestrini uno per uno, il parabrezza e le ruote. */
+function bus(): Model {
+	const [w, h, L, floor] = [8.4, 16.8, 21, 2.2];
+	const wheel = (a: number, r: number) => Array.from({ length: 8 }, (_, i): Corner => [a + 3.8 * Math.cos((i * Math.PI) / 4), r, 3.8 + 3.8 * Math.sin((i * Math.PI) / 4)]);
+	const side = (r: number) => ({
+		points: [[-L, r, floor], [L, r, floor], [L, r, h], [-L, r, h]] as Corner[],
+		dark: [...[-18.8, -9.2, 0.4, 10].map((a) => pane(a, a + 7.8, r, 8.4, 13.7)), wheel(-12, r), wheel(12, r)],
+	});
+	const across = (a: number, low: number, high: number, r: number): Corner[] => [[a, -r, low], [a, r, low], [a, r, high], [a, -r, high]];
+	return {
+		faces: [
+			side(-w),
+			side(w),
+			{ points: [[-L, -w, h], [L, -w, h], [L, w, h], [-L, w, h]] },
+			{ points: across(-L, floor, h, w), dark: [across(-L, 9.2, 13.7, w - 2.2)] },
+			{ points: across(L, floor, h, w), dark: [across(L, 7, 14.6, w - 1.3)] },
+		],
+		shadow: [[-L - 1, -w - 2, 0], [L + 1, -w - 2, 0], [L + 1, w + 2, 0], [-L - 1, w + 2, 0]],
+	};
+}
+
+const MODELS: Record<Part, Model> = { plane: PLANE, locomotive: wagon(true), carriage: wagon(false), bus: bus() };
 
 /** Da dove viene la luce: est, nord, su. Fissa sul mondo, così girando le facce cambiano. */
 const SUN: Corner = [-0.5, 0.25, 0.83];
@@ -533,7 +667,7 @@ export function facesOf(part: Part, pose: Pose, eye: Pick<Eye, "pitch" | "bearin
 			const light = clamp(0.22 + 0.85 * Math.max(0, facing * dot(normal, SUN)), 0, 1);
 			const depth = corners.reduce((sum, corner) => sum + dot(corner, view), 0) / corners.length;
 			const flat = (points: readonly Corner[], glass: boolean): Face => ({ points: points.map((corner) => project(corner, pose, eye)), light, glass });
-			return { depth, drawn: [flat(corners, false), ...(face.window ? [flat(face.window.map(world), true)] : [])] };
+			return { depth, drawn: [flat(corners, false), ...(face.dark ?? []).map((points) => flat(points.map(world), true))] };
 		})
 		.sort((a, b) => a.depth - b.depth)
 		.flatMap((face) => face.drawn);

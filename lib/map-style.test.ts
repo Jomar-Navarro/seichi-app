@@ -1,6 +1,6 @@
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { BASE_SOURCE, EXTRA_SOURCE, MAP_KINDS, mapStyle, RELIEF_SOURCE, TAKEN_SOURCE, takenData } from "./map-style";
+import { BASE_SOURCE, EXTRA_SOURCE, MAP_KINDS, mapStyle, photoLevel, RELIEF_SOURCE, TAKEN_SOURCE, takenData } from "./map-style";
 
 /*
  * `@maplibre/maplibre-gl-style-spec` arriva con `maplibre-gl`, che lo usa per lo stesso controllo:
@@ -47,6 +47,16 @@ describe("lo stile della mappa", () => {
 			const shades = style.layers.flatMap((layer) => (layer.type === "hillshade" ? [layer.source] : []));
 			expect(shades, look.kind).toEqual(look.kind === "satellite" ? [] : [extra ?? RELIEF_SOURCE]);
 		}
+	});
+
+	it("in una vista inclinata le foto sono di una raccolta sola: fino al livello 6, o dal 7", () => {
+		for (let center = 4; center < 13; center += 0.05) {
+			// A 50 gradi la libreria va da 2,7 livelli sotto lo zoom, in alto, a 0,2 sopra, in basso.
+			const levels = [-2.7, -2, -0.8, 0, 0.2].map((off) => Math.round(photoLevel(center, center + off)));
+			expect(new Set(levels.map((level) => level > 6)).size, `zoom ${center.toFixed(2)}: ${levels.join()}`).toBe(1);
+		}
+		// Dove non c'entra il confine, e all'orizzonte, decide la libreria.
+		expect([photoLevel(5, 4.2), photoLevel(11, 10.4), photoLevel(8, 3)]).toEqual([4.2, 10.4, 3]);
 	});
 
 	it("il cielo segue il tema, e sopra le foto è quello scuro", () => {

@@ -14,12 +14,14 @@ import {
 	keepInWorld,
 	legPath,
 	lngLat,
+	nameHolder,
 	nearestWorld,
 	placeLabels,
 	stopCamera,
 	toScreen,
 	visibleCenter,
 	worldPx,
+	type Box as LabelBox,
 	type Camera,
 	type Inset,
 	type LabelSide,
@@ -27,7 +29,7 @@ import {
 	type Route,
 	type Size,
 } from "@/lib/trip-map";
-import { cameraOf, descent, eyeOf, hop, isEye, journey, reliefOf, see, stopEye, tiltAt, wholeEye, type Eye, type Seen } from "@/lib/trip-map-depth";
+import { altitudeAt, cameraOf, eyeOf, hop, isEye, isPaper, journey, reliefOf, see, stopEye, tiltAt, tour, wholeEye, type Eye, type Seen, type Vehicle } from "@/lib/trip-map-depth";
 import { traveler } from "./traveler";
 import { TripMapCanvas, type Riding } from "./trip-map-canvas";
 
@@ -78,9 +80,12 @@ const ARRIVE_AT = 0.88;
 const TILT_MS = 1000;
 /** Quanto si inclina dove l'ha portata un dito. */
 const TILT_FREE = 50;
-/** Dopo il globo, una tratta alla volta. */
-const DRAW_MS = 520;
-const DRAW_PLANE_MS = 900;
+const NAME_IN_MS = 240;
+/** Dove si guarda che un nome non copra la strada, e quanto spazio le si lascia da ogni parte. */
+const ROAD_SAMPLES = Array.from({ length: 25 }, (_, i) => i / 24);
+const ROAD_ROOM = 10;
+/** Nel giro lo sguardo gira un po': un nome che al bordo ci sta appena ne uscirebbe. */
+const RIM = 24;
 const FADE_REDUCED_MS = 200;
 const CHROME_IN_MS = 240;
 const CHROME_AFTER_MS = 160;
@@ -141,6 +146,10 @@ export class TripMapStage {
 	private canvas: TripMapCanvas | null = null;
 	/** Il mezzo di carta che corre adesso. */
 	private riding: Riding | null = null;
+	/** Il giro di tutte le tratte è in corso: richiesto di nuovo, si salta alla fine. */
+	private touring = false;
+	/** Quando si è chiesto di vederle tutte. */
+	private asked = -Infinity;
 	/** Che cosa si sta inquadrando: tutto, una tappa, o ciò che ha scelto chi trascina. */
 	private aim: "all" | "stop" | "free" = "all";
 	private chosen: string | null = null;
@@ -459,15 +468,36 @@ export class TripMapStage {
 		);
 	}
 
-	/** Inclinata si segue il mezzo da vicino: il treno e l'aereo sono di carta, gli altri hanno il loro disco. */
+	/** Un mezzo sulla mappa inclinata: di carta lo dipinge la tela, gli altri sono un disco. */
+	private carrier(leg: Leg, backwards: boolean) {
+		const paper = isPaper(leg.mode);
+		// Nasce quando parte: prima non saprebbe che aspetto avere, e coprirebbe un numero.
+		let disc: ReturnType<TripMapStage["mover"]> | null = null;
+		if (paper) this.canvas?.el.setAttribute(MAP_TRAVELER_ATTR, leg.mode ?? "");
+		const remove = () => {
+			disc?.remove();
+			disc = null;
+		};
+		return {
+			at: (vehicle: Vehicle | null) => {
+				if (paper) this.riding = vehicle && { leg, vehicle, backwards };
+				else if (vehicle) (disc ??= this.mover(leg, 1.25)).at(vehicle.t, vehicle.done, backwards);
+				else remove();
+			},
+			remove: () => {
+				remove();
+				this.riding = null;
+				this.canvas?.el.removeAttribute(MAP_TRAVELER_ATTR);
+			},
+		};
+	}
+
+	/** Inclinata si segue il mezzo da vicino. */
 	private follow(from: Eye, leg: Leg, backwards: boolean) {
 		const ends = [this.route.stops[leg.from].id, this.route.stops[leg.to].id];
 		const [before, at] = backwards ? ends.reverse() : ends;
 		const trip = journey(from, leg, backwards, this.size, this.inset());
-		const paper = leg.mode === "treno" || leg.mode === "aereo";
-		// Nasce quando parte: prima non saprebbe che aspetto avere, e coprirebbe un numero.
-		let disc: ReturnType<TripMapStage["mover"]> | null = null;
-		if (paper) this.canvas?.el.setAttribute(MAP_TRAVELER_ATTR, leg.mode ?? "");
+		const carrier = this.carrier(leg, backwards);
 		this.select(null);
 		this.ringed = { id: before };
 		const [leaves, arrives] = [trip.leaves / trip.ms, trip.arrives / trip.ms];
@@ -487,21 +517,17 @@ export class TripMapStage {
 		this.run(
 			trip.ms,
 			(elapsed) => {
-				const vehicle = trip.vehicle(elapsed);
 				if (elapsed > trip.leaves) this.ringed = { id: at };
 				if (elapsed >= trip.arrives && !arrived) {
 					arrived = true;
 					this.select(at);
 					this.beat(at);
 				}
-				if (paper) this.riding = vehicle && { leg, vehicle, backwards };
-				else if (vehicle) (disc ??= this.mover(leg, 1.25)).at(vehicle.t, vehicle.done, backwards);
-				else if (arrived) disc?.remove();
+				carrier.at(trip.vehicle(elapsed));
 				this.show(trip.eye(elapsed));
 			},
 			() => {
-				disc?.remove();
-				this.canvas?.el.removeAttribute(MAP_TRAVELER_ATTR);
+				carrier.remove();
 				this.mark(at);
 			},
 		);
@@ -522,8 +548,13 @@ export class TripMapStage {
 		this.rest();
 	}
 
-	/** Tutto l'itinerario: la mappa si allarga e il mezzo disegna la strada, una tappa alla volta. Inclinata, si arriva dal mondo. */
+	/** Tutto l'itinerario: la mappa si allarga e il mezzo disegna la strada, una tappa alla volta. Inclinata si arriva dal mondo, e si va a vedere ogni tratta. */
 	playAll() {
+		const now = performance.now();
+		// Un doppio clic vale uno: il secondo colpo salterebbe il giro appena partito, o lo rifarebbe appena saltato.
+		if (this.aim === "all" && now < this.asked + DOUBLE_MS) return;
+		this.asked = now;
+		const { touring } = this;
 		this.halt();
 		this.chosen = null;
 		this.mark(null);
@@ -537,7 +568,12 @@ export class TripMapStage {
 			this.rest();
 			return;
 		}
-		if (isEye(target)) return this.fromAfar(target);
+		if (isEye(target)) {
+			if (!touring) return this.visitAll(target);
+			// Il giro dura: chi ha già visto preme ancora, e ha tutto il viaggio.
+			const move = this.toward(target, FLY_MS);
+			return this.run(move.ms, (elapsed) => this.show(move.camera(elapsed)));
+		}
 		const moved = Math.abs(from.zoom - target.zoom) > 0.01 || Math.hypot(from.x - target.x, from.y - target.y) > 1e-6;
 		const move = this.toward(target, OPEN_MS);
 		let start = moved ? 420 : 60;
@@ -556,35 +592,51 @@ export class TripMapStage {
 		});
 	}
 
-	/** Il globo gira e si avvicina al viaggio; poi la strada si disegna, senza mezzo. */
-	private fromAfar(target: Eye) {
-		const globe = descent(target, this.size, this.inset());
-		let start = globe.ms;
-		const drawings = this.route.legs.map((leg, i): Drawing => {
-			const ms = leg.mode === "aereo" ? DRAW_PLANE_MS : DRAW_MS;
-			start += ms;
-			return { leg: i, start: start - ms, ms, ease: easeDraw, ride: false };
-		});
-		const beats = this.beats(drawings);
-		// Dal mondo i numeri sono uno sull'altro: i nomi tornano quando ci si ferma.
-		for (const { label } of this.pins.values()) label.setAttribute("data-side", "none");
+	/** Il globo gira e si avvicina al viaggio; poi si va su una tratta alla volta, dove il suo mezzo parte e disegna la strada, e si torna a vederle tutte. */
+	private visitAll(whole: Eye) {
+		const { legs } = this.route;
+		const trip = tour(this.route, whole, this.size, this.inset(), this.rise);
+		const beats = this.beats(trip.rides.map(({ leaves, arrives }, leg) => ({ leg, start: leaves, ms: arrives - leaves })));
+		const views = [...trip.views];
+		let ride = -1;
+		let carrier: ReturnType<TripMapStage["carrier"]> | null = null;
+		// Dal mondo i numeri sono uno sull'altro: i nomi tornano una tratta alla volta.
+		this.writeSides(this.route.stops.map(() => null));
 		this.gl?.passing(true);
+		this.touring = true;
 		this.run(
-			start,
+			trip.ms,
 			(elapsed) => {
-				const eye = globe.eye(elapsed);
+				const eye = trip.eye(elapsed);
 				// Nello stesso livello di zoom dell'arrivo i riquadri sono già i suoi.
-				if (Math.floor(eye.zoom) >= Math.floor(target.zoom)) this.gl?.passing(false);
+				if (Math.floor(eye.zoom) >= Math.floor(whole.zoom)) this.gl?.passing(false);
+				const now = trip.rides.findLastIndex(({ starts }) => elapsed >= starts);
+				if (now !== ride) {
+					ride = now;
+					carrier?.remove();
+					carrier = this.carrier(legs[ride], false);
+				}
+				const vehicle = ride < 0 ? null : trip.vehicle(ride, elapsed);
+				while (views.length > 0 && elapsed >= views[0].at) {
+					const view = views.shift()!;
+					this.nameFrom(view.from, view.ride === undefined ? null : legs[view.ride]);
+				}
+				// La strada è dietro al mezzo; quella delle tratte già fatte resta.
+				this.drawn = legs.map((_, i) => (i === ride ? (vehicle?.done ?? (elapsed < trip.rides[i].arrives ? 0 : 1)) : i < ride ? 1 : 0));
+				carrier?.at(vehicle);
 				beats(elapsed);
-				this.draw(drawings, elapsed);
 				this.show(eye);
 			},
-			() => this.gl?.passing(false),
+			() => {
+				carrier?.remove();
+				this.touring = false;
+				this.gl?.passing(false);
+			},
 		);
 	}
 
 	/** Un numero risponde quando la strada lo lascia, e quando lo raggiunge. */
-	private beats(drawings: readonly Drawing[]) {
+	private beats(drawings: readonly Pick<Drawing, "leg" | "start" | "ms">[]) {
 		const { stops, legs } = this.route;
 		const due = drawings
 			.flatMap(({ leg, start, ms }) => [{ stop: legs[leg].from, at: start }, { stop: legs[leg].to, at: start + ms }])
@@ -729,13 +781,15 @@ export class TripMapStage {
 		return this.route.stops.findIndex((stop) => stop.id === this.chosen);
 	}
 
+	private readonly rise = (p: Point, over: readonly Point[] = []) => this.gl?.rise(p, over) ?? 0;
+
 	private target(): View {
 		const { route, size } = this;
 		const index = this.chosenIndex();
 		const inset = this.inset();
 		if (route.stops.length === 0) return cameraWith({ x: 0.5, y: 0.5 }, visibleCenter(size, inset), 0, size);
 		const near = this.aim === "stop" && index >= 0;
-		if (this.tilted) return near ? stopEye(route, index, size, inset) : wholeEye(route, size, inset);
+		if (this.tilted) return near ? stopEye(route, index, size, inset) : wholeEye(route, size, inset, { rise: this.rise });
 		return near ? stopCamera(route, index, size, inset) : fitRoute(route, size, inset);
 	}
 
@@ -941,28 +995,76 @@ export class TripMapStage {
 	}
 
 	private writeLabels() {
-		const { stops } = this.route;
 		if (!this.camera || this.size.width === 0) return;
+		this.writeSides(this.sides(this.order(), (i) => this.pinAt(i), this.over()));
+	}
+
+	/** Chi scrive per primo il suo nome: la tappa scelta, quella di oggi, poi le altre. */
+	private order(): number[] {
+		const { stops } = this.route;
+		const rank = (id: string) => (id === this.chosen ? 0 : id === this.today ? 1 : 2);
+		return stops.map((_, i) => i).sort((a, b) => rank(stops[a].id) - rank(stops[b].id) || a - b);
+	}
+
+	/** I nomi per lo sguardo a cui si sta arrivando: tutti, o i due capi di una tratta. */
+	private nameFrom(from: Eye, leg: Leg | null) {
+		const { size } = this;
+		const { stops } = this.route;
+		const seen = (i: number): Seen => {
+			const at = see(stops[i].at, this.rise(stops[i].at, from.over), from, size);
+			return { ...at, x: at.x + stops[i].fan };
+		};
+		const order = leg ? [leg.from, leg.to].map((i) => nameHolder(stops, i)).filter((i) => i >= 0) : this.order();
+		const sides = this.sides(order, seen, this.over(), leg ? this.shy(leg, from) : []);
+		const before = stops.map(({ id }) => this.pins.get(id)?.label.getAttribute("data-side"));
+		this.writeSides(sides);
+		for (const [i, { id }] of stops.entries()) {
+			if (sides[i] && sides[i] !== before[i]) this.accompany(this.pins.get(id)?.label, [{ opacity: 0 }, { opacity: 1 }], { duration: NAME_IN_MS, easing: EASE_OUT });
+		}
+	}
+
+	/** Dove i nomi dei capi di una tratta stanno solo se non c'è altro posto: contro il bordo, e per ultima la sua strada, dove passa il mezzo. */
+	private shy(leg: Leg, from: Eye): LabelBox[][] {
+		const { width, height } = this.size;
+		const all = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+		const rim = [{ ...all, right: RIM }, { ...all, left: width - RIM }, { ...all, bottom: RIM }, { ...all, top: height - RIM }];
+		const road = ROAD_SAMPLES.map((t): LabelBox => {
+			const p = curveAt(leg, t);
+			const { x, y } = see(p, altitudeAt(leg, t) + this.rise(p, from.over), from, this.size);
+			return { left: x - ROAD_ROOM, right: x + ROAD_ROOM, top: y - ROAD_ROOM, bottom: y + ROAD_ROOM };
+		});
+		return [rim, road];
+	}
+
+	/** Ciò che la pagina scrive sopra la mappa. ⚠️ Misura la pagina: mai a ogni fotogramma. */
+	private over(): LabelBox[] {
 		const base = this.root.getBoundingClientRect();
 		const zoom = appZoom(this.root);
-		const over = Array.from(this.root.parentElement?.parentElement?.querySelectorAll(`[${MAP_OVER_ATTR}]`) ?? []).map((el) => {
+		return Array.from(this.root.parentElement?.parentElement?.querySelectorAll(`[${MAP_OVER_ATTR}]`) ?? []).map((el) => {
 			const box = el.getBoundingClientRect();
 			return { left: (box.left - base.left) / zoom, right: (box.right - base.left) / zoom, top: (box.top - base.top) / zoom, bottom: (box.bottom - base.top) / zoom };
 		});
-		const rank = (id: string) => (id === this.chosen ? 0 : id === this.today ? 1 : 2);
-		const order = stops.map((_, i) => i).sort((a, b) => rank(stops[a].id) - rank(stops[b].id) || a - b);
-		const sides = placeLabels(
-			stops.map((stop, i) => {
-				const { x, y, visible } = this.pinAt(i);
+	}
+
+	/** Da che parte sta il nome di ogni tappa di `order`, coi numeri dove dice `at`. */
+	private sides(order: readonly number[], at: (index: number) => Seen, taken: readonly LabelBox[], shy: readonly LabelBox[][] = []): (LabelSide | null)[] {
+		return placeLabels(
+			this.route.stops.map((stop, i) => {
+				const { x, y, visible } = at(i);
 				// Dietro il globo non c'è: né il suo nome, né il posto che toglierebbe agli altri.
 				if (!visible) return { x: -Infinity, y: -Infinity, radius: 0, label: 0 };
 				return { x, y, radius: stop.id === this.chosen ? 23 : 15, label: stop.named ? (this.pins.get(stop.id)?.width ?? 0) : 0 };
 			}),
 			this.size,
 			order,
-			over,
+			taken,
+			shy,
 		);
-		const taken = stops.map((stop, i): Taken => {
+	}
+
+	/** Scrive i nomi, e dice al fondo quanto spazio si prendono. */
+	private writeSides(sides: readonly (LabelSide | null)[]) {
+		const taken = this.route.stops.map((stop, i): Taken => {
 			const side = sides[i];
 			const chosen = stop.id === this.chosen;
 			const width = this.pins.get(stop.id)?.width ?? 0;
