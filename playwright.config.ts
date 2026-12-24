@@ -56,6 +56,10 @@ export default defineConfig({
 		trace: "retain-on-failure",
 		screenshot: "only-on-failure",
 	},
+	// `telefono` è l'ultimo per la CI (#332), che divide gli scenari in parti
+	// uguali di NUMERO, prese di fila. I più lenti sono quelli della mappa, e
+	// Playwright li mette in coda al loro progetto: con `desktop` subito dopo
+	// finivano tutti nella stessa parte.
 	projects: [
 		{
 			// Sidebar, griglie, dialog centrati (Fase 28): da `lg:` in su.

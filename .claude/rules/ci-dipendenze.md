@@ -63,6 +63,10 @@ Storia: `docs/storia/issue-151-dipendenze`, `issue-152-ci`,
    su una macchina più carica gli scenari del movimento cadono per i tempi. Il
    totale lo conta `strategy.job-total`: scritto a mano, una parte dimenticata non
    girerebbe più, in verde.
+   - Prima si guarda quale parte è in coda. Playwright divide per numero di scenari,
+     non per durata, e mette in fondo al progetto quelli con opzioni di avvio proprie
+     (la mappa, lenta): per questo `telefono` è l'ultimo progetto della
+     configurazione.
 10. **In CI niente `apt`**: `playwright install` senza `--with-deps`. Perché: i runner
     hanno già le librerie dei browser, e una volta il giro è rimasto fermo dodici
     minuti a scaricare caratteri (#332).
