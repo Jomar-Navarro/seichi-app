@@ -113,6 +113,9 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		trackResize: false,
 		fadeDuration: 0,
 		refreshExpiredTiles: false,
+		// Oltre il tetto di una sorgente i riquadri si allargano, non si ritagliano. Un ritaglio prende il nome del
+		// riquadro vero e resta in memoria al suo posto: dopo `passing()` la costa era quella vista dal mondo.
+		zoomLevelsToOverscale: undefined,
 		transformRequest: (url) => ({ url, referrerPolicy: "no-referrer" }),
 	});
 	const gestures = [map.dragPan, map.scrollZoom, map.touchZoomRotate, map.doubleClickZoom, map.keyboard];
