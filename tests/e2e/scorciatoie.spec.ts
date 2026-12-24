@@ -10,29 +10,35 @@ import { seedBasic } from "./support/seed";
  *   c1 · senza il controllo sui campi: cade «nel campo una lettera è testo»;
  *   c2 · senza `hasOpenLayer()`: cade «con una tendina aperta il tasto non è un comando»;
  *   c3 · senza il controllo su `inert`: cade «sotto il velo del PIN non si apre niente»;
- *   c4 · senza guardare la larghezza: cade «sul telefono non ce ne sono».
+ *   c4 · senza guardare la larghezza: cade «sul telefono non ce ne sono»;
+ *   c5 · senza `consumeSearch()` cambiando pagina: cade «chi va altrove non la vuole più».
  */
 const wizard = (page: Page) => page.getByRole("dialog", { name: "Nuovo movimento" });
 const search = (page: Page) => page.getByRole("searchbox", { name: "Cerca movimenti" });
+/** «Non si è aperto niente», guardato nell'istante del tasto, è verde anche se si sta aprendo. */
+const settle = (page: Page) => page.waitForTimeout(500);
 
 test("@desktop N apre un movimento nuovo, e / porta alla ricerca", async ({ page, account }) => {
 	await seedBasic(account);
 	await login(page, account);
 	await open(page, "/?conto=");
 
-	// I tasti si leggono accanto alla voce, col puntatore sopra.
+	// I tasti si leggono sulla voce, col puntatore sopra: «N» prende il posto del «+».
 	const add = page.getByRole("button", { name: "Nuovo movimento", exact: true });
 	await expect(add).toHaveAttribute("aria-keyshortcuts", "N");
 	const hint = add.getByText("N", { exact: true });
 	await expect(hint).toHaveCSS("opacity", "0");
 	await add.hover();
-	await expect(hint).toHaveCSS("opacity", "0.7");
+	await expect(hint).toHaveCSS("opacity", "1");
+	await expect(add.locator("svg")).toHaveCSS("opacity", "0");
 	const link = page.getByRole("link", { name: "Movimenti", exact: true });
 	await expect(link).toHaveAttribute("aria-keyshortcuts", "/");
 
 	await page.keyboard.press("n");
 	await expect(wizard(page)).toBeVisible();
 	// Dentro il pannello i tasti sono suoi: «/» non porta via ciò che si scrive.
+	await wizard(page).getByRole("button", { name: /^Spesa/ }).click();
+	await expect(wizard(page).locator('[data-amount="typed"]')).toBeVisible();
 	await page.keyboard.type("12/n");
 	await expect(wizard(page).locator('[data-amount="typed"]')).toHaveText(/12$/);
 	await expect(page.getByRole("dialog")).toHaveCount(1);
@@ -56,6 +62,28 @@ test("@desktop N apre un movimento nuovo, e / porta alla ricerca", async ({ page
 	await expect(search(page)).toHaveValue("pizza");
 });
 
+test("@desktop chi chiede la ricerca e va altrove non la vuole più", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/?conto=");
+	// Movimenti non risponde finché si resta sulla home: è lì che si cambia idea.
+	let arrive = () => {};
+	const late = new Promise<void>((resolve) => (arrive = resolve));
+	await page.route(/\/transazioni\?/, async (route) => {
+		await late;
+		await route.continue().catch(() => {});
+	});
+	await page.keyboard.press("/");
+	const side = (name: string) => page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
+	await side("Conti").click();
+	await expect(page).toHaveURL(/\/conti$/);
+	arrive();
+	await side("Movimenti").click();
+	await expect(search(page)).toBeVisible();
+	await settle(page);
+	await expect(search(page)).not.toBeFocused();
+});
+
 test("@desktop con una tendina aperta il tasto non è un comando", async ({ page, account }) => {
 	await seedBasic(account);
 	await login(page, account);
@@ -65,6 +93,7 @@ test("@desktop con una tendina aperta il tasto non è un comando", async ({ page
 	await expect(menu).toBeVisible();
 	await page.keyboard.press("n");
 	await page.keyboard.press("/");
+	await settle(page);
 	await expect(menu).toBeVisible();
 	await expect(wizard(page)).toHaveCount(0);
 	await page.keyboard.press("Escape");
@@ -79,10 +108,12 @@ test("@desktop sotto il velo del PIN non si apre niente", async ({ page, account
 	await login(page, account);
 	await page.context().addCookies([{ name: "seichi-lock-enabled", value: "1", url: baseURL! }]);
 	await page.goto("/");
-	await expect(page.getByText(/PIN/).first()).toBeVisible();
+	// Questo titolo c'è solo dopo l'idratazione: prima, i tasti non li ascolterebbe nessuno.
+	await expect(page.getByText("Il PIN non c'è più")).toBeVisible();
 	await page.keyboard.press("n");
 	await page.keyboard.press("/");
-	await expect(wizard(page)).toHaveCount(0);
+	await settle(page);
+	await expect(page.locator("[role=dialog]", { hasText: "Nuovo movimento" })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -92,6 +123,7 @@ test("sul telefono non ce ne sono", async ({ page, account }) => {
 	await open(page, "/?conto=");
 	await page.keyboard.press("n");
 	await page.keyboard.press("/");
+	await settle(page);
 	await expect(wizard(page)).toHaveCount(0);
 	await expect(page).toHaveURL(/\/\?conto=$/);
 });

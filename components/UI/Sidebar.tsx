@@ -2,7 +2,7 @@
 
 import { Suspense, use, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import Button from "./Button";
 import Enso from "./Enso";
@@ -18,6 +18,7 @@ import { SHORTCUT_KEYS, type Shortcut } from "@/lib/shortcuts";
 import { SIDEBAR_MEDIA_QUERY, writeSidebarCookie } from "@/lib/sidebar";
 import { useNavHidden } from "./useNavVisibility";
 import { useNavTarget } from "./useNavTarget";
+import { whenModalEntryGone } from "./useCloseOnBack";
 import { useShortcuts } from "./useShortcuts";
 import { NAV_ITEMS } from "./navItems";
 import Pebble from "./Pebble";
@@ -45,9 +46,10 @@ const SEARCH_HREF = "/transazioni";
  * vede (review post-merge del #108).
  */
 export default function Sidebar({ profile }: { profile: Promise<SidebarProfile | null> | null }) {
-	const { openTransactionModal, askSearch } = useUIStore();
+	const { openTransactionModal, askSearch, consumeSearch } = useUIStore();
 	const { current, lit, go } = useNavTarget();
 	const router = useRouter();
+	const pathname = usePathname();
 	const { t } = useI18n();
 	const hidden = useNavHidden();
 	const skipped = profile === null;
@@ -60,8 +62,13 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 			return;
 		}
 		askSearch();
-		if (!current(SEARCH_HREF)) go(SEARCH_HREF)(e);
+		// Un pannello chiuso un attimo prima può avere ancora il suo passo indietro in volo.
+		if (!current(SEARCH_HREF)) void whenModalEntryGone().then(() => go(SEARCH_HREF)(e));
 	});
+	// Chi l'ha chiesta e poi è andato altrove non la vuole più: la visita dopo prenderebbe il fuoco da sola.
+	useEffect(() => {
+		if (pathname !== SEARCH_HREF) consumeSearch();
+	}, [pathname, consumeSearch]);
 
 	/*
 	 * Tiene aggiornato `SIDEBAR_COOKIE` con ciò che il browser sa e il server no:
@@ -138,13 +145,18 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 				</Link>
 
 				<Button
-					icon={<Plus size={18} strokeWidth={1.75} aria-hidden />}
+					icon={
+						// Il tasto al posto del «+», nella stessa casella: accanto alla scritta non ci sta.
+						<span className="grid shrink-0" aria-hidden="true">
+							<Plus size={18} strokeWidth={1.75} className="col-start-1 row-start-1 group-hover:opacity-0 group-focus-visible:opacity-0" />
+							<KeyHint shortcut="new" className="col-start-1 row-start-1" />
+						</span>
+					}
 					onClick={() => openTransactionModal()}
 					aria-keyshortcuts={SHORTCUT_KEYS.new}
-					className="group relative w-full shrink-0"
+					className="group w-full shrink-0"
 				>
 					{t.nav.addTransaction}
-					<KeyHint shortcut="new" className="absolute right-3" />
 				</Button>
 
 				<nav aria-label={t.nav.label} className="relative flex flex-col gap-1">
@@ -199,13 +211,14 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 
 /**
  * Il tasto della scorciatoia (#172), col puntatore sopra la voce o col fuoco da tastiera: chi
- * non le usa non deve leggerle ogni volta. Allo screen reader lo dice `aria-keyshortcuts`.
+ * non le usa non deve leggerle ogni volta. Grande come le icone, perché ne prende il posto.
+ * Allo screen reader lo dice `aria-keyshortcuts`.
  */
 function KeyHint({ shortcut, className }: { shortcut: Shortcut; className: string }) {
 	return (
 		<span
 			aria-hidden="true"
-			className={`min-w-6 h-6 px-1.5 flex items-center justify-center rounded-md text-caption shadow-[inset_0_0_0_1px_currentColor] opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70 ${className}`}
+			className={`w-4.5 h-4.5 flex items-center justify-center rounded-full text-caption shadow-[0_0_0_1px_currentColor] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 ${className}`}
 		>
 			{SHORTCUT_KEYS[shortcut]}
 		</span>
