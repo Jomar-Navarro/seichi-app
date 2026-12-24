@@ -83,6 +83,12 @@ la tappa dietro il globo, il computer. Il tempo della scena si ferma e si porta 
 tutte a zero: come vengono i monti lo dicono solo gli occhi. Le richieste nuove stanno nello scenario «che cosa
 esce» di `viaggi-mappa.spec.ts`.
 
+La CI non ha una scheda grafica e disegna col processore, e le macchine di GitHub non vanno tutte alla stessa
+velocità. Su quelle lente fra un fotogramma e l'altro passava anche un minuto, e in due giri su quattro sono caduti
+scenari sani. Erano le ombre dei monti, che col processore costano più di tutto il resto: nei servizi finti ora si
+disegnano trasparenti (`tests/e2e/support/maps.ts`), e a zero metri non si vedevano comunque. Chi vuole rifare qui
+quella lentezza deve stringere anche il processo grafico di Chromium, che si rimette da solo su tutti i processori.
+
 ### Trovato scrivendo
 
 - **Scendendo dal globo il viaggio usciva dai lati** e poi rientrava: la Terra girava ancora mentre la mappa si
