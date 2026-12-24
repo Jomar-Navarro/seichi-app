@@ -8,9 +8,10 @@ import SelectField from "@/components/UI/SelectField";
 import TextAction from "@/components/UI/TextAction";
 import { rowsOf, useAccountRows } from "@/components/UI/useClientRows";
 import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/accounts";
+import { todayLocalISO } from "@/lib/dates";
 import { fill } from "@/lib/i18n/format";
 import { BanknoteIcon } from "@/lib/seichi-icons";
-import type { Trip } from "@/lib/trips";
+import { entriesToDate, lastEntry, type Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import type { Account } from "@/types";
 import { useI18n } from "./I18nProvider";
@@ -47,9 +48,14 @@ export function useTripPay(trip: Trip, original: string | null, prefer: "last" |
 	const usable = rowsOf(accounts.load).filter((a) => !a.archived || a.id === original);
 	const ready = accounts.load.status === "ready";
 
-	/** I conti già usati nel viaggio, dal più recente. */
-	const used = trip.expenses.flatMap((e) => [e.to_account_id, e.account_id]).filter((id) => id !== null);
-	const lastSpent = trip.expenses.find((e) => e.kind === "spesa" && e.account_id)?.account_id ?? null;
+	// I pannelli si montano solo nel browser: l'oggi è quello di chi scrive.
+	const [today] = useState(todayLocalISO);
+	/** I conti già usati nel viaggio, dal più recente. Una voce futura non conta (`lastEntry()`). */
+	const used = entriesToDate(trip.expenses, today)
+		.flatMap((e) => [e.to_account_id, e.account_id])
+		.filter((id) => id !== null);
+	const paid = trip.expenses.filter((e) => e.kind === "spesa" && e.account_id);
+	const lastSpent = lastEntry(paid, today)?.account_id ?? null;
 	const pick = (rows: Account[], order: (string | null)[]) =>
 		order.find((id) => rows.some((a) => a.id === id)) ?? rows.find((a) => a.id !== original)?.id ?? rows[0]?.id ?? null;
 	const cards = usable.filter((a) => !isCash(a));

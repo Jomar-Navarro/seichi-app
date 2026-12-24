@@ -71,7 +71,7 @@ rivisto: l'elenco è in `modello.md`, § 6.
 - **Una spesa in una terza valuta** perdeva la sua al primo tocco su «Scrivi in…».
 
 Una spesa nuova si scrive nella valuta del viaggio o in quella del profilo: sceglierne una
-terza arriva con la #307. Fino ad allora, per uno scalo si cambia la valuta del viaggio e
+terza arriva con la #307 (`fase-viaggi-valute`). Fino ad allora, per uno scalo si cambia la valuta del viaggio e
 poi la si rimette: le spese già scritte tengono la loro.
 
 ### Cosa è diverso dalle tavole

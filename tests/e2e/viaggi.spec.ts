@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
+import type { TestAccount } from "./support/accounts";
 import { analisiFlow, choose, doubleTap, homeFlow } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic, seedTrip, todayNoon } from "./support/seed";
@@ -17,14 +18,28 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   s5 · il `redirect` tolto da `/conti/[id]`: cade «il conto collegato porta al viaggio»;
  *   s6 · `confirmed` che è solo `accountId !== null`: cade «il conto archiviato»;
  *   s7 · `TripSheet` senza `if (!mounted.current) return`: cade «chiuso mentre salva»;
- *   s8 · le valute di `TripExpenseSheet` che partono da `currency`: cade «una terza valuta»;
+ *   s8 · `pickCurrency()` che butta via la valuta lasciata: cadono «una terza valuta» e, al
+ *        secondo tocco, «uno scalo»;
  *   s9 · `proposeAmount()` che non guarda i contanti: cade «i contanti cambiati»;
  *   s10 · `isDuplicatePress()` tolta da `AmountKeypad`: cade «un tocco doppio»;
  *   s11 · `written.saved && fromCash` tolto da `TripExpenseSheet`: cade «una spesa spostata sui contanti»;
  *   s12 · `setMethod()` che va sempre alla proposta: cade «andare e tornare dai contanti»;
  *   s13 · `from.accountId !== to.accountId` fra le condizioni del cambio: cade «euro in contanti»;
  *   s14 · `split` che non guarda `alone`: cade «rimasti soli»;
- *   s15 · `useArmed()` sempre vera: cade «chi ha delle spese», sul doppio tocco.
+ *   s15 · `useArmed()` sempre vera: cade «chi ha delle spese», sul doppio tocco;
+ *   s16 · `currenciesInPlay()` che parte sempre dalla valuta del viaggio: cadono «uno scalo»,
+ *        sulla spesa che deve partire in yuan, e «i contanti di due valute»;
+ *   s17 · i contanti di `cashLeft()` raggruppati per conto e non anche per valuta: cade «i
+ *        contanti di due valute», sulla riga degli yen;
+ *   s18 · `flex flex-wrap` al posto della `ChipRow` delle valute: cade «su un telefono basso»,
+ *        sui chip alla stessa altezza;
+ *   s19 · `ChoiceMenu` con `maxHeight: MAX_HEIGHT` fisso: cade «su un telefono basso»,
+ *        sull'elenco che esce dal bordo alto;
+ *   s20 · `onKey` senza `if (currencyMenu) return`: cade «uno scalo», sul tasto premuto con
+ *        l'elenco aperto;
+ *   s21 · `useTripPay()` che prende la prima voce per data, future comprese: cade «un albergo
+ *        segnato per dopo», su «Contanti»;
+ *   s22 · la riga delle valute senza `lg:flex-wrap`: cade «sul computer le valute vanno a capo».
  */
 /** La riga della pagina che apre il pannello di gruppo, e quella dei contanti. */
 const group = (page: Page) => page.getByRole("button", { name: /^Con il gruppo/ });
@@ -325,6 +340,288 @@ test("correggendo una spesa in una terza valuta si torna sempre alla sua", async
 	// Il cambio proposto è quello di questa spesa, e lo dice.
 	await expect(edit.getByText("€ 15,00", { exact: true })).toBeVisible();
 	await expect(edit.getByText("al cambio di questa spesa", { exact: true })).toBeVisible();
+});
+
+/*
+ * Uno scalo (#307): la cena in yen (10.200 JPY = € 60,00) c'è già, poi due spese in yuan.
+ *
+ *   in yuan   120,50 CNY = € 15,00, scritti a mano          → 5,00 a testa
+ *   in yuan   241,00 CNY, il doppio: proposti € 30,00       → 10,00 a testa
+ *   in yen    241 JPY al cambio della cena: 241 × 60 / 10.200 = € 1,42 (solo a schermo)
+ *
+ * Speso in tutto 60 + 15 + 30 = 105; la mia parte 20 + 5 + 10 = 35; ho pagato tutto io, quindi
+ * Anna e Marco mi devono 35 a testa.
+ */
+test("uno scalo in un'altra valuta: yen e yuan nello stesso viaggio", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	await login(page, account);
+	await open(page, `/viaggi/${trip}`);
+
+	await addExpense(page).click();
+	const expense = sheet(page, "Nuova spesa");
+	const typed = expense.locator('[data-amount="typed"]');
+	const comma = expense.getByRole("button", { name: ",", exact: true });
+	const toYen = expense.getByRole("button", { name: "Scrivi in yen giapponesi" });
+	const toYuan = expense.getByRole("button", { name: "Scrivi in yuan cinesi" });
+	await expect(typed).toHaveText(/^JPY\s*0$/);
+	await expect(comma, "in yen non ci sono centesimi").toHaveCount(0);
+	await expense.getByRole("button", { name: "Altra valuta" }).click();
+	// Con l'elenco aperto un tasto non scrive nell'importo dietro.
+	await expect(page.getByRole("listbox")).toBeVisible();
+	await page.keyboard.press("5");
+	await expect(typed).toHaveText(/^JPY\s*0$/);
+	await page.getByRole("option", { name: "Yuan cinese · CNY" }).click();
+	await expect(typed).toHaveText(/^CNY\s*0$/);
+	await page.keyboard.type("120");
+	await comma.click();
+	await page.keyboard.type("50");
+	await expect(typed).toHaveText(/^CNY\s*120,50$/);
+	// Di yuan non c'è un cambio da cui partire.
+	await expect(expense.getByText("Quanto ti è costata lo scrivi dopo")).toBeVisible();
+	await expense.getByRole("button", { name: "Continua" }).click();
+	await expense.getByLabel("Importo in euro").fill("15");
+	await expect(expense.getByText(/5,00 a testa/)).toBeVisible();
+	await expense.getByLabel("Nota", { exact: true }).fill("Scalo");
+	await expense.getByRole("button", { name: "Salva spesa" }).click();
+	await expect(expense).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /Scalo/ })).toContainText("di CNY 120,50");
+	await expect(page.getByRole("button", { name: /Cena di gruppo/ })).toContainText("di JPY 10.200");
+
+	// La spesa dopo parte già in yuan, col cambio dell'ultima.
+	await addExpense(page).click();
+	await expect(typed, "la valuta dell'ultima spesa").toHaveText(/^CNY\s*0$/);
+	await page.keyboard.type("241");
+	await expect(expense.getByText("€ 30,00", { exact: true })).toBeVisible();
+	await expect(expense.getByText("come l'ultima spesa")).toBeVisible();
+
+	// Un tocco per gli yen, col loro cambio; un altro nello stesso punto torna indietro.
+	const from = (await toYen.boundingBox())!;
+	const at = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+	await page.mouse.click(at.x, at.y);
+	await expect(typed).toHaveText(/^JPY\s*241$/);
+	await expect(comma).toHaveCount(0);
+	await expect(expense.getByText("€ 1,42", { exact: true })).toBeVisible();
+	await expect(toYuan).toBeVisible();
+	// Che ci sia il chip degli yuan, lì, si controlla: nel vuoto il tocco non proverebbe niente.
+	const to = (await toYuan.boundingBox())!;
+	expect(at.x > to.x && at.x < to.x + to.width && at.y > to.y && at.y < to.y + to.height, "il chip degli yuan è sotto il dito").toBe(true);
+	await page.mouse.click(at.x, at.y);
+	await expect(typed).toHaveText(/^CNY\s*241$/);
+	await expect(comma).toHaveCount(1);
+	await expect(expense.getByText("€ 30,00", { exact: true })).toBeVisible();
+
+	await expense.getByRole("button", { name: "Continua" }).click();
+	await expect(expense.getByLabel("Importo in euro")).toHaveValue("30");
+	await expense.getByLabel("Nota", { exact: true }).fill("Aeroporto");
+	await expense.getByRole("button", { name: "Salva spesa" }).click();
+	await expect(expense).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /Aeroporto/ })).toContainText("di CNY 241,00");
+
+	await expect(group(page)).toContainText(/€ 70,00ti devono/);
+	await group(page).click();
+	const accounts = flat(await sheet(page, "Con il gruppo").innerText());
+	expect(accounts).toContain("Speso in tutto € 105,00");
+	expect(accounts).toContain("La tua parte € 35,00");
+	expect(accounts).toContain("Hai pagato tu € 105,00");
+	await expect(page.getByRole("button", { name: /Anna → Tu/ })).toContainText("35,00");
+	await expect(page.getByRole("button", { name: /Marco → Tu/ })).toContainText("35,00");
+	const positions = await account.rest<{ paid: number; owed: number; balance: number }[]>(
+		"GET",
+		`trip_positions?trip_id=eq.${trip}&select=paid,owed,balance&order=position`,
+	);
+	expect(positions.map((p) => [Number(p.paid), Number(p.owed), Number(p.balance)])).toEqual([
+		[105, 35, 70],
+		[0, 35, -35],
+		[0, 35, -35],
+	]);
+	const saved = await account.rest<{ currency: string; original_amount: number; amount: number }[]>(
+		"GET",
+		"trip_expenses?currency=eq.CNY&select=currency,original_amount,amount&order=original_amount",
+	);
+	expect(saved.map((e) => [Number(e.original_amount), Number(e.amount)])).toEqual([
+		[120.5, 15],
+		[241, 30],
+	]);
+});
+
+/*
+ * I contanti di due valute nello stesso conto (#307): € 200,00 per 32.000 JPY (1 € = 160), poi
+ * € 100,00 per 800 CNY (1 € = 8). Una spesa di 200 CNY costa 200 × 100 / 800 = € 25,00: restano
+ * 600 CNY costati € 75,00, gli yen non si muovono, e nel conto ci sono 200 + 75 = € 275,00.
+ */
+test("i contanti di due valute restano separati", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	await login(page, account);
+	await open(page, `/viaggi/${trip}`);
+
+	const exchange = sheet(page, "Ho cambiato dei soldi");
+	const change = async (given: string, received: string, currency?: string) => {
+		await cashRow(page).first().click();
+		if (currency) await choose(exchange, "Valuta ricevuta", currency);
+		await exchange.getByLabel("Quanto hai dato").fill(given);
+		await exchange.getByLabel("Quanto hai ricevuto").fill(received);
+		await exchange.getByRole("button", { name: "Salva cambio" }).click();
+		await expect(exchange).toHaveCount(0);
+	};
+	await change("200", "32000");
+	await expect(cashRow(page)).toContainText("JPY 32.000");
+	await change("100", "800", "Yuan cinese · CNY");
+	const yen = cashRow(page).filter({ hasText: "JPY" });
+	const yuan = cashRow(page).filter({ hasText: "CNY" });
+	await expect(yen).toContainText("JPY 32.000");
+	await expect(yen).toContainText("200,00");
+	await expect(yuan).toContainText("CNY 800,00");
+	await expect(yuan).toContainText("100,00");
+	await expect(cashRow(page)).toHaveCount(2);
+
+	// L'ultimo cambio è in yuan: la spesa parte da lì.
+	await addExpense(page).click();
+	const expense = sheet(page, "Nuova spesa");
+	await expect(expense.locator('[data-amount="typed"]'), "la valuta dell'ultimo cambio").toHaveText(/^CNY\s*0$/);
+	await page.keyboard.type("200");
+	await expense.getByRole("button", { name: "Continua" }).click();
+	await expense.getByRole("button", { name: "Contanti", exact: true }).click();
+	await expect(expense.getByText("€ 25,00 · dai tuoi contanti")).toBeVisible();
+	await expect(expense.getByText("Dopo ti restano CNY 600,00.")).toBeVisible();
+	await expense.getByRole("button", { name: "Salva spesa" }).click();
+	await expect(expense).toHaveCount(0);
+
+	await expect(yuan).toContainText("CNY 600,00");
+	await expect(yuan).toContainText("75,00");
+	await expect(yen).toContainText("JPY 32.000");
+	await expect(yen).toContainText("200,00");
+	const [{ balance }] = await account.rest<{ balance: number }[]>("GET", "account_balances?type=eq.contanti&select=balance");
+	expect(Number(balance)).toBe(275);
+});
+
+type Seeded = Awaited<ReturnType<typeof seedBasic>>;
+
+/** Una spesa di oggi in un'altra valuta, già registrata. */
+const spentIn = (account: TestAccount, s: Seeded, trip: string, people: string[], currency: string) =>
+	account.rest("POST", "rpc/save_trip_expense", {
+		p_expense_id: randomUUID(),
+		p_trip_id: trip,
+		p_kind: "spesa",
+		p_date: todayNoon(),
+		p_payer_id: people[0],
+		p_original_amount: 120,
+		p_currency: currency,
+		p_amount: 15,
+		p_split: "uguali",
+		p_shares: people.map((person_id) => ({ person_id })),
+		p_account_id: s.accounts.principale,
+		p_category_id: s.cat("Ristoranti"),
+	});
+
+/*
+ * Tre valute su un telefono basso: i chip stanno su una riga che scorre, sopra gli importi
+ * rapidi, e «Altra valuta» si tocca anche quando esce dal bordo (#307).
+ */
+test("su un telefono basso i chip delle valute stanno su una riga che scorre", async ({ page, account }) => {
+	await page.setViewportSize({ width: 375, height: 667 });
+	const s = await seedBasic(account);
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	await spentIn(account, s, trip, people, "CNY");
+	await login(page, account);
+	await open(page, `/viaggi/${trip}?spesa=nuova`);
+	const expense = sheet(page, "Nuova spesa");
+	const typed = expense.locator('[data-amount="typed"]');
+	await expect(typed).toHaveText(/^CNY\s*0$/);
+	const other = expense.getByRole("button", { name: "Altra valuta" });
+	const chips = [
+		expense.getByRole("button", { name: "Scrivi in yen giapponesi" }),
+		expense.getByRole("button", { name: "Scrivi in euro" }),
+		other,
+	];
+	// Gli importi rapidi sono una riga: basta il primo pixel di uno.
+	const quick = (await expense.getByRole("button", { name: "100", exact: true }).boundingBox())!;
+	const first = (await chips[0].boundingBox())!;
+	for (const chip of chips) {
+		const box = (await chip.boundingBox())!;
+		expect.soft(box.y, "una riga sola").toBe(first.y);
+		expect.soft(box.y + box.height, "il chip finisce sopra gli importi rapidi").toBeLessThanOrEqual(quick.y);
+	}
+
+	// L'ultima è oltre il bordo, e scorrendo la riga si vede tutta.
+	const row = other.locator("..");
+	await expect(other).not.toBeInViewport({ ratio: 1 });
+	await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+	await expect(other).toBeInViewport({ ratio: 1 });
+
+	// Lasciata fuori a metà, si tocca vicino al bordo basso, col mouse: ciò che sta sopra in quel
+	// punto prende il tocco, e una riga che scorresse al tocco richiuderebbe l'elenco.
+	await row.evaluate((el) => el.scrollTo({ left: 0 }));
+	const edge = (await row.boundingBox())!;
+	const start = (await other.boundingBox())!;
+	await row.evaluate((el, by) => el.scrollBy({ left: by }), start.x + start.width / 2 - (edge.x + edge.width));
+	const half = (await other.boundingBox())!;
+	expect(half.x + half.width, "esce dal bordo").toBeGreaterThan(edge.x + edge.width);
+	await page.mouse.click(edge.x + edge.width - 4, half.y + half.height - 3);
+	const list = page.getByRole("listbox");
+	await expect(list).toBeVisible();
+	await expect(typed).toHaveText(/^CNY\s*0$/);
+
+	// L'elenco sta tutto nella finestra, e scorrendo si arriva alla prima voce. Si aspetta la
+	// fine del movimento con cui nasce, o il riquadro è ancora più piccolo di com'è.
+	await list.evaluate((el) => Promise.all(document.getAnimations().map((a) => a.finished)).then(() => el.scrollTo(0, 0)));
+	const frame = (await list.boundingBox())!;
+	expect(frame.y, "il bordo alto").toBeGreaterThanOrEqual(0);
+	expect(frame.y + frame.height, "il bordo basso").toBeLessThanOrEqual(667);
+	await expect(list.getByRole("option").first()).toBeInViewport({ ratio: 1 });
+	expect(frame.x, "il bordo sinistro").toBeGreaterThanOrEqual(0);
+	expect(frame.x + frame.width, "il bordo destro").toBeLessThanOrEqual(375);
+});
+
+/** Col mouse una riga che scorre non si scorre, e «Altra valuta» resterebbe fuori (#307). */
+test("@desktop sul computer le valute vanno a capo", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	await spentIn(account, s, trip, people, "CNY");
+	await spentIn(account, s, trip, people, "USD");
+	await login(page, account);
+	await open(page, `/viaggi/${trip}?spesa=nuova`);
+	const expense = sheet(page, "Nuova spesa");
+	await expect(expense.getByRole("button", { name: /^Scrivi in / })).toHaveCount(3);
+	await expect(expense.getByRole("button", { name: "Altra valuta" })).toBeInViewport({ ratio: 1 });
+});
+
+/*
+ * Oggi si è pagato in contanti; l'albergo di fra cinque giorni, già segnato, sulla carta. La
+ * spesa nuova riparte da oggi: valuta e conto, non quelli dell'albergo (#307).
+ */
+test("un albergo segnato per dopo non decide valuta né Carta o Contanti", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	const [cash] = await account.rest<{ id: string }[]>("POST", "accounts", [
+		{ user_id: account.id, name: "Busta", type: "contanti", initial_balance: 300 },
+	]);
+	const add = (date: string, original: number, currency: string, amount: number, from: string) =>
+		account.rest("POST", "rpc/save_trip_expense", {
+			p_expense_id: randomUUID(),
+			p_trip_id: trip,
+			p_kind: "spesa",
+			p_date: date,
+			p_payer_id: people[0],
+			p_original_amount: original,
+			p_currency: currency,
+			p_amount: amount,
+			p_split: "uguali",
+			p_shares: people.map((person_id) => ({ person_id })),
+			p_account_id: from,
+			p_category_id: s.cat("Ristoranti"),
+		});
+	await add(todayNoon(), 1700, "JPY", 10, cash.id);
+	await add(todayNoon(-5), 90, "EUR", 90, s.accounts.revolut);
+	await login(page, account);
+	await open(page, `/viaggi/${trip}?spesa=nuova`);
+	const expense = sheet(page, "Nuova spesa");
+	await expect(expense.locator('[data-amount="typed"]')).toHaveText(/^JPY\s*0$/);
+	await page.keyboard.type("1700");
+	await expense.getByRole("button", { name: "Continua" }).click();
+	await expect(expense.getByRole("button", { name: "Contanti", exact: true })).toHaveAttribute("aria-pressed", "true");
+	await expect(expense.getByText("Conto: Busta")).toBeVisible();
 });
 
 /*

@@ -89,8 +89,11 @@ export async function insertMovements(a: TestAccount, rows: Movement[]) {
  * parte è € 20,00, quindi il gruppo mi deve € 40,00 (#305).
  *
  * Passa dalle stesse funzioni del database che usa l'app, col token dell'utente.
+ *
+ * `date`: di oggi a mezzogiorno. Chi poi scrive dall'app e conta su quale sia l'ultima voce la
+ * mette a ieri, o di mattina la cena risulterebbe più recente di ciò che si è appena scritto.
  */
-export async function seedTrip(a: TestAccount, payAccount: string, category: string) {
+export async function seedTrip(a: TestAccount, payAccount: string, category: string, date = todayNoon()) {
 	const trip = randomUUID();
 	await a.rest("POST", "rpc/save_trip", {
 		p_trip_id: trip,
@@ -110,7 +113,7 @@ export async function seedTrip(a: TestAccount, payAccount: string, category: str
 		p_expense_id: expense,
 		p_trip_id: trip,
 		p_kind: "spesa",
-		p_date: todayNoon(),
+		p_date: date,
 		p_payer_id: people[0].id,
 		p_original_amount: 10200,
 		p_currency: "JPY",

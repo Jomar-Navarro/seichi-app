@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeftRight, Check } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { deleteTripExpense, saveTripExpense } from "@/app/(main)/viaggi/actions";
 import { AmountKeypad, AmountSummary, AmountTyped, QuickAmounts } from "@/components/UI/AmountPad";
 import Button from "@/components/UI/Button";
 import { CheckMark } from "@/components/UI/Checkbox";
 import Chip, { ChipRow } from "@/components/UI/Chip";
+import ChoiceMenu from "@/components/UI/ChoiceMenu";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
 import NotesCounter from "@/components/UI/NotesCounter";
@@ -15,13 +16,24 @@ import SelectField from "@/components/UI/SelectField";
 import StepSheet, { StepBody, useSteps, WizardFooter } from "@/components/UI/StepSheet";
 import { StoneGroup } from "@/components/UI/Surface";
 import { optionsLoad, rowsOf, useCategoryRows } from "@/components/UI/useClientRows";
-import { amountErrorMessage, amountInputMode, applyAmountKey, formatAmountInput, parseAmountInput } from "@/lib/amount";
+import { amountErrorMessage, amountInputMode, applyAmountKey, carryAmount, formatAmountInput, parseAmountInput } from "@/lib/amount";
 import { buildCategoryOptions } from "@/lib/category-options";
-import { dbInstant, sameDayInstant } from "@/lib/dates";
+import { dbInstant, sameDayInstant, todayLocalISO } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
-import { currencyPlural, formatOriginal } from "@/lib/trip-money";
-import { cashFor, cashLeft, divideExpense, proposeAmount, unassigned, type Trip, type TripExpense } from "@/lib/trips";
+import { currencyPlural, formatOriginal, tripCurrencyOptions } from "@/lib/trip-money";
+import {
+	cashFor,
+	cashLeft,
+	currenciesInPlay,
+	divideExpense,
+	lastEntry,
+	pickCurrency,
+	proposeAmount,
+	unassigned,
+	type Trip,
+	type TripExpense,
+} from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 import { TripPayField, useTripPay } from "./TripPay";
@@ -60,14 +72,23 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	/** In viaggio senza compagnia non c'è niente da dividere: né chi ha pagato, né per chi. */
 	const alone = trip.people.length === 1;
 	const spese = trip.expenses.filter((e) => e.kind === "spesa");
-	/** Da dove vengono i valori proposti: la voce stessa, o l'ultima registrata. */
-	const last = spese[0];
+	// Il pannello si monta solo nel browser: l'oggi è quello di chi scrive.
+	const [today] = useState(todayLocalISO);
+	/** Da dove vengono i valori proposti: la voce stessa, o l'ultima (`lastEntry()`). */
+	const last = lastEntry(spese, today);
 
 	const { step, goTo, carrierRef } = useSteps(expense ? "form" : "amount");
 	const [formReached, setFormReached] = useState(expense !== null);
 	const [id] = useState(() => expense?.id ?? newUuid());
 
-	const [currency, setCurrency] = useState(expense?.currency ?? trip.currency);
+	/** Le valute fra cui si passa con un tocco: davanti c'è quella in cui si scrive. */
+	const [currencies, setCurrencies] = useState(() => {
+		const inPlay = currenciesInPlay(trip.expenses, trip.currency, home, today);
+		return expense ? pickCurrency(inPlay, expense.currency) : inPlay;
+	});
+	const currency = currencies[0];
+	/** Il chip che ha aperto l'elenco di tutte le valute, o `null` da chiuso. */
+	const [currencyMenu, setCurrencyMenu] = useState<HTMLElement | null>(null);
 	const [amount, setAmount] = useState(() => (expense ? formatAmountInput(expense.original_amount, locale) : ""));
 	const [payerId, setPayerId] = useState(expense?.payer_id ?? me);
 	const pay = useTripPay(trip, expense?.account_id ?? null, "last");
@@ -168,23 +189,16 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	const valid = original !== null && shares !== null && people.length > 0 && (!mine || pay.confirmed);
 
 	const onKey = (key: string) => {
+		// Con l'elenco delle valute aperto la tastiera fisica non scrive nell'importo dietro.
+		if (currencyMenu) return;
 		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
 		// Un altro importo non ha più l'addebito di prima.
 		setWritten(null);
 	};
 
-	/*
-	 * Le valute fra cui si passa con un tocco: quella del viaggio, quelle dei contanti che ho e
-	 * la mia, e correggendo anche quella con cui la spesa è nata. Non partono da `currency`: un
-	 * tocco la farebbe sparire.
-	 */
-	const held = cash.filter((c) => c.original > 0).map((c) => c.currency);
-	const currencies = [...new Set([expense?.currency ?? trip.currency, trip.currency, ...held, home])];
-	const other = currencies.length > 1 ? currencies[(currencies.indexOf(currency) + 1) % currencies.length] : null;
 	function switchCurrency(next: string) {
-		// La cifra resta se si può scrivere anche nell'altra: lo yen non ha i centesimi.
-		if (parseAmountInput(amount, locale, next).status !== "ok") setAmount("");
-		setCurrency(next);
+		setAmount((prev) => carryAmount(prev, locale, next));
+		setCurrencies((prev) => pickCurrency(prev, next));
 		setWritten(null);
 		setParts({});
 	}
@@ -258,7 +272,8 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 					{step === "amount" && (
 						<>
 							<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
-								<div className="flex-1 min-h-44 flex flex-col items-center justify-center gap-1">
+								{/* Senza un `min-h` scritto a mano: il minimo è il contenuto (176 con la riga di chip), e ciò che cresce non esce (#307). */}
+								<div className="flex-1 flex flex-col items-center justify-center gap-1">
 									<AmountTyped amount={amount} symbol={symbol(currency)} />
 									{amountProblem && (
 										<p role="alert" className="px-4 text-center text-note text-aka-ink">
@@ -278,11 +293,40 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 												<p className="text-note text-muted">{t.trips.expense.noRate}</p>
 											))}
 									</div>
-									{other && (
-										<Chip onClick={() => switchCurrency(other)}>
-											<ArrowLeftRight size={14} strokeWidth={1.75} aria-hidden />
-											{fill(t.trips.expense.writeIn, { currency: currencyPlural(other, locale) })}
+									{/* Una riga che scorre (v2 §8): una in più spingerebbe il tastierino sotto «Continua». Dal computer
+									    va a capo: lì il posto c'è, e col mouse la riga non si scorre. */}
+									<ChipRow className="max-w-full lg:flex-wrap lg:justify-center">
+										{/* La chiave è il posto e non la valuta: il fuoco resta sul chip toccato. */}
+										{currencies.slice(1).map((code, place) => (
+											<Chip key={place} onClick={() => switchCurrency(code)}>
+												<ArrowLeftRight size={14} strokeWidth={1.75} aria-hidden />
+												{fill(t.trips.expense.writeIn, { currency: currencyPlural(code, locale) })}
+											</Chip>
+										))}
+										<Chip
+											aria-haspopup="listbox"
+											aria-expanded={currencyMenu !== null}
+											onClick={(e) => {
+												const chip = e.currentTarget;
+												setCurrencyMenu((open) => (open ? null : chip));
+											}}
+											trailing={<ChevronDown size={16} strokeWidth={1.75} aria-hidden />}
+										>
+											{t.trips.expense.otherCurrency}
 										</Chip>
+									</ChipRow>
+									{currencyMenu && (
+										<ChoiceMenu
+											anchor={currencyMenu}
+											label={t.trips.expense.otherCurrency}
+											options={tripCurrencyOptions(locale)}
+											selected={currency}
+											onSelect={switchCurrency}
+											onClose={(refocus) => {
+												setCurrencyMenu(null);
+												if (refocus) currencyMenu.focus();
+											}}
+										/>
 									)}
 								</div>
 								<QuickAmounts
