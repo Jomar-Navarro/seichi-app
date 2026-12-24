@@ -27,13 +27,32 @@ pagina non si ricarica. Era una lettura; può capitare a un salvataggio.
 - ⚠️ L'attributo `data-dialog-keep-alive` ora lo portano due elementi: gli
   scenari che cercavano la regione degli annunci la chiedono con `.sr-only`.
 
+### Trovato dalla revisione
+
+- ⚠️ **«Hai dimenticato il PIN?» toglieva il PIN anche se l'uscita non
+  riusciva.** C'era da prima di questa issue: `clearPin()` girava prima di
+  `signOut()`, quindi offline restavano la sessione e nessun blocco; dopo un
+  deploy succedeva sempre, e l'avviso sotto il velo è inerte. Ora si esce dalla
+  route `/auth/signout`, il cui indirizzo non cambia a ogni deploy e che
+  risponde 503 se `signOut()` restituisce un errore. Il PIN si toglie solo a
+  uscita riuscita; altrimenti resta, e una riga lo dice. `/signout` riesporta la
+  stessa route.
+- **«Esci» dalla barra laterale** dopo un deploy sostituiva tutta l'app con la
+  pagina d'errore di Next, perché sta fuori da `error.tsx`.
+  `signOutOrNotice()` ferma solo quel rifiuto.
+- Il ramo `onError` di `ClientErrorReporter` mandava ancora a Sentry l'action
+  sconosciuta.
+- **Esc col fuoco sull'avviso** chiudeva il pannello sotto, con ciò che c'era
+  scritto.
+
 ### Cosa resta fuori
 
 - **`deploymentId` / Skew Protection**: non adottato. Ricarica da sé solo alla
   navigazione dopo un deploy, quindi accorcia la finestra ma non copre un'action
   chiamata senza navigare; e per servirla dal deploy vecchio serve
   l'instradamento dell'host, che Next non fa.
-- Le pagine di accesso e l'onboarding non hanno l'avviso.
+- Le pagine di accesso e l'onboarding non hanno l'avviso, e «Esci» di `/start`
+  resta un'action.
 - Le action lanciate in `startTransition` senza `catch` (password, email,
   eliminazione dell'account) finiscono nel confine di `(main)/error.tsx`, come
   ogni loro eccezione: lì l'avviso compare, ma il modulo è già andato.
@@ -49,5 +68,10 @@ pagina non si ricarica. Era una lettura; può capitare a un salvataggio.
   risponde sempre `false` fa cadere i primi due sull'avviso che manca; in
   `logClientError()`, tolto il `return`, cadono sugli stessi due i rapporti
   partiti verso `/api/errori`. Il 500 resta verde in entrambe.
+- Dalla revisione: in `blocco.spec.ts` l'uscita con ogni action rifiutata, e
+  quella che non riesce; in `versione-nuova.spec.ts` «Esci» dalla barra
+  laterale ed Esc dall'avviso. Controprove: `clearPin()` prima dell'uscita,
+  `action={signOut}` nudo, `onKeyDown` spento fanno cadere ciascuna il suo
+  scenario.
 - Non provato: un deploy vero, un telefono vero, VoiceOver (un pannello
   `aria-modal` potrebbe tenergli nascosto ciò che sta fuori).

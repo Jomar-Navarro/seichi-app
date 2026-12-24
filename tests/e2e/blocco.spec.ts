@@ -103,7 +103,7 @@ async function forgetPin(page: Page) {
  * il PIN spariva e la sessione no: chi aveva il telefono in mano entrava.
  *
  * Controprova: in `forgotPin()` (`AppLockScreen`) chiamare `clearPin()` prima
- * del `fetch`: cade il secondo scenario sul PIN che non c'è più.
+ * del `fetch`: cade il secondo scenario, col velo che dice «il PIN non c'è più».
  */
 test("«Hai dimenticato il PIN?» esce anche se ogni server action è rifiutata", async ({ page, account }) => {
 	await lockedApp(page, account);
