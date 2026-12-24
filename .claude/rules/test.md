@@ -14,8 +14,8 @@ paths:
 # Test e collaudo
 
 Storia: `docs/storia/issue-155-test-unitari`, `issue-156-e2e`,
-`issue-157-supabase-cli`, `issue-160-osservabilita`, `issue-332-ci-divisa`. Le trappole dei driver Playwright stanno in
-`.claude/skills/collauda-app/metodo.md`.
+`issue-157-supabase-cli`, `issue-160-osservabilita`, `issue-332-ci-divisa`. Le
+trappole dei driver Playwright stanno in `.claude/skills/collauda-app/metodo.md`.
 
 ## Test unitari (Vitest)
 

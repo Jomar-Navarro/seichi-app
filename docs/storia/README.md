@@ -35,7 +35,7 @@ d'intestazione degli altri, e ha la sua riga qui sotto.
 | viaggi: spese di gruppo, conto collegato | `fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget` (la pagina rifatta, promemoria), `fase-viaggi-tappe`, `fase-viaggi-movimento` (il mezzo, le tappe che si muovono), `fase-viaggi-mappa` (la mappa, la ricerca dei posti, cosa esce verso i servizi) |
 | telefono, tablet, desktop | `fase-27-mobile`, `fase-28-responsive`, `fase-28e-desktop`, `issue-260-residui-telefono` (la barra in basso), `issue-261-computer` (le pagine sugli schermi larghi, lo zoom) |
 | prestazioni, regione | `costo-richieste-supabase` |
-| dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e` |
+| dipendenze, CI, test | `issue-151-dipendenze`, `issue-152-ci`, `issue-155-test-unitari`, `issue-156-e2e`, `issue-332-ci-divisa` (gli scenari in parti, `e2e` che li riassume) |
 | limiti di frequenza | `issue-161-limiti` |
 | primi passi, la card in home | `issue-163-primi-passi`, `issue-294-onboarding-a-meta` (l'invito) |
 | documentazione, README, memoria del progetto | `issue-159-documentazione` |
