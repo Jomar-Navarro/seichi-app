@@ -30,8 +30,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        sulla spesa che deve partire in yuan, e «i contanti di due valute»;
  *   s17 · i contanti di `cashLeft()` raggruppati per conto e non anche per valuta: cade «i
  *        contanti di due valute», sulla riga degli yen;
- *   s18 · `min-h-44` rimesso sulla zona dell'importo di `TripExpenseSheet`: cade «su un
- *        telefono basso», sui chip sopra gli importi rapidi;
+ *   s18 · `flex flex-wrap` al posto della `ChipRow` delle valute: cade «su un telefono basso»,
+ *        sui chip alla stessa altezza;
  *   s19 · `ChoiceMenu` con `maxHeight: MAX_HEIGHT` fisso: cade «su un telefono basso»,
  *        sull'elenco che esce dal bordo alto;
  *   s20 · `onKey` senza `if (currencyMenu) return`: cade «uno scalo», sul tasto premuto con
@@ -495,10 +495,10 @@ test("i contanti di due valute restano separati", async ({ page, account }) => {
 });
 
 /*
- * Tre valute su un telefono basso: i chip vanno su due righe, e il passo scorre invece di
- * lasciarli finire sotto gli importi rapidi, che prenderebbero il tocco (#307).
+ * Tre valute su un telefono basso: i chip stanno su una riga che scorre, sopra gli importi
+ * rapidi, e «Altra valuta» si tocca anche quando esce dal bordo (#307).
  */
-test("su un telefono basso i chip delle valute non finiscono sotto gli importi rapidi", async ({ page, account }) => {
+test("su un telefono basso i chip delle valute stanno su una riga che scorre", async ({ page, account }) => {
 	await page.setViewportSize({ width: 375, height: 667 });
 	const s = await seedBasic(account);
 	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
@@ -529,15 +529,28 @@ test("su un telefono basso i chip delle valute non finiscono sotto gli importi r
 	];
 	// Gli importi rapidi sono una riga: basta il primo pixel di uno.
 	const quick = (await expense.getByRole("button", { name: "100", exact: true }).boundingBox())!;
+	const first = (await chips[0].boundingBox())!;
 	for (const chip of chips) {
 		const box = (await chip.boundingBox())!;
+		expect.soft(box.y, "una riga sola").toBe(first.y);
 		expect.soft(box.y + box.height, "il chip finisce sopra gli importi rapidi").toBeLessThanOrEqual(quick.y);
 	}
 
-	// Vicino al bordo basso, col mouse: ciò che sta sopra in quel punto prende il tocco.
-	await other.scrollIntoViewIfNeeded();
-	const box = (await other.boundingBox())!;
-	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
+	// L'ultima è oltre il bordo, e scorrendo la riga si vede tutta.
+	const row = other.locator("..");
+	await expect(other).not.toBeInViewport({ ratio: 1 });
+	await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+	await expect(other).toBeInViewport({ ratio: 1 });
+
+	// Lasciata fuori a metà, si tocca vicino al bordo basso, col mouse: ciò che sta sopra in quel
+	// punto prende il tocco, e una riga che scorresse al tocco richiuderebbe l'elenco.
+	await row.evaluate((el) => el.scrollTo({ left: 0 }));
+	const edge = (await row.boundingBox())!;
+	const start = (await other.boundingBox())!;
+	await row.evaluate((el, by) => el.scrollBy({ left: by }), start.x + start.width / 2 - (edge.x + edge.width));
+	const half = (await other.boundingBox())!;
+	expect(half.x + half.width, "esce dal bordo").toBeGreaterThan(edge.x + edge.width);
+	await page.mouse.click(edge.x + edge.width - 4, half.y + half.height - 3);
 	const list = page.getByRole("listbox");
 	await expect(list).toBeVisible();
 	await expect(typed).toHaveText(/^CNY\s*0$/);
@@ -549,6 +562,8 @@ test("su un telefono basso i chip delle valute non finiscono sotto gli importi r
 	expect(frame.y, "il bordo alto").toBeGreaterThanOrEqual(0);
 	expect(frame.y + frame.height, "il bordo basso").toBeLessThanOrEqual(667);
 	await expect(list.getByRole("option").first()).toBeInViewport({ ratio: 1 });
+	expect(frame.x, "il bordo sinistro").toBeGreaterThanOrEqual(0);
+	expect(frame.x + frame.width, "il bordo destro").toBeLessThanOrEqual(375);
 });
 
 /*

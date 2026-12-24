@@ -272,7 +272,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 					{step === "amount" && (
 						<>
 							<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
-								{/* Senza un `min-h` scritto a mano: il minimo è il contenuto, e le righe di chip non escono (#307). */}
+								{/* Senza un `min-h` scritto a mano: il minimo è il contenuto (176 con la riga di chip), e ciò che cresce non esce (#307). */}
 								<div className="flex-1 flex flex-col items-center justify-center gap-1">
 									<AmountTyped amount={amount} symbol={symbol(currency)} />
 									{amountProblem && (
@@ -293,7 +293,8 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 												<p className="text-note text-muted">{t.trips.expense.noRate}</p>
 											))}
 									</div>
-									<div className="flex flex-wrap justify-center gap-x-2">
+									{/* Una riga che scorre, mai a capo (v2 §8): una in più spingerebbe il tastierino sotto «Continua». */}
+									<ChipRow className="max-w-full">
 										{/* La chiave è il posto e non la valuta: il fuoco resta sul chip toccato. */}
 										{currencies.slice(1).map((code, place) => (
 											<Chip key={place} onClick={() => switchCurrency(code)}>
@@ -312,7 +313,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 										>
 											{t.trips.expense.otherCurrency}
 										</Chip>
-									</div>
+									</ChipRow>
 									{currencyMenu && (
 										<ChoiceMenu
 											anchor={currencyMenu}

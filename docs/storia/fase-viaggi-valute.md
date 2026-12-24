@@ -39,7 +39,7 @@ arrivarci dalla spesa.
 
 ### Trovato dalla revisione
 
-- Con due righe di chip, su un telefono basso, «Altra valuta» finiva sotto gli importi rapidi: la zona dell'importo aveva un `min-h` scritto a mano.
+- Con due righe di chip, su un telefono basso, «Altra valuta» finiva sotto gli importi rapidi: la zona dell'importo aveva un `min-h` scritto a mano. E la riga in più spingeva il tastierino sotto «Continua»: ora i chip stanno su una riga che scorre (`ChipRow`, v2 §8).
 - L'elenco delle valute, aperto verso l'alto, usciva dallo schermo: `ChoiceMenu` ora è alto quanto il posto che ha.
 - Con l'elenco aperto la tastiera fisica scriveva nell'importo dietro.
 - «120,» passando allo yen non si poteva più continuare: il separatore in coda ora si toglie (`carryAmount()`).
@@ -50,8 +50,8 @@ arrivarci dalla spesa.
 - `lib/trips.test.ts`: `currenciesInPlay()`, `lastEntry()` e `pickCurrency()`;
   `lib/amount.test.ts`: `carryAmount()`. `lib/trip-money.test.ts`: lo yuan nell'elenco, in
   italiano e in inglese, e i decimali di yuan e yen.
-- `viaggi.spec.ts`, «su un telefono basso» (375×667, tre chip): i chip sopra gli importi
-  rapidi e l'elenco tutto dentro la finestra (s18, s19). Il tasto con l'elenco aperto sta in
+- `viaggi.spec.ts`, «su un telefono basso» (375×667, tre chip): i chip su una riga
+  sopra gli importi rapidi, l'ultimo raggiunto scorrendo, l'elenco dentro la finestra (s18, s19). Il tasto con l'elenco aperto sta in
   «uno scalo» (s20).
 - `tests/e2e/viaggi.spec.ts`: «uno scalo in un'altra valuta» (yen e yuan nello stesso viaggio,
   i centesimi, i due cambi proposti, totali e posizioni a schermo e in `trip_positions`) e «i

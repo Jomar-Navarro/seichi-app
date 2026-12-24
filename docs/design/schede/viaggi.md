@@ -63,9 +63,9 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
   nella valuta dell'ultima spesa o dell'ultimo cambio, la prima volta in quella del viaggio;
   un rimborso non conta. «L'ultima» è la più recente che non sia dopo oggi (se sono tutte
   future, la prima dell'elenco): vale anche per il conto, per chi e la categoria.
-  - Sotto, un chip «Scrivi in …» per ogni altra valuta in gioco: quella del viaggio, quelle
-    già usate, la propria (il volo pagato in euro). Il chip toccato e la valuta lasciata si
-    scambiano di posto, così un secondo tocco torna indietro.
+  - Sotto, su una riga che scorre (v2 §8), un chip «Scrivi in …» per ogni altra valuta in
+    gioco: quella del viaggio, quelle già usate, la propria (il volo pagato in euro). Il chip
+    toccato e la valuta lasciata si scambiano di posto, così un secondo tocco torna indietro.
   - **«Altra valuta»** apre l'elenco completo, col nome e il codice («Yuan cinese · CNY»): è
     la strada per uno scalo, e c'è anche in un viaggio nella propria valuta.
   - Una valuta estera porta il codice e mai il simbolo, e coi suoi decimali: in yuan c'è il
