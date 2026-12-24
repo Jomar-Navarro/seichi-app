@@ -14,8 +14,8 @@ paths:
 # Test e collaudo
 
 Storia: `docs/storia/issue-155-test-unitari`, `issue-156-e2e`,
-`issue-157-supabase-cli`, `issue-160-osservabilita`. Le trappole dei driver Playwright stanno in
-`.claude/skills/collauda-app/metodo.md`.
+`issue-157-supabase-cli`, `issue-160-osservabilita`, `issue-332-ci-divisa`. Le
+trappole dei driver Playwright stanno in `.claude/skills/collauda-app/metodo.md`.
 
 ## Test unitari (Vitest)
 
@@ -33,7 +33,7 @@ Storia: `docs/storia/issue-155-test-unitari`, `issue-156-e2e`,
 ## Prove del database (pgTAP)
 
 `supabase/tests/*.test.sql`, `npx supabase test db` a database locale acceso;
-in CI dopo `e2e:db`. Ogni file è `begin; … select plan(n); … finish();
+in CI nel job `database`. Ogni file è `begin; … select plan(n); … finish();
 rollback;`: niente resta, e la suite end-to-end trova il database com'era.
 
 1. **Utenti e dati li crea il test** (`insert into auth.users`, indirizzi
@@ -111,8 +111,7 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
      un antenato trasparente moltiplicando le opacità (`fase-viaggi-mappa`);
    - nelle fixture il parametro si chiama `provide`, non `use`;
    - dopo un aggiornamento di Playwright, `npx playwright install chromium
-     firefox` (la CI aggiunge `--with-deps`, che porta le librerie di sistema
-     di Linux): senza, ogni test cade su `Executable doesn't exist` prima di
+     firefox`: senza, ogni test cade su `Executable doesn't exist` prima di
      aprire una pagina, e il rosso non dice niente dell'app.
    - una navigazione CLIENT si trattiene fermando il GET con `rsc: 1` e senza
      `next-router-prefetch` (`hold()` in `riga-al-dettaglio.spec.ts`);

@@ -52,7 +52,9 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
 4. **`npm run audit:pwa-cache` legge il worker compilato** (`public/sw.js`) con
    un parser vero e la source map. Fallisce su ogni strategia che scrive in
    cache, su un plugin, su uno spread e su ogni forma che non sa leggere. Si
-   collauda con varianti del worker iniettate.
+   collauda con varianti del worker iniettate. In CI gira su tutt'e due le build,
+   anche quella coi file dove li mette Vercel. Perché: un'esclusione scritta per
+   `static/chunks/` lascia verde la prima e porta la mappa nel precache (#332).
 5. **La revisione di `/~offline` è l'hash delle ALTRE voci del precache**
    (`lib/offline-revision.mjs`, in una `manifestTransforms`): cambia a ogni
    build, o il worker terrebbe un HTML che chiede chunk già tolti.
