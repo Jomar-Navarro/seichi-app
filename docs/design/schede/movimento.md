@@ -361,5 +361,5 @@ decide la v2.
 
 - Le tappe, la mappa e il 3D dei viaggi: `viaggi-movimento.md`.
 - L'annulla dopo un'eliminazione (#164) e la sua barra.
-- Le scorciatoie da tastiera, l'altro punto aperto della #172.
+- Le scorciatoie da tastiera, l'altro punto della #172: `zen-glass-v2.md` §10.
 - Vibrazione: su iOS una web app non può chiederla.

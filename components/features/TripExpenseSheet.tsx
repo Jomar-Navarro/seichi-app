@@ -293,8 +293,9 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 												<p className="text-note text-muted">{t.trips.expense.noRate}</p>
 											))}
 									</div>
-									{/* Una riga che scorre, mai a capo (v2 §8): una in più spingerebbe il tastierino sotto «Continua». */}
-									<ChipRow className="max-w-full">
+									{/* Una riga che scorre (v2 §8): una in più spingerebbe il tastierino sotto «Continua». Dal computer
+									    va a capo: lì il posto c'è, e col mouse la riga non si scorre. */}
+									<ChipRow className="max-w-full lg:flex-wrap lg:justify-center">
 										{/* La chiave è il posto e non la valuta: il fuoco resta sul chip toccato. */}
 										{currencies.slice(1).map((code, place) => (
 											<Chip key={place} onClick={() => switchCurrency(code)}>

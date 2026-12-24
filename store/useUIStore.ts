@@ -31,6 +31,12 @@ interface UIStore {
 	/** Il viaggio da cui si aprono le tappe (#326): il loro scheletro ha già l'elenco. Vive come `journeyPreview`. */
 	tripPreview: Trip | null;
 	/**
+	 * «/» ha chiesto la ricerca di Movimenti (#172): il campo prende il fuoco appena c'è, anche
+	 * se la pagina deve ancora arrivare. Scade come `journeyPreview`, o la visita dopo si
+	 * aprirebbe con la tastiera nel campo senza che nessuno l'abbia chiesto.
+	 */
+	searchAsked: boolean;
+	/**
 	 * Un SOTTO-flusso a schermo intero è attivo dentro una pagina di `(main)`
 	 * — oggi solo il wizard PIN (Fase 26a), che il design vuole senza barra
 	 * di navigazione, a differenza della pagina impostazioni che lo ospita.
@@ -74,6 +80,8 @@ interface UIStore {
 	consumeJourneyPreview: (id: string) => void;
 	setTripPreview: (trip: Trip) => void;
 	consumeTripPreview: (id: string) => void;
+	askSearch: () => void;
+	consumeSearch: () => void;
 	setFullScreenActive: (active: boolean) => void;
 	/**
 	 * Dichiara il conto guardato e restituisce la funzione che ritira la
@@ -121,6 +129,7 @@ export const useUIStore = create<UIStore>((set, get) => {
 	let viewTurn = 0;
 	// Il numero dell'ultimo annuncio (vedi `announce`).
 	let announceTurn = 0;
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 	return {
 		isTransactionModalOpen: false,
@@ -131,6 +140,7 @@ export const useUIStore = create<UIStore>((set, get) => {
 		inkDrop: null,
 		journeyPreview: null,
 		tripPreview: null,
+		searchAsked: false,
 		fullScreenActive: false,
 		viewedAccountId: null,
 		announcement: null,
@@ -180,6 +190,15 @@ export const useUIStore = create<UIStore>((set, get) => {
 			}, JOURNEY_PREVIEW_MS);
 		},
 		consumeTripPreview: (id) => set((s) => (s.tripPreview?.id === id ? { tripPreview: null } : s)),
+		askSearch: () => {
+			clearTimeout(searchTimer);
+			set({ searchAsked: true });
+			searchTimer = setTimeout(() => set({ searchAsked: false }), JOURNEY_PREVIEW_MS);
+		},
+		consumeSearch: () => {
+			clearTimeout(searchTimer);
+			set({ searchAsked: false });
+		},
 		setFullScreenActive: (active) => set({ fullScreenActive: active }),
 		/*
 		 * Dopo qualche secondo la frase si toglie: lasciata lì, chi rilegge la
