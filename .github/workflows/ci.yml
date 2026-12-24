@@ -112,20 +112,15 @@ jobs:
       - name: Avvisi di sicurezza
         run: npm run audit:security
 
-  # Il collaudo end-to-end (#156): l'app vera in un browser vero, contro un
-  # Supabase LOCALE che `supabase start` ricostruisce dalle migration del repo.
-  # Mai il database di produzione, e nessun segreto: le chiavi del database
-  # locale sono quelle pubbliche della CLI. Un job a parte perché la build è
-  # diversa (punta al database locale) e così gira accanto a `verifica`.
-  e2e:
-    name: e2e
+  # Le prove del database (#157): una volta sola, su una macchina loro. Con gli
+  # scenari in parti (#332) girerebbero in ognuna, sempre uguali.
+  database:
+    name: database
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     defaults:
       run:
         shell: bash
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v7
 
@@ -143,18 +138,55 @@ jobs:
       - name: Supabase locale
         run: npm run e2e:db
 
-      # Le prove del database (#157): pgTAP su `supabase/tests/`, contro lo
-      # schema appena ricostruito. Erano le controprove commentate in fondo
-      # alle migration, da copiare a mano nel SQL Editor; ogni file gira in una
-      # transazione che finisce in rollback, quindi i test end-to-end che
-      # seguono trovano il database com'era.
+      # pgTAP su `supabase/tests/`, contro lo schema appena ricostruito. Erano
+      # le controprove commentate in fondo alle migration, da copiare a mano nel
+      # SQL Editor.
       - name: Prove del database
         run: npx supabase test db
 
-      # `types/database.ts` coincide con lo schema delle migration (#157): una
+      # `types/database.ts` coincide con lo schema delle migration: una
       # migration che cambia il database senza rigenerare i tipi si ferma qui.
       - name: Tipi del database
         run: npm run db:types:check
+
+  # Il collaudo end-to-end (#156): l'app vera in un browser vero, contro un
+  # Supabase LOCALE che `supabase start` ricostruisce dalle migration del repo.
+  # Mai il database di produzione, e nessun segreto: le chiavi del database
+  # locale sono quelle pubbliche della CLI.
+  #
+  # In parti (#332): ognuna è una macchina, col suo database, la sua build e la
+  # sua fetta di scenari. Si divide invece di alzare i worker perché su una
+  # macchina più carica gli scenari del movimento cadono per i tempi.
+  scenari:
+    name: scenari ${{ matrix.parte }}/${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Se una parte cade le altre finiscono: si vuole l'elenco intero.
+      fail-fast: false
+      matrix:
+        # Per averne cinque si aggiunge 5, e basta: il totale lo conta GitHub.
+        # ⚠️ Mai scriverlo a mano nel comando: con «/5» e quattro voci un quinto
+        # degli scenari non girerebbe più, in verde.
+        parte: [1, 2, 3, 4]
+    defaults:
+      run:
+        shell: bash
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Installazione
+        run: npm ci
+
+      - name: Supabase locale
+        run: npm run e2e:db
 
       - name: Build contro il database locale
         run: npm run e2e:build
@@ -163,7 +195,7 @@ jobs:
         run: npx playwright install --with-deps chromium firefox
 
       - name: Collaudo end-to-end
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.parte }}/${{ strategy.job-total }}
 
       # Tracce e scatti dei test falliti. I dati sono quelli finti dei test, e
       # le chiavi del database locale sono pubbliche: niente da nascondere.
@@ -171,8 +203,35 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.parte }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Il riassunto: `e2e` è il nome che la protezione di `master` richiede verde.
+  #
+  # ⚠️ `always()`: senza, una parte rossa farebbe SALTARE questo job, e per
+  # GitHub un controllo richiesto e saltato è verde. La PR si potrebbe mergiare.
+  # Nemmeno `!cancelled()`, che la guida di GitHub consiglia al suo posto: un
+  # giro annullato a mano darebbe lo stesso verde.
+  e2e:
+    name: e2e
+    needs: [database, scenari]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Vale solo `success`: `failure`, `cancelled` e `skipped` sono rossi.
+      - name: Tutto il collaudo è verde
+        env:
+          ESITI: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$ESITI"
+          if ! jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$ESITI" > /dev/null; then
+            echo "::error::Il collaudo non è verde: guarda i job database e scenari di questo giro."
+            exit 1
+          fi
