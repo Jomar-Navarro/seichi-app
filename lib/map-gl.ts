@@ -203,6 +203,8 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	 */
 	let climbed = -Infinity;
 	let climbing = 0;
+	/** Quanto è alta la mappa. ⚠️ Mai letta dentro un movimento: a ogni fotogramma la pagina rifarebbe i conti. */
+	let tall = container.clientHeight;
 	/** La quota del terreno in un punto, o `null` finché non è arrivata. */
 	const groundAt = (center: LngLat): number | null => {
 		if (lost) return null;
@@ -213,7 +215,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	const height = (center: LngLat, zoom: number, pitch: number) => {
 		const radians = Math.PI / 180;
 		const metres = (EQUATOR_M * Math.cos(center.lat * radians)) / (512 * 2 ** zoom);
-		const away = (0.5 * container.clientHeight) / Math.tan((map.getVerticalFieldOfView() * radians) / 2);
+		const away = (0.5 * tall) / Math.tan((map.getVerticalFieldOfView() * radians) / 2);
 		return away * metres * Math.cos(pitch * radians);
 	};
 	/** Dove sta il centro a questo passo, andando verso il terreno sotto `center`. */
@@ -362,6 +364,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		resize(zoom) {
 			map.setPixelRatio(window.devicePixelRatio * zoom);
 			map.resize();
+			tall = container.clientHeight;
 		},
 		redraw: () => void map.redraw(),
 		interactive(label) {

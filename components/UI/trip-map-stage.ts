@@ -828,7 +828,7 @@ export class TripMapStage {
 			return (id === this.chosen ? 8 : 0) + (together - 1) * 13;
 		};
 		const path = isEye(camera) ? "" : route.legs.map((leg, i) => legPath(leg, camera, size, { from: gap(leg.from), to: gap(leg.to) }, this.drawn[i] ?? 1)).join("");
-		for (const line of this.road) line.setAttribute("d", path);
+		for (const line of this.road) if (line.getAttribute("d") !== path) line.setAttribute("d", path);
 
 		if (this.ring) {
 			const index = (id?: string) => route.stops.findIndex((stop) => stop.id === id);
