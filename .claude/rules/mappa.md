@@ -49,7 +49,8 @@ Storia: `docs/storia/fase-viaggi-mappa` e `fase-viaggi-mappa-3d`. Le misure e i 
    sorgente, lontano i riquadri sono larghi (`FAR_DETAIL`), e scendendo dal globo non si chiedono quelli
    di passaggio (`passing()`), tranne le foto, che pesano poco e si vedrebbero sfocate. Perché:
    all'estero si paga coi dati del telefono, e così pesa la metà. Il tipo «Rilievo» tiene la sua
-   sorgente, o le ombre sparirebbero accendendo.
+   sorgente, o le ombre sparirebbero accendendo. `zoomLevelsToOverscale` resta `undefined`, o i ritagli
+   della discesa prendono il posto dei riquadri veri.
 3. **Dove cade un punto a terra lo dice la libreria** (`project()`), che conosce i monti. `see()`
    serve per ciò che vola e per ciò che il globo nasconde.
 4. **Un numero dietro il globo è trasparente e non si tocca** (`data-behind`), ma resta un bottone: il

@@ -105,6 +105,17 @@ esce» di `viaggi-mappa.spec.ts`.
 - **Spegnendo il 3D e trascinando subito**, la mappa saltava all'arrivo e il gesto andava perso. Ora sotto un dito
   si raddrizza dov'è.
 
+### Trovato nel collaudo
+
+Con i servizi veri, a otto larghezze fra telefono, tablet e computer, nei due temi e nelle due lingue.
+
+- **Spento il 3D dopo «Mostra tutte le tappe», la costa era quella vista dallo spazio.** Oltre il `maxzoom` di
+  una sorgente la libreria non allarga il riquadro del mondo: ne ritaglia un pezzo e lo tiene col nome di quello
+  vero. Col tetto della discesa i ritagli restavano sulla mappa. Con `zoomLevelsToOverscale: undefined` i riquadri
+  allargati hanno un nome loro, e quelli veri si chiedono.
+- **L'aereo usciva dalla mappa**: si inquadravano le città, e un volo verso nord su un computer saliva 200 pixel
+  sopra il bordo. Ora l'inquadratura tiene dentro anche l'arco.
+
 ### Limiti
 
 - **Un giro del mondo** che torna alla città di partenza ha lì due numeri uno sull'altro: sulla mappa piatta sono
