@@ -172,7 +172,11 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 						<Link
 							key={href}
 							href={href}
-							onNavigate={go(href)}
+							onNavigate={(e) => {
+								// Anche restando sulla stessa pagina, dove l'effetto qui sopra non gira.
+								if (href !== SEARCH_HREF) consumeSearch();
+								go(href)(e);
+							}}
 							aria-current={current(href) ? "page" : undefined}
 							aria-keyshortcuts={href === SEARCH_HREF ? SHORTCUT_KEYS.search : undefined}
 							// La voce attiva dal fondo e dal peso, senza pallini (v2 §10).

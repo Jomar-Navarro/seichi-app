@@ -6,12 +6,14 @@ import { seedBasic } from "./support/seed";
  * Le scorciatoie del computer (#172): `N` apre un movimento nuovo, `/` porta alla ricerca di
  * Movimenti. Solo dove c'è la barra laterale, che ne mostra i tasti.
  *
- * Controprove, sulle difese di `useShortcuts()`:
+ * Controprove, sulle difese di `useShortcuts()` e, le ultime due, della barra laterale:
  *   c1 · senza il controllo sui campi: cade «nel campo una lettera è testo»;
- *   c2 · senza `hasOpenLayer()`: cade «con una tendina aperta il tasto non è un comando»;
+ *   c2 · senza `hasOpenLayer()`: cade «con una tendina aperta il tasto non è un comando», e il
+ *        primo scenario, dove «/» premuto nel pannello porta via;
  *   c3 · senza il controllo su `inert`: cade «sotto il velo del PIN non si apre niente»;
  *   c4 · senza guardare la larghezza: cade «sul telefono non ce ne sono»;
- *   c5 · senza `consumeSearch()` cambiando pagina: cade «chi va altrove non la vuole più».
+ *   c5 · senza `consumeSearch()` cambiando pagina: cade «chi va altrove non la vuole più»;
+ *   c6 · senza `consumeSearch()` al clic su un'altra voce: cade «chi resta dov'è».
  */
 const wizard = (page: Page) => page.getByRole("dialog", { name: "Nuovo movimento" });
 const search = (page: Page) => page.getByRole("searchbox", { name: "Cerca movimenti" });
@@ -77,6 +79,29 @@ test("@desktop chi chiede la ricerca e va altrove non la vuole più", async ({ p
 	await page.keyboard.press("/");
 	const side = (name: string) => page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
 	await side("Conti").click();
+	await expect(page).toHaveURL(/\/conti$/);
+	arrive();
+	await side("Movimenti").click();
+	await expect(search(page)).toBeVisible();
+	await settle(page);
+	await expect(search(page)).not.toBeFocused();
+});
+
+test("@desktop chi chiede la ricerca e resta dov'è non la vuole più", async ({ page, account }) => {
+	await seedBasic(account);
+	await login(page, account);
+	await open(page, "/conti");
+	// Movimenti non risponde: il clic su «Conti» annulla la corsa, e la pagina non cambia mai.
+	let arrive = () => {};
+	const late = new Promise<void>((resolve) => (arrive = resolve));
+	await page.route(/\/transazioni\?/, async (route) => {
+		await late;
+		await route.continue().catch(() => {});
+	});
+	const side = (name: string) => page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
+	await page.keyboard.press("/");
+	await side("Conti").click();
+	await settle(page);
 	await expect(page).toHaveURL(/\/conti$/);
 	arrive();
 	await side("Movimenti").click();
