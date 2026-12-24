@@ -125,8 +125,8 @@ export const en: Dictionary = {
 
 	pwa: {
 		offlineTitle: "You're offline",
-		offlineDescription:
-			"Nothing is shown until you're back online: no old numbers passed off as current.",
+		offlineDescription: "Balances and transactions come back with the connection.",
+		offlineInvite: "Balances and transactions come back with the connection. Meanwhile you can note an expense and confirm it later.",
 		offlineBack: "Back to home",
 		offlineRetrying: "You're offline — retries on its own once you reconnect",
 		updateAvailable: "A new version of Seichi is available",
@@ -654,6 +654,16 @@ export const en: Dictionary = {
 			save: "Save expense",
 			saveChanges: "Save changes",
 			delete: "Delete expense",
+		},
+
+		offline: {
+			title: "Note an expense",
+			subtitle: "Stays on this phone only",
+			save: "Note it",
+			announce: "Expense noted on this phone.",
+			refused: "Not noted: the phone didn't save it, it may be out of space. Write it down elsewhere.",
+			noted: { one: "{n} expense noted", other: "{n} expenses noted" },
+			notedHint: "To confirm once you're back online",
 		},
 
 		refundForm: {

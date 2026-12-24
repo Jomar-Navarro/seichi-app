@@ -233,8 +233,9 @@ export const it = {
 	 *  di installazione iOS (Safari non emette mai `beforeinstallprompt`). */
 	pwa: {
 		offlineTitle: "Sei offline",
-		offlineDescription:
-			"Nessun dato viene mostrato finché non torni in rete: niente numeri vecchi spacciati per attuali.",
+		offlineDescription: "Saldi e movimenti tornano con la rete.",
+		/** Al posto della frase sopra, con un viaggio aperto e ancora niente di annotato (#309). */
+		offlineInvite: "Saldi e movimenti tornano con la rete. Intanto puoi annotare una spesa e confermarla dopo.",
 		offlineBack: "Torna alla home",
 		/** Banner in-sessione (rete caduta durante l'uso, non un'apertura a
 		 *  freddo): `experimental.useOffline`, non il service worker. */
@@ -1010,6 +1011,18 @@ export const it = {
 			save: "Salva spesa",
 			saveChanges: "Salva modifiche",
 			delete: "Elimina spesa",
+		},
+
+		/** Le spese annotate senza rete (#309). «Annotata» non è «salvata»: resta sul telefono finché non la si conferma. */
+		offline: {
+			title: "Annota una spesa",
+			subtitle: "Resta solo su questo telefono",
+			save: "Annota",
+			announce: "Spesa annotata su questo telefono.",
+			refused: "Non è annotata: il telefono non l'ha salvata, forse non ha più spazio. Scrivila altrove.",
+			/** Nella pagina senza rete, che si apre senza PIN: quante, e nient'altro. */
+			noted: { one: "{n} spesa annotata", other: "{n} spese annotate" },
+			notedHint: "Da confermare quando torni in rete",
 		},
 
 		refundForm: {

@@ -5,8 +5,13 @@ import { shortcutOf, type Shortcut } from "@/lib/shortcuts";
 import { SIDEBAR_MEDIA_QUERY } from "@/lib/sidebar";
 import { hasOpenLayer } from "./useDialog";
 
-/** Dove una lettera è testo. */
-const TYPING = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+/** Se il tasto è testo: è premuto dentro un campo. */
+export function isTyping(e: KeyboardEvent): boolean {
+	return (
+		e.target instanceof Element &&
+		e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])") !== null
+	);
+}
 
 /**
  * Le scorciatoie da tastiera (#172): `N` per un movimento nuovo, `/` per cercare in Movimenti.
@@ -29,7 +34,7 @@ export function useShortcuts(root: RefObject<HTMLElement | null>, run: (shortcut
 		function onKeyDown(e: KeyboardEvent) {
 			const shortcut = shortcutOf(e);
 			if (shortcut === null || hasOpenLayer()) return;
-			if (e.target instanceof Element && e.target.closest(TYPING)) return;
+			if (isTyping(e)) return;
 			if (!root.current || root.current.closest("[inert]")) return;
 			// Firefox su «/» apre la sua ricerca nella pagina.
 			e.preventDefault();

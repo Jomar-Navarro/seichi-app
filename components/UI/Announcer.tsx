@@ -20,9 +20,9 @@ export function announce(text: string) {
 }
 
 /**
- * L'unica regione degli annunci, montata dal layout di `(main)` e sempre
- * presente: una regione live che nasce insieme al testo non viene letta da
- * tutti i lettori di schermo.
+ * L'unica regione degli annunci, montata dal layout di `(main)` (e dalla pagina
+ * senza rete, che quel layout non ha) e sempre presente: una regione live che
+ * nasce insieme al testo non viene letta da tutti i lettori di schermo.
  *
  * `polite`: aspetta che il lettore finisca ciò che sta dicendo (di solito il
  * nome del comando che riprende il fuoco alla chiusura del pannello).

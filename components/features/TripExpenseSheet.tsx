@@ -1,13 +1,12 @@
 "use client";
 
-import { ArrowLeftRight, Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import { useId, useState } from "react";
 import { deleteTripExpense, saveTripExpense } from "@/app/(main)/viaggi/actions";
 import { AmountKeypad, AmountSummary, AmountTyped, QuickAmounts } from "@/components/UI/AmountPad";
 import Button from "@/components/UI/Button";
 import { CheckMark } from "@/components/UI/Checkbox";
 import Chip, { ChipRow } from "@/components/UI/Chip";
-import ChoiceMenu from "@/components/UI/ChoiceMenu";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
 import NotesCounter from "@/components/UI/NotesCounter";
@@ -21,7 +20,7 @@ import { buildCategoryOptions } from "@/lib/category-options";
 import { dbInstant, sameDayInstant, todayLocalISO } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
-import { currencyPlural, formatOriginal, tripCurrencyOptions } from "@/lib/trip-money";
+import { currencyPlural, formatOriginal } from "@/lib/trip-money";
 import {
 	cashFor,
 	cashLeft,
@@ -35,6 +34,7 @@ import {
 	type TripExpense,
 } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
+import CurrencyChips from "./CurrencyChips";
 import { useI18n } from "./I18nProvider";
 import { TripPayField, useTripPay } from "./TripPay";
 import { EntryFooter, usePersonName } from "./TripPieces";
@@ -293,41 +293,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 												<p className="text-note text-muted">{t.trips.expense.noRate}</p>
 											))}
 									</div>
-									{/* Una riga che scorre (v2 §8): una in più spingerebbe il tastierino sotto «Continua». Dal computer
-									    va a capo: lì il posto c'è, e col mouse la riga non si scorre. */}
-									<ChipRow className="max-w-full lg:flex-wrap lg:justify-center">
-										{/* La chiave è il posto e non la valuta: il fuoco resta sul chip toccato. */}
-										{currencies.slice(1).map((code, place) => (
-											<Chip key={place} onClick={() => switchCurrency(code)}>
-												<ArrowLeftRight size={14} strokeWidth={1.75} aria-hidden />
-												{fill(t.trips.expense.writeIn, { currency: currencyPlural(code, locale) })}
-											</Chip>
-										))}
-										<Chip
-											aria-haspopup="listbox"
-											aria-expanded={currencyMenu !== null}
-											onClick={(e) => {
-												const chip = e.currentTarget;
-												setCurrencyMenu((open) => (open ? null : chip));
-											}}
-											trailing={<ChevronDown size={16} strokeWidth={1.75} aria-hidden />}
-										>
-											{t.trips.expense.otherCurrency}
-										</Chip>
-									</ChipRow>
-									{currencyMenu && (
-										<ChoiceMenu
-											anchor={currencyMenu}
-											label={t.trips.expense.otherCurrency}
-											options={tripCurrencyOptions(locale)}
-											selected={currency}
-											onSelect={switchCurrency}
-											onClose={(refocus) => {
-												setCurrencyMenu(null);
-												if (refocus) currencyMenu.focus();
-											}}
-										/>
-									)}
+									<CurrencyChips currencies={currencies} menu={currencyMenu} onMenu={setCurrencyMenu} onSwitch={switchCurrency} />
 								</div>
 								<QuickAmounts
 									values={currencyDecimals(currency) === 0 ? QUICK_BIG : QUICK_SMALL}
