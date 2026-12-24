@@ -192,8 +192,9 @@ jobs:
         run: npm run e2e:build
 
       # Lo stesso audit di `verifica`, sull'altra build: qui i file stanno dove
-      # li mette Vercel (`e2e-adapter.mjs`), e la mappa può tornare nel precache
-      # di ogni telefono solo in questa disposizione.
+      # li mette Vercel (`e2e-adapter.mjs`). Un'esclusione che vale solo per
+      # l'altra porterebbe la mappa nel precache di ogni telefono, e `verifica`
+      # resterebbe verde.
       - name: Audit della cache PWA
         run: npm run audit:pwa-cache
 
