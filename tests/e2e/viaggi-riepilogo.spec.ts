@@ -18,7 +18,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   r5 · `getProfileName()` che dà `displayName`: cade lo stesso, su «Io»: al suo posto c'è
  *        l'inizio dell'indirizzo email;
  *   r6 · il bottone solo con dei pagamenti da fare: cade «a viaggio chiuso»;
- *   r7 · un `await` prima di `share()`: cadono tutti, perché il tocco è già finito.
+ *   r7 · un'attesa prima di `share()` o `copy()`, come sarebbe chiedere il nome alla rete:
+ *        cadono tutti, perché il tocco è già finito.
  */
 
 /** Cosa fa il foglio di condivisione del telefono finto. */
@@ -51,9 +52,11 @@ async function fakePhone(page: Page, answer: Answer) {
 		window.addEventListener("click", () => void (touch = false));
 		const share = (data: ShareData) => {
 			phone.shares.push(data);
+			// Nell'ordine della specifica: il permesso si consuma prima di sapere com'è andata.
 			if (busy) return refuse("InvalidStateError");
-			if (!touch || answer === "rifiutato") return refuse("NotAllowedError");
+			if (!touch) return refuse("NotAllowedError");
 			touch = false;
+			if (answer === "rifiutato") return refuse("DataError");
 			if (answer === "mandato") return Promise.resolve();
 			busy = true;
 			return new Promise<void>((_, reject) => {
