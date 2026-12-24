@@ -133,6 +133,7 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 			<div className="flex flex-col gap-6 flex-1 min-h-0 px-4.5 pt-6 overflow-y-auto scrollbar-none">
 				<Link
 					href="/"
+					onNavigate={consumeSearch}
 					className="flex items-center gap-3 px-2 shrink-0 rounded-inner focus-visible:outline-2 focus-visible:outline-foreground"
 				>
 					{/* L'ensō (D7), il marchio definitivo della 30g: nell'inchiostro, senza tessera. */}

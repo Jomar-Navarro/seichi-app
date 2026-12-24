@@ -34,12 +34,12 @@ tasti: `N` per un movimento nuovo e `/` per cercare.
 - Il riquadro del tasto copriva la fine di «Nuovo movimento»: accanto alla scritta restano 27 pixel.
   Ora prende il posto del «+», nella stessa casella.
 - **Chi preme «/» e poi va altrove non vuole più la ricerca**: la richiesta restava accesa, e la
-  visita dopo a Movimenti prendeva il fuoco da sola. Decade al cambio di pagina, o al clic su
-  un'altra voce.
+  visita dopo a Movimenti prendeva il fuoco da sola. Decade al cambio di pagina, e al clic
+  su una voce o sul logo, che può non cambiarla.
 - «/» aspetta `whenModalEntryGone()`: premuto subito dopo Esc, il passo indietro del pannello appena
   chiuso avrebbe scartato la navigazione.
 - Chrome, compilando da solo un campo, manda un `keydown` senza tasto: `shortcutOf()` andava in
-  errore, e l'errore finiva fra quelli dell'app a ogni email salvata.
+  errore, e l'errore sarebbe finito fra quelli dell'app ogni volta che succedeva dal computer.
 - Due scenari guardavano «non si è aperto niente» nell'istante del tasto, o prima dell'idratazione:
   sarebbero stati verdi anche senza la difesa.
 
