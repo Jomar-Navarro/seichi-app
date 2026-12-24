@@ -25,6 +25,7 @@ export default function ClientErrorReporter() {
 		const onError = (e: ErrorEvent) => {
 			if (e.filename && !e.filename.startsWith(window.location.origin)) return;
 			if (!e.error && /^Script error\.?$/.test(e.message)) return;
+			if (noteUnrecognizedAction([e.error])) return;
 			if (cameFromServer(e.error)) return;
 			sendClientReport({
 				scope: "browser",
