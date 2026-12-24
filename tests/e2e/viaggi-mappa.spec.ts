@@ -584,6 +584,8 @@ test("senza WebGL la mappa non si scarica, nemmeno dallo scheletro, e la pagina 
 	arrival.open();
 	await expect(page.getByText("Qui la mappa non si vede")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(0);
+	// Senza WebGL non c'è niente da inclinare: il comando del 3D non si offre.
+	await expect(page.getByRole("button", { name: "Mappa in 3D" })).toHaveCount(0);
 	await expect(rows(page)).toHaveCount(3);
 	expect(await library()).toEqual([]);
 	expect(maps.asked).toHaveLength(0);
@@ -782,6 +784,10 @@ test("che cosa esce verso i servizi: la zona e il testo cercato, mai il viaggio,
 	await full(page).getByRole("button", { name: "Tipo di mappa" }).click();
 	await full(page).getByRole("button", { name: "Satellite" }).click();
 	await expect.poll(() => maps.asked.filter((a) => a.url.endsWith(".webp")).length).toBeGreaterThan(0);
+	// Col 3D si chiedono anche le quote del rilievo, che passano dagli stessi controlli qui sotto.
+	const relief = () => maps.asked.filter((a) => a.service === "photos" && a.url.endsWith(".webp") && !a.url.includes("imagery"));
+	await full(page).getByRole("button", { name: "Mappa in 3D" }).click();
+	await expect.poll(() => relief().length, { timeout: 30_000 }).toBeGreaterThan(0);
 	await page.goBack();
 	await expect(full(page)).toHaveCount(0);
 	await page.getByRole("button", { name: "Aggiungi una tappa" }).click();
@@ -800,7 +806,8 @@ test("che cosa esce verso i servizi: la zona e il testo cercato, mai il viaggio,
 		const said = decodeURIComponent(url);
 		for (const secret of ["Giappone", "Anna", "Tokyo", "Osaka", "Ueno", "Ryokan", day(2), day(-3), id]) expect(said).not.toContain(secret);
 		// Le foto le chiede un'immagine, che non prende `referrerPolicy` e porta il dominio: come `Origin`, mai la pagina.
-		expect(headers.referer ?? "").toBe(url.endsWith(".webp") ? `${new URL(page.url()).origin}/` : "");
+		// Le quote del rilievo, `.webp` anche loro, le chiede la libreria leggendole: niente da dove si viene.
+		expect(headers.referer ?? "").toBe(url.includes("imagery") && url.endsWith(".webp") ? `${new URL(page.url()).origin}/` : "");
 	}
 });
 

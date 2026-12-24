@@ -1,0 +1,472 @@
+import type { Locator, Page } from "@playwright/test";
+import type { TestAccount } from "./support/accounts";
+import { expect as patient, login, open, test } from "./support/fixtures";
+import { SOFTWARE_WEBGL, type MapServers } from "./support/maps";
+import { seedBasic } from "./support/seed";
+import { POINT, seedStop, seedStopsTrip } from "./support/stops";
+
+/**
+ * La mappa delle tappe in 3D (#320): che cosa si accende col comando, il mezzo che fa la strada, l'arrivo
+ * dal mondo, il dito che ferma, il movimento ridotto, i guasti del rilievo e della scheda grafica, e le
+ * tappe dietro il globo. I servizi sono finti (`support/maps.ts`): il rilievo è tutto a quota zero.
+ *
+ * Il tempo della scena è `performance.now`: per guardare a metà di un viaggio lo si ferma e lo si porta
+ * avanti a mano. Le misure sono larghe: in CI il 3D si disegna con il processore.
+ *
+ * Controprove (le mutazioni stanno fuori dal repo; ognuna deve far cadere lo scenario indicato):
+ * t1 la strada piatta non si svuota col 3D acceso → «Si accende, si spegne»;
+ * t2 spento il 3D, la tela resta → «Si accende, si spegne»;
+ * t3 il treno e l'aereo prendono il disco invece del modello → «Il mezzo fa la strada»;
+ * t4 la tappa d'arrivo è scelta già alla partenza → «Il mezzo fa la strada»;
+ * t5 nella discesa i nomi restano accesi → «Mostra tutte»;
+ * t6 un dito non ferma più il viaggio → «Un dito la ferma»;
+ * t7 col movimento ridotto il 3D si inclina animando → «Movimento ridotto»;
+ * t8 il guasto del rilievo non si scrive → «Il rilievo che non risponde»;
+ * t9 la scheda grafica tolta spegne anche i numeri → «La scheda grafica»;
+ * t10 la tastiera su un numero dietro il globo non gira la mappa → «Dietro il globo»;
+ * t11 stringendo la finestra il 3D resta acceso → «sul computer».
+ */
+test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
+// Il 3D disegnato dal processore tiene la pagina occupata per secondi a ogni fotogramma: con i tempi
+// soliti cadevano scenari sani, anche solo leggendo i punti di una tela.
+test.describe.configure({ timeout: 240_000 });
+const expect = patient.configure({ timeout: 30_000 });
+
+const full = (page: Page) => page.getByRole("dialog", { name: "Le tappe sulla mappa" });
+const state = (page: Page) => page.locator("[data-map-state]");
+const traveler = (page: Page) => page.locator("[data-map-traveler]");
+/** La tela della strada e dei modelli, che c'è solo col 3D acceso; il mondo ha la sua, di MapLibre. */
+const paper = (page: Page) => page.locator("canvas[data-map-part=canvas]");
+const WORLD = "canvas.maplibregl-canvas";
+const tilt = (page: Page) => page.getByRole("button", { name: "Mappa in 3D" });
+const button = (page: Page, place: string) => page.locator(`[data-map-stop][aria-label*="${place}"]`);
+const rows = (page: Page) => page.locator("ol > li > button");
+/** Senza passare dal puntatore: a mappa larga i numeri vicini si coprono. */
+const choose = (page: Page, place: string) => button(page, place).evaluate((el: HTMLElement) => el.click());
+
+const SEOUL = { latitude: 37.566, longitude: 126.9784, country: "KR" };
+const NEW_YORK = { latitude: 40.7128, longitude: -74.006, country: "US" };
+
+/**
+ * Sceglie e aspetta l'arrivo. Lo stato dice «fermo» anche un istante prima di partire: la scelta segnata
+ * sul numero dice che la scena ha preso il tocco.
+ */
+async function settleOn(page: Page, place: string) {
+	await choose(page, place);
+	await expect(button(page, place)).toHaveAttribute("data-chosen", /.*/);
+	await expect(page.locator("[data-map-state]")).toHaveAttribute("data-map-state", "still");
+}
+
+// ── il tempo ───────────────────────────────────────────────────────────────
+
+type Clock = { __clock: number | null; __skew: number };
+
+/**
+ * La scena si muove da un effetto di React, dopo il tocco: l'orologio va portato avanti solo quando è
+ * partita, o la partenza nasce già nel futuro e tutto resta al primo fotogramma.
+ */
+const departed = (page: Page) => expect(page.locator("[data-map-state]")).toHaveAttribute("data-map-state", "moving");
+
+/** `performance.now` che si può fermare e portare avanti, senza mai tornare indietro. */
+const installClock = (page: Page) =>
+	page.addInitScript(() => {
+		const w = window as unknown as Clock;
+		w.__clock = null;
+		w.__skew = 0;
+		const now = performance.now.bind(performance);
+		performance.now = () => w.__clock ?? now() + w.__skew;
+	});
+const freeze = (page: Page) => page.evaluate(() => void ((window as unknown as Clock).__clock = performance.now()));
+const advance = (page: Page, ms: number) => page.evaluate((ms) => void ((window as unknown as Clock).__clock! += ms), ms);
+const release = (page: Page) =>
+	page.evaluate(() => {
+		const w = window as unknown as Clock;
+		const at = w.__clock!;
+		w.__clock = null;
+		w.__skew += at - performance.now();
+	});
+
+// ── dove stanno i numeri ───────────────────────────────────────────────────
+
+async function center(page: Page, selector: string) {
+	const box = (await page.locator(selector).boundingBox())!;
+	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+const pin = (page: Page, place: string) => center(page, `[data-map-stop][aria-label*="${place}"] [data-map-part=disc]`);
+const pins = async (page: Page, places: string[]) => Promise.all(places.map((place) => pin(page, place)));
+type Spot = { x: number; y: number };
+const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
+const farthest = (a: Spot[], b: Spot[]) => Math.max(...a.map((spot, i) => apart(spot, b[i])));
+
+/** Il centro dello spazio libero a tutto schermo sul telefono: sotto il comando in alto, sopra il pannello. */
+async function freeCenter(page: Page) {
+	const chrome = (await page.locator("[data-map-chrome]").first().boundingBox())!;
+	const panel = (await page.locator("[data-map-panel]").boundingBox())!;
+	const { width } = page.viewportSize()!;
+	return { x: width / 2, y: (chrome.y + chrome.height + 24 + panel.y - 48) / 2 };
+}
+/** Quanto la tappa scelta è lontana dal centro dello spazio libero. */
+const offCenter = async (page: Page, place: string) => apart(await pin(page, place), await freeCenter(page));
+
+/** Quanti punti della tela 3D sono dipinti. */
+const painted = (page: Page) =>
+	paper(page).evaluate((el) => {
+		const canvas = el as HTMLCanvasElement;
+		const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+		let n = 0;
+		for (let i = 3; i < data.length; i += 4) if (data[i] > 0) n++;
+		return n;
+	});
+/** La strada del disegno piatto, che col 3D acceso resta vuota. */
+const flatRoad = (page: Page) =>
+	page.locator("[data-map-part=road] path").evaluateAll((paths) => paths.map((p) => p.getAttribute("d") ?? "").join(""));
+/** Le richieste del rilievo: le foto del satellite stanno sotto `imagery`. */
+const relief = (maps: MapServers) => maps.asked.filter((a) => a.service === "photos" && !a.url.includes("imagery"));
+const still = (page: Page) => expect(state(page)).toHaveAttribute("data-map-state", "still");
+
+// ── i viaggi ───────────────────────────────────────────────────────────────
+
+type Stops = [place: string, from: number, to: number, rest: Parameters<typeof seedStop>[5]][];
+const JAPAN: Stops = [
+	["Tokyo", 2, -3, { ...POINT.tokyo }],
+	["Kyoto", -3, -8, { arrival_mode: "treno", ...POINT.kyoto }],
+	["Osaka", -8, -10, { arrival_mode: "auto", ...POINT.osaka }],
+];
+const FOUR: Stops = [...JAPAN, ["Seoul", -10, -11, { arrival_mode: "aereo", ...SEOUL }]];
+const FAR: Stops = [
+	["Tokyo", 2, -3, { ...POINT.tokyo }],
+	["New York", -3, -8, { arrival_mode: "aereo", ...NEW_YORK }],
+];
+
+async function openStops(page: Page, account: TestAccount, stops: Stops = JAPAN) {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
+	for (const [place, from, to, rest] of stops) await seedStop(account, id, place, from, to, rest);
+	await login(page, account);
+	await open(page, `/viaggi/${id}/tappe`);
+	await expect(page.locator("[data-trip-map]")).toHaveAttribute("data-trip-map", "ready", { timeout: 20_000 });
+}
+
+async function expand(page: Page) {
+	await page.getByRole("button", { name: "Apri la mappa a tutto schermo" }).click();
+	await expect(full(page)).toBeVisible();
+	await still(page);
+}
+
+/** Accende il 3D e aspetta che la scena sia ferma e disegnata. */
+async function rise(page: Page) {
+	await tilt(page).click();
+	await expect(tilt(page)).toHaveAttribute("aria-pressed", "true");
+	await expect(paper(page)).toHaveCount(1);
+	await still(page);
+}
+
+async function lower(page: Page) {
+	await tilt(page).click();
+	await expect(tilt(page)).toHaveAttribute("aria-pressed", "false");
+	await expect(paper(page)).toHaveCount(0);
+	await still(page);
+}
+
+// ── gli scenari ────────────────────────────────────────────────────────────
+
+test("Si accende, si spegne, e ogni volta si riapre piatta", async ({ page, account, maps }) => {
+	await openStops(page, account);
+	await expand(page);
+	const places = ["Tokyo", "Kyoto", "Osaka"];
+	const before = await pins(page, places);
+	expect(relief(maps)).toHaveLength(0);
+	await expect(tilt(page)).toHaveAttribute("aria-pressed", "false");
+	await expect(paper(page)).toHaveCount(0);
+	await expect.poll(() => flatRoad(page)).not.toBe("");
+
+	await rise(page);
+	await expect.poll(() => relief(maps).length).toBeGreaterThan(0);
+	await expect.poll(() => painted(page)).toBeGreaterThan(20);
+	await expect.poll(() => flatRoad(page)).toBe("");
+	expect(farthest(await pins(page, places), before)).toBeGreaterThan(8);
+	await expect(full(page).getByText("Con due dita la giri e la inclini")).toBeInViewport();
+	await expect(full(page).getByRole("link", { name: /Mapterhorn/ })).toBeVisible();
+
+	await lower(page);
+	await expect.poll(() => flatRoad(page)).not.toBe("");
+	await expect.poll(async () => farthest(await pins(page, places), before)).toBeLessThan(1);
+
+	await rise(page);
+	await page.getByRole("button", { name: "Torna alle tappe" }).click();
+	await expect(full(page)).toHaveCount(0);
+	await expect(paper(page)).toHaveCount(0);
+	await expand(page);
+	await expect(tilt(page)).toHaveAttribute("aria-pressed", "false");
+	await expect(paper(page)).toHaveCount(0);
+	await expect.poll(async () => farthest(await pins(page, places), before)).toBeLessThan(1);
+});
+
+test("Il mezzo fa la strada: treno e aereo sulla tela, l'auto col suo disco, anche all'indietro", async ({ page, account }) => {
+	await installClock(page);
+	await openStops(page, account, FOUR);
+	await expand(page);
+	await rise(page);
+	await settleOn(page, "Tokyo");
+
+	const legs = [
+		{ from: "Tokyo", to: "Kyoto", mode: "treno", half: 3300 },
+		{ from: "Kyoto", to: "Osaka", mode: "auto", half: 3300 },
+		{ from: "Osaka", to: "Seoul", mode: "aereo", half: 3000 },
+		{ from: "Seoul", to: "Osaka", mode: "aereo", half: 3000 },
+	];
+	for (const { from, to, mode, half } of legs) {
+		await test.step(`${from} → ${to} (${mode})`, async () => {
+			const middle = await freeCenter(page);
+			await freeze(page);
+			await choose(page, to);
+			await departed(page);
+			await advance(page, half);
+			// Il treno e l'aereo sono dipinti sulla tela, che lo dice; gli altri hanno un disco loro.
+			await expect(traveler(page)).toHaveCount(1);
+			await expect(traveler(page)).toHaveAttribute("data-map-traveler", mode);
+			const onCanvas = mode !== "auto";
+			await expect(page.locator("canvas[data-map-traveler]")).toHaveCount(onCanvas ? 1 : 0);
+			await expect(state(page)).toHaveAttribute("data-map-state", "moving");
+			await expect(button(page, to)).not.toHaveAttribute("data-chosen");
+			// La camera sta sul mezzo: le due città le restano ai due lati.
+			await expect
+				.poll(async () => {
+					const [a, b] = await pins(page, [from, to]);
+					return (a.x - middle.x) * (b.x - middle.x) + (a.y - middle.y) * (b.y - middle.y);
+				})
+				.toBeLessThan(0);
+			if (!onCanvas) await expect(traveler(page)).toBeInViewport();
+
+			await advance(page, 20_000);
+			await still(page);
+			await expect(traveler(page)).toHaveCount(0);
+			await expect(button(page, to)).toHaveAttribute("data-chosen", /.*/);
+			await expect.poll(() => offCenter(page, to)).toBeLessThan(40);
+			await release(page);
+		});
+	}
+});
+
+test("«Mostra tutte»: dal mondo al viaggio", async ({ page, account }) => {
+	await installClock(page);
+	await openStops(page, account);
+	await expand(page);
+	await rise(page);
+	const labels = page.locator("[data-map-stop] [data-map-part=label]");
+
+	await freeze(page);
+	await page.getByRole("button", { name: "Mostra tutte le tappe" }).click();
+	await departed(page);
+	await advance(page, 100);
+	await expect.poll(async () => apart(await pin(page, "Tokyo"), await pin(page, "Osaka"))).toBeLessThan(15);
+	await expect(page.locator('[data-map-stop] [data-map-part=label][data-side="none"]')).toHaveCount(3);
+	for (const label of await labels.all()) await expect(label).toBeHidden();
+
+	await advance(page, 30_000);
+	await still(page);
+	await expect.poll(async () => apart(await pin(page, "Tokyo"), await pin(page, "Osaka"))).toBeGreaterThan(60);
+	for (const place of ["Tokyo", "Kyoto", "Osaka"]) await expect(button(page, place)).toBeInViewport();
+	await expect(page.locator('[data-map-stop] [data-map-part=label]:not([data-side="none"])').first()).toBeVisible();
+});
+
+test("Un dito la ferma, e resta inclinata; col destro si gira solo in 3D", async ({ page, account }) => {
+	await installClock(page);
+	await openStops(page, account);
+	await expand(page);
+
+	/** La direzione da Tokyo a Osaka, in gradi. */
+	const heading = async () => {
+		const [a, b] = await pins(page, ["Tokyo", "Osaka"]);
+		return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+	};
+	const twist = async () => {
+		await page.mouse.move(100, 180);
+		await page.mouse.down({ button: "right" });
+		await page.mouse.move(320, 180, { steps: 12 });
+		await page.mouse.up({ button: "right" });
+		await still(page);
+	};
+
+	const flat = await heading();
+	await twist();
+	await expect.poll(async () => Math.abs((await heading()) - flat)).toBeLessThan(0.5);
+
+	await rise(page);
+	await settleOn(page, "Tokyo");
+	await freeze(page);
+	await choose(page, "Kyoto");
+	await departed(page);
+	await advance(page, 3300);
+	await expect(traveler(page)).toHaveAttribute("data-map-traveler", "treno");
+	await page.mouse.move(100, 180);
+	await page.mouse.down();
+	await page.mouse.up();
+	await expect(traveler(page)).toHaveCount(0);
+	await still(page);
+	await expect(paper(page)).toHaveCount(1);
+	await expect(tilt(page)).toHaveAttribute("aria-pressed", "true");
+	await expect(button(page, "Kyoto")).toHaveAttribute("data-chosen", /.*/);
+	// Ferma: il tempo passa e nessuno riparte.
+	const stopped = await pin(page, "Kyoto");
+	await advance(page, 20_000);
+	await expect(state(page)).toHaveAttribute("data-map-state", "still");
+	expect(apart(await pin(page, "Kyoto"), stopped)).toBeLessThan(2);
+	await release(page);
+
+	// A orologio di nuovo vivo: si aspetta che la discesa parta e poi che finisca.
+	await page.getByRole("button", { name: "Mostra tutte le tappe" }).click();
+	await departed(page);
+	await still(page);
+	const tilted = await heading();
+	await twist();
+	await expect.poll(async () => Math.abs((await heading()) - tilted)).toBeGreaterThan(8);
+});
+
+test.describe("con il movimento ridotto", () => {
+	test.use({ reducedMotion: "reduce" });
+
+	test("Movimento ridotto: la mappa si inclina e si sposta senza muoversi", async ({ page, account }) => {
+		await openStops(page, account);
+		await expand(page);
+		const places = ["Tokyo", "Kyoto", "Osaka"];
+		const before = await pins(page, places);
+		await page.evaluate(() => {
+			const w = window as unknown as { __seen: string[] };
+			w.__seen = [];
+			const note = () => {
+				const now = document.querySelector("[data-map-state]")?.getAttribute("data-map-state");
+				if (now === "moving") w.__seen.push("moving");
+				if (document.querySelector("[data-map-traveler]")) w.__seen.push("traveler");
+			};
+			new MutationObserver((records) => {
+				// Anche un passaggio di stato durato meno di un giro: lo dice il valore di prima.
+				for (const r of records) if (r.attributeName === "data-map-state" && r.oldValue === "moving") w.__seen.push("moving");
+				note();
+			}).observe(document.body, { attributes: true, attributeOldValue: true, attributeFilter: ["data-map-state", "data-map-traveler"], subtree: true, childList: true });
+		});
+
+		await rise(page);
+		expect(farthest(await pins(page, places), before)).toBeGreaterThan(8);
+		await choose(page, "Tokyo");
+		await expect.poll(() => offCenter(page, "Tokyo")).toBeLessThan(40);
+		await choose(page, "Kyoto");
+		await expect.poll(() => offCenter(page, "Kyoto")).toBeLessThan(40);
+		await expect(button(page, "Kyoto")).toHaveAttribute("data-chosen", /.*/);
+		await page.getByRole("button", { name: "Mostra tutte le tappe" }).click();
+		for (const place of places) await expect(button(page, place)).toBeInViewport();
+		await expect.poll(async () => apart(await pin(page, "Tokyo"), await pin(page, "Osaka"))).toBeGreaterThan(60);
+		await lower(page);
+		await expect.poll(async () => farthest(await pins(page, places), before)).toBeLessThan(1);
+		expect(await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen)).toEqual([]);
+	});
+});
+
+test("Il rilievo che non risponde: la mappa si inclina lo stesso, e lo dice", async ({ page, account, maps }) => {
+	await openStops(page, account);
+	await expand(page);
+	const places = ["Tokyo", "Kyoto", "Osaka"];
+	const before = await pins(page, places);
+	maps.down.add("photos");
+
+	await rise(page);
+	const sentence = full(page).getByText("Il rilievo non risponde: per ora mancano i monti.");
+	await expect(sentence).toBeInViewport();
+	expect(farthest(await pins(page, places), before)).toBeGreaterThan(8);
+	await expect.poll(() => painted(page)).toBeGreaterThan(20);
+
+	maps.down.delete("photos");
+	await lower(page);
+	await expect(sentence).toHaveCount(0);
+	const asked = relief(maps).length;
+	await rise(page);
+	await expect.poll(() => relief(maps).filter((a) => a.url.endsWith(".webp")).length).toBeGreaterThan(0);
+	expect(relief(maps).length).toBeGreaterThan(asked);
+	await expect(full(page).getByText("Con due dita la giri e la inclini")).toBeVisible();
+	await expect(sentence).toHaveCount(0);
+});
+
+test("La scheda grafica tolta e ridata col 3D acceso", async ({ page, account }) => {
+	await openStops(page, account);
+	await expand(page);
+	await rise(page);
+	/** Quanto si vede davvero: un antenato trasparente `toBeVisible()` non lo nota. */
+	const shown = (target: Locator) =>
+		target.evaluate((el) => {
+			let value = 1;
+			for (let at: Element | null = el; at; at = at.parentElement) value *= Number(getComputedStyle(at).opacity);
+			return value;
+		});
+	const opacity = () => shown(page.locator(WORLD));
+	await expect.poll(opacity).toBe(1);
+
+	await page.locator(WORLD).evaluate((el) => {
+		const lose = (el as HTMLCanvasElement).getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+		(window as unknown as { __gpu: WEBGL_lose_context }).__gpu = lose;
+		lose.loseContext();
+	});
+	await expect.poll(opacity).toBe(0);
+	for (const place of ["Tokyo", "Kyoto", "Osaka"]) await expect(button(page, place)).toBeVisible();
+	await choose(page, "Osaka");
+	await expect(button(page, "Osaka")).toHaveAttribute("data-chosen", /.*/);
+	await expect.poll(() => offCenter(page, "Osaka")).toBeLessThan(40);
+	// I numeri si vedono mentre il fondo non c'è: si spegne la sola tela del mondo.
+	await expect.poll(() => shown(button(page, "Osaka"))).toBe(1);
+
+	await page.evaluate(() => (window as unknown as { __gpu: WEBGL_lose_context }).__gpu.restoreContext());
+	await expect.poll(opacity).toBe(1);
+	await still(page);
+	await expect(tilt(page)).toHaveAttribute("aria-pressed", "true");
+	await expect(paper(page)).toHaveCount(1);
+	await expect.poll(() => painted(page)).toBeGreaterThan(20);
+	await expect.poll(() => offCenter(page, "Osaka")).toBeLessThan(40);
+});
+
+test("Dietro il globo: il numero sparisce, e la tastiera ci arriva girando la mappa", async ({ page, account }) => {
+	await openStops(page, account, FAR);
+	await expand(page);
+	await rise(page);
+	await settleOn(page, "Tokyo");
+	const other = button(page, "New York");
+	await expect(other).toHaveAttribute("data-behind", /.*/);
+	await expect(other).toHaveCSS("opacity", "0");
+	await expect(other).toHaveCSS("pointer-events", "none");
+
+	await button(page, "Tokyo").focus();
+	await page.keyboard.press("Tab");
+	await expect(other).toBeFocused();
+	await expect(other).not.toHaveAttribute("data-behind");
+	await expect(other).toHaveCSS("opacity", "1");
+	await expect(other).toBeInViewport({ ratio: 1 });
+	await expect(button(page, "Tokyo")).toHaveAttribute("data-chosen", /.*/);
+	await expect(other).not.toHaveAttribute("data-chosen");
+});
+
+test("sul computer la mappa in 3D si usa accanto all'elenco, e stretta torna piatta @desktop", async ({ page, account }) => {
+	await installClock(page);
+	await openStops(page, account);
+	await still(page);
+	await rise(page);
+	await expect.poll(() => painted(page)).toBeGreaterThan(20);
+	await rows(page).filter({ hasText: "Tokyo" }).click();
+	await expect(button(page, "Tokyo")).toHaveAttribute("data-chosen", /.*/);
+	await still(page);
+
+	await freeze(page);
+	await rows(page).filter({ hasText: "Kyoto" }).click();
+	await departed(page);
+	await advance(page, 3300);
+	await expect(page.locator("canvas[data-map-traveler]")).toHaveAttribute("data-map-traveler", "treno");
+	await advance(page, 20_000);
+	await still(page);
+	await expect(traveler(page)).toHaveCount(0);
+	await expect(button(page, "Kyoto")).toHaveAttribute("data-chosen", /.*/);
+	await release(page);
+
+	await page.setViewportSize({ width: 1000, height: 900 });
+	await expect(paper(page)).toHaveCount(0);
+	await expect.poll(() => flatRoad(page)).not.toBe("");
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(tilt(page)).toHaveAttribute("aria-pressed", "false");
+	await expect(paper(page)).toHaveCount(0);
+});
