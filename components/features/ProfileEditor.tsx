@@ -9,6 +9,7 @@ import SubmitButton from "@/components/UI/SubmitButton";
 import { removeAvatar, updateFullName, uploadAvatar } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
 import { fill } from "@/lib/i18n/format";
+import { logClientError } from "@/lib/client-errors";
 
 const ACCEPTED = "image/jpeg,image/png,image/webp";
 const AKA = "var(--color-aka)";
@@ -62,7 +63,8 @@ export default function ProfileEditor({ fullName, avatarUrl, initials, email }: 
 				const result = await uploadAvatar(formData);
 				if ("error" in result) setError(result.error);
 				else router.refresh();
-			} catch {
+			} catch (e) {
+				logClientError("[profilo] avatar:", e);
 				setError(t.account.profile.uploadFailed);
 			}
 		});
@@ -75,7 +77,8 @@ export default function ProfileEditor({ fullName, avatarUrl, initials, email }: 
 				const result = await removeAvatar();
 				if ("error" in result) setError(result.error);
 				else router.refresh();
-			} catch {
+			} catch (e) {
+				logClientError("[profilo] rimozione avatar:", e);
 				setError(t.account.profile.removeFailed);
 			}
 		});
@@ -92,7 +95,8 @@ export default function ProfileEditor({ fullName, avatarUrl, initials, email }: 
 					setSaved(true);
 					router.refresh();
 				}
-			} catch {
+			} catch (e) {
+				logClientError("[profilo] nome:", e);
 				setError(t.account.profile.saveFailed);
 			}
 		});

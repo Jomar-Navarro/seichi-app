@@ -1,4 +1,5 @@
 import { cameFromServer, fromConsoleArgs } from "@/lib/error-report";
+import { noteUnrecognizedAction } from "@/lib/new-version";
 
 /**
  * Il `console.error` del browser, che in più manda l'errore a Sentry passando
@@ -13,6 +14,9 @@ import { cameFromServer, fromConsoleArgs } from "@/lib/error-report";
  *
  * Un tetto per pagina: 10 rapporti, e mai due volte lo stesso. Un errore in un
  * ciclo di render ne produrrebbe centinaia uguali.
+ *
+ * Un'action che il server non riconosce più non è un guasto (#301): accende
+ * l'avviso di versione nuova e non parte.
  */
 
 const MAX_PER_PAGE = 10;
@@ -54,6 +58,7 @@ export function sendClientReport(report: { scope: string; message: string; code?
 export function logClientError(...args: unknown[]): void {
 	console.error(...args);
 	try {
+		if (noteUnrecognizedAction(args)) return;
 		// Un'action che ha sollevato: l'ha già riferita il server (`cameFromServer`).
 		if (args.some(cameFromServer)) return;
 		sendClientReport(fromConsoleArgs(args));

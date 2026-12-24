@@ -20,6 +20,7 @@ import { useUIStore } from "@/store/useUIStore";
 import { RULE_PARAM, ruleFromParam } from "@/lib/recurring";
 import type { Locale } from "@/lib/i18n/config";
 import type { RecurringRule } from "@/types";
+import { logClientError } from "@/lib/client-errors";
 
 function formatRuleAmount(r: RecurringRule, locale: Locale, currency: string) {
 	const sign = r.type === "entrata" ? "+ " : "";
@@ -98,7 +99,8 @@ export default function RecurringManager({
 			const result = await setRecurringActive(r.id, !r.active);
 			if (result.error) setToggleError({ id: r.id, message: result.error });
 			else router.refresh();
-		} catch {
+		} catch (e) {
+			logClientError("[ricorrenze] pausa:", e);
 			setToggleError({ id: r.id, message: t.recurring.toggleFailed });
 		} finally {
 			setBusyId(null);
@@ -123,7 +125,8 @@ export default function RecurringManager({
 				router.refresh();
 				setPending(null);
 			}
-		} catch {
+		} catch (e) {
+			logClientError("[ricorrenze] eliminazione:", e);
 			setDeleteError(t.recurring.deleteFailed);
 		} finally {
 			setDeleting(false);

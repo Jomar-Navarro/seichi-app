@@ -240,6 +240,7 @@ export const it = {
 		 *  freddo): `experimental.useOffline`, non il service worker. */
 		offlineRetrying: "Sei offline — riprova da solo appena torni in rete",
 		updateAvailable: "È disponibile una nuova versione di Seichi",
+		updateNeeded: "Ricarica per continuare. Ciò che non hai salvato andrà riscritto.",
 		updateReload: "Ricarica",
 		installIosTitle: "Aggiungi Seichi alla schermata Home",
 		installIosHint: "Tocca Condividi, poi «Aggiungi alla schermata Home».",
@@ -263,6 +264,7 @@ export const it = {
 		tryAgain: "Riprova.",
 		forgotPin: "Hai dimenticato il PIN?",
 		signOutAndReset: "Esci e accedi di nuovo",
+		signOutFailed: "Non è stato possibile uscire. Controlla la connessione e riprova.",
 		deleteKey: "Cancella",
 
 		/** Fase 26b — aria-label del tasto biometrico dentro la tastiera PIN

@@ -5,11 +5,13 @@ paths:
   - "app/**/impostazioni/blocco/**"
   - "components/features/AppLock*.tsx"
   - "components/UI/PinPad.tsx"
+  - "app/auth/signout/route.ts"
 ---
 
 # Blocco con PIN e biometrico
 
-Storia: `docs/storia/fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`.
+Storia: `docs/storia/fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`,
+`issue-301-versione-nuova`.
 
 1. **Il blocco protegge l'interfaccia, non i dati**: la sessione resta valida,
    non è cifratura, e non sostituisce la riautenticazione delle operazioni
@@ -47,3 +49,7 @@ Storia: `docs/storia/fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`.
     - durante l'errore (900 ms) non accetta niente.
 11. **Si collauda con un autenticatore WebAuthn virtuale via CDP**; il Face ID
     vero si prova dal deploy HTTPS.
+12. ⚠️ **Il PIN si toglie solo a sessione chiusa, e si esce dalla route
+    `/auth/signout`, che risponde 503 se non ci riesce.** Perché: una server
+    action non parte offline e dopo un deploy non esiste più; togliendo il PIN
+    prima, restava la sessione senza blocco (#301).
