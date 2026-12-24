@@ -138,6 +138,26 @@ describe("proposeAmount", () => {
 	])("%s", (_, original, currency, account, expected) => {
 		expect(proposeAmount(original, currency, account, expenses, "EUR")).toBe(expected);
 	});
+
+	// Il cambio di oggi (#308): un yen vale 0,01 euro, un numero che nessun'altra fonte darebbe.
+	const cash = [{ accountId: "contanti", currency: "JPY", original: 5000, amount: 40 }];
+	it.each([
+		["una valuta mai usata", 1200, "CNY", "carta", 12],
+		["un conto mai usato", 1200, "JPY", "altro", 12],
+		["ha pagato un altro, e non c'è un conto", 1200, "JPY", null, 12],
+		["mai davanti all'ultima spesa", 6800, "JPY", "carta", 40],
+		["mai davanti ai contanti rimasti", 1000, "JPY", "contanti", 8],
+		["né quando i contanti non bastano: c'è l'ultima voce", 6800, "JPY", "contanti", 42.5],
+		["la valuta del profilo non ne ha bisogno", 12.5, "EUR", "carta", 12.5],
+		["meno di un centesimo", 0.4, "CNY", "carta", null],
+	])("col cambio di oggi: %s", (_, original, currency, account, expected) => {
+		expect(proposeAmount(original, currency, account, expenses, "EUR", cash, 0.01)).toBe(expected);
+	});
+
+	it("col cambio di oggi arrotonda ai decimali della mia valuta", () => {
+		expect(proposeAmount(1200, "JPY", "carta", [], "EUR", [], 0.0057815)).toBe(6.94);
+		expect(proposeAmount(6.94, "EUR", "carta", [], "JPY", [], 172.97)).toBe(1200);
+	});
 });
 
 describe("currenciesInPlay — le valute a portata di tocco (#307)", () => {

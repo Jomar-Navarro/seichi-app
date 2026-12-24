@@ -141,9 +141,9 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
      non arriva mai (`issue-147-icone-libreria`);
    - Firefox e WebKit senza schermo non disegnano `backdrop-filter`: una
      sfocatura si prova in Chromium.
-8. **I servizi esterni sono finti, e locali** (#160): Sentry sulla 3298,
-   acceso dal `globalSetup` per tutta la suite, scrive ogni envelope in
-   `.next/e2e-sentry.jsonl`; healthchecks sulla 3299, lo accende
+8. **I servizi esterni sono finti, e locali** (#160): Sentry (3298) e i
+   cambi (3297) li accende il `globalSetup` per tutta la suite, e scrivono
+   ciò che ricevono in `.next/e2e-*.jsonl`; healthchecks (3299)
    `salute-job.spec.ts` (scenario seriale). Le variabili le passa `e2e.mjs
    serve`, i valori stanno in `scripts/e2e-local.mjs`.
    - Mappe e ricerca dei posti le finge `support/maps.ts`, in ogni scenario:

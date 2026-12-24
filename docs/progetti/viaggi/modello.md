@@ -83,7 +83,7 @@ viaggio, per conto e valuta, e non si memorizza.
 
 1. i contanti rimasti, se si paga da un conto che ne ha in quella valuta;
 2. il cambio dell'ultima spesa nella stessa valuta, dallo stesso conto;
-3. il cambio di riferimento del giorno (sotto-issue dedicata);
+3. il cambio di riferimento di oggi, chiesto a un servizio solo se mancano i primi due (#308);
 4. niente: si chiede, e si può rispondere col cambio o con gli euro.
 
 È sempre una proposta: gli euro si correggono a mano, per esempio con l'addebito

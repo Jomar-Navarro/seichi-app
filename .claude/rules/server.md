@@ -61,6 +61,9 @@ La regola 11, con `lib/rate-limit.ts`. Le soglie stanno solo in `consume_rate_li
 database. Dove una RPC diretta salterebbe la action, il tetto sta nella funzione
 (`import_transactions()`).
 
+Una `fetch` con `next.revalidate` non è un tetto alle chiamate verso un servizio. Perché: porta
+il tag `_N_T_/layout`, e ogni salvataggio la svuota con `revalidatePath("/", "layout")` (#308).
+
 ## Ambiente, regione, sorveglianza
 
 1. **Le `NEXT_PUBLIC_*` sono inlinizzate in compilazione**: i controlli stanno in
