@@ -48,17 +48,39 @@ riguardata a ogni aggiornamento di MapLibre.
 
 ### Quanto pesa
 
-Misurato con i servizi veri, telefono da 390×844 a 3 pixel per punto, a cache vuota.
+Una visita intera, misurata con i servizi veri: telefono da 390×844 a 3 pixel per punto, cache vuota, quattro
+tappe fra Giappone e Corea.
 
-| cosa | richieste | peso |
+| passo | strade e nomi | quote |
 |---|---|---|
-| la mappa piatta sul Giappone | 3 | 99 KB |
-| accendere il 3D sul Giappone | 22 | 1,9 MB |
-| seguire il treno da Tokyo a Kyoto | 18 | 1,8 MB |
-| lo stesso, con una sorgente per le ombre e una per il terreno | 54 | 5,0 MB |
+| la mappa piatta, in pagina e a tutto schermo | 14 richieste, 2,0 MB | |
+| accendere il 3D | 7, 0,2 MB | 9, 0,9 MB |
+| andare su una tappa e seguire il treno fino alla prossima | 26, 2,2 MB | 18, 1,6 MB |
+| «Mostra tutte le tappe», dal mondo | 6, 0,5 MB | 5, 0,5 MB |
+| **in tutto** | **4,9 MB** | **3,0 MB** |
 
-La libreria consiglia due sorgenti, e lo scrive in console. Le ombre vengono appena più fini: cambia un punto su
-quindici, e a occhio non si vede. All'estero si va coi dati del telefono, e una basta.
+All'estero si va coi dati del telefono. Con le misure della libreria la stessa visita pesava 14,4 MB, e l'hanno
+tagliata tre scelte:
+
+- **Una sorgente sola per le ombre e per il terreno.** La libreria ne consiglia due, e lo scrive in console: solo
+  di quote, un viaggio in treno passava da 1,8 a 5 MB. Le ombre vengono appena più fini, e a occhio non si vede.
+- **Verso l'orizzonte i riquadri sono più larghi** (`FAR_DETAIL`): laggiù c'è la foschia.
+- **Scendendo dal globo non si chiedono i riquadri di passaggio** (`passing()`). Erano 7,6 MB in quattro
+  secondi, col telefono arrivati a movimento finito: un riquadro del mondo a livello 2 pesa mezzo megabyte. Il
+  tetto si mette al `maxzoom` della sorgente, e non a `calculateTileZoom`: sul globo, da lontano, quello la
+  libreria non lo guarda.
+
+⚠️ Chi rimisura conti le richieste dal contesto del browser (`requestfinished`), non dalla pagina: le strade le
+scarica un worker, e il protocollo della pagina non le vede. Una prima misura dava alla mappa piatta 99 KB.
+
+### Come è provata
+
+Le funzioni di `lib/trip-map-depth.ts` e lo stile hanno le loro prove (`npm test`). In un browser vero ci sono
+nove scenari, in `tests/e2e/viaggi-mappa-3d.spec.ts`: si accende e si spegne, il mezzo che fa la strada, la
+discesa dal mondo, il dito che la ferma, il movimento ridotto, il rilievo muto, la scheda grafica tolta e ridata,
+la tappa dietro il globo, il computer. Il tempo della scena si ferma e si porta avanti a mano. Le quote finte sono
+tutte a zero: come vengono i monti lo dicono solo gli occhi. Le richieste nuove stanno nello scenario «che cosa
+esce» di `viaggi-mappa.spec.ts`.
 
 ### Trovato scrivendo
 
