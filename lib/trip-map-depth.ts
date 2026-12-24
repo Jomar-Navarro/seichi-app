@@ -189,6 +189,8 @@ const WHOLE_STEPS = 24;
 /** Tutto il viaggio, inclinato. */
 export function wholeEye(route: Route, size: Size, inset: Inset): Eye {
 	const points = [...route.stops.map((stop) => stop.at), ...route.legs.flatMap((leg) => CURVE_SAMPLES.map((t) => curveAt(leg, t)))];
+	/** L'arco di un aereo, che sta più in alto della sua ombra. */
+	const arcs = route.legs.flatMap((leg) => (leg.mode === "aereo" ? CURVE_SAMPLES.map((t) => ({ p: curveAt(leg, t), metres: altitudeAt(leg, t) })) : []));
 	const shift = offsets(size, inset);
 	const at = visibleCenter(size, inset);
 	const room = { width: Math.max(1, size.width - inset.left - inset.right), height: Math.max(1, size.height - inset.top - inset.bottom) };
@@ -210,6 +212,7 @@ export function wholeEye(route: Route, size: Size, inset: Inset): Eye {
 			zoom -= 0.4;
 			continue;
 		}
+		seen.push(...arcs.map(({ p, metres }) => see(p, metres, eye, size)));
 		const xs = seen.map((p) => p.x);
 		const ys = seen.map((p) => p.y);
 		const [wide, high] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];

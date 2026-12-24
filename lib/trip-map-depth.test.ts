@@ -150,7 +150,9 @@ describe("tutto il viaggio e le tappe", () => {
 	it("wholeEye tiene tutto dentro, riempiendo lo spazio, oppure è il globo intero", () => {
 		for (const { name, route, size, inset } of EVERY) {
 			const eye = wholeEye(route, size, inset);
-			const seen = points(route).map((p) => see(p, 0, eye, size));
+			// Anche l'arco di un aereo: verso nord saliva fuori dalla mappa.
+			const arcs = route.legs.flatMap((leg) => [0.25, 0.5, 0.75].map((t) => see(curveAt(leg, t), altitudeAt(leg, t), eye, size)));
+			const seen = [...points(route).map((p) => see(p, 0, eye, size)), ...arcs];
 			const xs = seen.map((p) => p.x);
 			const ys = seen.map((p) => p.y);
 			const gaps = [Math.min(...xs) - inset.left, size.width - inset.right - Math.max(...xs), Math.min(...ys) - inset.top, size.height - inset.bottom - Math.max(...ys)];
