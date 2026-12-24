@@ -1797,6 +1797,7 @@ export const en: Dictionary = {
 						"data/budget_plan_rows.json — the figures of each plan: side “soldi” is how much you want to spend, “voci” is a category's limit, per day when per_day is true.",
 					trip_tasks: "data/trip_tasks.json — each trip's reminders: things to remember and gifts to bring.",
 					trip_stops: "data/trip_stops.json — each trip's stops: place, dates, where you stay, how you get there (means and details), notes, and the point on the map with its country, for the ones you picked from the search.",
+					trip_flights: "data/trip_flights.json — each trip's flights: from where to where, when you leave and when you land (local times, as on the ticket), number, notes, and the points on the map with their countries, for the ones you picked from the search.",
 				},
 				notesHeading: "How to read the numbers",
 				notes: {
