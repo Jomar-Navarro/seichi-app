@@ -11,6 +11,7 @@ paths:
   - "lib/trips.ts"
   - "lib/trip-money.ts"
   - "lib/today-rate*.ts"
+  - "lib/trip-summary.ts"
   - "lib/plan.ts"
   - "lib/trip-stops.ts"
   - "lib/stops-motion.ts"
@@ -32,9 +33,9 @@ paths:
 # Viaggi
 
 Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-cambio-di-oggi`,
-`fase-viaggi-budget`, `fase-viaggi-tappe` e `fase-viaggi-movimento`. Il contratto sui soldi è
-`docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`. La mappa delle
-tappe ha le sue regole in `mappa.md`.
+`fase-viaggi-riepilogo`, `fase-viaggi-budget`, `fase-viaggi-tappe` e `fase-viaggi-movimento`. Il
+contratto sui soldi è `docs/progetti/viaggi/modello.md`, le schermate
+`docs/design/schede/viaggi.md`. La mappa delle tappe ha le sue regole in `mappa.md`.
 
 ## Le parole
 
@@ -144,3 +145,8 @@ sta in un pannello o in fondo.
    non solo nascosto. Perché: una divisione rimasta sotto bloccava «Salva» in silenzio.
 6. **Ciò che si scrive di getto e il server rifiuta resta a schermo, tutto**, con «Riprova» e
    gli stessi id (`TripTasks`).
+7. **Il riepilogo per il gruppo (`tripSummary()`) lo legge chi non ha Seichi**: mai «Tu», mai
+   l'indirizzo email. Una voce nuova che muove le posizioni si elenca anche lì. Perché: parte e
+   pagato da soli non spiegano più «Per pareggiare».
+8. **Un tocco, una sola richiesta al telefono** (`navigator.share()` o gli appunti), e nessun
+   `await` prima. Perché: la prima consuma il permesso del tocco, e Safari rifiuta la seconda.
