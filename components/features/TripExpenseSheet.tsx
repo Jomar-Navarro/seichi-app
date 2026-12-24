@@ -186,6 +186,8 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	const valid = original !== null && shares !== null && people.length > 0 && (!mine || pay.confirmed);
 
 	const onKey = (key: string) => {
+		// Con l'elenco delle valute aperto la tastiera fisica non scrive nell'importo dietro.
+		if (currencyMenu) return;
 		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
 		// Un altro importo non ha più l'addebito di prima.
 		setWritten(null);

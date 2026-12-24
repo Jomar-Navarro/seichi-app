@@ -34,6 +34,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        telefono basso», sui chip sopra gli importi rapidi;
  *   s19 · `ChoiceMenu` con `maxHeight: MAX_HEIGHT` fisso: cade «su un telefono basso»,
  *        sull'elenco che esce dal bordo alto;
+ *   s20 · `onKey` senza `if (currencyMenu) return`: cade «uno scalo», sul tasto premuto con
+ *        l'elenco aperto;
  */
 /** La riga della pagina che apre il pannello di gruppo, e quella dei contanti. */
 const group = (page: Page) => page.getByRole("button", { name: /^Con il gruppo/ });
@@ -361,6 +363,10 @@ test("uno scalo in un'altra valuta: yen e yuan nello stesso viaggio", async ({ p
 	await expect(typed).toHaveText(/^JPY\s*0$/);
 	await expect(comma, "in yen non ci sono centesimi").toHaveCount(0);
 	await expense.getByRole("button", { name: "Altra valuta" }).click();
+	// Con l'elenco aperto un tasto non scrive nell'importo dietro.
+	await expect(page.getByRole("listbox")).toBeVisible();
+	await page.keyboard.press("5");
+	await expect(typed).toHaveText(/^JPY\s*0$/);
 	await page.getByRole("option", { name: "Yuan cinese · CNY" }).click();
 	await expect(typed).toHaveText(/^CNY\s*0$/);
 	await page.keyboard.type("120");
