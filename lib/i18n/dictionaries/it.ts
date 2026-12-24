@@ -1032,6 +1032,8 @@ export const it = {
 			copy: "Copia il riepilogo",
 			hint: "Un messaggio di testo, per chi non usa Seichi.",
 			copied: "Riepilogo copiato: incollalo nella chat del gruppo.",
+			/** Da qui in poi il bottone copia. */
+			notSent: "La condivisione non è riuscita: puoi copiare il riepilogo.",
 			failed: "Non è stato possibile copiare il riepilogo: il browser non lo permette.",
 			/** Dopo il nome del viaggio e una virgola, quando il ritorno non si sa. */
 			since: "dal {date}",
