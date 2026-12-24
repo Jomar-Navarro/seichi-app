@@ -59,9 +59,16 @@ Una pagina sola, dall'alto in basso:
 
 Un pannello, come il movimento (30d), con lo stesso tastierino.
 
-- **Primo passo, l'importo**, nella valuta del viaggio, con gli euro sotto che si
-  aggiornano mentre si scrive. Un tocco sulla valuta passa all'altra, per il volo
-  pagato in euro.
+- **Primo passo, l'importo**, con gli euro sotto che si aggiornano mentre si scrive. Parte
+  nella valuta dell'ultima spesa o dell'ultimo cambio, la prima volta in quella del viaggio;
+  un rimborso non conta.
+  - Sotto, un chip «Scrivi in …» per ogni altra valuta in gioco: quella del viaggio, quelle
+    già usate, la propria (il volo pagato in euro). Il chip toccato e la valuta lasciata si
+    scambiano di posto, così un secondo tocco torna indietro.
+  - **«Altra valuta»** apre l'elenco completo, col nome e il codice («Yuan cinese · CNY»): è
+    la strada per uno scalo, e c'è anche in un viaggio nella propria valuta.
+  - Una valuta estera porta il codice e mai il simbolo, e coi suoi decimali: in yuan c'è il
+    tasto della virgola, in yen no.
 - **Secondo passo**, già compilato perché di solito basti «Salva»:
   - **Chi ha pagato**: io, di partenza.
   - **Con cosa hai pagato**: «Carta» o «Contanti», solo se pago io. Il conto è l'ultimo usato

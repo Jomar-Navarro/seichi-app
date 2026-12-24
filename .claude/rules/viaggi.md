@@ -69,6 +69,8 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 9. **Una voce letta per il suo cambio guarda `kind`**: il conto di una spesa è `account_id`,
    quello che un `cambio` ha riempito è `to_account_id`. Possono essere lo stesso conto: euro
    in contanti dati per yen in contanti.
+10. **La valuta proposta e quelle a un tocco vengono da `currenciesInPlay()`**, mai da un
+    rimborso. Perché: un rimborso è nella mia valuta anche dove si spende in un'altra.
 
 ## Il budget
 
