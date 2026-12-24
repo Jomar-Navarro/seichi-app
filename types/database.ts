@@ -1213,6 +1213,7 @@ export type Database = {
 					"id": string;
 					"kind": string;
 					"person": string | null;
+					"position": number | null;
 					"title": string;
 					"trip_id": string;
 					"user_id": string;
@@ -1225,6 +1226,7 @@ export type Database = {
 					"id"?: string;
 					"kind": string;
 					"person"?: string | null;
+					"position"?: number | null;
 					"title": string;
 					"trip_id": string;
 					"user_id": string;
@@ -1236,6 +1238,7 @@ export type Database = {
 					"id"?: string;
 					"kind"?: string;
 					"person"?: string | null;
+					"position"?: number | null;
 					"title"?: string;
 					"trip_id"?: string;
 					"user_id"?: string;
@@ -1498,6 +1501,18 @@ export type Database = {
 					"inserted": number;
 					"submitted": number;
 				}[];
+			};
+			"move_trip_stops": {
+				Args: {
+					"p_stops": Json;
+				};
+				Returns: undefined;
+			};
+			"order_trip_tasks": {
+				Args: {
+					"p_ids": (string)[];
+				};
+				Returns: undefined;
 			};
 			"run_daily_jobs": {
 				Args: Record<PropertyKey, never>;
