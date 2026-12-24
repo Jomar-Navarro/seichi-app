@@ -12,15 +12,17 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  * niente di chi viaggia, e che la spesa si scriva come prima quando il cambio non arriva o arriva tardi.
  *
  * Controprove:
- *   c1 · `proposeAmount()` senza `todayRate`: cadono «la prima spesa» e i due col cambio trattenuto,
+ *   c1 · `proposeAmount()` senza `todayRate`: cadono «la prima spesa» e i tre col cambio trattenuto,
  *        sugli euro proposti;
  *   c2 · la `fetch` di `api/cambio` senza `next.revalidate`: cade «la prima spesa», sulla richiesta in più;
  *   c3 · senza `signal`: cade «il servizio che tace», la route non risponde;
- *   c4 · senza `isTripCurrency()` e `isCurrency()`: cade «solo le nostre valute»;
+ *   c4 · senza `isTripCurrency()` e `isCurrency()`: cade «solo le nostre valute», su `XXX`;
  *   c5 · `unrated` che non guarda `lastRate`: cade «con una spesa o dei contanti»;
- *   c6 · `awaitingRate` sempre falso: cade «mentre il cambio arriva», su «lo scrivi dopo»;
- *   c7 · la riga degli euro nei dettagli solo quando c'è: cade lo stesso, sulle posizioni;
- *   c8 · `charged` che perde contro la proposta, e `makeWay()` tolta: cade «ciò che si scrive a mano»;
+ *   c6 · `awaitingRate` sempre falso: cadono «mentre il cambio arriva» e «una valuta lasciata», su «lo
+ *        scrivi dopo»;
+ *   c7 · la riga degli euro nei dettagli solo quando c'è: cade «mentre il cambio arriva», sulle posizioni;
+ *   c8 · il cambio che arrivando azzera ciò che è scritto, e poi `makeWay()` tolta (3031,50): cade «ciò
+ *        che si scrive a mano»;
  *   c9 · `useTodayRate()` con un cambio solo per tutte le valute: cade «una valuta lasciata».
  */
 const NO_RATE = "Quanto ti è costata lo scrivi dopo";
@@ -245,10 +247,13 @@ test("il cambio di una valuta lasciata non finisce in quella a cui si è passati
 	await expense.getByRole("button", { name: "Altra valuta" }).click();
 	await page.getByRole("option", { name: "Ringgit malese · MYR" }).click();
 	await rates.held("MYR");
-	// Il primo ad arrivare è quello lasciato: qui si sta ancora aspettando il ringgit.
+	// Il primo ad arrivare è quello lasciato, e qui si sta ancora aspettando il ringgit. Che sia arrivato a
+	// schermo non si vede: gli si dà il tempo di sbagliare, e si guarda una volta sola. Riprovando, un
+	// cambio sbagliato sparirebbe da sé quando il pannello smette di aspettare.
 	await rates.release("THB");
-	await expect(expense.getByText("cambio di oggi", { exact: true })).toHaveCount(0);
-	await expect(expense.getByText(NO_RATE)).toHaveCount(0);
+	await page.waitForTimeout(500);
+	expect(await expense.getByText("cambio di oggi", { exact: true }).count(), "i baht non danno il prezzo ai ringgit").toBe(0);
+	expect(await expense.getByText(NO_RATE).count(), "si sta ancora aspettando").toBe(0);
 	await rates.release("MYR");
 	await expect(expense.getByText("€ 240,00", { exact: true })).toBeVisible();
 	// Tornando ai baht il loro c'è già, e non si richiede.

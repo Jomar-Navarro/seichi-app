@@ -7,9 +7,9 @@ import { E2E_RATES_LOG, E2E_RATES_PORT } from "./env";
  * (`FRANKFURTER_URL`, `e2e.mjs serve`), così nessuna prova dipende dal cambio del giorno né usa il
  * server gratuito di altri. Acceso per tutta la suite, perché una spesa si apre anche altrove.
  *
- * ⚠️ La cache di Next tiene una risposta buona per tutto il giro: due scenari sulla stessa valuta si
- * ruberebbero la richiesta, quindi chi conta le richieste ne ha una sua. Una valuta che qui non c'è
- * trova il servizio fermo: gli scenari degli yen e degli yuan vanno come senza cambio di oggi.
+ * ⚠️ La cache di Next è una sola per tutti gli scenari: due sulla stessa valuta si ruberebbero la
+ * richiesta, quindi chi le conta ne ha una sua. Una valuta che qui non c'è trova il servizio fermo:
+ * gli scenari degli yen e degli yuan vanno come senza cambio di oggi.
  */
 const ANSWERS: Record<string, number | "tace" | "altra forma"> = {
 	THB: 0.0257,
