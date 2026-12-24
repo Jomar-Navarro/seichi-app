@@ -9,17 +9,27 @@ import { groupTotal } from "@/lib/trip-summary";
 import { settleUp, type Payment, type Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
 import { TripPanel, usePersonName } from "./TripPieces";
+import TripSummaryButton from "./TripSummaryButton";
 
 const cents = (value: number) => Math.round(value * 100);
 
+interface TripGroupSheetProps {
+	trip: Trip;
+	/** Il nome nel profilo, per il riepilogo da mandare. */
+	myName: string | null;
+	onSettle: (payment: Payment) => void;
+	onClose: () => void;
+}
+
 /**
  * «Con il gruppo» (#312): da dove viene ciò che devo, e i pagamenti che pareggiano. Sta in un
- * pannello e non nella pagina: serve quando si fanno i conti, non ogni volta che si apre.
+ * pannello e non nella pagina: serve quando si fanno i conti, non ogni volta che si apre. In
+ * fondo il riepilogo da mandare a chi non usa Seichi (#308), anche a viaggio chiuso.
  *
  * ⚠️ La posizione resta il saldo del conto collegato. I rimborsi sono la differenza fra lei e
  * «pagato − mia parte»: così la somma delle righe torna sempre.
  */
-export default function TripGroupSheet({ trip, onSettle, onClose }: { trip: Trip; onSettle: (payment: Payment) => void; onClose: () => void }) {
+export default function TripGroupSheet({ trip, myName, onSettle, onClose }: TripGroupSheetProps) {
 	const { t, locale, currency } = useI18n();
 	const name = usePersonName(trip.people);
 	const money = (value: number) => formatMoney(value, { locale, currency, decimals: 2 });
@@ -68,6 +78,7 @@ export default function TripGroupSheet({ trip, onSettle, onClose }: { trip: Trip
 					</StoneGroup>
 				</section>
 			)}
+			<TripSummaryButton trip={trip} myName={myName} />
 		</TripPanel>
 	);
 }

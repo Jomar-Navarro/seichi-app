@@ -168,6 +168,7 @@ const loadProfile = cache(async (): Promise<LoadedProfile | null> => {
 			displayName: getDisplayName(fullName, user.email),
 			initials: getInitials(fullName, user.email),
 		},
+		fullName: fullName?.trim() || null,
 		firstSteps: !profile ? "unknown" : profile.first_steps_dismissed_at ? "dismissed" : "open",
 	};
 });
@@ -184,12 +185,12 @@ export type FirstStepsVisibility = "open" | "dismissed" | "unknown";
 
 /**
  * Il profilo letto UNA volta per richiesta: l'intestazione per home e
- * sidebar, più lo stato della card dei primi passi.
+ * sidebar, più lo stato della card dei primi passi e il nome così com'è scritto.
  *
  * ⚠️ Lo stato della card sta ACCANTO a `ProfileHeader`, non dentro: quel tipo
  * arriva al client della Sidebar, che della card non deve sapere niente.
  */
-type LoadedProfile = { header: ProfileHeader; firstSteps: FirstStepsVisibility };
+type LoadedProfile = { header: ProfileHeader; fullName: string | null; firstSteps: FirstStepsVisibility };
 
 const loadProfileHeader = async (): Promise<ProfileHeader | null> =>
 	(await loadProfile())?.header ?? null;
@@ -205,6 +206,22 @@ export async function getFirstStepsVisibility(): Promise<FirstStepsVisibility> {
 	} catch (error) {
 		logServerError("[account] primi passi, lettura del profilo:", error);
 		return "unknown";
+	}
+}
+
+/**
+ * Il nome scritto nel profilo: firma il riepilogo di un viaggio (#308). Dalla STESSA lettura
+ * dell'intestazione, e non solleva mai: `null` è «nessun nome», e il riepilogo dice «Io».
+ *
+ * ⚠️ Non `displayName`: senza un nome ripiega sull'indirizzo email, che finirebbe nella chat
+ * di altre persone.
+ */
+export async function getProfileName(): Promise<string | null> {
+	try {
+		return (await loadProfile())?.fullName ?? null;
+	} catch (error) {
+		logServerError("[account] nome del profilo:", error);
+		return null;
 	}
 }
 
