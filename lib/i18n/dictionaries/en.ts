@@ -664,6 +664,16 @@ export const en: Dictionary = {
 			refused: "Not noted: the phone didn't save it, it may be out of space. Write it down elsewhere.",
 			noted: { one: "{n} expense noted", other: "{n} expenses noted" },
 			notedHint: "To confirm once you're back online",
+			toConfirm: { one: "{n} expense to confirm", other: "{n} expenses to confirm" },
+			toConfirmHint: { one: "Noted offline on this phone", other: "Noted offline on this phone" },
+			listTitle: "To confirm",
+			listSubtitle: { one: "Noted offline", other: "Noted offline" },
+			listHint: "Tap an expense to check it and save it.",
+			listFoot: { one: "Until you save it, it stays on this phone only.", other: "Until you save them, they stay on this phone only." },
+			noNote: "No note",
+			notedAt: "{trip} · noted {day} at {time}",
+			delete: "Delete noted expense",
+			deleted: "Noted expense deleted.",
 		},
 
 		refundForm: {

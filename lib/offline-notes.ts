@@ -1,7 +1,8 @@
 import { isUuid } from "./accounts";
 import { isStorableAmount } from "./amount";
-import { isISODate, toLocalISODate } from "./dates";
-import { isCurrency, type Currency } from "./i18n/config";
+import { daysBetweenISO, isISODate, toLocalISODate } from "./dates";
+import { isCurrency, type Currency, type Locale } from "./i18n/config";
+import { formatDate, relativeDayLabel } from "./i18n/format";
 import { isStorableNotes } from "./notes";
 import { isTripCurrency } from "./trip-money";
 
@@ -47,6 +48,19 @@ export interface OfflineBookmark {
  */
 export function noteTime(d: Date): string {
 	return `${toLocalISODate(d)}T${d.toTimeString().slice(0, 8)}`;
+}
+
+/** Quando è stata annotata, da leggere: «oggi», «ieri» o «sabato 12 novembre», e l'ora. */
+export function noteWhen(at: string, today: string, locale: Locale): { day: string; time: string } {
+	const date = new Date(at);
+	const daysAgo = daysBetweenISO(at.slice(0, 10), today);
+	return {
+		day:
+			daysAgo === 0 || daysAgo === 1
+				? relativeDayLabel(-daysAgo, locale)
+				: formatDate(date, locale, { weekday: "long", day: "numeric", month: "long" }),
+		time: formatDate(date, locale, { hour: "numeric", minute: "2-digit" }),
+	};
 }
 
 /* ------------------------------------------------------------- funzioni pure --- */

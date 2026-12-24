@@ -6,6 +6,7 @@ import {
 	getOfflineBookmark,
 	getOfflineNotes,
 	noteTime,
+	noteWhen,
 	parseBookmark,
 	parseNotes,
 	removeOfflineNotes,
@@ -82,6 +83,16 @@ describe("l'archivio delle annotazioni (#309)", () => {
 		expect(noteTime(d)).toBe("2026-11-03T07:05:09");
 		expect(new Date(noteTime(d)).getTime()).toBe(d.getTime());
 		expect(parseNotes(withNote(null, note({ at: noteTime(d) })))).toHaveLength(1);
+	});
+
+	it.each([
+		["2026-11-13", "oggi"],
+		["2026-11-14", "ieri"],
+		["2026-11-15", "venerdì 13 novembre"],
+		// Annotata a Tokyo e confermata prima di mezzanotte in Italia: per il telefono è domani.
+		["2026-11-12", "venerdì 13 novembre"],
+	])("il %s si legge «%s», con la sua ora", (today, day) => {
+		expect(noteWhen("2026-11-13T07:05:12", today, "it")).toEqual({ day, time: "7:05" });
 	});
 });
 

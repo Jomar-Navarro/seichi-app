@@ -1023,6 +1023,19 @@ export const it = {
 			/** Nella pagina senza rete, che si apre senza PIN: quante, e nient'altro. */
 			noted: { one: "{n} spesa annotata", other: "{n} spese annotate" },
 			notedHint: "Da confermare quando torni in rete",
+			/** In cima al viaggio, tornata la rete. */
+			toConfirm: { one: "{n} spesa da confermare", other: "{n} spese da confermare" },
+			toConfirmHint: { one: "Annotata senza rete su questo telefono", other: "Annotate senza rete su questo telefono" },
+			/** L'elenco, quando sono più di una. */
+			listTitle: "Da confermare",
+			listSubtitle: { one: "Annotata senza rete", other: "Annotate senza rete" },
+			listHint: "Tocca una spesa per controllarla e salvarla.",
+			listFoot: { one: "Finché non la salvi resta solo su questo telefono.", other: "Finché non le salvi restano solo su questo telefono." },
+			noNote: "Senza nota",
+			/** Sotto «Nuova spesa». `{day}` è «oggi», «ieri» o «sabato 12 novembre». */
+			notedAt: "{trip} · annotata {day} alle {time}",
+			delete: "Elimina annotazione",
+			deleted: "Annotazione eliminata.",
 		},
 
 		refundForm: {

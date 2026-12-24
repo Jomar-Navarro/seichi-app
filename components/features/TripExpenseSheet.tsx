@@ -20,6 +20,7 @@ import { buildCategoryOptions } from "@/lib/category-options";
 import { dbInstant, sameDayInstant, todayLocalISO } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
+import { noteWhen } from "@/lib/offline-notes";
 import { currencyPlural, formatOriginal } from "@/lib/trip-money";
 import {
 	cashFor,
@@ -43,15 +44,26 @@ interface TripExpenseSheetProps {
 	trip: Trip;
 	/** `null` = una spesa nuova. */
 	expense: TripExpense | null;
-	/** Per una spesa nuova, cosa si sa già: l'alloggio di una tappa (#319). Non salva da solo. */
+	/** Per una spesa nuova, cosa si sa già. Non salva da solo. */
 	draft?: ExpenseDraft;
 	onClose: () => void;
 }
 
+/** L'alloggio di una tappa (#319), o una spesa annotata senza rete (#309). */
 export interface ExpenseDraft {
 	notes: string;
-	/** `YYYY-MM-DD`. */
+	/** `YYYY-MM-DD`; di un'annotazione anche l'ora (`noteTime()`). */
 	date: string;
+	noted?: {
+		/** ⚠️ È già quello della spesa: una conferma ripetuta riscrive la stessa riga. */
+		id: string;
+		amount: number;
+		currency: string;
+		/** Toglie l'annotazione dal telefono; `false` se il telefono rifiuta. */
+		forget: () => boolean;
+		/** L'elenco da cui si è arrivati, se c'era. */
+		toList?: () => void;
+	};
 }
 
 /** Tagli tondi: nelle valute senza decimali (lo yen) cinque non è niente. */
@@ -76,20 +88,27 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	const [today] = useState(todayLocalISO);
 	/** Da dove vengono i valori proposti: la voce stessa, o l'ultima (`lastEntry()`). */
 	const last = lastEntry(spese, today);
+	const noted = draft?.noted;
+	/** Quanto si sa già: si parte dai dettagli. */
+	const known = expense !== null || noted !== undefined;
 
-	const { step, goTo, carrierRef } = useSteps(expense ? "form" : "amount");
-	const [formReached, setFormReached] = useState(expense !== null);
-	const [id] = useState(() => expense?.id ?? newUuid());
+	const { step, goTo, carrierRef } = useSteps(known ? "form" : "amount");
+	const [formReached, setFormReached] = useState(known);
+	const [id] = useState(() => expense?.id ?? noted?.id ?? newUuid());
 
 	/** Le valute fra cui si passa con un tocco: davanti c'è quella in cui si scrive. */
 	const [currencies, setCurrencies] = useState(() => {
 		const inPlay = currenciesInPlay(trip.expenses, trip.currency, home, today);
-		return expense ? pickCurrency(inPlay, expense.currency) : inPlay;
+		const written = expense?.currency ?? noted?.currency;
+		return written ? pickCurrency(inPlay, written) : inPlay;
 	});
 	const currency = currencies[0];
 	/** Il chip che ha aperto l'elenco di tutte le valute, o `null` da chiuso. */
 	const [currencyMenu, setCurrencyMenu] = useState<HTMLElement | null>(null);
-	const [amount, setAmount] = useState(() => (expense ? formatAmountInput(expense.original_amount, locale) : ""));
+	const [amount, setAmount] = useState(() => {
+		const written = expense?.original_amount ?? noted?.amount;
+		return written === undefined ? "" : formatAmountInput(written, locale);
+	});
 	const [payerId, setPayerId] = useState(expense?.payer_id ?? me);
 	const pay = useTripPay(trip, expense?.account_id ?? null, "last");
 	const [forWhom, setForWhom] = useState<ReadonlySet<string>>(
@@ -107,7 +126,11 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	);
 	const [categoryId, setCategoryId] = useState((expense ?? last)?.category_id ?? "");
 	const [notes, setNotes] = useState(expense?.notes ?? draft?.notes ?? "");
-	const [date, setDate] = useState(() => (expense ? new Date(dbInstant(expense.date)) : draft ? new Date(`${draft.date}T12:00:00`) : new Date()));
+	const [date, setDate] = useState(() => {
+		if (expense) return new Date(dbInstant(expense.date));
+		if (!draft) return new Date();
+		return new Date(noted ? draft.date : `${draft.date}T12:00:00`);
+	});
 	/** L'importo nella mia valuta, scritto a mano o già salvato; `null` finché vale quello proposto. */
 	const [written, setWritten] = useState<{ text: string; saved: boolean } | null>(() =>
 		expense ? { text: formatAmountInput(expense.amount, locale), saved: true } : null,
@@ -211,8 +234,8 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 		});
 	}
 
-	const save = () =>
-		saveTripExpense({
+	const save = async () => {
+		const result = await saveTripExpense({
 			id,
 			tripId: trip.id,
 			kind: "spesa",
@@ -233,6 +256,10 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 			notes: notes.trim() || null,
 			newCashId: mine ? pay.newCashId : null,
 		});
+		// ⚠️ Dal telefono si toglie solo dopo il sì del server, e subito: a pannello chiuso l'app può non esserci più.
+		if (!result.error) noted?.forget();
+		return result;
+	};
 
 	/** Sotto l'importo nella mia valuta: da dove viene, o cosa scriverci. */
 	const homeHint =
@@ -262,9 +289,11 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	return (
 		<StepSheet
 			onClose={onClose}
-			onBack={step === "amount" ? (expense ? () => goTo("form") : undefined) : expense ? undefined : () => goTo("amount")}
+			onBack={step === "amount" ? (known ? () => goTo("form") : undefined) : known ? noted?.toList : () => goTo("amount")}
 			title={expense ? t.trips.expense.editTitle : t.trips.expense.newTitle}
-			subtitle={trip.name}
+			subtitle={
+				draft && noted ? fill(t.trips.offline.notedAt, { trip: trip.name, ...noteWhen(draft.date, today, locale) }) : trip.name
+			}
 			carrierRef={carrierRef}
 		>
 			{() => (
@@ -460,17 +489,22 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 								</div>
 							</StepBody>
 							<EntryFooter
-								editing={expense !== null}
+								editing={known}
 								valid={valid}
 								save={save}
-								remove={() => deleteTripExpense(id)}
+								remove={async () => {
+									if (!noted) return deleteTripExpense(id);
+									return noted.forget() ? {} : { error: t.trips.errors.deleteFailed };
+								}}
 								labels={{
 									save: expense ? t.trips.expense.saveChanges : t.trips.expense.save,
-									delete: t.trips.expense.delete,
+									delete: noted ? t.trips.offline.delete : t.trips.expense.delete,
 									saved: t.trips.announce.expenseSaved,
-									deleted: t.trips.announce.expenseDeleted,
+									deleted: noted ? t.trips.offline.deleted : t.trips.announce.expenseDeleted,
 								}}
+								deleteBelow={noted !== undefined}
 								onClose={onClose}
+								onDeleted={noted?.toList}
 							/>
 						</div>
 					)}
