@@ -166,9 +166,9 @@ jobs:
       fail-fast: false
       matrix:
         # Per averne cinque si aggiunge 5, e basta: il totale lo conta GitHub.
-        # ⚠️ Mai scriverlo a mano nel comando: con «/5» e quattro voci un quinto
-        # degli scenari non girerebbe più, in verde.
-        parte: [1, 2, 3, 4]
+        # Scritto a mano nel comando, con «/5» e quattro voci un quinto degli
+        # scenari non girerebbe più, in verde.
+        parte: [1, 2, 3, 4, 5]
     defaults:
       run:
         shell: bash
@@ -229,6 +229,7 @@ jobs:
   e2e:
     name: e2e
     needs: [database, scenari]
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:

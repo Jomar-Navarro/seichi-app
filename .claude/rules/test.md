@@ -14,7 +14,7 @@ paths:
 # Test e collaudo
 
 Storia: `docs/storia/issue-155-test-unitari`, `issue-156-e2e`,
-`issue-157-supabase-cli`, `issue-160-osservabilita`. Le trappole dei driver Playwright stanno in
+`issue-157-supabase-cli`, `issue-160-osservabilita`, `issue-332-ci-divisa`. Le trappole dei driver Playwright stanno in
 `.claude/skills/collauda-app/metodo.md`.
 
 ## Test unitari (Vitest)
@@ -33,7 +33,7 @@ Storia: `docs/storia/issue-155-test-unitari`, `issue-156-e2e`,
 ## Prove del database (pgTAP)
 
 `supabase/tests/*.test.sql`, `npx supabase test db` a database locale acceso;
-in CI dopo `e2e:db`. Ogni file è `begin; … select plan(n); … finish();
+in CI nel job `database`. Ogni file è `begin; … select plan(n); … finish();
 rollback;`: niente resta, e la suite end-to-end trova il database com'era.
 
 1. **Utenti e dati li crea il test** (`insert into auth.users`, indirizzi

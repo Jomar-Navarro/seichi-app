@@ -1,0 +1,94 @@
+# Solo sul ramo della controprova: si cancella con lui.
+name: Prova porte
+on:
+  push:
+    branches: [332-controprova]
+permissions:
+  contents: read
+jobs:
+  porte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Stato iniziale
+        run: |
+          sysctl net.ipv4.ip_local_port_range net.ipv4.ip_local_reserved_ports
+          echo "file aperti: $(ulimit -n) / $(ulimit -Hn)"
+          ss -Htan | awk '{print $1, $4, $5}' | head -40
+
+      - name: Una connessione in uscita sulla 54322 basta a fermare Docker?
+        run: |
+          IMG=public.ecr.aws/docker/library/busybox:latest
+          docker pull -q "$IMG" || { IMG=mirror.gcr.io/library/busybox:latest; docker pull -q "$IMG"; }
+          echo "IMG=$IMG" >> "$GITHUB_ENV"
+          cat > tieni.py <<'PY'
+          import socket, sys, time
+          s = socket.socket()
+          s.bind(("", int(sys.argv[1])))
+          s.connect(("github.com", 443))
+          print("connessione in uscita da", s.getsockname(), "verso", s.getpeername(), flush=True)
+          time.sleep(float(sys.argv[2]))
+          PY
+          echo "--- libera:"
+          docker run --rm -d --name a -p 54322:80 "$IMG" sleep 1 && echo "PARTE"; sleep 3
+          echo "--- con una connessione in uscita aperta:"
+          python3 tieni.py 54322 8 & sleep 2
+          ss -tan | grep 54322 || true
+          docker run --rm -d --name b -p 54322:80 "$IMG" sleep 1 && echo "PARTE" || echo "NON PARTE"
+          wait
+          echo "--- appena chiusa:"
+          ss -tan | grep 54322 || echo "nessuna traccia"
+          docker run --rm -d --name c -p 54322:80 "$IMG" sleep 1 && echo "PARTE" || echo "NON PARTE"
+
+      - name: Il kernel assegna quelle porte a chi si connette?
+        run: |
+          cat > assegna.py <<'PY'
+          import resource, socket, threading
+          soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+          resource.setrlimit(resource.RLIMIT_NOFILE, (hard, hard))
+          server = socket.socket()
+          server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          server.bind(("127.0.0.1", 9999)); server.listen(4096)
+          kept = []
+          def accept():
+              while True:
+                  try: kept.append(server.accept()[0])
+                  except OSError: return
+          threading.Thread(target=accept, daemon=True).start()
+          held, ports = [], set()
+          try:
+              for _ in range(28300):
+                  s = socket.create_connection(("127.0.0.1", 9999)); held.append(s); ports.add(s.getsockname()[1])
+          except OSError as e:
+              print("  finite dopo", len(held), "connessioni:", e.strerror)
+          ours = sorted(p for p in ports if 54320 <= p <= 54329)
+          print("  porte assegnate:", len(ports), "| fra 54320 e 54329:", ours or "nessuna")
+          PY
+          echo "senza riserva:"; python3 assegna.py
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          sleep 65
+          echo "con la riserva:"; python3 assegna.py
+          docker run --rm -d --name d -p 54322:80 "$IMG" sleep 1 && echo "Docker la prende lo stesso"
+
+  occupate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - name: Porte in uscita occupate mentre parte il database
+        run: |
+          ( while true; do echo "$(date -u +%H:%M:%S) $(ss -Htan | awk '{n=split($4,a,":"); p=a[n]+0; if (p>=32768 && p<=60999) {c[$1]++; t++}} END {printf "in tutto %d:", t; for (k in c) printf " %s=%d", k, c[k]}')"; sleep 1; done ) > porte.log &
+          npm run e2e:db 2>&1 | while IFS= read -r l; do case "$l" in *Starting*|*Started*|*ailed*|*Retrying*) echo "$(date -u +%H:%M:%S) $l";; esac; done
+          kill %1 || true
+          cat porte.log

@@ -200,7 +200,7 @@ export default function TripMap({
 	});
 	useEffect(() => {
 		// Se non arriva lo dirà la pagina vera, che la chiede di nuovo.
-		if (still) loadMapGl().catch(() => {});
+		if (still && canDrawMap()) loadMapGl().catch(() => {});
 	}, [still]);
 
 	/** Cresce a ogni «Mostra tutte le tappe». */

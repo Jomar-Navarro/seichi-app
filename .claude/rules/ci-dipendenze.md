@@ -11,7 +11,7 @@ paths:
 # Dipendenze e CI
 
 Storia: `docs/storia/issue-151-dipendenze`, `issue-152-ci`,
-`issue-155-test-unitari`, `issue-156-e2e`.
+`issue-155-test-unitari`, `issue-156-e2e`, `issue-332-ci-divisa`.
 
 1. **Una dipendenza si aggiunge quando serve.** Si installa una versione uscita
    da qualche giorno, e la fissa il lock. Le maggiori arrivano da Dependabot una
@@ -49,9 +49,20 @@ Storia: `docs/storia/issue-151-dipendenze`, `issue-152-ci`,
    - Mai un'eccezione per un avviso che un aggiornamento chiude: si aggiorna.
    - La CI cade anche su un'eccezione scaduta o che non serve più: l'elenco non
      invecchia in silenzio.
-8. **I job `verifica` ed `e2e` sono richiesti dalla protezione di `master`**:
-   rinominarli vuol dire aggiornare la regola. Le `NEXT_PUBLIC_*` della CI sono
-   fittizie, quindi la sua build non è pubblicabile.
-   - L'anteprima di Vercel NON è fra i richiesti: prima di un merge si guarda a
-     mano. Perché: può cadere con la CI verde (#320), e una migration già
-     applicata resterebbe senza il codice che l'aspetta.
+8. **La protezione di `master` pretende `verifica`, `e2e` e `Vercel`**: rinominarne
+   uno vuol dire aggiornare la regola del ramo.
+   - `e2e` non prova niente da sé: riassume `database` e `scenari`, e un job nuovo
+     del collaudo entra nei suoi `needs`. Tiene `if: always()` e vuole `success` da
+     ognuno. Perché: per GitHub un job saltato è verde, e una parte rossa lo
+     farebbe saltare (#332).
+   - `Vercel` c'è perché l'anteprima può cadere con la CI verde (#320), e una
+     migration già applicata resterebbe senza il codice che l'aspetta.
+   - Le `NEXT_PUBLIC_*` della CI sono fittizie, quindi la sua build non è
+     pubblicabile.
+9. **Se la CI torna lunga si aggiunge una parte a `scenari`, mai un worker.** Perché:
+   su una macchina più carica gli scenari del movimento cadono per i tempi. Il
+   totale lo conta `strategy.job-total`: scritto a mano, una parte dimenticata non
+   girerebbe più, in verde.
+10. **In CI niente `apt`**: `playwright install` senza `--with-deps`. Perché: i runner
+    hanno già le librerie dei browser, e una volta il giro è rimasto fermo dodici
+    minuti a scaricare caratteri (#332).
