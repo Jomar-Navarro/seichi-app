@@ -666,6 +666,22 @@ export const en: Dictionary = {
 			delete: "Delete repayment",
 		},
 
+		summary: {
+			send: "Send the summary",
+			copy: "Copy the summary",
+			hint: "A text message, for those who don't use Seichi.",
+			copied: "Summary copied: paste it into the group chat.",
+			failed: "The summary could not be copied: the browser does not allow it.",
+			since: "from {date}",
+			shares: "Each person's share",
+			person: "{name} {share}, paid {paid}",
+			me: "Me {share}, paid {paid}",
+			meFrom: "Me",
+			meTo: "me",
+			refunds: "Repayments already made",
+			even: "We are all even.",
+		},
+
 		cash: {
 			command: "I exchanged money",
 			commandHint: "At an exchange office or an ATM",

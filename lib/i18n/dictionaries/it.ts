@@ -1022,6 +1022,29 @@ export const it = {
 			delete: "Elimina rimborso",
 		},
 
+		/**
+		 * Il riepilogo da mandare al gruppo (#308). Da `since` in giù sono le parole del
+		 * messaggio: le legge in chat chi non usa Seichi, e un «tu» lì sarebbe chi legge.
+		 */
+		summary: {
+			send: "Manda il riepilogo",
+			/** Dove il browser non sa condividere: il bottone copia, e l'etichetta lo dice. */
+			copy: "Copia il riepilogo",
+			hint: "Un messaggio di testo, per chi non usa Seichi.",
+			copied: "Riepilogo copiato: incollalo nella chat del gruppo.",
+			failed: "Non è stato possibile copiare il riepilogo: il browser non lo permette.",
+			/** Dopo il nome del viaggio e una virgola, quando il ritorno non si sa. */
+			since: "dal {date}",
+			shares: "La parte di ognuno",
+			person: "{name} {share}, ha pagato {paid}",
+			/** Chi scrive, se nel profilo non ha un nome: qui, e in «Io → Anna» o «Anna → me». */
+			me: "Io {share}, ho pagato {paid}",
+			meFrom: "Io",
+			meTo: "me",
+			refunds: "Rimborsi già fatti",
+			even: "Siamo pari.",
+		},
+
 		/** I contanti cambiati (#306): il cambio non si chiede, risulta dai due importi. */
 		cash: {
 			command: "Ho cambiato dei soldi",
