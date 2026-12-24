@@ -62,16 +62,20 @@ const still = (page: Page) => expect(page.locator("[data-map-state]")).toHaveAtt
 const opener = (page: Page) => page.getByRole("button", { name: "Apri la mappa a tutto schermo" });
 /** I pezzi della build che portano la libreria della mappa, o che sanno dove sta. */
 const MAP_CODE = /maplibregl-canvas|maplibre-gl-worker/;
-/** Quali di quei pezzi sono stati chiesti fin qui. Aspetta le risposte di tutto ciò che è partito. */
+/**
+ * Quali di quei pezzi sono stati chiesti fin qui. I file si rileggono dal server: il corpo di una risposta
+ * si perde se la pagina cambia, e la libreria, che dal nome non si riconosce, passava per un file qualunque.
+ */
 function watchLibrary(page: Page) {
-	const asked: Promise<string | null>[] = [];
+	const asked = new Set<string>();
 	page.on("request", (request) => {
-		const url = request.url();
-		if (!url.includes("/_next/static/")) return;
-		const body = request.response().then((response) => response?.text());
-		asked.push(body.then((text) => (url.includes("maplibre") || MAP_CODE.test(text ?? "") ? url : null)).catch(() => null));
+		if (request.url().includes("/_next/static/")) asked.add(request.url());
 	});
-	return async () => (await Promise.all(asked)).filter((url) => url !== null);
+	return async () => {
+		const read = async (url: string) => (await page.request.get(url, { failOnStatusCode: true })).text();
+		const files = await Promise.all([...asked].map(async (url) => ({ url, code: await read(url) })));
+		return files.filter(({ url, code }) => url.includes("maplibre") || MAP_CODE.test(code)).map(({ url }) => url);
+	};
 }
 /** Dove sta il numero di una tappa, a schermo. */
 async function pin(page: Page, place: string) {
