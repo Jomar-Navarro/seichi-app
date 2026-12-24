@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import Chip, { ChipRow } from "@/components/UI/Chip";
 import ChoiceMenu, { type ChoiceMenuOption } from "@/components/UI/ChoiceMenu";
@@ -9,6 +9,7 @@ import TextAction from "@/components/UI/TextAction";
 import { isOwnAccount } from "@/lib/accounts";
 import { TRANSACTION_PERIODS, categoryTypeFor } from "@/lib/transaction-utils";
 import { fill } from "@/lib/i18n/format";
+import { useUIStore } from "@/store/useUIStore";
 import { TRANSACTION_TYPES, type Account, type Category } from "@/types";
 import { useI18n } from "./I18nProvider";
 
@@ -37,6 +38,17 @@ export function TransactionSearch({
 }) {
 	const { t } = useI18n();
 	const inputRef = useRef<HTMLInputElement>(null);
+	const asked = useUIStore((s) => s.searchAsked);
+	const consumeSearch = useUIStore((s) => s.consumeSearch);
+
+	// «/» da tastiera (#172): da questa pagina o da un'altra. Il testo di prima si
+	// seleziona, così scrivere lo sostituisce.
+	useEffect(() => {
+		if (!asked) return;
+		inputRef.current?.focus();
+		inputRef.current?.select();
+		consumeSearch();
+	}, [asked, consumeSearch]);
 
 	return (
 		<div

@@ -626,6 +626,7 @@ export const en: Dictionary = {
 			cashShortHint: "{amount} left: an exchange may be missing.",
 			noRate: "You can enter what it cost you next",
 			writeIn: "Enter in {currency}",
+			otherCurrency: "Another currency",
 			whoPaid: "Who paid",
 			forWhom: "For whom",
 			each: "{amount} each",
