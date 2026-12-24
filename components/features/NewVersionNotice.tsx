@@ -33,6 +33,14 @@ export default function NewVersionNotice() {
 		<div
 			role="status"
 			aria-live="polite"
+			// ⚠️ L'avviso non è nella pila di `useDialog`: senza, Esc da qui chiudeva
+			// il pannello sotto, con ciò che c'era scritto. `useDialog` rispetta
+			// `defaultPrevented`.
+			onKeyDown={(e) => {
+				if (e.key !== "Escape") return;
+				e.preventDefault();
+				setClosedAt(count);
+			}}
 			className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+1rem)] z-62 lg:left-auto lg:w-96"
 			{...{ [KEEP_ALIVE_ATTR]: "" }}
 		>

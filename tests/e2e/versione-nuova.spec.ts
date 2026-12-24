@@ -22,7 +22,9 @@ import { seedBasic } from "./support/seed";
  *   c2 · in `logClientError()` chiamarla senza `return`: i primi due cadono su
  *        «niente a Sentry»;
  *   c3 · in `ProfileMenu` rimettere `action={signOut}`: lo scenario della
- *        barra laterale cade sull'avviso, con la pagina d'errore di Next.
+ *        barra laterale cade sull'avviso, con la pagina d'errore di Next;
+ *   c4 · togliere `onKeyDown` da `NewVersionNotice`: lo scenario del
+ *        salvataggio cade dopo Esc.
  */
 
 const NOTICE = "È disponibile una nuova versione di Seichi";
@@ -104,6 +106,13 @@ test("un salvataggio rifiutato: l'avviso si usa col pannello aperto, ciò che è
 
 	// Chiuso, il pannello resta; al rifiuto dopo l'avviso torna.
 	await notice(page).getByRole("button", { name: "Chiudi" }).click();
+	await expect(notice(page)).toHaveCount(0);
+	await expect(wizard.getByPlaceholder("Es. Trenord, Esselunga…")).toHaveValue(NOTA);
+	await save.click();
+	await expect(notice(page).getByText(NOTICE)).toBeInViewport();
+	// Esc dall'avviso chiude l'avviso, non il pannello sotto.
+	await notice(page).getByRole("button", { name: "Ricarica" }).focus();
+	await page.keyboard.press("Escape");
 	await expect(notice(page)).toHaveCount(0);
 	await expect(wizard.getByPlaceholder("Es. Trenord, Esselunga…")).toHaveValue(NOTA);
 	await save.click();
