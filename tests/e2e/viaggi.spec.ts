@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
+import type { TestAccount } from "./support/accounts";
 import { analisiFlow, choose, doubleTap, homeFlow } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic, seedTrip, todayNoon } from "./support/seed";
@@ -38,6 +39,7 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        l'elenco aperto;
  *   s21 · `useTripPay()` che prende la prima voce per data, future comprese: cade «un albergo
  *        segnato per dopo», su «Contanti»;
+ *   s22 · la riga delle valute senza `lg:flex-wrap`: cade «sul computer le valute vanno a capo».
  */
 /** La riga della pagina che apre il pannello di gruppo, e quella dei contanti. */
 const group = (page: Page) => page.getByRole("button", { name: /^Con il gruppo/ });
@@ -494,6 +496,25 @@ test("i contanti di due valute restano separati", async ({ page, account }) => {
 	expect(Number(balance)).toBe(275);
 });
 
+type Seeded = Awaited<ReturnType<typeof seedBasic>>;
+
+/** Una spesa di oggi in un'altra valuta, già registrata. */
+const spentIn = (account: TestAccount, s: Seeded, trip: string, people: string[], currency: string) =>
+	account.rest("POST", "rpc/save_trip_expense", {
+		p_expense_id: randomUUID(),
+		p_trip_id: trip,
+		p_kind: "spesa",
+		p_date: todayNoon(),
+		p_payer_id: people[0],
+		p_original_amount: 120,
+		p_currency: currency,
+		p_amount: 15,
+		p_split: "uguali",
+		p_shares: people.map((person_id) => ({ person_id })),
+		p_account_id: s.accounts.principale,
+		p_category_id: s.cat("Ristoranti"),
+	});
+
 /*
  * Tre valute su un telefono basso: i chip stanno su una riga che scorre, sopra gli importi
  * rapidi, e «Altra valuta» si tocca anche quando esce dal bordo (#307).
@@ -502,20 +523,7 @@ test("su un telefono basso i chip delle valute stanno su una riga che scorre", a
 	await page.setViewportSize({ width: 375, height: 667 });
 	const s = await seedBasic(account);
 	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
-	await account.rest("POST", "rpc/save_trip_expense", {
-		p_expense_id: randomUUID(),
-		p_trip_id: trip,
-		p_kind: "spesa",
-		p_date: todayNoon(),
-		p_payer_id: people[0],
-		p_original_amount: 120,
-		p_currency: "CNY",
-		p_amount: 15,
-		p_split: "uguali",
-		p_shares: people.map((person_id) => ({ person_id })),
-		p_account_id: s.accounts.principale,
-		p_category_id: s.cat("Ristoranti"),
-	});
+	await spentIn(account, s, trip, people, "CNY");
 	await login(page, account);
 	await open(page, `/viaggi/${trip}?spesa=nuova`);
 	const expense = sheet(page, "Nuova spesa");
@@ -564,6 +572,19 @@ test("su un telefono basso i chip delle valute stanno su una riga che scorre", a
 	await expect(list.getByRole("option").first()).toBeInViewport({ ratio: 1 });
 	expect(frame.x, "il bordo sinistro").toBeGreaterThanOrEqual(0);
 	expect(frame.x + frame.width, "il bordo destro").toBeLessThanOrEqual(375);
+});
+
+/** Col mouse una riga che scorre non si scorre, e «Altra valuta» resterebbe fuori (#307). */
+test("@desktop sul computer le valute vanno a capo", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	await spentIn(account, s, trip, people, "CNY");
+	await spentIn(account, s, trip, people, "USD");
+	await login(page, account);
+	await open(page, `/viaggi/${trip}?spesa=nuova`);
+	const expense = sheet(page, "Nuova spesa");
+	await expect(expense.getByRole("button", { name: /^Scrivi in / })).toHaveCount(3);
+	await expect(expense.getByRole("button", { name: "Altra valuta" })).toBeInViewport({ ratio: 1 });
 });
 
 /*

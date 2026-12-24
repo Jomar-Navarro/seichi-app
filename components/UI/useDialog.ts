@@ -64,6 +64,11 @@ function pushLayer(layer: Layer): () => void {
 	};
 }
 
+/** Se c'è un pannello o una tendina aperti: le scorciatoie da tastiera lì non scattano (#172). */
+export function hasOpenLayer(): boolean {
+	return stack.length > 0;
+}
+
 /**
  * Chi porta questo attributo non diventa mai `inert` sotto un pannello: la
  * regione degli annunci (`Announcer`). Un elemento inerte è muto anche per lo

@@ -2,7 +2,7 @@
 
 import { Suspense, use, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import Button from "./Button";
 import Enso from "./Enso";
@@ -14,11 +14,17 @@ import { plural } from "@/lib/i18n/format";
 // il client Supabase del server — non entra nel bundle del browser. Stesso
 // schema di `JobHealthNotice` con `lib/jobs.ts`.
 import type { SidebarProfile } from "@/lib/account";
+import { SHORTCUT_KEYS, type Shortcut } from "@/lib/shortcuts";
 import { SIDEBAR_MEDIA_QUERY, writeSidebarCookie } from "@/lib/sidebar";
 import { useNavHidden } from "./useNavVisibility";
 import { useNavTarget } from "./useNavTarget";
+import { whenModalEntryGone } from "./useCloseOnBack";
+import { useShortcuts } from "./useShortcuts";
 import { NAV_ITEMS } from "./navItems";
 import Pebble from "./Pebble";
+
+/** La voce che «/» apre e che ne mostra il tasto. */
+const SEARCH_HREF = "/transazioni";
 
 /**
  * La rail persistente da `lg:` in su (Fase 28a) — sostituisce la pillola
@@ -40,13 +46,29 @@ import Pebble from "./Pebble";
  * vede (review post-merge del #108).
  */
 export default function Sidebar({ profile }: { profile: Promise<SidebarProfile | null> | null }) {
-	const { openTransactionModal } = useUIStore();
+	const { openTransactionModal, askSearch, consumeSearch } = useUIStore();
 	const { current, lit, go } = useNavTarget();
 	const router = useRouter();
+	const pathname = usePathname();
 	const { t } = useI18n();
 	const hidden = useNavHidden();
 	const skipped = profile === null;
 	const refreshed = useRef(false);
+	const root = useRef<HTMLDivElement>(null);
+
+	useShortcuts(root, (shortcut, e) => {
+		if (shortcut === "new") {
+			openTransactionModal();
+			return;
+		}
+		askSearch();
+		// Un pannello chiuso un attimo prima può avere ancora il suo passo indietro in volo.
+		if (!current(SEARCH_HREF)) void whenModalEntryGone().then(() => go(SEARCH_HREF)(e));
+	});
+	// Chi l'ha chiesta e poi è andato altrove non la vuole più: la visita dopo prenderebbe il fuoco da sola.
+	useEffect(() => {
+		if (pathname !== SEARCH_HREF) consumeSearch();
+	}, [pathname, consumeSearch]);
 
 	/*
 	 * Tiene aggiornato `SIDEBAR_COOKIE` con ciò che il browser sa e il server no:
@@ -94,6 +116,7 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 			un'ombra interna senza la trappola di Firefox.
 		*/
 		<div
+			ref={root}
 			className="no-print hidden lg:flex fixed left-0 top-0 bottom-0 w-64 flex-col bg-surface backdrop-blur-2xl shadow-[inset_-1px_0_0_var(--line)] z-30"
 			style={{
 				paddingTop: "env(safe-area-inset-top)",
@@ -110,6 +133,7 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 			<div className="flex flex-col gap-6 flex-1 min-h-0 px-4.5 pt-6 overflow-y-auto scrollbar-none">
 				<Link
 					href="/"
+					onNavigate={consumeSearch}
 					className="flex items-center gap-3 px-2 shrink-0 rounded-inner focus-visible:outline-2 focus-visible:outline-foreground"
 				>
 					{/* L'ensō (D7), il marchio definitivo della 30g: nell'inchiostro, senza tessera. */}
@@ -121,7 +145,18 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 					</span>
 				</Link>
 
-				<Button icon={<Plus size={18} strokeWidth={1.75} aria-hidden />} onClick={() => openTransactionModal()} className="w-full shrink-0">
+				<Button
+					icon={
+						// Il tasto al posto del «+», nella stessa casella: accanto alla scritta non ci sta.
+						<span className="grid shrink-0" aria-hidden="true">
+							<Plus size={18} strokeWidth={1.75} className="col-start-1 row-start-1 group-hover:opacity-0 group-focus-visible:opacity-0" />
+							<KeyHint shortcut="new" className="col-start-1 row-start-1" />
+						</span>
+					}
+					onClick={() => openTransactionModal()}
+					aria-keyshortcuts={SHORTCUT_KEYS.new}
+					className="group w-full shrink-0"
+				>
 					{t.nav.addTransaction}
 				</Button>
 
@@ -138,11 +173,16 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 						<Link
 							key={href}
 							href={href}
-							onNavigate={go(href)}
+							onNavigate={(e) => {
+								// Anche restando sulla stessa pagina, dove l'effetto qui sopra non gira.
+								if (href !== SEARCH_HREF) consumeSearch();
+								go(href)(e);
+							}}
 							aria-current={current(href) ? "page" : undefined}
+							aria-keyshortcuts={href === SEARCH_HREF ? SHORTCUT_KEYS.search : undefined}
 							// La voce attiva dal fondo e dal peso, senza pallini (v2 §10).
 							// Il fondo è il ciottolo, e parte al tocco (#279).
-							className={`relative h-11 px-3 rounded-inner flex items-center gap-3 text-note transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
+							className={`group relative h-11 px-3 rounded-inner flex items-center gap-3 text-note transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
 								lit(href)
 									? "font-semibold text-foreground"
 									: "font-medium text-muted hover:text-foreground"
@@ -150,6 +190,7 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 						>
 							<Icon size={18} strokeWidth={1.5} className="shrink-0" aria-hidden />
 							{t.nav[key]}
+							{href === SEARCH_HREF && <KeyHint shortcut="search" className="ml-auto" />}
 						</Link>
 					))}
 				</nav>
@@ -170,6 +211,22 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 				)}
 			</div>
 		</div>
+	);
+}
+
+/**
+ * Il tasto della scorciatoia (#172), col puntatore sopra la voce o col fuoco da tastiera: chi
+ * non le usa non deve leggerle ogni volta. Grande come le icone, perché ne prende il posto.
+ * Allo screen reader lo dice `aria-keyshortcuts`.
+ */
+function KeyHint({ shortcut, className }: { shortcut: Shortcut; className: string }) {
+	return (
+		<span
+			aria-hidden="true"
+			className={`w-4.5 h-4.5 flex items-center justify-center rounded-full text-caption shadow-[0_0_0_1px_currentColor] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 ${className}`}
+		>
+			{SHORTCUT_KEYS[shortcut]}
+		</span>
 	);
 }
 
