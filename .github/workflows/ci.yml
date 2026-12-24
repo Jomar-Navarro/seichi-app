@@ -172,10 +172,10 @@ jobs:
       # Se una parte cade le altre finiscono: si vuole l'elenco intero.
       fail-fast: false
       matrix:
-        # Per averne cinque si aggiunge 5, e basta: il totale lo conta GitHub.
-        # Scritto a mano nel comando, con «/5» e quattro voci un quinto degli
+        # Per averne sei si aggiunge 6, e basta: il totale lo conta GitHub.
+        # Scritto a mano nel comando, con «/6» e cinque voci un sesto degli
         # scenari non girerebbe più, in verde.
-        parte: [1, 2, 3, 4]
+        parte: [1, 2, 3, 4, 5]
     defaults:
       run:
         shell: bash
