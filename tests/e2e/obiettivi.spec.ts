@@ -115,7 +115,7 @@ test("eliminare un obiettivo dice cosa sparisce, e riporta alla lista", async ({
 	await sheet.getByRole("button", { name: "Elimina obiettivo", exact: true }).click();
 	await page.waitForURL("**/risparmi");
 	await expect(page.getByText("Nessun obiettivo ancora")).toBeVisible();
-	await expect(page.locator("[data-dialog-keep-alive]")).toHaveText("Obiettivo eliminato.");
+	await expect(page.locator(".sr-only[data-dialog-keep-alive]")).toHaveText("Obiettivo eliminato.");
 
 	const left = await account.rest<unknown[]>("GET", `transactions?user_id=eq.${account.id}&select=id`);
 	expect(left, "i versamenti se ne vanno con l'obiettivo").toHaveLength(0);

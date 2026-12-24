@@ -119,7 +119,7 @@ test("la ricorrenza che si genera chiude il pannello come sempre", async ({ page
 	await wizard.getByRole("switch", { name: "Ripeti" }).click();
 	await wizard.getByRole("button", { name: "Crea ricorrenza" }).click();
 	await expect(wizard).toHaveCount(0);
-	await expect(page.locator("[data-dialog-keep-alive]")).toHaveText("Ricorrenza creata.");
+	await expect(page.locator(".sr-only[data-dialog-keep-alive]")).toHaveText("Ricorrenza creata.");
 
 	const rules = await account.rest<{ id: string }[]>("GET", "recurring_rules?select=id");
 	expect(rules).toHaveLength(1);
