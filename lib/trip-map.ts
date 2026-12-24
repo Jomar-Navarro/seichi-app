@@ -404,23 +404,38 @@ const boxAt = ({ x, y, radius, label }: LabelPin, side: LabelSide): Box => {
 
 const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+const SIDES: readonly LabelSide[] = ["right", "top", "left", "bottom"];
+
 /**
  * Da che parte sta ogni nome, o `null` se non c'è posto: meglio un numero senza nome che due nomi
  * uno sull'altro, e il nome è comunque nell'elenco e nel pannello. Sceglie prima chi viene prima in
  * `order` (la tappa scelta, quella di oggi). `taken` è ciò che la pagina scrive sopra la mappa.
+ * `shy` è ciò che un nome evita finché può, dal meno importante: dove non c'è posto si rinuncia a un
+ * riguardo alla volta, e ogni nome per conto suo.
  */
-export function placeLabels(pins: readonly LabelPin[], size: Size, order: readonly number[], taken: readonly Box[] = []): (LabelSide | null)[] {
+export function placeLabels(
+	pins: readonly LabelPin[],
+	size: Size,
+	order: readonly number[],
+	taken: readonly Box[] = [],
+	shy: readonly (readonly Box[])[] = [],
+): (LabelSide | null)[] {
 	const sides = pins.map((): LabelSide | null => null);
 	const numbers = pins.map(({ x, y, radius }): Box => ({ left: x - radius, right: x + radius, top: y - radius, bottom: y + radius }));
 	const written: Box[] = [...taken];
 	for (const i of order) {
 		const pin = pins[i];
 		if (pin.label === 0) continue;
-		const free = (["right", "top", "left", "bottom"] as const).find((side) => {
+		const open = SIDES.filter((side) => {
 			const box = boxAt(pin, side);
 			const inside = box.left >= 4 && box.right <= size.width - 4 && box.top >= 4 && box.bottom <= size.height - 4;
 			return inside && !written.some((other) => overlap(box, other)) && !numbers.some((other, j) => j !== i && overlap(box, other));
 		});
+		let free: LabelSide | undefined;
+		for (let given = 0; !free && given <= shy.length; given++) {
+			const avoid = shy.slice(given).flat();
+			free = open.find((side) => !avoid.some((other) => overlap(boxAt(pin, side), other)));
+		}
 		if (!free) continue;
 		sides[i] = free;
 		written.push(boxAt(pin, free));

@@ -32,7 +32,8 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  * t16 i riquadri larghi si ritagliano (`zoomLevelsToOverscale`) → «Mostra tutte»;
  * t17 nel giro la camera resta su tutto il viaggio → «Mostra tutte»;
  * t18 nel giro la strada si disegna senza mezzo → «Mostra tutte»;
- * t19 premuto durante il giro, il comando riparte dal mondo → «Mostra tutte».
+ * t19 premuto durante il giro, il comando riparte dal mondo → «Mostra tutte»;
+ * t20 il secondo colpo di un doppio clic salta il giro → «Mostra tutte».
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
 // Il 3D disegnato dal processore tiene la pagina occupata per secondi a ogni fotogramma: con i tempi
@@ -279,7 +280,8 @@ test("«Mostra tutte»: dal mondo al viaggio, poi ogni tratta col suo mezzo, e p
 	const between = () => maps.asked.flatMap((a) => (a.service === "base" && /\/[23]\/\d+\/\d+(?=\.pbf)/.exec(a.url)?.[0]) || []);
 
 	await freeze(page);
-	await showAll.click();
+	// Un doppio clic vale uno: il secondo colpo non salta il giro.
+	await showAll.dblclick();
 	await departed(page);
 	await advance(page, 100);
 	await expect.poll(() => span("Tokyo", "Osaka")).toBeLessThan(15);
@@ -306,8 +308,8 @@ test("«Mostra tutte»: dal mondo al viaggio, poi ogni tratta col suo mezzo, e p
 	for (const place of ["Kyoto", "Osaka"]) await expect(label(place)).toBeInViewport();
 	await expect(label("Tokyo")).toBeHidden();
 
-	// Premuto ancora: niente mondo, si va a tutto il viaggio.
-	await showAll.click();
+	// Premuto ancora, e di nuovo con un doppio clic: niente mondo, si va a tutto il viaggio.
+	await showAll.dblclick();
 	await expect(traveler(page)).toHaveCount(0);
 	await advance(page, 3000);
 	await still(page);

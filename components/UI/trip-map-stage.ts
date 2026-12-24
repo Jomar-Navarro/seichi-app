@@ -148,6 +148,8 @@ export class TripMapStage {
 	private riding: Riding | null = null;
 	/** Il giro di tutte le tratte è in corso: richiesto di nuovo, si salta alla fine. */
 	private touring = false;
+	/** Quando si è chiesto di vederle tutte. */
+	private asked = -Infinity;
 	/** Che cosa si sta inquadrando: tutto, una tappa, o ciò che ha scelto chi trascina. */
 	private aim: "all" | "stop" | "free" = "all";
 	private chosen: string | null = null;
@@ -548,6 +550,10 @@ export class TripMapStage {
 
 	/** Tutto l'itinerario: la mappa si allarga e il mezzo disegna la strada, una tappa alla volta. Inclinata si arriva dal mondo, e si va a vedere ogni tratta. */
 	playAll() {
+		const now = performance.now();
+		// Un doppio clic vale uno: il secondo colpo salterebbe il giro appena partito, o lo rifarebbe appena saltato.
+		if (this.aim === "all" && now < this.asked + DOUBLE_MS) return;
+		this.asked = now;
 		const { touring } = this;
 		this.halt();
 		this.chosen = null;
@@ -998,7 +1004,7 @@ export class TripMapStage {
 		return stops.map((_, i) => i).sort((a, b) => rank(stops[a].id) - rank(stops[b].id) || a - b);
 	}
 
-	/** I nomi per lo sguardo a cui si sta arrivando: tutti, o i due capi di una tratta, dove non coprono la sua strada. */
+	/** I nomi per lo sguardo a cui si sta arrivando: tutti, o i due capi di una tratta. */
 	private nameFrom(from: Eye, leg: Leg | null) {
 		const { size } = this;
 		const { stops } = this.route;
@@ -1007,10 +1013,7 @@ export class TripMapStage {
 			return { ...at, x: at.x + stops[i].fan };
 		};
 		const order = leg ? [leg.from, leg.to].map((i) => nameHolder(stops, i)).filter((i) => i >= 0) : this.order();
-		const over = this.over();
-		let sides = this.sides(order, seen, leg ? [...over, ...this.shy(leg, from)] : over);
-		// Un nome sulla strada è meglio di nessun nome.
-		if (leg && order.some((i) => !sides[i])) sides = this.sides(order, seen, over);
+		const sides = this.sides(order, seen, this.over(), leg ? this.shy(leg, from) : []);
 		const before = stops.map(({ id }) => this.pins.get(id)?.label.getAttribute("data-side"));
 		this.writeSides(sides);
 		for (const [i, { id }] of stops.entries()) {
@@ -1018,15 +1021,16 @@ export class TripMapStage {
 		}
 	}
 
-	/** Dove i nomi dei capi di una tratta stanno solo se non c'è altro posto: sulla sua strada, e contro il bordo. */
-	private shy(leg: Leg, from: Eye): LabelBox[] {
+	/** Dove i nomi dei capi di una tratta stanno solo se non c'è altro posto: contro il bordo, e per ultima la sua strada, dove passa il mezzo. */
+	private shy(leg: Leg, from: Eye): LabelBox[][] {
 		const { width, height } = this.size;
 		const all = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+		const rim = [{ ...all, right: RIM }, { ...all, left: width - RIM }, { ...all, bottom: RIM }, { ...all, top: height - RIM }];
 		const road = ROAD_SAMPLES.map((t): LabelBox => {
 			const { x, y } = see(curveAt(leg, t), altitudeAt(leg, t), from, this.size);
 			return { left: x - ROAD_ROOM, right: x + ROAD_ROOM, top: y - ROAD_ROOM, bottom: y + ROAD_ROOM };
 		});
-		return [...road, { ...all, right: RIM }, { ...all, left: width - RIM }, { ...all, bottom: RIM }, { ...all, top: height - RIM }];
+		return [rim, road];
 	}
 
 	/** Ciò che la pagina scrive sopra la mappa. ⚠️ Misura la pagina: mai a ogni fotogramma. */
@@ -1040,7 +1044,7 @@ export class TripMapStage {
 	}
 
 	/** Da che parte sta il nome di ogni tappa di `order`, coi numeri dove dice `at`. */
-	private sides(order: readonly number[], at: (index: number) => Seen, taken: readonly LabelBox[]): (LabelSide | null)[] {
+	private sides(order: readonly number[], at: (index: number) => Seen, taken: readonly LabelBox[], shy: readonly LabelBox[][] = []): (LabelSide | null)[] {
 		return placeLabels(
 			this.route.stops.map((stop, i) => {
 				const { x, y, visible } = at(i);
@@ -1051,6 +1055,7 @@ export class TripMapStage {
 			this.size,
 			order,
 			taken,
+			shy,
 		);
 	}
 
