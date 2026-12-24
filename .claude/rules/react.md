@@ -86,6 +86,9 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
    ripete il controllo, e ogni colonna che riceve quel testo ha lo stesso
    limite. Perché: la descrizione senza limite faceva saltare ogni notte una
    ricorrenza (#220, `issue-220-note-lunghe`).
+10. **Il `catch` di un'action passa l'errore a `logClientError()`**, anche se la
+    frase è generica. Perché: dopo un deploy l'action non esiste più, e solo lì
+    lo si riconosce e si dice di ricaricare (#301, `issue-301-versione-nuova`).
 
 ## Tocco, tastiera, mouse
 

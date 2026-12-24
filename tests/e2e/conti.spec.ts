@@ -61,7 +61,7 @@ test("un conto archiviato si riattiva: torna nel saldo, nel selettore e fra gli 
 	// La pagina lo dice: la sezione degli archiviati sparisce e il conteggio sale.
 	await expect(archivedSection, "la riga torna fra gli attivi").toHaveCount(0);
 	await expect(page.getByText("Saldo · 2 conti attivi")).toBeVisible();
-	await expect(page.locator("[data-dialog-keep-alive]")).toHaveText("Conto riattivato.");
+	await expect(page.locator(".sr-only[data-dialog-keep-alive]")).toHaveText("Conto riattivato.");
 	const [row] = await account.rest<{ archived: boolean }[]>("GET", `accounts?id=eq.${s.accounts.revolut}&select=archived`);
 	expect(row.archived).toBe(false);
 

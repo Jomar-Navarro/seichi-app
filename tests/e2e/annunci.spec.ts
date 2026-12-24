@@ -25,8 +25,8 @@ import { seedBasic } from "./support/seed";
  *        primo controllo sulla regione.
  */
 
-/** L'unica regione degli annunci (`Announcer`). */
-const region = (page: Page) => page.locator("[data-dialog-keep-alive]");
+/** L'unica regione degli annunci (`Announcer`): l'attributo lo porta anche `NewVersionNotice`. */
+const region = (page: Page) => page.locator(".sr-only[data-dialog-keep-alive]");
 
 /** Vero se l'elemento, o un suo antenato, è inerte. */
 async function insideInert(page: Page, selector: string) {
@@ -49,7 +49,7 @@ test("un salvataggio che chiude il wizard si annuncia, e la regione resta viva s
 	// il + sta fuori dal pannello, e deve esserlo.
 	expect(await insideInert(page, "[data-fab]")).toBe(true);
 	// La regione no, o l'annuncio partirebbe muto.
-	expect(await insideInert(page, "[data-dialog-keep-alive]")).toBe(false);
+	expect(await insideInert(page, ".sr-only[data-dialog-keep-alive]")).toBe(false);
 
 	await wizard.getByRole("button", { name: "Salva movimento" }).click();
 	await expect(wizard).toHaveCount(0);
