@@ -69,10 +69,10 @@ export default function RecurringManager({
 	 * pannello»; lo schema di `AccountSheet`).
 	 *
 	 * `router.replace` e non `history.replaceState`, per due ragioni:
-	 * - dopo un salvataggio `RecurringSheet` chiede `router.refresh()` e chiude;
-	 *   la `replaceState` di Next fa un *restore* che potrebbe scavalcare quel
-	 *   refresh ancora in volo, e la lista mostrerebbe l'importo vecchio. Una
-	 *   navigazione vera rilegge la pagina comunque;
+	 * - una navigazione vera rilegge la pagina, mentre la `replaceState` di Next fa
+	 *   un *restore* e basta. L'importo appena salvato la lista ce l'ha già, dalla
+	 *   risposta dell'action: il `router.refresh()` chiesto da `RecurringSheet` può
+	 *   essere stato scartato dalla chiusura (#328);
 	 * - a pagina caricata da zero Next sostituisce `replaceState` in un suo
 	 *   effetto: una chiamata nativa azzererebbe lo stato della voce (`__NA`).
 	 * Il costo è una lettura della pagina in più, solo quando si è arrivati

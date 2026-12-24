@@ -33,39 +33,70 @@ import { useEffect, useRef } from "react";
  * - DAL CODICE (X, sfondo, Esc, salvataggio) → il pannello si smonta e la sua
  *   voce resta appesa in cima: va tolta, o il prossimo Indietro la
  *   consumerebbe senza effetto visibile. Le voci si tolgono in UN colpo solo
- *   (`history.go(-n)`) in un microtask: chiudendo il wizard col visore aperto
- *   si smontano due pannelli, e due `back()` di fila non sono affidabili.
+ *   (`history.go(-n)`): chiudendo il wizard col visore aperto si smontano due
+ *   pannelli, e due `back()` di fila non sono affidabili.
  *
- * A ogni smontaggio si riconta, anche dopo un gesto: la cronologia deve avere la
- * profondità del pannello più in alto. Un pannello può andarsene da sotto un
- * altro (la mappa a tutto schermo, girando un tablet: #320), e la voce che lascia
- * in mezzo si può togliere solo quando quella sopra non c'è più.
+ * Voci e pannelli li mette d'accordo `sync()`, in un microtask dopo ogni
+ * montaggio e ogni smontaggio: la cronologia deve avere la profondità del
+ * pannello più in alto. Un pannello può andarsene da sotto un altro (la mappa a
+ * tutto schermo, girando un tablet: #320), e la voce che lascia in mezzo si può
+ * togliere solo quando quella sopra non c'è più.
  *
- * ⚠️⚠️ Il doppio montaggio di React in sviluppo (mount → cleanup → mount,
- * sulla STESSA istanza). Il secondo giro trova la voce del primo già in
- * cronologia alla sua profondità e non ne spinge un'altra; la sincronizzazione
- * del cleanup gira in un microtask, DOPO il secondo giro, e trova cronologia e
- * pila d'accordo: non toglie niente. Senza, il modale si chiudeva da solo un
- * istante dopo l'apertura, in sviluppo soltanto.
+ * ⚠️⚠️ Nel microtask, e non nell'effetto, per il doppio montaggio di React in
+ * sviluppo (mount → cleanup → mount, sulla STESSA istanza): quando `sync()`
+ * guarda i tre giri sono finiti, e la voce è una. Senza, il modale si chiudeva
+ * da solo un istante dopo l'apertura, in sviluppo soltanto.
  *
- * ⚠️ Memoria di modulo (react.md, «La memoria di modulo»): la pila esiste solo
- * nel browser — la toccano solo gli effetti — e rispecchia i pannelli aperti
- * adesso, non dati dell'utente.
+ * ⚠️ Memoria di modulo (react.md, «La memoria di modulo»): esiste solo nel
+ * browser — la toccano solo gli effetti — e rispecchia i pannelli aperti adesso
+ * e la voce su cui si è, non dati dell'utente.
  */
 
-type Entry = { depth: number; close: () => void };
+/** `inHistory`: la sua voce c'è. Non ancora, se si è montato con un passo indietro in volo. */
+type Entry = { depth: number; close: () => void; inHistory: boolean };
 
 /** I pannelli aperti con la loro voce, dal più basso al più alto. */
 const open: Entry[] = [];
 let syncQueued = false;
+let listening = false;
 
-/** La profondità della voce in cima alla cronologia: 0 se non è nostra. */
-function historyDepth(): number {
+/**
+ * La voce su cui si è, quando è nostra.
+ *
+ * ⚠️ Il segno scritto dentro la voce non basta (#328). Next la riscrive con uno
+ * stato suo a ogni transizione del router, e dopo la risposta di una server
+ * action il segno non c'è più, col pannello ancora aperto: alla chiusura la voce
+ * sembrava non nostra, restava appesa, e dopo un salvataggio il primo Indietro
+ * non faceva niente. Ciò che si ricorda qui vale finché l'indirizzo è lo stesso:
+ * se dal pannello si è navigato altrove, la voce corrente è della pagina nuova.
+ */
+let here: { depth: number; href: string } | null = null;
+
+/**
+ * Un `history.go()` nostro, chiesto e non ancora arrivato (#316): è asincrono, e
+ * finché non arriva la cronologia dice ancora dov'eravamo. Il timer è una rete,
+ * per un passo che non arrivasse mai.
+ */
+let stepping: ReturnType<typeof setTimeout> | null = null;
+const STEP_MAX_MS = 3000;
+
+/** La profondità scritta nella voce corrente: 0 se non è nostra, o se Next ha tolto il segno. */
+function mark(): number {
 	const state = window.history.state;
 	if (typeof state?.seichiDepth === "number") return state.seichiDepth;
 	// Una voce scritta prima della #214 (una scheda rimasta aperta durante il
 	// deploy): un pannello solo, come allora.
 	return state?.seichiModal ? 1 : 0;
+}
+
+/** La profondità della voce corrente: 0 è la pagina. */
+function historyDepth(): number {
+	return mark() || (here?.href === window.location.href ? here.depth : 0);
+}
+
+function rememberHere() {
+	const depth = historyDepth();
+	here = depth > 0 ? { depth, href: window.location.href } : null;
 }
 
 /** La profondità che la cronologia DEVE avere: quella del pannello più in alto. */
@@ -74,10 +105,22 @@ function wantedDepth(): number {
 }
 
 function onPopState() {
-	const now = historyDepth();
+	// Si è su un'altra voce: di lei vale solo il segno.
+	here = null;
+	rememberHere();
+	const landed = historyDepth();
+	const ours = stepping !== null;
+	if (stepping !== null) clearTimeout(stepping);
+	stepping = null;
+
 	// Dall'alto: un Indietro chiude il pannello in cima, e solo lui. Un salto
-	// di più voci (il menu lungo del pulsante Indietro) li chiude tutti.
-	while (wantedDepth() > now) open.pop()?.close();
+	// di più voci (il menu lungo del pulsante Indietro) li chiude tutti. Chi non
+	// ha ancora una voce si è montato a passo già in volo, e quel passo non è suo.
+	for (const entry of open.filter((e) => e.inHistory && e.depth > landed).reverse()) {
+		open.splice(open.indexOf(entry), 1);
+		entry.close();
+	}
+	if (ours) sync();
 }
 
 /**
@@ -89,21 +132,53 @@ function onPopState() {
  * Chiudendo il pannello sopra si tornava su una voce che valeva zero, e si
  * chiudeva anche quello sotto, con ciò che c'era scritto. Una voce si riscrive
  * solo mentre è quella corrente: rimesso il segno qui, da sotto non sparisce più.
+ * Si guarda il segno e non `historyDepth()`: al ritorno `here` non saprà niente.
  */
-function remarkBelow() {
-	const below = wantedDepth();
-	if (historyDepth() >= below) return;
+function remarkBelow(below: number) {
+	if (mark() >= below) return;
 	window.history.replaceState({ ...window.history.state, seichiModal: true, seichiDepth: below }, "");
 }
 
-/** Toglie, in un colpo solo, le voci in cima che non hanno più un pannello. */
+/**
+ * Mette d'accordo la cronologia coi pannelli aperti: toglie in un colpo solo le
+ * voci che non hanno più un pannello, o ne dà una a chi non ce l'ha ancora.
+ */
+function sync() {
+	// ⚠️ Un pannello montato con un passo in volo troverebbe la voce di quello
+	// appena chiuso e la prenderebbe per sua; all'arrivo la voce non c'è più, e si
+	// chiudeva da solo (#316). Si riconta quando il passo è arrivato.
+	if (stepping !== null) return;
+	const extra = historyDepth() - wantedDepth();
+	if (extra > 0) {
+		stepping = setTimeout(() => {
+			stepping = null;
+			if (open.length > 0) sync();
+		}, STEP_MAX_MS);
+		window.history.go(-extra);
+		return;
+	}
+	let depth = historyDepth();
+	for (const entry of open) {
+		if (entry.inHistory) {
+			depth = Math.max(depth, entry.depth);
+			continue;
+		}
+		entry.inHistory = true;
+		// Chiuso un pannello e aperto un altro nello stesso istante, la voce resta: cambia padrone.
+		if (entry.depth <= depth) continue;
+		remarkBelow(depth);
+		entry.depth = ++depth;
+		window.history.pushState({ seichiModal: true, seichiDepth: depth }, "");
+	}
+	rememberHere();
+}
+
 function scheduleSync() {
 	if (syncQueued) return;
 	syncQueued = true;
 	queueMicrotask(() => {
 		syncQueued = false;
-		const extra = historyDepth() - wantedDepth();
-		if (extra > 0) window.history.go(-extra);
+		sync();
 	});
 }
 
@@ -120,22 +195,18 @@ export function useCloseOnBack(onClose: () => void) {
 		const entry: Entry = {
 			depth: wantedDepth() + 1,
 			close: () => onCloseRef.current(),
+			inHistory: false,
 		};
-		remarkBelow();
 		open.push(entry);
 		releaseTaps();
-		if (open.length === 1) window.addEventListener("popstate", onPopState);
-
-		// La voce c'è già quando è il secondo giro del doppio montaggio: non
-		// se ne spinge un'altra, o la cronologia andrebbe un passo più in là.
-		if (historyDepth() < entry.depth) {
-			window.history.pushState({ seichiModal: true, seichiDepth: entry.depth }, "");
-		}
+		// Resta anche a pannelli chiusi: un passo in volo arriva dopo l'ultimo smontaggio.
+		if (!listening) window.addEventListener("popstate", onPopState);
+		listening = true;
+		scheduleSync();
 
 		return () => {
 			const i = open.lastIndexOf(entry);
 			if (i !== -1) open.splice(i, 1);
-			if (open.length === 0) window.removeEventListener("popstate", onPopState);
 			scheduleSync();
 		};
 		// Montaggio == apertura, smontaggio == chiusura (CLAUDE.md, «I pannelli
@@ -149,7 +220,7 @@ export function useCloseOnBack(onClose: () => void) {
  *
  * ⚠️ Esiste perché chiudere e poi navigare non funziona, e non lo dice. Il
  * pannello smontato toglie la propria voce con `history.go()` (vedi
- * `scheduleSync`), e il `popstate` che ne nasce arriva al router di Next come
+ * `sync`), e il `popstate` che ne nasce arriva al router di Next come
  * un "indietro" vero: un `ACTION_RESTORE` della pagina sotto, che scarta la
  * navigazione ancora in volo. Eliminando un conto da `/conti/[id]` il
  * `router.push("/conti")` veniva così annullato.
@@ -168,21 +239,31 @@ export function useCloseOnBack(onClose: () => void) {
  * ancora nella pila. Confrontare la cronologia con la pila direbbe «niente da
  * togliere» e lascerebbe partire la navigazione che il ritorno scarterà.
  * Serve ai pannelli di primo livello che chiudono e navigano: nessuno chiude
- * un pannello annidato per navigare.
+ * un pannello annidato per navigare. Per aprirne un altro c'è `beforeNextPanel()`.
+ *
+ * ⚠️ E la guarda a ogni `popstate`, non si ferma al primo: il visore chiuso dalla
+ * X e, un attimo dopo, il pannello sotto sono due passi. Il secondo parte quando
+ * arriva il primo, e scarterebbe una navigazione chiesta lì.
  */
-export function whenModalEntryGone(timeoutMs = 1000): Promise<void> {
+export const whenModalEntryGone = (): Promise<void> => whenDownTo(0);
+
+/** Si risolve quando sopra la profondità `floor` non c'è più una voce nostra. */
+function whenDownTo(floor: number, timeoutMs = 1000): Promise<void> {
 	return new Promise((resolve) => {
-		if (historyDepth() === 0) {
+		if (historyDepth() <= floor) {
 			resolve();
 			return;
 		}
 		const done = () => {
-			window.removeEventListener("popstate", done);
+			window.removeEventListener("popstate", onStep);
 			clearTimeout(timer);
 			resolve();
 		};
+		const onStep = () => {
+			if (historyDepth() <= floor) done();
+		};
 		const timer = setTimeout(done, timeoutMs);
-		window.addEventListener("popstate", done);
+		window.addEventListener("popstate", onStep);
 	});
 }
 
@@ -204,8 +285,11 @@ function releaseTaps() {
 
 /**
  * Da un pannello a un altro (#319): va chiamata dopo aver chiuso il primo, e quando si risolve si
- * apre il secondo. Aspetta la cronologia (`whenModalEntryGone`) e intanto ferma i tocchi, che
- * tornano quando il pannello nuovo si monta (`useCloseOnBack`).
+ * apre il secondo. Aspetta la cronologia e intanto ferma i tocchi, che tornano quando il pannello
+ * nuovo si monta (`useCloseOnBack`).
+ *
+ * ⚠️ Aspetta che se ne vada la voce del pannello chiuso, non tutte: sotto può restarne uno, come
+ * la mappa a tutto schermo, e la pagina restava ferma un secondo intero, fino alla rete (#328).
  *
  * ⚠️ In quell'istante la pagina sotto è viva, e il secondo di un doppio tocco ci cadeva:
  * «Registra la spesa dell'alloggio» apriva la spesa e, dal «+» della barra lì sotto, anche «Nuovo
@@ -216,6 +300,7 @@ function releaseTaps() {
 export async function beforeNextPanel(): Promise<void> {
 	clearTimeout(tapsBack);
 	window.addEventListener("click", stopTap, true);
-	await whenModalEntryGone();
+	// Chi chiama ha appena chiesto di chiuderlo: React non l'ha ancora smontato, ed è quello in cima.
+	await whenDownTo(Math.max(0, wantedDepth() - 1));
 	tapsBack = setTimeout(releaseTaps, TAPS_BACK_MS);
 }
