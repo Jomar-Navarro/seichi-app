@@ -108,7 +108,7 @@ un'affermazione, il diff e i test sono la prova.
   temi, a larghezza di telefono: build verde non vuol dire numeri giusti.
 - La storia sta in `docs/storia/fase-viaggi-<pezzo>.md`, con la riga nell'indice
   (`docs/storia/README.md`). Le regole durature e le parole nuove stanno in
-  `.claude/rules/viaggi.md`.
+  `.claude/rules/viaggi.md`, quelle della mappa in `mappa.md`.
 - La PR dice l'ordine fra migration e deploy, e cosa resta da provare sul telefono.
 
 A Jomar riporta l'esito, ciò che non hai potuto provare e la decisione che gli

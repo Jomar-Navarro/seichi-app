@@ -141,7 +141,8 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
     precedente. Si parte dal mezzo scritto nella tappa (treno e autobus → Mezzi, auto → Auto, a
     piedi → A piedi). «Indicazioni in Google Maps» apre il percorso là: Seichi non calcola strade
     né orari.
-- **Un bottone «3D»** la inclina, col rilievo. Spento a ogni apertura (D30).
+- **Un bottone «3D»** la inclina, col rilievo. Spento a ogni apertura (D30). C'è quando la mappa è
+  arrivata; se il rilievo non risponde si inclina lo stesso, e lo dice.
 
 ## 4. L'elenco, e gli ingressi
 
