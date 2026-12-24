@@ -14,11 +14,16 @@ import { plural } from "@/lib/i18n/format";
 // il client Supabase del server — non entra nel bundle del browser. Stesso
 // schema di `JobHealthNotice` con `lib/jobs.ts`.
 import type { SidebarProfile } from "@/lib/account";
+import { SHORTCUT_KEYS, type Shortcut } from "@/lib/shortcuts";
 import { SIDEBAR_MEDIA_QUERY, writeSidebarCookie } from "@/lib/sidebar";
 import { useNavHidden } from "./useNavVisibility";
 import { useNavTarget } from "./useNavTarget";
+import { useShortcuts } from "./useShortcuts";
 import { NAV_ITEMS } from "./navItems";
 import Pebble from "./Pebble";
+
+/** La voce che «/» apre e che ne mostra il tasto. */
+const SEARCH_HREF = "/transazioni";
 
 /**
  * La rail persistente da `lg:` in su (Fase 28a) — sostituisce la pillola
@@ -40,13 +45,23 @@ import Pebble from "./Pebble";
  * vede (review post-merge del #108).
  */
 export default function Sidebar({ profile }: { profile: Promise<SidebarProfile | null> | null }) {
-	const { openTransactionModal } = useUIStore();
+	const { openTransactionModal, askSearch } = useUIStore();
 	const { current, lit, go } = useNavTarget();
 	const router = useRouter();
 	const { t } = useI18n();
 	const hidden = useNavHidden();
 	const skipped = profile === null;
 	const refreshed = useRef(false);
+	const root = useRef<HTMLDivElement>(null);
+
+	useShortcuts(root, (shortcut, e) => {
+		if (shortcut === "new") {
+			openTransactionModal();
+			return;
+		}
+		askSearch();
+		if (!current(SEARCH_HREF)) go(SEARCH_HREF)(e);
+	});
 
 	/*
 	 * Tiene aggiornato `SIDEBAR_COOKIE` con ciò che il browser sa e il server no:
@@ -94,6 +109,7 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 			un'ombra interna senza la trappola di Firefox.
 		*/
 		<div
+			ref={root}
 			className="no-print hidden lg:flex fixed left-0 top-0 bottom-0 w-64 flex-col bg-surface backdrop-blur-2xl shadow-[inset_-1px_0_0_var(--line)] z-30"
 			style={{
 				paddingTop: "env(safe-area-inset-top)",
@@ -121,8 +137,14 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 					</span>
 				</Link>
 
-				<Button icon={<Plus size={18} strokeWidth={1.75} aria-hidden />} onClick={() => openTransactionModal()} className="w-full shrink-0">
+				<Button
+					icon={<Plus size={18} strokeWidth={1.75} aria-hidden />}
+					onClick={() => openTransactionModal()}
+					aria-keyshortcuts={SHORTCUT_KEYS.new}
+					className="group relative w-full shrink-0"
+				>
 					{t.nav.addTransaction}
+					<KeyHint shortcut="new" className="absolute right-3" />
 				</Button>
 
 				<nav aria-label={t.nav.label} className="relative flex flex-col gap-1">
@@ -140,9 +162,10 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 							href={href}
 							onNavigate={go(href)}
 							aria-current={current(href) ? "page" : undefined}
+							aria-keyshortcuts={href === SEARCH_HREF ? SHORTCUT_KEYS.search : undefined}
 							// La voce attiva dal fondo e dal peso, senza pallini (v2 §10).
 							// Il fondo è il ciottolo, e parte al tocco (#279).
-							className={`relative h-11 px-3 rounded-inner flex items-center gap-3 text-note transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
+							className={`group relative h-11 px-3 rounded-inner flex items-center gap-3 text-note transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
 								lit(href)
 									? "font-semibold text-foreground"
 									: "font-medium text-muted hover:text-foreground"
@@ -150,6 +173,7 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 						>
 							<Icon size={18} strokeWidth={1.5} className="shrink-0" aria-hidden />
 							{t.nav[key]}
+							{href === SEARCH_HREF && <KeyHint shortcut="search" className="ml-auto" />}
 						</Link>
 					))}
 				</nav>
@@ -170,6 +194,21 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 				)}
 			</div>
 		</div>
+	);
+}
+
+/**
+ * Il tasto della scorciatoia (#172), col puntatore sopra la voce o col fuoco da tastiera: chi
+ * non le usa non deve leggerle ogni volta. Allo screen reader lo dice `aria-keyshortcuts`.
+ */
+function KeyHint({ shortcut, className }: { shortcut: Shortcut; className: string }) {
+	return (
+		<span
+			aria-hidden="true"
+			className={`min-w-6 h-6 px-1.5 flex items-center justify-center rounded-md text-caption shadow-[inset_0_0_0_1px_currentColor] opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70 ${className}`}
+		>
+			{SHORTCUT_KEYS[shortcut]}
+		</span>
 	);
 }
 
