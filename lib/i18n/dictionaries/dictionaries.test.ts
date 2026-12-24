@@ -61,6 +61,7 @@ const SAME_IN_BOTH = new Set<string>([
 	"presetCategories.streaming.title",
 	"presetCategories.streaming.subtitle",
 	// Sigle e asset.
+	"trips.stops.map.tilt",
 	"presetCategories.etf.title",
 	"presetCategories.crypto.title",
 	"investments.types.etf",

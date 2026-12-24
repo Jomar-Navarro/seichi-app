@@ -63,7 +63,7 @@ export function TripMapPins({
 						aria-pressed={stop.id === chosen}
 						onClick={() => onPick(stop.id)}
 						onFocus={(event) => event.currentTarget.matches(":focus-visible") && onReach(stop.id)}
-						className={`group absolute -left-5.5 -top-5.5 w-11 h-11 flex items-center justify-center invisible pointer-events-auto cursor-pointer outline-none data-chosen:z-2 ${
+						className={`group absolute -left-5.5 -top-5.5 w-11 h-11 flex items-center justify-center invisible pointer-events-auto cursor-pointer outline-none data-chosen:z-2 transition-opacity duration-200 motion-reduce:transition-none data-behind:opacity-0 data-behind:pointer-events-none ${
 							isToday ? "z-1" : ""
 						}`}
 					>
@@ -148,8 +148,24 @@ export function MapCredits({ kind, links, stacked = false, className }: { kind: 
 	);
 }
 
-/** Un comando tondo sopra la mappa. */
-export function MapRound({ label, icon, active, expanded, onClick, className = "", ref }: { label: string; icon: ReactNode; active?: boolean; expanded?: boolean; onClick: () => void; className?: string; ref?: Ref<HTMLButtonElement> }) {
+/** Un comando tondo sopra la mappa. `expanded` se apre un pannello, `pressed` se resta acceso. */
+export function MapRound({
+	label,
+	icon,
+	expanded,
+	pressed,
+	onClick,
+	className = "",
+	ref,
+}: {
+	label: string;
+	icon: ReactNode;
+	expanded?: boolean;
+	pressed?: boolean;
+	onClick: () => void;
+	className?: string;
+	ref?: Ref<HTMLButtonElement>;
+}) {
 	return (
 		<button
 			ref={ref}
@@ -157,9 +173,10 @@ export function MapRound({ label, icon, active, expanded, onClick, className = "
 			{...{ [MAP_OVER_ATTR]: "", [MAP_CHROME_ATTR]: "" }}
 			aria-label={label}
 			aria-expanded={expanded}
+			aria-pressed={pressed}
 			onClick={onClick}
 			className={`w-12 h-12 flex items-center justify-center rounded-full cursor-pointer press-small focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-				active ? "bg-cta text-cta-text shadow-[var(--shadow-float)]" : "surface-float text-foreground"
+				expanded || pressed ? "bg-cta text-cta-text shadow-[var(--shadow-float)]" : "surface-float text-foreground"
 			} ${className}`}
 		>
 			{icon}
