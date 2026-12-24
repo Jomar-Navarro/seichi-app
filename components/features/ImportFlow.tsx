@@ -28,6 +28,7 @@ import type {
 	ParsedRow,
 	ParseResult,
 } from "@/lib/import";
+import { logClientError } from "@/lib/client-errors";
 
 export interface ImportAccount {
 	id: string;
@@ -168,7 +169,8 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 			setAnalysis(res.data);
 			setTripMovements(res.tripMovements);
 			return res.data;
-		} catch {
+		} catch (e) {
+			logClientError("[import] analisi:", e);
 			if (seq === analysisSeq.current) setError(t.common.genericError);
 			return null;
 		} finally {
@@ -305,7 +307,8 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 			setOutcome(res.data);
 			setStep("fatto");
 			notifyTransactionSaved();
-		} catch {
+		} catch (e) {
+			logClientError("[import] conferma:", e);
 			setError(t.common.genericError);
 		} finally {
 			setPending(false);
@@ -325,7 +328,8 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 			setConfirmUndo(false);
 			setUndone(true);
 			notifyTransactionSaved();
-		} catch {
+		} catch (e) {
+			logClientError("[import] annulla:", e);
 			setError(t.common.genericError);
 		} finally {
 			setPending(false);
@@ -1014,7 +1018,8 @@ function ImportHistory({
 			setConfirming(null);
 			notifyTransactionSaved(); // #148, vedi ImportFlow
 			onUndone();
-		} catch {
+		} catch (e) {
+			logClientError("[import] annulla dallo storico:", e);
 			setErr(t.common.genericError);
 		} finally {
 			setBusy(false);

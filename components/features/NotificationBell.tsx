@@ -119,7 +119,8 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 		try {
 			// L'oggi dell'utente, non quello del server: "fra 3 giorni" si conta da qui.
 			res = await getNotifications(todayLocalISO());
-		} catch {
+		} catch (e) {
+			logClientError("[notifiche] lettura:", e);
 			// Un'azione che SOLLEVA invece di restituire `{ error }` — un'eccezione
 			// del server, o un deploy che ha cambiato l'id dell'azione mentre la PWA
 			// era aperta — lasciava il pannello in caricamento per sempre, senza un

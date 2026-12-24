@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { sendClientReport } from "@/lib/client-errors";
 import { cameFromServer } from "@/lib/error-report";
+import { noteUnrecognizedAction } from "@/lib/new-version";
 
 /**
  * Gli errori del browser che nessuno ha preso (#160): eccezioni non gestite e
@@ -33,6 +34,8 @@ export default function ClientErrorReporter() {
 		};
 		const onRejection = (e: PromiseRejectionEvent) => {
 			const r = e.reason;
+			// #301 — un'action che il server non riconosce più: la dice l'avviso.
+			if (noteUnrecognizedAction([r])) return;
 			// Un'action rifiutata senza `catch`: il server l'ha già riferita.
 			if (cameFromServer(r)) return;
 			sendClientReport({
