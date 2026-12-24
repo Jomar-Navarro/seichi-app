@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { currencyDecimals } from "./i18n/format";
 import { currencyPlural, formatOriginal, formatRate, isTripCurrency, tripCurrencyOptions, tripDates } from "./trip-money";
 
 describe("formatOriginal", () => {
@@ -46,6 +47,14 @@ describe("tripDates", () => {
 });
 
 describe("le valute del viaggio", () => {
+	it("lo yuan è nell'elenco col suo nome, ha i centesimi e lo yen no (#307)", () => {
+		const label = (locale: "it" | "en") => tripCurrencyOptions(locale).find((o) => o.value === "CNY")?.label;
+		expect(label("it")).toBe("Yuan cinese · CNY");
+		expect(label("en")).toBe("Chinese Yuan · CNY");
+		expect(currencyDecimals("CNY")).toBe(2);
+		expect(currencyDecimals("JPY")).toBe(0);
+	});
+
 	it("ognuna ha un nome in entrambe le lingue, e nessuna si ripete", () => {
 		for (const locale of ["it", "en"] as const) {
 			const options = tripCurrencyOptions(locale);

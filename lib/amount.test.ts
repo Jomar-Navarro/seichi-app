@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	carryAmount,
 	AMOUNT_MAX,
 	amountErrorMessage,
 	amountInputMode,
@@ -301,6 +302,27 @@ describe("toggleAmountSign — il comando ± del saldo iniziale (#175)", () => {
  * #171 — la valuta dell'utente decide quanti decimali ha un importo. L'euro e
  * le altre ne hanno due; lo yen nessuno, e «1.500,50» in yen non è un importo.
  */
+describe("carryAmount — la cifra che passa a un'altra valuta (#307)", () => {
+	it.each([
+		["120,", "120"],
+		["0,", "0"],
+		["12,5", ""],
+		["120", "120"],
+		["", ""],
+	])("verso lo yen, «%s» → «%s»", (raw, expected) => {
+		expect(carryAmount(raw, "it", "JPY")).toBe(expected);
+	});
+
+	it("in inglese il separatore è il punto", () => {
+		expect(carryAmount("120.", "en", "JPY")).toBe("120");
+	});
+
+	it("fra due valute con i centesimi resta com'è", () => {
+		expect(carryAmount("120,", "it", "CNY")).toBe("120,");
+		expect(carryAmount("12,5", "it", "EUR")).toBe("12,5");
+	});
+});
+
 describe("la valuta decide i decimali (#171)", () => {
 	it.each([
 		["1500", "it", ok(1500)],

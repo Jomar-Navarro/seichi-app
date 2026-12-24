@@ -181,6 +181,16 @@ export function formatAmountInput(value: number, locale: Locale): string {
 }
 
 /**
+ * Ciò che resta di un importo scritto passando a un'altra valuta (#307). Dove non ci sono
+ * decimali il separatore in coda si toglie: il suo tasto sparisce, e «120,» non si potrebbe
+ * più continuare. Poi la cifra resta se si può scrivere anche lì, se no il campo si svuota.
+ */
+export function carryAmount(raw: string, locale: Locale, currency: string): string {
+	const text = currencyDecimals(currency) === 0 && raw.endsWith(decimalSeparator(locale)) ? raw.slice(0, -1) : raw;
+	return parseAmountInput(text, locale, currency).status === "ok" ? text : "";
+}
+
+/**
  * Il messaggio per un importo che non si legge. `null` se il testo è leggibile
  * (o vuoto): "maggiore di zero" e "obbligatorio" restano ai singoli campi, che
  * sanno se lo zero e il vuoto hanno senso per loro.

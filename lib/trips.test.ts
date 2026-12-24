@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { cashByCurrency, cashLeft, divideExpense, likelyTripTwins, proposeAmount, settleUp, unassigned, type CashEntry, type Participant, type RatedExpense } from "./trips";
+import {
+	cashByCurrency,
+	cashLeft,
+	currenciesInPlay,
+	divideExpense,
+	entriesToDate,
+	lastEntry,
+	likelyTripTwins,
+	pickCurrency,
+	proposeAmount,
+	settleUp,
+	unassigned,
+	type CashEntry,
+	type Participant,
+	type RatedExpense,
+	type TripExpense,
+} from "./trips";
 
 /*
  * I conti di un viaggio (#305). I casi di `divideExpense` sono gli stessi di
@@ -121,6 +137,58 @@ describe("proposeAmount", () => {
 		["meno di un centesimo", 0.5, "JPY", "carta", null],
 	])("%s", (_, original, currency, account, expected) => {
 		expect(proposeAmount(original, currency, account, expenses, "EUR")).toBe(expected);
+	});
+});
+
+describe("currenciesInPlay — le valute a portata di tocco (#307)", () => {
+	const today = "2026-11-05";
+	const entry = (kind: TripExpense["kind"], currency: string, date = `${today}T10:00:00`) => ({ kind, currency, date });
+	const later = "2026-11-09T12:00:00";
+
+	it.each([
+		["la prima spesa: quella del viaggio, e la mia", [], ["JPY", "EUR"]],
+		["quella dell'ultima spesa davanti", [entry("spesa", "CNY"), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
+		["un cambio appena fatto la propone", [entry("cambio", "CNY"), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
+		["un rimborso no", [entry("rimborso", "EUR"), entry("spesa", "JPY")], ["JPY", "EUR"]],
+		["il volo pagato nella mia", [entry("spesa", "EUR")], ["EUR", "JPY"]],
+		["un albergo col giorno del check-in non è l'ultima", [entry("spesa", "EUR", later), entry("spesa", "CNY"), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
+		["più tardi oggi conta, per giorno e non per istante", [entry("spesa", "CNY", `${today}T23:59:00`), entry("spesa", "JPY")], ["CNY", "JPY", "EUR"]],
+		["tutte future, come prenotando prima di partire: la prima", [entry("spesa", "EUR", later), entry("spesa", "CNY", later)], ["EUR", "JPY", "CNY"]],
+		["ognuna una volta sola", [entry("spesa", "JPY"), entry("spesa", "THB"), entry("cambio", "THB"), entry("spesa", "JPY")], ["JPY", "THB", "EUR"]],
+	])("%s", (_, entries, expected) => {
+		expect(currenciesInPlay(entries, "JPY", "EUR", today)).toEqual(expected);
+	});
+
+	it("un viaggio nella mia valuta non ne ha altre", () => {
+		expect(currenciesInPlay([], "EUR", "EUR", today)).toEqual(["EUR"]);
+	});
+
+	it("«l'ultima» è la stessa per chi e la categoria", () => {
+		const entries = [entry("spesa", "EUR", later), entry("spesa", "CNY", "2026-11-04T12:00:00")];
+		expect(lastEntry(entries, today)).toBe(entries[1]);
+		expect(lastEntry([], today)).toBeUndefined();
+	});
+
+	it("il conto proposto guarda le stesse voci: fino a oggi, se no tutte", () => {
+		const [hotel, dinner] = [entry("spesa", "EUR", later), entry("spesa", "JPY")];
+		expect(entriesToDate([hotel, dinner], today)).toEqual([dinner]);
+		expect(entriesToDate([hotel], today)).toEqual([hotel]);
+	});
+});
+
+describe("pickCurrency", () => {
+	it("la valuta lasciata prende il posto di quella scelta, e lo stesso tocco torna indietro", () => {
+		const there = pickCurrency(["JPY", "CNY", "EUR"], "EUR");
+		expect(there).toEqual(["EUR", "CNY", "JPY"]);
+		expect(pickCurrency(there, there[2])).toEqual(["JPY", "CNY", "EUR"]);
+	});
+
+	it("una mai usata si aggiunge, e non fa sparire le altre", () => {
+		expect(pickCurrency(["JPY", "EUR"], "THB")).toEqual(["THB", "JPY", "EUR"]);
+	});
+
+	it("scegliere quella in cui si scrive non cambia niente", () => {
+		expect(pickCurrency(["JPY", "EUR"], "JPY")).toEqual(["JPY", "EUR"]);
 	});
 });
 
