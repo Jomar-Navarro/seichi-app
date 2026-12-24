@@ -5,6 +5,7 @@ import {
 	cashLeft,
 	currenciesInPlay,
 	divideExpense,
+	entriesToDate,
 	lastEntry,
 	likelyTripTwins,
 	pickCurrency,
@@ -166,6 +167,12 @@ describe("currenciesInPlay — le valute a portata di tocco (#307)", () => {
 		const entries = [entry("spesa", "EUR", later), entry("spesa", "CNY", "2026-11-04T12:00:00")];
 		expect(lastEntry(entries, today)).toBe(entries[1]);
 		expect(lastEntry([], today)).toBeUndefined();
+	});
+
+	it("il conto proposto guarda le stesse voci: fino a oggi, se no tutte", () => {
+		const [hotel, dinner] = [entry("spesa", "EUR", later), entry("spesa", "JPY")];
+		expect(entriesToDate([hotel, dinner], today)).toEqual([dinner]);
+		expect(entriesToDate([hotel], today)).toEqual([hotel]);
 	});
 });
 

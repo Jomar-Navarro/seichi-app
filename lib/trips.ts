@@ -211,7 +211,13 @@ export function proposeAmount(
  * Il confronto è per giorno: `sameDayInstant()` salva un istante il cui prefisso è il giorno scelto.
  */
 export function lastEntry<E extends Pick<TripExpense, "date">>(entries: readonly E[], today: string): E | undefined {
-	return entries.find((e) => e.date.slice(0, 10) <= today) ?? entries[0];
+	return entriesToDate(entries, today)[0];
+}
+
+/** Le voci fino a `today` compreso; se sono tutte future, tutte. Nello stesso ordine. */
+export function entriesToDate<E extends Pick<TripExpense, "date">>(entries: readonly E[], today: string): readonly E[] {
+	const past = entries.filter((e) => e.date.slice(0, 10) <= today);
+	return past.length > 0 ? past : entries;
 }
 
 /**

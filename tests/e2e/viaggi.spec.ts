@@ -36,6 +36,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        sull'elenco che esce dal bordo alto;
  *   s20 · `onKey` senza `if (currencyMenu) return`: cade «uno scalo», sul tasto premuto con
  *        l'elenco aperto;
+ *   s21 · `useTripPay()` che prende la prima voce per data, future comprese: cade «un albergo
+ *        segnato per dopo», su «Contanti»;
  */
 /** La riga della pagina che apre il pannello di gruppo, e quella dei contanti. */
 const group = (page: Page) => page.getByRole("button", { name: /^Con il gruppo/ });
@@ -547,6 +549,43 @@ test("su un telefono basso i chip delle valute non finiscono sotto gli importi r
 	expect(frame.y, "il bordo alto").toBeGreaterThanOrEqual(0);
 	expect(frame.y + frame.height, "il bordo basso").toBeLessThanOrEqual(667);
 	await expect(list.getByRole("option").first()).toBeInViewport({ ratio: 1 });
+});
+
+/*
+ * Oggi si è pagato in contanti; l'albergo di fra cinque giorni, già segnato, sulla carta. La
+ * spesa nuova riparte da oggi: valuta e conto, non quelli dell'albergo (#307).
+ */
+test("un albergo segnato per dopo non decide valuta né Carta o Contanti", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip, people } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	const [cash] = await account.rest<{ id: string }[]>("POST", "accounts", [
+		{ user_id: account.id, name: "Busta", type: "contanti", initial_balance: 300 },
+	]);
+	const add = (date: string, original: number, currency: string, amount: number, from: string) =>
+		account.rest("POST", "rpc/save_trip_expense", {
+			p_expense_id: randomUUID(),
+			p_trip_id: trip,
+			p_kind: "spesa",
+			p_date: date,
+			p_payer_id: people[0],
+			p_original_amount: original,
+			p_currency: currency,
+			p_amount: amount,
+			p_split: "uguali",
+			p_shares: people.map((person_id) => ({ person_id })),
+			p_account_id: from,
+			p_category_id: s.cat("Ristoranti"),
+		});
+	await add(todayNoon(), 1700, "JPY", 10, cash.id);
+	await add(todayNoon(-5), 90, "EUR", 90, s.accounts.revolut);
+	await login(page, account);
+	await open(page, `/viaggi/${trip}?spesa=nuova`);
+	const expense = sheet(page, "Nuova spesa");
+	await expect(expense.locator('[data-amount="typed"]')).toHaveText(/^JPY\s*0$/);
+	await page.keyboard.type("1700");
+	await expense.getByRole("button", { name: "Continua" }).click();
+	await expect(expense.getByRole("button", { name: "Contanti", exact: true })).toHaveAttribute("aria-pressed", "true");
+	await expect(expense.getByText("Conto: Busta")).toBeVisible();
 });
 
 /*
