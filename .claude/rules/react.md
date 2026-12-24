@@ -97,7 +97,8 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
    assorbito (`swallowNextClick()` in `PinPad`).
 2. **Ogni comando funziona anche da tastiera** (`onClick`, non solo
    `onPointerDown`). Un ascoltatore globale dei tasti vive solo nel passo che lo
-   usa.
+   usa. Una scorciatoia dell'app sta in `useShortcuts()`. Perché: è lì che si decide
+   quando un tasto è testo, o è di un pannello, di una tendina o del velo del PIN (#172).
 3. **Una voce di navigazione si accende al tocco**, non all'arrivo della pagina:
    `useNavTarget()`, con `aria-current` sulla pagina vera. Perché: finché il
    server non rispondeva il tocco sembrava perso (#279).
