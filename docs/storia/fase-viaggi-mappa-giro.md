@@ -60,7 +60,9 @@ premuto di nuovo.
   se non c'è posto rinuncia prima a stare lontano dal bordo. Il margine dal bordo, aggiunto da solo, aveva
   rimesso «Osaka» davanti all'autobus.
 - **Su un telefono steso un numero finiva sotto i bottoni**: l'inquadratura guardava la tratta dritta, e lo sguardo
-  poi girava. Il test lo tollerava, con un margine di 30 pixel scritto per farlo passare.
+  poi girava. Il test lo tollerava, con un margine di 30 pixel scritto per farlo passare. E una tratta tutta da
+  est a ovest ci arrivava anche ferma: lo spazio libero non contava la colonna dei bottoni, che steso prende metà
+  dell'altezza. Ora `insetOf()` la misura.
 - **Fra due tratte lontane la camera correva troppo**: il tempo dell'avvicinamento contava lo zoom e non la
   distanza. L'ha detto il test sui salti della camera, con un giro del mondo.
 - **Un doppio clic saltava il giro appena partito**, e durante il giro lo faceva ripartire dal mondo.
@@ -72,6 +74,10 @@ premuto di nuovo.
   Interlaken a Zermatt, su un telefono, il numero restava coperto per quasi tutta la corsa. Ora un'inquadratura
   guarda alla quota media delle sue tappe, e l'inquadratura e i nomi contano i monti (`rise()`). Vale anche per il
   viaggio intero. Le quote finte degli scenari sono a zero: si vede solo coi servizi veri.
+- **La prima correzione era peggio del difetto, e l'ha presa il collaudo.** Una tappa più in basso della quota media
+  contava come nascosta dietro il globo: nessuna inquadratura andava bene, e il giro restava sul mondo intero. Il test
+  scritto apposta era verde, perché dal mondo intero i due capi stanno sempre dentro lo schermo. Ora pretende anche
+  che si vedano e che siano lontani fra loro.
 
 ### Limiti
 
@@ -79,3 +85,6 @@ premuto di nuovo.
   restano addosso.
 - **Un nome può restare sulla strada** se i bottoni e il pannello prendono ogni altro posto: meglio che un numero
   senza nome.
+- **L'inquadratura si decide coi monti già arrivati.** Accendendo il 3D non ci sono ancora, e si adatta solo la quota;
+  premendo «Mostra tutte» da molto vicino a una tappa, le tratte lontane si inquadrano come se fossero in piano.
+- **Un dito che ferma un avvicinamento** lascia assestare la quota ancora per circa un secondo.
