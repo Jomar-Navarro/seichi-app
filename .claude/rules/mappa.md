@@ -59,9 +59,11 @@ e i momenti sono in `docs/design/schede/viaggi-movimento.md` § 4 e 5, il resto 
 5. **Dentro un movimento non si misura la pagina** (`clientHeight`, `getBoundingClientRect()`): si
    legge in `resize()`. Perché: ogni lettura rifà l'impaginazione, e a processore lento era un decimo
    del tempo.
-6. **La quota del punto guardato la governa `map-gl.ts`**: nei movimenti nostri insegue il terreno,
-   sotto un dito ci pensa la libreria. Perché: incollata al terreno la camera sobbalza su ogni monte,
-   ferma al livello del mare una città alta esce dallo schermo.
+6. **La quota del punto guardato la governa `map-gl.ts`**: nei movimenti nostri insegue il terreno, o la
+   media delle tappe che si inquadrano (`Eye.over`); sotto un dito ci pensa la libreria. Un conto su
+   dove cade una tappa conta i monti (`rise()`). Perché: incollata al terreno la camera sobbalza su ogni
+   monte, ferma al livello del mare una città alta esce dallo schermo, e guardando la cresta fra due
+   città quella in basso finiva sotto il pannello.
 7. **Un mezzo nuovo di carta è un modello in `trip-map-depth.ts`**, col suo nome in `isPaper()`: facce
    piane e niente file da scaricare. Un mezzo senza modello tiene il disco della mappa piatta.
 8. **Dove un mezzo parte si vedono i due capi della tratta, e niente gli sta davanti**: `wholeEye()`

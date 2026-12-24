@@ -65,6 +65,14 @@ premuto di nuovo.
   distanza. L'ha detto il test sui salti della camera, con un giro del mondo.
 - **Un doppio clic saltava il giro appena partito**, e durante il giro lo faceva ripartire dal mondo.
 
+### Trovato dalla revisione
+
+- **Fra i monti il capo in basso finiva sotto il pannello.** I conti erano al livello del mare, e la camera guardava
+  alla quota del terreno sotto il centro: fra due città di valle è una cresta, alzata due o tre volte. Da
+  Interlaken a Zermatt, su un telefono, il numero restava coperto per quasi tutta la corsa. Ora un'inquadratura
+  guarda alla quota media delle sue tappe, e l'inquadratura e i nomi contano i monti (`rise()`). Vale anche per il
+  viaggio intero. Le quote finte degli scenari sono a zero: si vede solo coi servizi veri.
+
 ### Limiti
 
 - **Più vicino dello zoom 12 non si va**: due tappe a tre chilometri e mezzo distano 200 pixel, più vicine di così
