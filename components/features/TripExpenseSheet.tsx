@@ -16,7 +16,7 @@ import SelectField from "@/components/UI/SelectField";
 import StepSheet, { StepBody, useSteps, WizardFooter } from "@/components/UI/StepSheet";
 import { StoneGroup } from "@/components/UI/Surface";
 import { optionsLoad, rowsOf, useCategoryRows } from "@/components/UI/useClientRows";
-import { amountErrorMessage, amountInputMode, applyAmountKey, formatAmountInput, parseAmountInput } from "@/lib/amount";
+import { amountErrorMessage, amountInputMode, applyAmountKey, carryAmount, formatAmountInput, parseAmountInput } from "@/lib/amount";
 import { buildCategoryOptions } from "@/lib/category-options";
 import { dbInstant, sameDayInstant } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
@@ -194,8 +194,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	};
 
 	function switchCurrency(next: string) {
-		// La cifra resta se si può scrivere anche nell'altra: lo yen non ha i centesimi.
-		if (parseAmountInput(amount, locale, next).status !== "ok") setAmount("");
+		setAmount((prev) => carryAmount(prev, locale, next));
 		setCurrencies((prev) => pickCurrency(prev, next));
 		setWritten(null);
 		setParts({});
