@@ -119,13 +119,22 @@ Spento all'apertura, ogni volta (D30).
 ### Cosa si vede
 
 - **Accendendolo** la mappa si alza da dove si trova, 1000; spegnendolo si stende, 1000.
-- **Dal mondo al viaggio**, toccando «Mostra tutte le tappe»: il globo sta fermo 500, gira e si
-  avvicina, 3600; poi la strada si disegna, 520 a tratta e 900 in aereo.
+- **Dal mondo al viaggio, una tratta alla volta**, toccando «Mostra tutte le tappe»:
+  1. il globo sta fermo 500, gira e si avvicina, 3600; il viaggio intero si guarda per 500;
+  2. la mappa va su ogni tratta, 800-1700 secondo quanto è lontana, e il suo mezzo la percorre: 2200,
+     2600 in aereo. La strada si disegna dietro di lui;
+  3. si torna al viaggio intero, 1400.
+
+  Di ogni tratta si vedono sempre i due capi, coi loro nomi e nessun altro: riempiono lo schermo anche
+  se nel viaggio intero sono due puntini. Lo sguardo gira di 12° in tutto, e il nord resta in alto. Con
+  tante tratte si accelera, per restare nei 15 secondi, fino a 0,6 dei tempi. **Richiesto durante il
+  giro, si salta al viaggio intero.**
 - **In treno**: la mappa si avvicina, 1000 (1500 se deve andare lontano o girarsi molto), e segue un
   trenino di tre carrozze che escono dal numero e ci rientrano, 4200. All'arrivo si raddrizza un po', 900.
 - **In aereo**: un aereo di carta si alza, vira e atterra, 3600. L'ombra resta a terra, legata a lui
   da un filo di punti.
-- **Con gli altri mezzi** si segue la stessa strada, col disco della mappa piatta.
+- **In autobus** la stessa strada, con un autobus di carta. **In auto, in traghetto e a piedi** col disco
+  della mappa piatta.
 - **Fra due tappe lontane** nessun mezzo: la mappa ci vola inclinata, 1400.
 
 Il dito trascina, gira e inclina la mappa. Un tocco a metà riparte da dove si è.
@@ -152,7 +161,7 @@ stacca dallo sfondo.
 
 - **Globo, inclinazione e rilievo sono di MapLibre**, la libreria già scelta. Nessuna dipendenza in
   più. Le quote vengono da Mapterhorn, già scelto anche lui.
-- **I due mezzi e la strada** stanno su una tela 2D sopra la mappa: poche facce piane, ordinate per
+- **I mezzi di carta e la strada** stanno su una tela 2D sopra la mappa: poche facce piane, ordinate per
   profondità e schiarite secondo una luce fissa. Niente motore 3D, niente modelli da scaricare.
 - Sul chiaro le facce hanno un contorno sottile: carta chiara su terra chiara si perde.
 
@@ -197,8 +206,3 @@ Senza WebGL il bottone non c'è, perché non c'è la mappa. La fluidità si giud
    `lib/stops-motion.ts`. La rotta (`routePoints()`, `headings()`) serve anche alla mappa.
 2. **La mappa piatta** (#320), con i momenti del § 4.
 3. **Il 3D** (#320), in una PR sua: la mappa piatta dev'essere già un prodotto finito.
-
-## 8. Da chiedere a Jomar, quando ci si arriva
-
-- **Il globo parte toccando «Mostra tutte le tappe» con il 3D acceso.** Nel prototipo è un momento a
-  sé: dove metterlo nell'app è una proposta.
