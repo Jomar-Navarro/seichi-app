@@ -241,7 +241,7 @@ jobs:
   e2e:
     name: e2e
     needs: [database, scenari]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
