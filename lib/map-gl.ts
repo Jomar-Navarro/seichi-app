@@ -1,5 +1,6 @@
-import { Map as GlMap, setWorkerUrl, type ErrorEvent, type GeoJSONSource } from "maplibre-gl";
-import { BASE_SOURCE, EXTRA_SOURCE, mapStyle, TAKEN_IMAGE, TAKEN_SOURCE, takenData, type MapLook, type Taken } from "@/lib/map-style";
+import { LngLat, Map as GlMap, setWorkerUrl, type ErrorEvent, type GeoJSONSource } from "maplibre-gl";
+import { BASE_SOURCE, EXTRA_SOURCE, mapStyle, RELIEF_SOURCE, TAKEN_IMAGE, TAKEN_SOURCE, takenData, type MapLook, type Taken } from "@/lib/map-style";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { Point } from "@/lib/stops-motion";
 import { lngLat, mercator, type Camera } from "@/lib/trip-map";
 import type { Eye } from "@/lib/trip-map-depth";
@@ -24,6 +25,14 @@ const PATIENCE_MS = 12_000;
 /** Sotto zero, come la scena: un viaggio largo mezzo mondo, in una card bassa, ci arriva. */
 const MIN_ZOOM = -2;
 const MAX_ZOOM = 17;
+/** Quanto si inclina col 3D: oltre, il cielo si mangia la mappa. */
+const MAX_PITCH = 72;
+/** In quanto il centro raggiunge la quota del terreno sotto di sé (costante di tempo). */
+const GROUND_MS = 250;
+/** Sotto il metro non si vede più: ci si ferma. */
+const GROUND_NEAR_M = 1;
+/** L'equatore, in metri: serve a dire quanto sta in alto la camera. */
+const EQUATOR_M = 40_075_017;
 /** Due tocchi entro questo tempo sono un doppio tocco, per la libreria e per i browser. */
 const DOUBLE_MS = 500;
 
@@ -86,7 +95,6 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		maxPitch: 0,
 		dragRotate: false,
 		touchPitch: false,
-		pitchWithRotate: false,
 		boxZoom: false,
 		// L'attribuzione la scrive Seichi, con parole sue e sempre visibile.
 		attributionControl: false,
@@ -96,18 +104,41 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		refreshExpiredTiles: false,
 		transformRequest: (url) => ({ url, referrerPolicy: "no-referrer" }),
 	});
-	map.touchZoomRotate.disableRotation();
-	map.keyboard.disableRotation();
 	const gestures = [map.dragPan, map.scrollZoom, map.touchZoomRotate, map.doubleClickZoom, map.keyboard];
+	/** Di quante volte sono alzate le montagne; `null` è la mappa piatta. */
+	let relief: number | null = null;
+	/** La mappa si usa col dito, o è una figura. */
+	let usable = false;
+	const applyGestures = () => {
+		const turns = usable && relief !== null;
+		for (const gesture of gestures) {
+			if (usable) gesture.enable();
+			else gesture.disable();
+		}
+		for (const gesture of [map.dragRotate, map.touchPitch]) {
+			if (turns) gesture.enable();
+			else gesture.disable();
+		}
+		if (turns) {
+			map.touchZoomRotate.enableRotation();
+			map.keyboard.enableRotation();
+		} else {
+			map.touchZoomRotate.disableRotation();
+			map.keyboard.disableRotation();
+		}
+	};
 
 	const canvas = map.getCanvas();
 	// Il foglio di stile della libreria sono 71 KB di comandi che qui non ci sono: bastano queste righe.
 	Object.assign(canvas.style, { position: "absolute", left: "0", top: "0", opacity: "0" });
 	Object.assign(map.getCanvasContainer().style, { position: "absolute", inset: "0" });
 
-	const now = (): Camera => {
+	const now = (): Camera | Eye => {
 		const { lng, lat } = map.getCenter();
-		return { ...mercator(lat, lng), zoom: map.getZoom() };
+		const camera = { ...mercator(lat, lng), zoom: map.getZoom() };
+		if (relief === null) return camera;
+		const { left = 0, right = 0, top = 0, bottom = 0 } = map.getPadding();
+		return { ...camera, pitch: map.getPitch(), bearing: map.getBearing(), dx: (left - right) / 2, dy: (top - bottom) / 2 };
 	};
 
 	/** Le sorgenti che non hanno ancora dato un riquadro, e quando si smette di aspettarle. */
@@ -119,13 +150,14 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		waiting.delete(source);
 		return true;
 	};
+	const whatIs = (source: string) => (source === BASE_SOURCE ? "base" : source === RELIEF_SOURCE ? "relief" : "extra");
 	/** Da adesso, anche se la si aspettava già. */
 	const expect = (source: string) => {
 		const expired = () => {
 			waiting.delete(source);
 			// Con lo schermo spento la libreria non disegna e non chiede niente: non è colpa del server.
 			if (document.hidden) return expect(source);
-			events.failed(source === BASE_SOURCE ? "base" : "extra", new Error(`mappa: nessun riquadro da «${source}» in tempo`));
+			events.failed(whatIs(source), new Error(`mappa: nessun riquadro da «${source}» in tempo`));
 		};
 		arrived(source);
 		waiting.set(source, setTimeout(expired, PATIENCE_MS));
@@ -136,13 +168,14 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	};
 	document.addEventListener("visibilitychange", resumed);
 	const fail = (source: string, error: unknown) => {
-		if (arrived(source)) events.failed(source === BASE_SOURCE ? "base" : "extra", error);
+		if (arrived(source)) events.failed(whatIs(source), error);
 	};
 	let current = look;
 	let extra = EXTRA_SOURCE[look.kind];
 	const expectAll = () => {
 		expect(BASE_SOURCE);
 		if (extra) expect(extra);
+		if (relief !== null) expect(RELIEF_SOURCE);
 	};
 	expectAll();
 
@@ -152,10 +185,78 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	map.setMissingStyleImageResolver((id) => {
 		if (id === TAKEN_IMAGE && !map.hasImage(id)) map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
 	});
+	// ⚠️ Nel frattempo lo stile non si tocca: costruirne uno chiede la scheda che non c'è.
+	let lost = false;
+	/** La libreria confronta due stili solo se il primo ha finito di leggerlo, o lo scrive in console. */
+	let styled = false;
+	map.on("style.load", () => void (styled = true));
+	const restyle = (diff = styled) => {
+		if (lost) return;
+		if (!diff) styled = false;
+		map.setStyle(mapStyle(current, taken, relief), { diff });
+	};
+
+	/*
+	 * La quota del centro, col 3D. Incollato al terreno (il default della libreria) il centro sobbalza
+	 * su ogni monte mentre si segue un treno; fermo al livello del mare, con le montagne alzate, una
+	 * città alta esce dall'inquadratura. Nei movimenti nostri lo insegue piano; nei gesti torna alla libreria.
+	 */
+	let climbed = -Infinity;
+	let climbing = 0;
+	/** La quota del terreno in un punto, o `null` finché non è arrivata. */
+	const groundAt = (center: LngLat): number | null => {
+		if (lost) return null;
+		const found = map.terrain?.getElevationAndDEMStateForLngLat(center, Math.floor(map.getZoom()));
+		return found?.demState === "loaded" ? found.elevation : null;
+	};
+	/** Quanti metri la camera sta sopra il punto che guarda. */
+	const height = (center: LngLat, zoom: number, pitch: number) => {
+		const radians = Math.PI / 180;
+		const metres = (EQUATOR_M * Math.cos(center.lat * radians)) / (512 * 2 ** zoom);
+		const away = (0.5 * container.clientHeight) / Math.tan((map.getVerticalFieldOfView() * radians) / 2);
+		return away * metres * Math.cos(pitch * radians);
+	};
+	/** Dove sta il centro a questo passo, andando verso il terreno sotto `center`. */
+	const climb = (center: LngLat, zoom: number, pitch: number) => {
+		const time = performance.now();
+		const elapsed = time - climbed;
+		climbed = time;
+		const from = map.getCameraTargetElevation();
+		const to = groundAt(center);
+		if (to === null) return from;
+		// ⚠️ Con la camera sotto terra la libreria cambia zoom e inclinazione, e non li rimette: da molto
+		// vicino a una città alta la quota si prende di colpo.
+		if (prefersReducedMotion() || to - from > height(center, zoom, pitch) / 2) return to;
+		return from + (to - from) * (1 - Math.exp(-elapsed / GROUND_MS));
+	};
+	const rest = () => {
+		cancelAnimationFrame(climbing);
+		climbing = 0;
+	};
+	// Il rilievo arriva anche a camera ferma, quando nessuno chiama più `jump`.
+	const follow = () => {
+		if (climbing || relief === null) return;
+		climbed = performance.now();
+		const step = () => {
+			climbing = 0;
+			// Incollato vuol dire che la mappa l'ha presa un dito, e ci pensa la libreria.
+			if (map.getCenterClampedToGround()) return;
+			const center = map.getCenter();
+			const to = groundAt(center);
+			if (to === null || Math.abs(to - map.getCameraTargetElevation()) < GROUND_NEAR_M) return;
+			map.jumpTo({ elevation: climb(center, map.getZoom(), map.getPitch()) });
+			climbing = requestAnimationFrame(step);
+		};
+		climbing = requestAnimationFrame(step);
+	};
+
 	map.on("render", () => events.drawn(now()));
+	// Un’alzata diversa sposta il terreno senza far arrivare niente di nuovo.
+	map.on("idle", follow);
 	map.on("sourcedata", (event) => {
 		if (!("tile" in event) || !event.tile || !event.sourceId) return;
 		if (arrived(event.sourceId) && event.sourceId === BASE_SOURCE) events.ready();
+		if (event.sourceId === RELIEF_SOURCE) follow();
 	});
 	// Senza un ascoltatore la libreria li scriverebbe in console. Un riquadro che manca non è un
 	// guasto (in mare aperto non ce ne sono); la descrizione della sorgente che manca sì.
@@ -164,20 +265,24 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	});
 	// iOS toglie il contesto grafico a un'app in secondo piano, e di solito lo ridà: la libreria rifà la
 	// mappa com'era, e qui le si ridà com'è adesso. Se non torna è una mappa che non risponde.
-	// ⚠️ Nel frattempo lo stile non si tocca: costruirne uno chiede la scheda che non c'è.
-	let lost = false;
 	map.on("webglcontextlost", () => {
 		lost = true;
+		rest();
 		expectAll();
 		events.lost();
 	});
 	map.on("webglcontextrestored", () => {
 		lost = false;
 		expectAll();
-		map.setStyle(mapStyle(current, taken), { diff: false });
+		restyle(false);
 	});
 	map.on("movestart", (event) => {
-		if ("originalEvent" in event && event.originalEvent) events.grabbed();
+		if (!("originalEvent" in event && event.originalEvent)) return;
+		if (relief !== null) {
+			rest();
+			map.setCenterClampedToGround(true);
+		}
+		events.grabbed();
 	});
 	map.on("moveend", (event) => {
 		if ("originalEvent" in event && event.originalEvent) events.settled();
@@ -196,8 +301,45 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	);
 
 	const gl: MapGl = {
-		jump: (to) => void map.jumpTo({ center: lngLat(to), zoom: to.zoom }),
-		tilt: () => {},
+		jump(to) {
+			const center = lngLat(to);
+			if (relief === null) return void map.jumpTo({ center, zoom: to.zoom });
+			map.setCenterClampedToGround(false);
+			const eye = "pitch" in to ? to : null;
+			map.jumpTo({
+				center,
+				zoom: to.zoom,
+				elevation: climb(LngLat.convert(center), to.zoom, eye?.pitch ?? map.getPitch()),
+				...(eye && {
+					pitch: eye.pitch,
+					bearing: eye.bearing,
+					// Il punto guardato cade al centro di ciò che il padding lascia libero.
+					padding: { left: Math.max(0, 2 * eye.dx), right: Math.max(0, -2 * eye.dx), top: Math.max(0, 2 * eye.dy), bottom: Math.max(0, -2 * eye.dy) },
+				}),
+			});
+			follow();
+		},
+		tilt(next) {
+			if (next === relief) return;
+			const was = relief;
+			relief = next;
+			// Già inclinata cambia solo l'alzata: camera, gesti e attese restano.
+			if (was !== null && next !== null) return restyle();
+			rest();
+			map.stop();
+			if (next === null) {
+				arrived(RELIEF_SOURCE);
+				map.jumpTo({ pitch: 0, bearing: 0, elevation: 0, padding: { left: 0, right: 0, top: 0, bottom: 0 } });
+				map.setMaxPitch(0);
+				map.setCenterClampedToGround(true);
+			} else {
+				map.setMaxPitch(MAX_PITCH);
+				map.setCenterClampedToGround(false);
+				expect(RELIEF_SOURCE);
+			}
+			applyGestures();
+			restyle();
+		},
 		project: (p) => {
 			const { x, y } = map.project(lngLat(p));
 			return { x, y };
@@ -211,7 +353,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 				if (wanted) expect(wanted);
 				extra = wanted;
 			}
-			if (!lost) map.setStyle(mapStyle(next, taken));
+			restyle();
 		},
 		keepClear(next) {
 			taken = next;
@@ -223,11 +365,8 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		},
 		redraw: () => void map.redraw(),
 		interactive(label) {
-			for (const gesture of gestures) {
-				if (label === null) gesture.disable();
-				else gesture.enable();
-			}
-			map.touchZoomRotate.disableRotation();
+			usable = label !== null;
+			applyGestures();
 			canvas.tabIndex = label === null ? -1 : 0;
 			canvas.style.cursor = label === null ? "" : "grab";
 			if (label === null) {
@@ -248,6 +387,7 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		hold: (el) => void map.getCanvasContainer().append(el),
 		remove() {
 			document.removeEventListener("visibilitychange", resumed);
+			rest();
 			for (const timer of waiting.values()) clearTimeout(timer);
 			waiting.clear();
 			map.remove();

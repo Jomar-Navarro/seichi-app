@@ -19,13 +19,18 @@ export type MapKind = (typeof MAP_KINDS)[number];
 export const EXTRA_SOURCE: Partial<Record<MapKind, string>> = { satellite: "sat", rilievo: "dem" };
 /** La sorgente senza la quale non c'è mappa: strade, coste, nomi. */
 export const BASE_SOURCE = "ofm";
+/**
+ * Le quote che alzano il terreno, nel 3D. Ne vengono anche le ombre: la libreria consiglia in console
+ * una sorgente per ciascuna, ma si scaricherebbe quasi il triplo per vederle appena più fini.
+ */
+export const RELIEF_SOURCE = "quote";
 
 type Layer = StyleSpecification["layers"][number];
 type Expression = unknown[];
 
 const PALETTE = {
-	light: { land: "#efe9dc", water: "#c9d4d8", wood: "#e0dfc9", town: "#e6dfd0", road: "#fbf8f1", casing: "#d9cfba", lane: "#f6f2e8", border: "#a89f8c", text: "#33373d", minor: "#6b6558", halo: "#f3eee3", sea: "#5f7680", rail: "#8a8375", shade: "#6d6250", lit: "#fffdf7" },
-	dark: { land: "#2a2823", water: "#15191b", wood: "#2c2e25", town: "#33302a", road: "#4a453b", casing: "#201e1b", lane: "#3b372f", border: "#6f6858", text: "#ece6da", minor: "#b3ab9b", halo: "#1f1d1a", sea: "#7f97a1", rail: "#8f897b", shade: "#0c0b0a", lit: "#5c5548" },
+	light: { land: "#efe9dc", water: "#c9d4d8", wood: "#e0dfc9", town: "#e6dfd0", road: "#fbf8f1", casing: "#d9cfba", lane: "#f6f2e8", border: "#a89f8c", text: "#33373d", minor: "#6b6558", halo: "#f3eee3", sea: "#5f7680", rail: "#8a8375", shade: "#6d6250", lit: "#fffdf7", sky: "#dfe6e6", horizon: "#f6f1e6" },
+	dark: { land: "#2a2823", water: "#15191b", wood: "#2c2e25", town: "#33302a", road: "#4a453b", casing: "#201e1b", lane: "#3b372f", border: "#6f6858", text: "#ece6da", minor: "#b3ab9b", halo: "#1f1d1a", sea: "#7f97a1", rail: "#8f897b", shade: "#0c0b0a", lit: "#5c5548", sky: "#0f1214", horizon: "#2b3032" },
 };
 /** Treni, metro e tram, con gli inchiostri ao, aka e midori dei due temi. */
 const LINES = {
@@ -64,7 +69,8 @@ export const takenData = (taken: readonly Taken[]) => ({
 /** Un'immagine di un pixel trasparente: la fornisce `map-gl.ts` quando la libreria la chiede. */
 export const TAKEN_IMAGE = "niente";
 
-export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly Taken[] = []): StyleSpecification {
+/** `relief` è di quante volte il 3D alza le montagne; `null` è la mappa piatta. */
+export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly Taken[] = [], relief: number | null = null): StyleSpecification {
 	const photo = kind === "satellite";
 	const transit = kind === "trasporti";
 	const theme = dark || photo ? "dark" : "light";
@@ -100,10 +106,14 @@ export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly 
 		paint: { "fill-color": color, "fill-opacity": opacity },
 	});
 
-	const relief = {
+	// Le foto le ombre le hanno già. Nel 3D servono anche agli altri tipi: un monte di un colore solo non si
+	// vede. Chi guarda il rilievo tiene le sue, o accendendo il 3D sparirebbero finché arrivano le quote.
+	const shades = kind === "rilievo" ? EXTRA_SOURCE.rilievo : !photo && relief !== null ? RELIEF_SOURCE : undefined;
+	const heights = { type: "raster-dem", url: `${PHOTOS}/tilejson.json`, tileSize: 512, encoding: "terrarium", maxzoom: 12 };
+	const shadows = {
 		id: "rilievo",
 		type: "hillshade",
-		source: "dem",
+		source: shades,
 		paint: { "hillshade-exaggeration": dark ? 0.75 : 0.55, "hillshade-shadow-color": c.shade, "hillshade-highlight-color": c.lit, "hillshade-accent-color": c.shade },
 	};
 	const ground = photo
@@ -113,7 +123,7 @@ export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly 
 				area("bosco", "landcover", c.wood, transit ? 0.4 : 0.9, classIs("wood", "forest")),
 				area("abitato", "landuse", c.town, 0.8, classIs("residential", "suburb", "neighbourhood", "commercial", "industrial")),
 				area("parco", "park", c.wood, 0.5),
-				...(kind === "rilievo" ? [relief] : []),
+				...(shades ? [shadows] : []),
 				area("acqua", "water", c.water, 1, ["!=", ["get", "brunnel"], "tunnel"]),
 				{ id: "fiumi", type: "line", source: BASE_SOURCE, "source-layer": "waterway", minzoom: 9, paint: { "line-color": c.water, "line-width": grows(9, 0.6, 16, 5) } },
 			];
@@ -168,12 +178,32 @@ export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly 
 
 	return {
 		version: 8,
+		...(relief === null
+			? {}
+			: {
+					// Il terreno ridisegna i suoi riquadri al cambio di stile, non durante la dissolvenza della
+					// libreria: con quella, cambiando tema restavano i colori di prima.
+					transition: { duration: 0 },
+					projection: { type: "globe" },
+					sky: {
+						"sky-color": c.sky,
+						"horizon-color": c.horizon,
+						"fog-color": c.horizon,
+						"sky-horizon-blend": 0.7,
+						"horizon-fog-blend": 0.6,
+						"fog-ground-blend": 0.75,
+						// L'alone del globo, che da vicino sparisce.
+						"atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.55, 4, 0.25, 6, 0],
+					},
+					terrain: { source: RELIEF_SOURCE, exaggeration: relief },
+				}),
 		glyphs: `${TILES}/fonts/{fontstack}/{range}.pbf`,
 		sources: {
 			[BASE_SOURCE]: { type: "vector", url: `${TILES}/planet` },
 			[TAKEN_SOURCE]: { type: "geojson", data: takenData(taken) },
 			...(photo ? { sat: { type: "raster", url: `${PHOTOS}/imagery/tilejson.json`, tileSize: 512, maxzoom: 13 } } : {}),
-			...(kind === "rilievo" ? { dem: { type: "raster-dem", url: `${PHOTOS}/tilejson.json`, tileSize: 512, encoding: "terrarium", maxzoom: 12 } } : {}),
+			...(kind === "rilievo" ? { dem: heights } : {}),
+			...(relief === null ? {} : { [RELIEF_SOURCE]: heights }),
 		},
 		// I costruttori qui sopra danno oggetti larghi; che lo stile sia valido lo prova `map-style.test.ts`
 		// con il validatore della libreria, che guarda anche dentro le espressioni.
@@ -196,5 +226,5 @@ export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly 
 				layout: { "icon-image": TAKEN_IMAGE, "icon-allow-overlap": true, "icon-padding": ["get", "reach"] },
 			},
 		] as Layer[],
-	};
+	} as StyleSpecification;
 }
