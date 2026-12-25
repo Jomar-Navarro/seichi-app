@@ -142,10 +142,13 @@ export function parseBookmark(raw: string | null): OfflineBookmark | null {
 	}
 }
 
-/** Il viaggio in cui si è: quello partito per ultimo o, se devono ancora partire tutti, il primo. */
+/**
+ * Il viaggio in cui si è: quello partito per ultimo fra quelli in corso, poi fra tutti, perché uno finito resta
+ * aperto finché non lo si chiude. Se devono ancora partire tutti, il primo.
+ */
 export function currentTrip(trips: readonly OpenTrip[], today: string): OpenTrip | null {
 	const byStart = [...trips].sort((a, b) => a.start_date.localeCompare(b.start_date));
-	return byStart.findLast((trip) => trip.start_date <= today) ?? byStart[0] ?? null;
+	return byStart.findLast((trip) => isUnderWay(trip, today)) ?? byStart.findLast((trip) => trip.start_date <= today) ?? byStart[0] ?? null;
 }
 
 /** Se in quel giorno si è in viaggio: prima di partire, e dopo il ritorno, una spesa di solito ne è fuori. */

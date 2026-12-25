@@ -149,6 +149,14 @@ describe("il segnalibro (#309)", () => {
 		expect(currentTrip([], "2026-11-13")).toBeNull();
 	});
 
+	it("uno finito e mai chiuso non vince su quello in corso, anche se è partito dopo", () => {
+		const long = trip({ start_date: "2026-11-01", end_date: "2026-11-30" });
+		const weekend = trip({ id: B, currency: "GBP", start_date: "2026-11-10", end_date: "2026-11-12" });
+		expect(currentTrip([long, weekend], "2026-11-11")).toBe(weekend);
+		expect(currentTrip([long, weekend], "2026-11-20")).toBe(long);
+		expect(currentTrip([long, weekend], "2026-12-05"), "finiti tutti, quello partito per ultimo").toBe(weekend);
+	});
+
 	it.each([
 		["2026-11-02", false],
 		["2026-11-03", true],
