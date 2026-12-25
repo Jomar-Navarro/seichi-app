@@ -37,10 +37,14 @@ si chiama il paese, non sempre come si chiama la sua moneta, e non gli restava c
 - Il tastierino dell'importo ascolta la tastiera fisica su `window`, e con un pannello aperto sopra
   si prendeva le cifre e Backspace del campo di ricerca. Ora da inerte non ascolta, e la difesa che
   stava in `TripExpenseSheet` non serve più.
+- La revisione ha trovato che ritoccare la valuta già scelta, il gesto di chi esce senza cambiare,
+  cancellava l'importo in euro scritto a mano: la tendina di prima non richiamava `onSelect`.
+- E che i nomi di `Intl` non sono quelli che si scrivono: «Bosnia & Herzegovina» con «and», «Malaysia»
+  per «Malesia». Trecento nomi comuni provati nelle due lingue; le parole mancanti sono nel dizionario.
 
 ### Collaudo
 
-- `lib/currency-search.test.ts` e `lib/word-search.test.ts`: 20 mutazioni, cadono tutte. La
+- `lib/currency-search.test.ts`: 20 mutazioni, cadono tutte. La
   tabella è stata confrontata coi dati CLDR 49, e il servizio dei cambi (#308) conosce tutte e 147
   le valute.
 - `viaggi.spec.ts`: «la valuta si trova dal paese», «uno scalo», «i contanti di due valute»; «su un

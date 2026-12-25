@@ -619,6 +619,18 @@ test("la valuta si trova dal paese, e una con tre decimali si dice", async ({ pa
 
 	await currencies.getByRole("button", { name: "Svuota la ricerca" }).click();
 	await expect(inTrip).toBeVisible();
+	await expect(search, "svuotata, si continua a scrivere").toBeFocused();
+
+	// Ritoccare la valuta già scelta è uscire: gli euro scritti a mano restano.
+	await currencies.getByRole("button", { name: "Chiudi" }).click();
+	await page.keyboard.type("1000");
+	await expense.getByRole("button", { name: "Continua" }).click();
+	await expense.getByLabel("Importo in euro").fill("7,77");
+	await expense.getByRole("button", { name: /Cambia importo/ }).click();
+	await expense.getByRole("button", { name: "Altra valuta" }).click();
+	await currencies.getByRole("button", { name: /^Yen giapponese/ }).first().click();
+	await expense.getByRole("button", { name: "Continua" }).click();
+	await expect(expense.getByLabel("Importo in euro")).toHaveValue("7,77");
 
 	// Nel cambio di contanti la valuta dei propri conti non si può scegliere, e si dice perché.
 	await open(page, `/viaggi/${trip}`);
@@ -626,7 +638,7 @@ test("la valuta si trova dal paese, e una con tre decimali si dice", async ({ pa
 	const exchange = sheet(page, "Ho cambiato dei soldi");
 	await field(exchange, "Valuta ricevuta").click();
 	await search.fill("italia");
-	await expect(currencies.getByText("È la valuta dei tuoi conti: scegli quella che hai ricevuto.")).toBeVisible();
+	await expect(currencies.getByText("È la valuta dei tuoi conti: scegli quella che hai ricevuto.", { exact: true })).toBeVisible();
 	await expect(rows).toHaveCount(0);
 });
 
