@@ -105,8 +105,6 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 		return written ? pickCurrency(inPlay, written) : inPlay;
 	});
 	const currency = currencies[0];
-	/** Il chip che ha aperto l'elenco di tutte le valute, o `null` da chiuso. */
-	const [currencyMenu, setCurrencyMenu] = useState<HTMLElement | null>(null);
 	const [amount, setAmount] = useState(() => {
 		const written = expense?.original_amount ?? noted?.amount;
 		return written === undefined ? "" : formatAmountInput(written, locale);
@@ -237,8 +235,6 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	}, [todayRate]);
 
 	const onKey = (key: string) => {
-		// Con l'elenco delle valute aperto la tastiera fisica non scrive nell'importo dietro.
-		if (currencyMenu) return;
 		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
 		// Un altro importo non ha più l'addebito di prima.
 		setWritten(null);
@@ -351,7 +347,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 												!awaitingRate && <p className="text-note text-muted">{t.trips.expense.noRate}</p>
 											))}
 									</div>
-									<CurrencyChips currencies={currencies} menu={currencyMenu} onMenu={setCurrencyMenu} onSwitch={switchCurrency} />
+									<CurrencyChips currencies={currencies} onSwitch={switchCurrency} />
 								</div>
 								<QuickAmounts
 									values={currencyDecimals(currency) === 0 ? QUICK_BIG : QUICK_SMALL}

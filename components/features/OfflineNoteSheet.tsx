@@ -30,7 +30,6 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 	// ⚠️ La valuta del profilo dal segnalibro, non da `useI18n()`: la pagina senza rete porta quella di quando è stata scaricata.
 	const [currencies, setCurrencies] = useState(() => [...new Set<string>([bookmark.trip, bookmark.home])]);
 	const currency = currencies[0];
-	const [currencyMenu, setCurrencyMenu] = useState<HTMLElement | null>(null);
 	const [amount, setAmount] = useState("");
 	const [notes, setNotes] = useState("");
 	const [stage, setStage] = useState<SaveStage>("idle");
@@ -47,11 +46,7 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 	const value = typed.status === "ok" && typed.value > 0 ? typed.value : null;
 	const problem = amountErrorMessage(typed, t, locale, currency);
 
-	const onKey = (key: string) => {
-		// Con l'elenco delle valute aperto la tastiera fisica non scrive nell'importo dietro.
-		if (currencyMenu) return;
-		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
-	};
+	const onKey = (key: string) => setAmount((prev) => applyAmountKey(prev, key, locale, currency));
 
 	async function save() {
 		if (value === null || stage !== "idle") return;
@@ -82,8 +77,6 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 							)}
 							<CurrencyChips
 								currencies={currencies}
-								menu={currencyMenu}
-								onMenu={setCurrencyMenu}
 								onSwitch={(next) => {
 									setAmount((prev) => carryAmount(prev, locale, next));
 									setCurrencies((prev) => pickCurrency(prev, next));

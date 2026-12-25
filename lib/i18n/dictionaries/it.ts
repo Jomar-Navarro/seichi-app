@@ -1100,6 +1100,24 @@ export const it = {
 			entry: "Soldi cambiati",
 		},
 
+		/** «Scegli la valuta» (#344). «Cerca» e «Svuota la ricerca» sono quelli di `icons`. */
+		currencies: {
+			title: "Scegli la valuta",
+			searchPlaceholder: "Paese o valuta",
+			inTrip: "In questo viaggio",
+			all: "Tutte",
+			results: { one: "{n} valuta trovata", other: "{n} valute trovate" },
+			noResults: "Nessuna valuta per «{query}»",
+			noResultsHint: "Prova col nome del paese.",
+			/** Una valuta con tre decimali: si dice quale, e in quale segnarla. */
+			missing: "{country}: {currency}",
+			missingHint: "Ha tre decimali e Seichi ne scrive due. Segna la spesa in {currency}, per quanto ti è costata.",
+			/** Nel cambio di contanti: lì non c'è una spesa da segnare, ci saranno quelle fatte con quei soldi. */
+			missingCash: "Ha tre decimali e Seichi ne scrive due: questo cambio non si può segnare. Scrivi le spese in {currency}, per quanto ti sono costate.",
+			/** Nel cambio di contanti, chi cerca la valuta dei propri conti. */
+			own: "È la valuta dei tuoi conti: scegli quella che hai ricevuto.",
+		},
+
 		/** Il vetro (#312): quanto resta di ciò che ho deciso di spendere. */
 		budget: {
 			left: "Puoi ancora spendere",

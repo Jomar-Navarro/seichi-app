@@ -13,6 +13,8 @@
  * sposta fra i `RETIRED_ICONS`.
  */
 
+import { matchesAll, startsWith, wordsOf, type WordMatch } from "@/lib/word-search";
+
 /** Le icone che il selettore offre, per tema e nell'ordine in cui si mostrano. */
 export const ICON_THEMES = {
 	casa: [
@@ -168,22 +170,11 @@ export interface IconDictionary {
 	icons: Record<IconId, IconWords>;
 }
 
-/** Minuscole, senza accenti, e solo parole: «Caffè, bar» → «caffe bar». */
-function normalize(text: string): string {
-	return text
-		.normalize("NFD")
-		.replace(/\p{M}/gu, "")
-		.toLowerCase()
-		.replace(/[^\p{L}\p{N}]+/gu, " ")
-		.trim();
-}
-
 /**
  * Le icone che rispondono a una ricerca: prima quelle trovate dal nome, poi
  * dalle parole chiave, poi dal tema («sport» le trova tutte).
  *
- * Ogni parola cercata deve essere l'INIZIO di una parola dell'icona. Un pezzo
- * qualunque farebbe rumore: «ape» troverebbe le scarpe.
+ * Le parole si confrontano dall'inizio (`lib/word-search.ts`).
  *
  * Se nessun NOME risponde si aggiungono le parole che differiscono solo
  * nell'ultima lettera, che in italiano e in inglese è di solito il numero:
@@ -192,7 +183,7 @@ function normalize(text: string): string {
  * comincia per «can» arriverebbe la canna da pesca.
  */
 export function searchIcons(query: string, words: IconDictionary): IconId[] {
-	const tokens = normalize(query).split(" ").filter(Boolean);
+	const tokens = wordsOf(query);
 	if (tokens.length === 0) return [];
 	const [byName, ...others] = matchIcons(tokens, words, startsWith);
 	const found = [...byName, ...others.flat()];
@@ -201,9 +192,6 @@ export function searchIcons(query: string, words: IconDictionary): IconId[] {
 	return [...new Set([...found, ...similar.flat()])];
 }
 
-type WordMatch = (word: string, token: string) => boolean;
-
-const startsWith: WordMatch = (word, token) => word.startsWith(token);
 const sameButLast: WordMatch = (word, token) =>
 	token.length >= 4 && word.startsWith(token.slice(0, -1)) && word.length <= token.length;
 
@@ -215,10 +203,7 @@ function matchIcons(tokens: string[], words: IconDictionary, matches: WordMatch)
 			const { label, keywords } = words.icons[id];
 			// Dal campo più stretto al più largo: vince il primo che basta da solo.
 			const fields = [label, `${label} ${keywords}`, `${label} ${keywords} ${words.themes[theme]}`];
-			const rank = fields.findIndex((field) => {
-				const fieldWords = normalize(field).split(" ");
-				return tokens.every((token) => fieldWords.some((word) => matches(word, token)));
-			});
+			const rank = fields.findIndex((field) => matchesAll(wordsOf(field), tokens, matches));
 			if (rank !== -1) ranked[rank].push(id);
 		}
 	}

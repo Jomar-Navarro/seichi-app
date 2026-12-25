@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { createTestAccount, deleteUser, type TestAccount } from "./support/accounts";
-import { choose } from "./support/app";
+import { choose, chooseCurrency } from "./support/app";
 import { expect, leave, login, open, test } from "./support/fixtures";
 import { seedBasic, seedTrip, todayNoon } from "./support/seed";
 
@@ -33,7 +33,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   r13 · `ClearOfflineBookmark` tolto dalla home: cade «senza un viaggio aperto»;
  *   r14 · «Torna alla home» senza `reload`: lo stesso, sul tocco che non ricarica;
  *   r15 · un importo nella pagina senza rete: cade «da app chiusa», quando si riapre l'app;
- *   r16 · `saveTripExpense()` senza `savedElsewhere`: cade «già salva in un altro viaggio».
+ *   r16 · `saveTripExpense()` senza `savedElsewhere`: cade «già salva in un altro viaggio»;
+ *   r17 · `AmountKeypad` senza `closest("[inert]")`: cade «in uno scalo».
  */
 const BOOKMARK = "seichi-offline-bookmark";
 const notesKey = (id: string) => `seichi-offline-notes:${id}`;
@@ -314,6 +315,29 @@ test("se il telefono non la scrive lo si dice, e il pannello resta aperto", asyn
 	await save.click();
 	await expect(panel).toHaveCount(0);
 	await expect(page.getByText("1 spesa annotata")).toBeVisible();
+});
+
+test("in uno scalo la valuta si trova dal paese anche senza rete, e la ricerca non scrive nell'importo", async ({ page, account }) => {
+	await enter(page, account);
+	await reopenOffline(page);
+	await note(page).click();
+	const panel = sheet(page, "Annota una spesa");
+	await page.keyboard.type("3");
+	await panel.getByRole("button", { name: "Altra valuta" }).click();
+	// Col fuoco su un bottone dell'elenco i tasti sono suoi, non del tastierino sotto.
+	await sheet(page, "Scegli la valuta").getByRole("button", { name: "Chiudi" }).focus();
+	await page.keyboard.type("5");
+	await page.keyboard.press("Enter");
+	await expect(sheet(page, "Scegli la valuta")).toHaveCount(0);
+	await expect(panel.locator('[data-amount="typed"]')).toHaveText(/^JPY\s*3$/);
+
+	await chooseCurrency(page, panel.getByRole("button", { name: "Altra valuta" }), "cina", "Yuan");
+	await expect(panel.locator('[data-amount="typed"]')).toHaveText(/^CNY/);
+	await page.keyboard.type("6");
+	await panel.getByRole("button", { name: "Annota", exact: true }).click();
+	await expect(panel).toHaveCount(0);
+	const [jotted] = JSON.parse((await stored(page, notesKey(account.id)))!) as Note[];
+	expect([jotted.currency, jotted.amount], "la cifra di prima resta, e si continua da lì").toEqual(["CNY", 36]);
 });
 
 test("su un telefono basso il tastierino si vede tutto", async ({ page, account }) => {

@@ -108,6 +108,7 @@ describe("il nome di un paese", () => {
 	it("è nella lingua di chi legge, e senza sigla non c'è", () => {
 		expect(countryName("JP", "it")).toBe("Giappone");
 		expect(countryName("JP", "en")).toBe("Japan");
+		expect(countryName("HK", "it")).toBe("Hong Kong");
 		expect(countryName(null, "it")).toBeNull();
 		expect(countryName("non una sigla", "it")).toBeNull();
 	});

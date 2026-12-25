@@ -62,6 +62,18 @@ export async function choose(scope: Page | Locator, label: string, option: strin
 }
 
 /**
+ * Una valuta scelta nel pannello «Scegli la valuta» (#344): `trigger` lo apre,
+ * `query` si scrive nella ricerca, si tocca la riga che comincia con `name`.
+ */
+export async function chooseCurrency(page: Page, trigger: Locator, query: string, name: string) {
+	await trigger.click();
+	const panel = page.getByRole("dialog", { name: "Scegli la valuta" });
+	await panel.getByLabel("Cerca", { exact: true }).fill(query);
+	await panel.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+	await expect(panel).toHaveCount(0);
+}
+
+/**
  * La cifra del Flusso in home: la riga subito sotto l'etichetta «Flusso · mese»
  * nel vetro (Fase 30b). Non per colore: un flusso a zero è neutro, come il
  * saldo.

@@ -725,6 +725,20 @@ export const en: Dictionary = {
 			entry: "Money exchanged",
 		},
 
+		currencies: {
+			title: "Choose the currency",
+			searchPlaceholder: "Country or currency",
+			inTrip: "On this trip",
+			all: "All",
+			results: { one: "{n} currency found", other: "{n} currencies found" },
+			noResults: "No currency for “{query}”",
+			noResultsHint: "Try the country's name.",
+			missing: "{country}: {currency}",
+			missingHint: "It has three decimals and Seichi writes two. Record the expense in {currency}, for what it cost you.",
+			missingCash: "It has three decimals and Seichi writes two: this exchange can't be recorded. Record the expenses in {currency}, for what they cost you.",
+			own: "It's the currency of your accounts: choose the one you received.",
+		},
+
 		budget: {
 			left: "You can still spend",
 			over: "Over budget by",

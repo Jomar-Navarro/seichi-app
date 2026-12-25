@@ -68,8 +68,8 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
     ogni altra valuta in gioco: quella del viaggio, quelle già usate, la propria (il volo pagato
     in euro). Il chip toccato e la valuta lasciata si scambiano di posto, così un secondo tocco
     torna indietro.
-  - **«Altra valuta»** apre l'elenco completo, col nome e il codice («Yuan cinese · CNY»): è
-    la strada per uno scalo, e c'è anche in un viaggio nella propria valuta.
+  - **«Altra valuta»** apre «Scegli la valuta» (sotto): è la strada per uno scalo, e c'è
+    anche in un viaggio nella propria valuta.
   - Una valuta estera porta il codice e mai il simbolo, e coi suoi decimali: in yuan c'è il
     tasto della virgola, in yen no.
 - **Secondo passo**, già compilato perché di solito basti «Salva»:
@@ -140,8 +140,8 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
 - **«Sei offline»** è composta come il benvenuto, con «Annota una spesa» in fondo e sotto «Torna alla
   home». Senza un viaggio aperto il bottone non c'è.
 - **Il pannello** ha un passo solo: la cifra col tastierino, le due valute (del viaggio e propria) con
-  «Altra valuta», e la nota. Il sottotitolo dice «Resta solo su questo telefono». Su un telefono basso
-  i tasti si stringono fino a 44, e il bottone resta in vista.
+  «Altra valuta», che trova la valuta dal paese anche lì, e la nota. Il sottotitolo dice «Resta solo
+  su questo telefono». Su un telefono basso i tasti si stringono fino a 44, e il bottone resta in vista.
 - **Dopo**, la pagina dice «1 spesa annotata», e nient'altro: si apre senza PIN.
 - **Tornata la rete** la pagina del viaggio ha in cima «1 spesa da confermare». Una apre «Nuova spesa»
   dal secondo passo, già compilata, con «annotata oggi alle 13:42»; più d'una passano dall'elenco «Da
@@ -193,6 +193,12 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
   (o quanto si è speso, senza budget). Vuoto: una frase e «Nuovo viaggio».
 - **Nuovo viaggio**: dove, date, budget, chi viene (solo un nome, nessun account; io ci sono
   già), valuta. Nessun conto da scegliere.
+- **«Scegli la valuta»** (#344), dal viaggio, da «Altra valuta» e dal cambio di contanti: si
+  cerca per paese, per nome o per sigla. Ogni riga dice la valuta, i paesi dove è la moneta e la
+  sigla; cercando un paese, la riga mostra quello trovato. A campo vuoto «In questo viaggio»
+  e «Tutte». L'altezza non cambia coi risultati.
+  - Una valuta con tre decimali non si può scegliere, e cercandola si legge quale e perché;
+    così la propria nel cambio di contanti.
 - **Sul computer**: voce nella barra laterale; il viaggio prende tutta la larghezza, in due
   colonne: a sinistra i soldi e i promemoria, a destra le spese. Non sta accanto all'elenco
   (D21): la pagina ha molto contenuto, e di viaggi in corso ce n'è quasi sempre uno.

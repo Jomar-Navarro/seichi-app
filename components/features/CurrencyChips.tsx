@@ -1,30 +1,27 @@
 "use client";
 
 import { ArrowLeftRight, ChevronDown } from "lucide-react";
+import { useState } from "react";
 import Chip, { ChipRow } from "@/components/UI/Chip";
-import ChoiceMenu from "@/components/UI/ChoiceMenu";
 import { fill } from "@/lib/i18n/format";
-import { currencyPlural, tripCurrencyOptions } from "@/lib/trip-money";
+import { currencyPlural } from "@/lib/trip-money";
 import { useI18n } from "./I18nProvider";
+import { TripCurrencyPicker } from "./TripCurrencyPicker";
 
 /**
  * Le valute sotto l'importo che si scrive (#307): un chip per quelle a portata di tocco, e
- * «Altra valuta» per tutte. Nel pannello della spesa e in quello senza rete (#309).
+ * «Altra valuta» per tutte (#344). Nel pannello della spesa e in quello senza rete (#309).
  */
 export default function CurrencyChips({
 	currencies,
-	menu,
-	onMenu,
 	onSwitch,
 }: {
 	/** Davanti c'è quella in cui si scrive, che è già la cifra: i chip sono delle altre. */
 	currencies: readonly string[];
-	/** Il chip che ha aperto l'elenco, o `null` da chiuso. Lo tiene chi scrive l'importo: a elenco aperto la tastiera fisica non deve scriverci. */
-	menu: HTMLElement | null;
-	onMenu: (chip: HTMLElement | null) => void;
 	onSwitch: (currency: string) => void;
 }) {
 	const { t, locale } = useI18n();
+	const [picking, setPicking] = useState(false);
 	return (
 		<>
 			{/* Una riga che scorre (v2 §8): una in più spingerebbe il tastierino sotto il bottone in fondo. Dal computer
@@ -38,26 +35,16 @@ export default function CurrencyChips({
 					</Chip>
 				))}
 				<Chip
-					aria-haspopup="listbox"
-					aria-expanded={menu !== null}
-					onClick={(e) => onMenu(menu ? null : e.currentTarget)}
+					aria-haspopup="dialog"
+					aria-expanded={picking}
+					onClick={() => setPicking(true)}
 					trailing={<ChevronDown size={16} strokeWidth={1.75} aria-hidden />}
 				>
 					{t.trips.expense.otherCurrency}
 				</Chip>
 			</ChipRow>
-			{menu && (
-				<ChoiceMenu
-					anchor={menu}
-					label={t.trips.expense.otherCurrency}
-					options={tripCurrencyOptions(locale)}
-					selected={currencies[0]}
-					onSelect={onSwitch}
-					onClose={(refocus) => {
-						onMenu(null);
-						if (refocus) menu.focus();
-					}}
-				/>
+			{picking && (
+				<TripCurrencyPicker inPlay={currencies} selected={currencies[0]} onSelect={onSwitch} onClose={() => setPicking(false)} />
 			)}
 		</>
 	);

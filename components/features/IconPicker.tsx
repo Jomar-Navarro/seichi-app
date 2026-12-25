@@ -160,7 +160,11 @@ function IconLibrary({
 							query ? (
 								<button
 									type="button"
-									onClick={() => setQuery("")}
+									onClick={(e) => {
+										// Il bottone sparisce con le lettere: il fuoco torna al campo.
+										e.currentTarget.parentElement?.querySelector("input")?.focus();
+										setQuery("");
+									}}
 									aria-label={t.icons.clearSearch}
 									className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-muted cursor-pointer press-small focus-visible:outline-2 focus-visible:outline-foreground"
 								>
@@ -172,9 +176,10 @@ function IconLibrary({
 				</div>
 			</div>
 
-			{/* Chi non vede la griglia sente quante ne sono rimaste. */}
+			{/* Chi non vede la griglia sente quante ne sono rimaste. Sempre montata: una regione che
+			    nasce col suo testo può non essere letta. */}
 			<p role="status" className="sr-only">
-				{results && results.length > 0 ? plural(t.icons.results, results.length, locale) : ""}
+				{results && (results.length > 0 ? plural(t.icons.results, results.length, locale) : fill(t.icons.noResults, { query: wanted }))}
 			</p>
 
 			{/* Riempie l'altezza che il guscio concede (90dvh, 85 sul computer) meno
@@ -196,7 +201,7 @@ function IconLibrary({
 				) : results.length > 0 ? (
 					<IconGrid icons={results} chosen={chosen} onChoose={onChoose} />
 				) : (
-					<p role="status" className="text-body text-muted text-center py-8 break-words">
+					<p className="text-body text-muted text-center py-8 break-words">
 						{fill(t.icons.noResults, { query: wanted })}
 					</p>
 				)}

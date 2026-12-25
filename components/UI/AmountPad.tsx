@@ -45,12 +45,15 @@ export function AmountKeypad({
 	 * La tastiera FISICA scrive l'importo quanto il tastierino (28d), ma solo
 	 * mentre il tastierino è montato: nei dettagli ci sono campi di testo veri, e un
 	 * ascoltatore sempre acceso ruberebbe le cifre scritte lì. Dove un campo sta accanto al
-	 * tastierino, la nota di una spesa senza rete (#309), le cifre scritte lì sono sue.
+	 * tastierino, la nota di una spesa senza rete (#309), le cifre scritte lì sono sue. Sotto un
+	 * pannello aperto sopra il tastierino è inerte: i tasti sono di chi sta sopra (#344).
 	 */
+	const padRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		function handlePhysicalKey(e: KeyboardEvent) {
 			// Le scorciatoie del browser (Ctrl/Cmd/Alt+cifra) passano.
 			if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return;
+			if (padRef.current?.closest("[inert]")) return;
 			if (e.key >= "0" && e.key <= "9") {
 				e.preventDefault();
 				onKey(e.key);
@@ -94,7 +97,7 @@ export function AmountKeypad({
 			del doppio tocco, che era il motivo per scrivere al primo
 			contatto.
 		*/
-		<div className={`grid grid-cols-3 gap-1 pb-2 ${squeeze ? "grid-rows-4 basis-69 min-h-49 shrink" : "shrink-0"}`}>
+		<div ref={padRef} className={`grid grid-cols-3 gap-1 pb-2 ${squeeze ? "grid-rows-4 basis-69 min-h-49 shrink" : "shrink-0"}`}>
 			{AMOUNT_KEYS.map((key, i) =>
 				// Una valuta senza decimali (lo yen) non ha un separatore
 				// (#171): una casella vuota, così lo zero resta sotto l'8.
