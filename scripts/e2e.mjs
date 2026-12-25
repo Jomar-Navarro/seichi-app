@@ -20,7 +20,7 @@
  * (code review della #156, letto nel sorgente del runner).
  */
 import { execSync, spawn } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
 	assertLocal,
@@ -29,6 +29,7 @@ import {
 	E2E_MARKER,
 	E2E_PING_URL,
 	E2E_PORT,
+	E2E_RATES_URL,
 	E2E_SENTRY_DSN,
 	readLocalStatus,
 } from "./e2e-local.mjs";
@@ -120,6 +121,9 @@ function serve() {
 	if (supabaseUrl !== s.url) {
 		throw new Error(`La build punta a ${supabaseUrl}, il database locale risponde su ${s.url}: \`npm run e2e:build\`.`);
 	}
+	// #308: la cache delle `fetch` sopravvive a `next start`. Coi cambi del giro prima il finto
+	// servizio non riceverebbe niente, e chi conta le sue richieste direbbe il falso.
+	rmSync(`${ROOT}.next/cache/fetch-cache`, { recursive: true, force: true });
 	const child = spawn(`npx next start -p ${E2E_PORT}`, {
 		cwd: ROOT,
 		shell: true,
@@ -139,6 +143,8 @@ function serve() {
 			CRON_SECRET: E2E_CRON_SECRET,
 			HEALTHCHECKS_PING_URL: E2E_PING_URL,
 			SENTRY_DSN: E2E_SENTRY_DSN,
+			// #308: mai il servizio vero da un test.
+			FRANKFURTER_URL: E2E_RATES_URL,
 		},
 	});
 	child.on("exit", (code) => {

@@ -99,12 +99,14 @@ function initialPanel(trip: Trip, param: string | undefined): Panel | null {
 export default function TripDetailClient({
 	trip,
 	account,
+	myName,
 	openExpense,
 	serverToday,
 }: {
 	trip: Trip;
 	/** L'id di chi è entrato: le annotazioni sul telefono sono le sue. */
 	account: string;
+	myName: string | null;
 	openExpense?: string;
 	serverToday: string;
 }) {
@@ -506,7 +508,7 @@ export default function TripDetailClient({
 			)}
 			{hydrated && panel?.kind === "cash" && <TripCashSheet trip={trip} exchange={panel.exchange} onClose={closePanel} />}
 			{hydrated && panel?.kind === "refund" && <TripRefundSheet trip={trip} refund={panel.refund} onClose={closePanel} />}
-			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} onSettle={(p) => void swapPanel({ kind: "refund", refund: p })} onClose={closePanel} />}
+			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} myName={myName} onSettle={(p) => void swapPanel({ kind: "refund", refund: p })} onClose={closePanel} />}
 			{hydrated && panel?.kind === "limit" && <TripLimitSheet trip={trip} categoryId={panel.categoryId} onClose={closePanel} />}
 			{hydrated && panel?.kind === "task" && <TripTaskSheet tripId={trip.id} task={panel.task} onClose={closePanel} />}
 		</>

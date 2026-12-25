@@ -1,6 +1,7 @@
 import TripDetailClient from "@/components/features/TripDetailClient";
 import LoadError from "@/components/UI/LoadError";
 import PageHeader from "@/components/UI/PageHeader";
+import { getProfileName } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
 import OpenTripsBookmark from "../OpenTripsBookmark";
 import { TRIP_PAGE } from "../page-frame";
@@ -15,7 +16,7 @@ export default async function ViaggioPage({
 	searchParams: Promise<{ spesa?: string | string[] }>;
 }) {
 	const [{ id }, { spesa }, { user, t }] = await Promise.all([params, searchParams, requireUser()]);
-	const result = await loadTrip(id);
+	const [result, myName] = await Promise.all([loadTrip(id), getProfileName()]);
 
 	return (
 		<div className={TRIP_PAGE}>
@@ -25,6 +26,7 @@ export default async function ViaggioPage({
 					key={result.data.id}
 					trip={result.data}
 					account={user.id}
+					myName={myName}
 					openExpense={typeof spesa === "string" ? spesa : undefined}
 					serverToday={new Date().toISOString().slice(0, 10)}
 				/>

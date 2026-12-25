@@ -1,13 +1,17 @@
 ---
 paths:
   - "app/(main)/viaggi/**"
+  - "app/api/cambio/**"
   - "components/features/Trip*.tsx"
   - "components/features/Trips*.tsx"
   - "components/features/*Trips.tsx"
   - "components/features/useOpenMovement.ts"
+  - "components/features/useTodayRate.ts"
   - "components/UI/StepSheet.tsx"
   - "lib/trips.ts"
   - "lib/trip-money.ts"
+  - "lib/today-rate*.ts"
+  - "lib/trip-summary.ts"
   - "lib/plan.ts"
   - "lib/trip-stops.ts"
   - "lib/stops-motion.ts"
@@ -23,14 +27,15 @@ paths:
   - "supabase/tests/promemoria.test.sql"
   - "supabase/tests/tappe.test.sql"
   - "tests/e2e/viaggi*.spec.ts"
+  - "tests/e2e/support/rates.ts"
 ---
 
 # Viaggi
 
-Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget`,
-`fase-viaggi-tappe` e `fase-viaggi-movimento`. Il contratto sui soldi è
-`docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`. La mappa delle
-tappe ha le sue regole in `mappa.md`.
+Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-cambio-di-oggi`,
+`fase-viaggi-riepilogo`, `fase-viaggi-budget`, `fase-viaggi-tappe` e `fase-viaggi-movimento`. Il
+contratto sui soldi è `docs/progetti/viaggi/modello.md`, le schermate
+`docs/design/schede/viaggi.md`. La mappa delle tappe ha le sue regole in `mappa.md`.
 
 ## Le parole
 
@@ -72,6 +77,12 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 10. **La valuta proposta e quelle a un tocco vengono da `currenciesInPlay()`**, mai da un
     rimborso, e «l'ultima» da `lastEntry()`. Perché: un rimborso è nella mia valuta ovunque, e un
     albergo col giorno del check-in resterebbe il primo fino ad allora.
+11. **Il cambio di oggi è l'ultimo gradino di `proposeAmount()`**: si chiede solo se non c'è un
+    contante né una voce col suo prezzo, non si salva, e ciò che si scrive a mano vince anche se
+    arriva dopo. Perché: è un cambio di riferimento, non ciò che si è pagato.
+12. ⚠️ **Al servizio dei cambi vanno due valute dei nostri elenchi e un giorno, dal server**: mai un
+    importo, il viaggio, l'indirizzo di chi chiede. Una richiesta diversa entra in
+    `viaggi-cambio.spec.ts`, che la legge intera, e nell'inventario dei dati (#135).
 
 ## Il budget
 
@@ -134,3 +145,8 @@ sta in un pannello o in fondo.
    non solo nascosto. Perché: una divisione rimasta sotto bloccava «Salva» in silenzio.
 6. **Ciò che si scrive di getto e il server rifiuta resta a schermo, tutto**, con «Riprova» e
    gli stessi id (`TripTasks`).
+7. **Il riepilogo per il gruppo (`tripSummary()`) lo legge chi non ha Seichi**: mai «Tu», mai
+   l'indirizzo email. Una voce nuova che muove le posizioni si elenca anche lì. Perché: parte e
+   pagato da soli non spiegano più «Per pareggiare».
+8. **Un tocco, una sola richiesta al telefono** (`navigator.share()` o gli appunti), e nessun
+   `await` prima. Perché: la prima consuma il permesso del tocco, e Safari rifiuta la seconda.

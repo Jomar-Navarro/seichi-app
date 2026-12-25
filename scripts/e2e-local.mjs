@@ -32,6 +32,14 @@ export const E2E_SENTRY_DSN = `http://e2e@localhost:${E2E_SENTRY_PORT}/1`;
 export const E2E_SENTRY_LOG = ".next/e2e-sentry.jsonl";
 
 /**
+ * Il cambio di oggi (#308) nei test: un finto Frankfurter, acceso dal `globalSetup` come il finto
+ * Sentry (`tests/e2e/support/rates.ts`), che scrive in `E2E_RATES_LOG` ogni richiesta ricevuta.
+ */
+export const E2E_RATES_PORT = 3297;
+export const E2E_RATES_URL = `http://localhost:${E2E_RATES_PORT}`;
+export const E2E_RATES_LOG = ".next/e2e-rates.jsonl";
+
+/**
  * Le chiavi del database locale, lette dalla CLI e mai scritte nel repo.
  * Solleva con una frase che dice cosa fare se lo stack è spento.
  */
