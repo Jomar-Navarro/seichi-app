@@ -110,6 +110,8 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 			.select("id, kind, title, person, due_date, done")
 			.eq("user_id", user.id)
 			.eq("trip_id", id)
+			// Chi non è mai stato messo in ordine sta in fondo, da quello scritto prima (#345).
+			.order("position", { nullsFirst: false })
 			.order("created_at")
 			.order("id"),
 		// L'ordine è il numero della tappa: con le stesse date conta chi è stata scritta prima.

@@ -75,6 +75,13 @@ numeri non volano verso una pagina che non c'è.
 Le tappe si scambiano di posto, 440 E, i numeri girano, 420 E, e la strada si ridisegna, 380 D,
 dopo 240.
 
+### Si riordina (#345)
+
+Vale anche per i promemoria. La riga presa si alza sul posto: fondo pieno, 4 punti in più per parte, l'ombra.
+Segue il dito, e dall'elenco esce al più di 8. Le altre le fanno posto, 200 E; vicino al bordo l'elenco
+scorre di una riga ogni 200, finché se ne vede la fine. Lasciandola, ogni riga scivola al suo posto da dove si
+vedeva, 200 E, e il foglio, se la nota lo allunga, sale insieme a loro.
+
 ### Si cambia città
 
 1. L'inchiostro lascia il numero di ieri: si stringe a 0,36 in 240.
@@ -197,6 +204,7 @@ Senza WebGL il bottone non c'è, perché non c'è la mappa. La fluidità si giud
 | cosa | con movimento ridotto |
 |---|---|
 | tappa nuova, date, ingresso | dissolvenza |
+| riordinare | la riga segue il dito, che è il gesto; le altre cambiano posto di colpo |
 | cambio di città | il numero giusto è già pieno: nessun mezzo |
 | mappa, da una tappa all'altra | la mappa cambia di colpo, e sfuma |
 | 3D | il bottone c'è: la mappa si inclina di colpo e sfuma, nessun viaggio e nessun globo che gira |

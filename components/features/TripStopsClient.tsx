@@ -4,8 +4,10 @@ import { MapPin, Plane, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import PageHeader from "@/components/UI/PageHeader";
+import TextAction from "@/components/UI/TextAction";
 import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
 import { countLabel } from "@/lib/flight-words";
+import { stopBlocks } from "@/lib/stops-order";
 import { dayOf, stopNow, tripCount, type TripFlight } from "@/lib/trip-flights";
 import { hasPoint } from "@/lib/trip-map";
 import { lodgingDate, type TripStop } from "@/lib/trip-stops";
@@ -20,10 +22,15 @@ import { MapNote } from "./TripMapPieces";
 import { TripStopsFrame } from "./TripStopPieces";
 import TripStopSheet from "./TripStopSheet";
 import TripStopsList from "./TripStopsList";
+import TripStopsOrder from "./TripStopsOrder";
 import { useClientClock } from "./useClientNow";
 import { useStopsChange, useStopsEntry, useStopsExit } from "./useStopsMotion";
 
-type Panel = { kind: "stop"; stop: TripStop | null } | { kind: "flight"; flight: TripFlight | null } | { kind: "expense"; draft: ExpenseDraft };
+type Panel =
+	| { kind: "stop"; stop: TripStop | null }
+	| { kind: "flight"; flight: TripFlight | null }
+	| { kind: "expense"; draft: ExpenseDraft }
+	| { kind: "order" };
 
 /** `/viaggi/[id]/tappe` (#319, scheda `viaggi.md` § 3): l'elenco, i suoi pannelli, e come si muove (#326). */
 export default function TripStopsClient({ trip, serverToday }: { trip: Trip; serverToday: string }) {
@@ -51,7 +58,19 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 
 	return (
 		<>
-			<PageHeader title={t.trips.stops.title} backHref={`/viaggi/${trip.id}`} />
+			<PageHeader
+				title={t.trips.stops.title}
+				backHref={`/viaggi/${trip.id}`}
+				action={
+					// Con una tappa sola, o con le sue gite, non c'è niente da scambiare.
+					!trip.closed &&
+					stopBlocks(stops).length > 1 && (
+						<TextAction size="body" onClick={() => setPanel({ kind: "order" })} className="ml-2 -mr-1 px-1">
+							{t.trips.stops.order.open}
+						</TextAction>
+					)
+				}
+			/>
 			<p className="mt-1 text-note text-muted">{`${trip.name} · ${dates(trip)}`}</p>
 			{flights.length > 0 && <p className="text-note text-muted tabular-nums">{countLabel(tripCount(stops, flights), t, locale)}</p>}
 
@@ -111,6 +130,7 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 				/>
 			)}
 			{panel?.kind === "flight" && <TripFlightSheet key={panel.flight?.id ?? "nuovo"} trip={trip} flight={panel.flight} onClose={close} />}
+			{panel?.kind === "order" && <TripStopsOrder trip={trip} onClose={close} />}
 			{panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={null} draft={panel.draft} onClose={close} />}
 		</>
 	);

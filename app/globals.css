@@ -810,6 +810,12 @@ body {
 	box-shadow: inset 0 0 0 1px var(--ring-selected);
 }
 
+/* Una riga alzata per spostarla (#345): il fondo di una scelta, ma pieno, perché sotto passano le altre. */
+@utility surface-lifted {
+	background: linear-gradient(var(--selected), var(--selected)), var(--sheet);
+	box-shadow: var(--shadow-float);
+}
+
 /*
  * L'anello di un campo. Lo stato riscrive l'anello intero, non aggiunge un
  * bordo (v2 §8): il fuoco lo porta all'inchiostro principale, l'errore

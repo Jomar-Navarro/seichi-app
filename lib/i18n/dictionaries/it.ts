@@ -61,6 +61,9 @@ export const it = {
 		deleting: "Elimino…",
 		loading: "Caricamento…",
 		retry: "Riprova",
+		/** La maniglia di una riga che si trascina, e dove è finita (#345): li legge lo screen reader. */
+		move: "Sposta {name}",
+		moved: "{name}: {n} di {total}.",
 		/**
 		 * Un campo il cui valore non si è potuto leggere (#150). Neutro rispetto al
 		 * genere di proposito: lo stesso campo può essere un conto o una categoria,
@@ -1219,6 +1222,19 @@ export const it = {
 			dayTrip: "in giornata",
 			/** L'ultimo giorno in una tappa, quando non se ne dorme un'altra. */
 			leaving: "si parte oggi",
+			/** Riordinarle trascinando (#345). */
+			order: {
+				open: "Riordina",
+				title: "Riordina le tappe",
+				hint: "Le notti restano, i giorni si spostano",
+				/** Accanto ai giorni nuovi: «era 13–16 nov». */
+				was: "era {dates}",
+				/** Sotto l'elenco: ciò che di una tappa può non valere più. */
+				check: "Per {places} controlla l'alloggio e come ci arrivi.",
+				flightsStay: "I voli non si spostano.",
+				save: "Salva l'ordine",
+				saved: "Ordine delle tappe salvato.",
+			},
 			before: { one: "Comincia {n} giorno prima del viaggio", other: "Comincia {n} giorni prima del viaggio" },
 			after: { one: "Finisce {n} giorno dopo il viaggio", other: "Finisce {n} giorni dopo il viaggio" },
 			newTitle: "Nuova tappa",
@@ -1412,6 +1428,8 @@ export const it = {
 			nameRequired: "Scrivi un nome, al massimo 50 caratteri",
 			datesOrder: "Il ritorno viene prima della partenza",
 			closed: "Questo viaggio è chiuso: riaprilo per cambiarlo.",
+			/** Riordinando: un altro dispositivo ne ha spostata o tolta una. */
+			stopsChanged: "Nel frattempo le tappe sono cambiate. Chiudi e riapri «Riordina» per vederle.",
 			notEven: "Non siete ancora pari: segna prima i rimborsi.",
 			/** Un'annotazione già confermata da un altro viaggio aperto (#309). */
 			savedElsewhere: "È già salvata in un altro viaggio: qui puoi eliminare l'annotazione.",

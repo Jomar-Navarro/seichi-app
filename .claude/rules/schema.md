@@ -71,7 +71,8 @@ trip_shares      (expense_id, person_id), trip_id, user_id, amount, original_amo
 budget_plans     id, user_id, month O trip_id: il piano di un viaggio, o di un mese (#146)
 budget_plan_rows id, plan_id, trip_id, user_id, side (soldi = il budget | voci = un limite), type,
                  category_id, label, amount, per_day, position
-trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, due_date, done
+trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, due_date, done,
+                 position (NULL = mai messo in ordine: sta in fondo, da quello scritto prima)
 trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival_mode (il mezzo;
                  NULL = non detto), arrival, notes, latitude + longitude (insieme o NULL = non è
                  sulla mappa), country: l'ordine è quello delle date, non c'è una position
@@ -97,6 +98,7 @@ rate_events      id, user_id, action (receipt|import|export|avatar|archive) — 
 - `save_trip()`, `save_trip_expense()`, `delete_trip_expense()`, `close_trip()`,
   `delete_trip()`: l'unica via per scrivere un viaggio; `save_trip_plan_row()` il suo
   budget. `trip_positions` (vista, `security_invoker`): chi ha pagato, chi deve.
+- `order_trip_tasks()` e `move_trip_stops()`: un ordine scelto trascinando, scritto tutto o niente.
 
 ## Le invarianti che il database impone
 
@@ -117,7 +119,8 @@ L'app ci conta.
   si annulla con `set null (category_id)`, che lascia `user_id`.
 - **Viaggi**: tabelle, movimenti e conto collegato si scrivono solo dalle loro funzioni
   (`SR412`); chiuso solo da pari (`SR411`), e chiuso non si tocca (`SR410`); con un
-  viaggio aperto la valuta del profilo non cambia (`SR413`).
+  viaggio aperto la valuta del profilo non cambia (`SR413`). `move_trip_stops()` vuole tutte
+  le tappe del viaggio, e si ferma se una non ha più i giorni che si vedevano, o ne manca una (`SR409`).
 - **Deduplica**: `transactions` è unica su `(user_id, import_key)`, con i NULL
   distinti; `budgets` è unica con `NULLS NOT DISTINCT`.
 

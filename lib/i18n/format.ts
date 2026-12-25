@@ -451,6 +451,19 @@ export function plural(forms: PluralForms, count: number, locale: Locale): strin
 	return fill(form, { n: formatNumber(count, locale) });
 }
 
+const listFormats = new Map<string, Intl.ListFormat>();
+
+/** «Osaka e Kyoto», «Osaka, Kyoto e Nara». */
+export function listNames(names: readonly string[], locale: Locale): string {
+	const key = INTL_LOCALE[locale];
+	let format = listFormats.get(key);
+	if (!format) {
+		format = new Intl.ListFormat(key, { type: "conjunction" });
+		listFormats.set(key, format);
+	}
+	return format.format(names);
+}
+
 /**
  * Maiuscola iniziale.
  *

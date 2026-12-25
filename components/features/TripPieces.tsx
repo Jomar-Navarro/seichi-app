@@ -77,13 +77,14 @@ export function TripPanel({
 
 interface EntryFooterProps {
 	/** La voce esiste: si può eliminare. */
-	editing: boolean;
+	editing?: boolean;
 	/** Tutto ciò che serve c'è, e torna. */
 	valid: boolean;
 	save: () => Promise<{ error?: string }>;
-	remove: () => Promise<{ error?: string }>;
+	/** Manca dove si salva soltanto: l'ordine delle tappe (#345). */
+	remove?: () => Promise<{ error?: string }>;
 	/** Con `deleteHint` eliminare è una riga sotto «Salva», che dice cosa resta (#319). */
-	labels: { save: string; delete: string; deleteHint?: string; saved: string; deleted: string };
+	labels: { save: string; delete?: string; deleteHint?: string; saved: string; deleted?: string };
 	/** Eliminare sta sotto «Salva» con le parole intere: ciò che se ne va non è ancora una spesa (#309). */
 	deleteBelow?: boolean;
 	onClose: () => void;
@@ -101,7 +102,7 @@ interface EntryFooterProps {
  * aperto il pannello con tutto ciò che si è scritto.
  */
 export function EntryFooter({
-	editing,
+	editing = false,
 	valid,
 	save,
 	remove,
@@ -113,6 +114,7 @@ export function EntryFooter({
 	next,
 }: EntryFooterProps) {
 	const { t } = useI18n();
+	const { delete: deleteLabel = t.common.delete } = labels;
 	const notifyTransactionSaved = useUIStore((s) => s.notifyTransactionSaved);
 	const [stage, setStage] = useState<SaveStage>("idle");
 	/** Quale dei due bottoni sta salvando: il cerchio gira in quello toccato. */
@@ -155,6 +157,7 @@ export function EntryFooter({
 	}
 
 	async function handleDelete() {
+		if (!remove) return;
 		setDeleting(true);
 		setError(null);
 		try {
@@ -164,7 +167,7 @@ export function EntryFooter({
 				return;
 			}
 			notifyTransactionSaved();
-			announce(labels.deleted);
+			if (labels.deleted) announce(labels.deleted);
 			if (mounted.current) onDeleted();
 		} catch (e) {
 			logClientError("[viaggio] elimina:", e);
@@ -198,7 +201,7 @@ export function EntryFooter({
 						{t.common.cancel}
 					</Button>
 					<Button variant="danger" onClick={handleDelete} disabled={deleting} className="flex-1 whitespace-nowrap">
-						{deleting ? t.common.deleting : labels.delete}
+						{deleting ? t.common.deleting : deleteLabel}
 					</Button>
 				</ConfirmActions>
 			) : (
@@ -225,13 +228,13 @@ export function EntryFooter({
 					className="w-full"
 				/>
 			)}
-			{editing && deleteBelow && !confirming && askDelete(labels.delete, "self-center min-h-11 -mt-1")}
+			{editing && deleteBelow && !confirming && askDelete(deleteLabel, "self-center min-h-11 -mt-1")}
 			{editing && labels.deleteHint && !confirming && (
 				<div className="mt-3 shrink-0">
 					<StoneGroup>
 						<CommandRow
 							icon={<Trash2 size={22} strokeWidth={1.5} />}
-							label={labels.delete}
+							label={deleteLabel}
 							subtitle={labels.deleteHint}
 							trailing="none"
 							tone="danger"
