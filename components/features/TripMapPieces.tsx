@@ -4,7 +4,7 @@ import { Check, CloudOff, X } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import type { ReactNode, Ref } from "react";
 import Button from "@/components/UI/Button";
-import { MAP_CHROME_ATTR, MAP_OVER_ATTR, MAP_STOP_ATTR, mapPart } from "@/components/UI/trip-map-stage";
+import { MAP_CHROME_ATTR, MAP_DOT_ATTR, MAP_OVER_ATTR, MAP_STOP_ATTR, mapPart } from "@/components/UI/trip-map-stage";
 import { fill } from "@/lib/i18n/format";
 import { MAP_KINDS, type MapKind } from "@/lib/map-style";
 import { DOT_STEP, type Route } from "@/lib/trip-map";
@@ -20,11 +20,25 @@ import { ModeIcon } from "./TripStopPieces";
 
 /** I pezzi della mappa delle tappe (#320): ciò che le sta sopra. Dove sta ogni numero lo dice `trip-map-stage.ts`. */
 
+/** Il nome accanto a un numero o a un cerchietto. È muto: lo dicono già il bottone, o l'elenco. */
+function PinName({ strong = false, children }: { strong?: boolean; children: string }) {
+	return (
+		<span
+			{...mapPart("label")}
+			aria-hidden
+			data-side="none"
+			className={`map-name absolute max-w-44 truncate px-2 py-px rounded-full text-note bg-map-note text-map-ink ${strong ? "font-semibold" : "font-medium"}`}
+		>
+			{children}
+		</span>
+	);
+}
+
 /**
  * La strada, l'anello e i numeri. Nascono nascosti: li mostra la scena quando sa dove vanno.
  *
- * Il disco cresce quando la tappa è scelta (`data-chosen`, lo scrive la scena) e la cifra no. Il nome
- * è muto, perché il bottone lo dice già.
+ * Il disco cresce quando la tappa è scelta (`data-chosen`, lo scrive la scena) e la cifra no. I posti dei
+ * voli che non sono tappe (#340) sono cerchietti, sotto i numeri: non si toccano e non hanno voce.
  */
 export function TripMapPins({
 	route,
@@ -52,7 +66,22 @@ export function TripMapPins({
 			<span {...mapPart("ring")} aria-hidden className="absolute left-0 top-0 invisible">
 				<span className="absolute -left-4.5 -top-4.5 w-9 h-9 rounded-full shadow-[0_0_0_3px_var(--map-road),0_0_0_5px_var(--map-edge),0_4px_12px_rgb(0_0_0/0.35)]" />
 			</span>
+			{route.stops.map(
+				(stop) =>
+					stop.n === null && (
+						<span
+							key={stop.id}
+							{...{ [MAP_DOT_ATTR]: stop.id }}
+							aria-hidden
+							className="absolute -left-1.5 -top-1.5 w-3 h-3 flex items-center justify-center invisible transition-opacity duration-200 motion-reduce:transition-none data-behind:opacity-0"
+						>
+							<span {...mapPart("disc")} className="absolute inset-0 rounded-full bg-map-pin shadow-[inset_0_0_0_2px_var(--map-rim),0_0_0_2px_var(--map-edge)]" />
+							<PinName>{stop.place}</PinName>
+						</span>
+					),
+			)}
 			{route.stops.map((stop) => {
+				if (stop.n === null) return null;
 				const isToday = stop.id === today;
 				return (
 					<button
@@ -82,16 +111,7 @@ export function TripMapPins({
 							/>
 							{stop.n}
 						</span>
-						<span
-							{...mapPart("label")}
-							aria-hidden
-							data-side="none"
-							className={`map-name absolute max-w-44 truncate px-2 py-px rounded-full text-note bg-map-note text-map-ink ${
-								isToday ? "font-semibold" : "font-medium"
-							}`}
-						>
-							{stop.place}
-						</span>
+						<PinName strong={isToday}>{stop.place}</PinName>
 					</button>
 				);
 			})}

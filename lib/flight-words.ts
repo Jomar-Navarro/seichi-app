@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/it";
 import { fill, formatDate, plural } from "@/lib/i18n/format";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
-import { dayOf, timeOf, type TripFlight } from "@/lib/trip-flights";
+import { dayOf, layover, timeOf, type flightsAround, type TripFlight } from "@/lib/trip-flights";
 
 /** Le parole di un volo (#340), uguali nell'elenco, nella pagina del viaggio e nel suo pannello. */
 
@@ -22,6 +22,10 @@ export function flightTimes({ departs_at, arrives_at }: Pick<TripFlight, "depart
 	return fill(words, { times, date: shortDay(day, locale) });
 }
 
+/** «2 novembre, 10:35–14:55». */
+export const flightWhen = (flight: Pick<TripFlight, "departs_at" | "arrives_at">, t: Dictionary, locale: Locale) =>
+	`${formatDate(dayOf(flight.departs_at), locale, { day: "numeric", month: "long" })}, ${flightTimes(flight, t, locale)}`;
+
 /** «2 h 35 min», «3 h», «45 min». */
 export function durationLabel(minutes: number, t: Dictionary): string {
 	const { hours, minutes: only, both } = t.trips.flights.duration;
@@ -32,6 +36,17 @@ export function durationLabel(minutes: number, t: Dictionary): string {
 
 /** «Scalo di 2 h 35 min». */
 export const layoverLabel = (minutes: number, t: Dictionary) => fill(t.trips.flights.layover, { time: durationLabel(minutes, t) });
+
+/** Lo scalo di un volo in una riga: quello dopo, e con cosa si riparte, o quello prima. `null` se non ne ha. */
+export function layoverNote(flight: TripFlight, { before, after }: ReturnType<typeof flightsAround>, t: Dictionary): string | null {
+	const words = t.trips.flights;
+	const next = after && layover(flight, after);
+	if (after && next !== null) {
+		return fill(after.flight_number ? words.layoverThen : words.layoverThenPlain, { time: durationLabel(next, t), number: after.flight_number ?? "", place: after.to.place });
+	}
+	const last = before && layover(before, flight);
+	return last === null ? null : `${fill(words.layoverBefore, { time: durationLabel(last, t) })}.`;
+}
 
 /** «3 tappe · 4 voli · 2 scali»: ciò che non c'è non si conta. */
 export function countLabel(count: { stops: number; flights: number; layovers: number }, t: Dictionary, locale: Locale): string {

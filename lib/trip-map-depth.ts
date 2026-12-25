@@ -1,5 +1,5 @@
 import type { Point } from "@/lib/stops-motion";
-import { curveAt, fitRoute, flight, headingAt, lngLat, mercator, visibleCenter, worldPx, type Camera, type Inset, type Leg, type Route, type Size } from "@/lib/trip-map";
+import { curveAt, fitRoute, flight, headingAt, lngLat, mercator, nextTo, visibleCenter, worldPx, type Camera, type Inset, type Leg, type Route, type Size } from "@/lib/trip-map";
 import type { StopMode } from "@/lib/trip-stops";
 
 /**
@@ -194,7 +194,7 @@ const WHOLE_STEPS = 24;
 export type Rise = (p: Point, over: readonly Point[]) => number;
 
 /**
- * Tutto il viaggio, inclinato. `closest`: più vicino di così non si va. `sway`: di quanti gradi girerà
+ * Tutto ciò che c'è, inclinato. `closest`: più vicino di così non si va. `sway`: di quanti gradi girerà
  * lo sguardo, da una parte e dall'altra: deve starci tutto anche allora, e coi monti di `rise`.
  */
 export function wholeEye(
@@ -257,7 +257,7 @@ const STOP_TILT = 48;
 
 /** Una tappa da vicino, inclinata. */
 export function stopEye(route: Route, index: number, size: Size, inset: Inset): Eye {
-	const next = route.legs.filter((leg) => leg.from === index || leg.to === index).map(({ start, end }) => Math.hypot(end.x - start.x, end.y - start.y));
+	const next = nextTo(route, index);
 	const zoom = next.length > 0 ? clamp(Math.log2((1.66 * shortSide(size, inset)) / Math.min(...next) / worldPx(0)), 2, 12) : 9.5;
 	const { x, y } = route.stops[index].at;
 	return { x, y, zoom, pitch: tiltAt(zoom, STOP_TILT), bearing: 0, ...offsets(size, inset) };
@@ -267,7 +267,7 @@ export function stopEye(route: Route, index: number, size: Size, inset: Inset): 
 export function reliefOf(route: Route): number {
 	const screen = { width: 414, height: 414 };
 	const none = { top: 0, right: 0, bottom: 0, left: 0 };
-	const closest = Math.max(0, ...route.stops.map((_, i) => stopEye(route, i, screen, none).zoom));
+	const closest = Math.max(0, ...route.stops.flatMap(({ n }, i) => (n === null ? [] : [stopEye(route, i, screen, none).zoom])));
 	return lerp(3, 1.2, clamp((closest - 8.5) / 3.5, 0, 1));
 }
 
@@ -453,10 +453,15 @@ export function journey(from: Eye, leg: Leg, backwards: boolean, size: Size, ins
 	};
 }
 
-/** Tutto l'itinerario: dal mondo al viaggio, poi una tratta alla volta col suo mezzo, e di nuovo il viaggio. */
+/**
+ * Tutto l'itinerario: dal mondo al viaggio, poi una tratta alla volta col suo mezzo, e di nuovo il
+ * viaggio. Se comincia da casa, dal mondo si scende sulla sua prima tratta.
+ */
 export interface Tour extends EyeMove {
-	/** Una per tratta: quando ci si va, quando il mezzo parte, quando arriva. */
-	rides: { starts: number; leaves: number; arrives: number }[];
+	/** Quando si attraversa il mondo di passaggio: i riquadri dei livelli in mezzo arriverebbero a movimento finito. */
+	passes: (readonly [from: number, to: number])[];
+	/** Una per tratta: quale, quando ci si va, quando il mezzo parte, quando arriva. */
+	rides: { leg: number; starts: number; leaves: number; arrives: number }[];
 	/** Dove si sta per arrivare, e da quando i numeri sono abbastanza lontani fra loro da scriverci i nomi. `ride` manca quando si torna a tutto il viaggio. */
 	views: { at: number; from: Eye; ride?: number }[];
 	/** Il mezzo di una tratta: `null` prima che esca e dopo che è rientrato. */
@@ -469,53 +474,91 @@ const TOUR_AIR_MS = 2600;
 const TOUR_CLOSEST = 12;
 /** Di quanti gradi gira lo sguardo mentre il mezzo va. Il nord resta in alto: fra una tratta e l'altra ci si perderebbe. */
 const TOUR_SWAY = 6;
-/** Il viaggio intero, prima di andare sulla prima tratta. */
+/** Prima della prima tratta: il viaggio intero, o lei col mezzo che esce, se ci si è già scesi sopra. */
 const TOUR_HOLD_MS = 500;
 const TOUR_BACK_MS = 1400;
 /** Con tante tratte si va più in fretta, ma non più di così. */
 const TOUR_MOST_MS = 15_000;
 const TOUR_FASTEST = 0.6;
+/** Di quanto può correre la camera in un millesimo di secondo, in pixel e in livelli di zoom. */
+const CALM_PX = 42 / 16;
+const CALM_ZOOM = 0.19 / 16;
+const CALM_SAMPLES = 48;
 
-/** Di ogni tratta si vedono sempre i due capi: è così che si capisce chi va dove, anche se nel viaggio intero sono vicini. */
-export function tour(route: Route, whole: Eye, size: Size, inset: Inset, rise?: Rise): Tour {
-	const globe = descent(whole, size, inset);
-	const plans = route.legs.map((leg) => {
+/** Il tempo che ci vuole, come minimo, fra due sguardi: da una via di Osaka all'Eurasia il mondo schizzerebbe via. */
+function calm(from: Eye, to: Eye, size: Size): number {
+	const { eye } = glide(from, to, size, CALM_SAMPLES);
+	let most = 0;
+	for (let i = 1; i <= CALM_SAMPLES; i++) {
+		const [a, b] = [eye(i - 1), eye(i)];
+		const px = Math.hypot(across(a.x, b.x), b.y - a.y) * worldPx(Math.min(a.zoom, b.zoom));
+		most = Math.max(most, px / CALM_PX, Math.abs(b.zoom - a.zoom) / CALM_ZOOM);
+	}
+	return most * CALM_SAMPLES;
+}
+
+/** Da questo zoom in giù in un riquadro c'è un pezzo di mondo, e pesa anche mezzo megabyte. */
+const WORLD_ZOOM = 3;
+const PASS_SAMPLES = 96;
+
+/** Uno spostamento che comincia a `starts`: da quando guarda il mondo da lontano, fino al livello di zoom dove arriva. */
+function passage({ ms, eye }: EyeMove, starts: number): Tour["passes"] {
+	const level = (elapsed: number) => Math.floor(eye(elapsed).zoom);
+	const times = Array.from({ length: PASS_SAMPLES + 1 }, (_, i) => (i / PASS_SAMPLES) * ms);
+	const from = times.find((time) => level(time) < WORLD_ZOOM && level(time) !== level(ms));
+	return from === undefined ? [] : [[starts + from, starts + (times.find((time) => time > from && level(time) === level(ms)) ?? ms)]];
+}
+
+/**
+ * Di ogni tratta si vedono sempre i due capi: è così che si capisce chi va dove, anche se nel viaggio
+ * intero sono vicini. Con `legs` se ne fanno solo alcune, e con `from` si parte da lì, senza il mondo.
+ */
+export function tour(route: Route, whole: Eye, size: Size, inset: Inset, { rise, legs, from }: { rise?: Rise; legs?: readonly number[]; from?: Eye } = {}): Tour {
+	const plans = (legs ?? [...route.legs.keys()]).map((i) => {
+		const leg = route.legs[i];
 		const eye = wholeEye({ stops: [route.stops[leg.from], route.stops[leg.to]], legs: [leg] }, size, inset, { closest: TOUR_CLOSEST, sway: TOUR_SWAY, rise });
 		// Sul globo intero non si gira: si vedrebbe la Terra dondolare.
 		const sway = (leg.end.x < leg.start.x ? -TOUR_SWAY : TOUR_SWAY) * tiltShare(eye.zoom);
 		const look = (x: number): Eye => ({ ...eye, bearing: lerp(-sway, sway, sine(x)) });
-		return { eye, look, ms: leg.mode === "aereo" ? TOUR_AIR_MS : TOUR_GROUND_MS, vehicle: wayOf(leg, false).vehicle };
+		return { leg: i, eye, look, ms: leg.mode === "aereo" ? TOUR_AIR_MS : TOUR_GROUND_MS, vehicle: wayOf(leg, false).vehicle };
 	});
-	if (plans.length === 0) return { ...globe, rides: [], views: [], vehicle: () => null };
+	/** Chi parte da casa è lontano da tutto il viaggio: ci si scende sopra, e il mezzo esce subito. */
+	const away = !from && plans.length > 0 && route.stops[route.legs[plans[0].leg].from].n === null;
+	const lands = from ? null : away ? plans[0].look(0) : whole;
+	const globe = lands ? descent(lands, size, inset) : { ms: 0, eye: () => whole };
+	if (plans.length === 0) return { ...globe, passes: passage(globe, 0), rides: [], views: [], vehicle: () => null };
 	/** Da dove si parte per ogni tratta. */
-	const before = [whole, ...plans.map(({ look }) => look(1))];
+	const before = [from ?? lands ?? whole, ...plans.map(({ look }) => look(1))];
 	/** Più è lontana, e più lo zoom cambia, più ci si mette. */
 	const nears = plans.map(({ eye }, i) => {
-		const from = before[i];
-		const far = (Math.hypot(across(from.x, eye.x), eye.y - from.y) * worldPx(Math.min(from.zoom, eye.zoom))) / shortSide(size, inset);
-		return clamp(600 + 170 * Math.abs(eye.zoom - from.zoom) + 400 * far, 800, 1700);
+		const last = before[i];
+		const far = (Math.hypot(across(last.x, eye.x), eye.y - last.y) * worldPx(Math.min(last.zoom, eye.zoom))) / shortSide(size, inset);
+		return clamp(600 + 170 * Math.abs(eye.zoom - last.zoom) + 400 * far, 800, 1700);
 	});
 	const pace = clamp(TOUR_MOST_MS / plans.reduce((sum, { ms }, i) => sum + nears[i] + ms, 0), TOUR_FASTEST, 1);
 
-	let clock = globe.ms + TOUR_HOLD_MS;
+	let clock = globe.ms + (from || away ? 0 : TOUR_HOLD_MS);
 	const steps = plans.map((plan, i) => {
 		const starts = clock;
-		const near = glide(before[i], plan.look(0), size, nears[i] * pace);
+		const look = plan.look(0);
+		const near = glide(before[i], look, size, away && i === 0 ? TOUR_HOLD_MS : Math.max(nears[i] * pace, calm(before[i], look, size)));
 		const leaves = starts + near.ms;
 		const arrives = (clock = leaves + plan.ms * pace);
 		return { ...plan, starts, leaves, arrives, near };
 	});
-	const back = glide(before[plans.length], whole, size, TOUR_BACK_MS);
+	const last = before[plans.length];
+	const back = glide(last, whole, size, Math.max(TOUR_BACK_MS, calm(last, whole, size)));
 	return {
 		ms: clock + back.ms,
-		rides: steps.map(({ starts, leaves, arrives }) => ({ starts, leaves, arrives })),
+		passes: [...passage(globe, 0), ...steps.flatMap(({ near, starts }) => passage(near, starts)), ...passage(back, clock)],
+		rides: steps.map(({ leg, starts, leaves, arrives }) => ({ leg, starts, leaves, arrives })),
 		views: [...steps.map(({ starts, near, eye }, ride) => ({ at: starts + OUT_FROM * near.ms, from: eye, ride })), { at: clock + OUT_FROM * back.ms, from: whole }],
 		vehicle: (ride, elapsed) => {
 			const { starts, leaves, arrives, vehicle } = steps[ride];
 			return elapsed < starts ? null : vehicle(elapsed - starts, leaves - starts, arrives - leaves);
 		},
 		eye: (elapsed) => {
-			if (elapsed <= globe.ms) return globe.eye(elapsed);
+			if (lands && elapsed <= globe.ms) return globe.eye(elapsed);
 			const step = steps.findLast(({ starts }) => elapsed >= starts);
 			if (!step) return whole;
 			if (elapsed <= step.leaves) return step.near.eye(elapsed - step.starts);
@@ -711,18 +754,22 @@ export function roadDots(place: (t: number) => Point | null, size: Size, holes: 
 	const spans = [{ from: 0, to: 1, a: place(0), b: place(1), level: 0 }];
 	for (let i = 0; i < spans.length && i < DOT_CALLS; i++) {
 		const { from, to, a, b, level } = spans[i];
+		const sure = level < DOT_SURE;
+		const apart = a && b ? Math.hypot(b.x - a.x, b.y - a.y) / 2 : null;
+		// ⚡ Dove un puntino non può esserci non si chiede nemmeno dove cade: è ciò che costa. Fuori dallo schermo
+		// ci vuole mezza lunghezza di margine: la strada curva, e fra due capi fuori può rientrare.
+		if (!sure && (from >= drawn || (apart !== null && (apart < DOT_HALF || offScreen(a!, b!, DOT_MARGIN + apart))))) continue;
 		const t = (from + to) / 2;
 		const p = place(t);
 		const seenEnd = a ?? b;
 		// Lo spazio è la distanza dai capi che si vedono.
-		const half = a && b ? Math.hypot(b.x - a.x, b.y - a.y) / 2 : p && seenEnd ? Math.hypot(p.x - seenEnd.x, p.y - seenEnd.y) : Infinity;
+		const half = apart ?? (p && seenEnd ? Math.hypot(p.x - seenEnd.x, p.y - seenEnd.y) : Infinity);
 		const grown = clamp((half - DOT_HALF) / DOT_GROW, 0, 1);
 		if (p && grown > 0 && t <= drawn && !offScreen(p, p, DOT_MARGIN) && !holes.some((hole) => Math.hypot(hole.x - p.x, hole.y - p.y) < hole.radius)) {
 			dots.push({ x: p.x, y: p.y, size: grown });
 		}
-		// Margine di mezza lunghezza: la strada curva, e fra due capi fuori può rientrare.
-		const room = a && b ? half >= DOT_HALF && !offScreen(a, b, DOT_MARGIN + half) : level < DOT_EDGE;
-		if (level < DOT_SURE || (room && level < DOT_DEEPEST && from < drawn)) {
+		// Dove è tutto nascosto un bordo non c'è: cercandolo, un volo dietro il globo costava più di tutto il resto.
+		if (sure || (level < DOT_DEEPEST && (apart !== null || (level < DOT_EDGE && (a || b || p))))) {
 			spans.push({ from, to: t, a, b: p, level: level + 1 }, { from: t, to, a: p, b, level: level + 1 });
 		}
 	}

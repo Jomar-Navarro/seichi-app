@@ -120,7 +120,8 @@ L'app ci conta.
 - **Viaggi**: tabelle, movimenti e conto collegato si scrivono solo dalle loro funzioni
   (`SR412`); chiuso solo da pari (`SR411`), e chiuso non si tocca (`SR410`); con un
   viaggio aperto la valuta del profilo non cambia (`SR413`). `move_trip_stops()` vuole tutte
-  le tappe del viaggio, e si ferma se una non ha più i giorni che si vedevano, o ne manca una (`SR409`).
+  le tappe del viaggio, e si ferma se una non ha più i giorni che si vedevano, o ne manca una (`SR409`);
+  lo stesso ordine mandato due volte passa, perché la prima risposta può essersi persa.
 - **Deduplica**: `transactions` è unica su `(user_id, import_key)`, con i NULL
   distinti; `budgets` è unica con `NULLS NOT DISTINCT`.
 

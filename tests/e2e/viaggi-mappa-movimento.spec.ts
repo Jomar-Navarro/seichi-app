@@ -3,7 +3,7 @@ import type { TestAccount } from "./support/accounts";
 import { expect, login, open, test } from "./support/fixtures";
 import { SOFTWARE_WEBGL } from "./support/maps";
 import { seedBasic } from "./support/seed";
-import { POINT, seedStop, seedStopsTrip } from "./support/stops";
+import { POINT, seedRoundTrip, seedStop, seedStopsTrip } from "./support/stops";
 
 /**
  * La mappa delle tappe in movimento (#320, scheda `viaggi-movimento.md` § 4): il mezzo che fa la
@@ -20,7 +20,11 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   v4 · `halt()` tolto dall'ascoltatore di `pointerdown`: cade «un dito la ferma»;
  *   v5 · `this.drawn[leg]` sempre a 1 in `draw()`: cade «mostra tutte»;
  *   v6 · `covered` ignorato in `TripMap`: cade «una tappa nuova»;
- *   v7 · `extra.finish()` tolto da `halt()`: cade «un dito la ferma», sull'anello.
+ *   v7 · `extra.finish()` tolto da `halt()`: cade «un dito la ferma», sull'anello;
+ *   v8 · solo la prima tratta in `board()`: cade «un volo scelto dall'elenco», fermo allo scalo;
+ *   v9 · `seenPart()` ignorata in `play()`: cade «mostra tutte» coi voli, con un aereo in più;
+ *   v10 · `lookOf()` che non conta il bordo: cade lo stesso, sulla misura dell'aereo;
+ *   v11 · i nomi solo a giro finito: cade «un volo scelto dall'elenco».
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
 
@@ -36,14 +40,46 @@ const clock = (page: Page, ms: number | null) =>
 		w.__clock = ms === null ? null : performance.now() + ms;
 	}, ms);
 
+type Frame = { kind: string; x: number; y: number; wide: number; named: number };
+
+/**
+ * Che mezzo c'è, dov'è e quanto è grande, e quanti posti dei voli hanno un nome, a ogni passo finché la
+ * mappa si muove. Pochi passi: in CI ogni fotogramma lo disegna il processore.
+ */
+async function film(page: Page) {
+	const frames: Frame[] = [];
+	for (let i = 0; i < 100; i++) {
+		await clock(page, 160);
+		const { moving, ...frame } = await page.evaluate(async () => {
+			// La scena ha già chiesto il suo: si disegna prima di chi guarda.
+			await new Promise((next) => requestAnimationFrame(next));
+			const el = document.querySelector("[data-map-traveler]");
+			// Il mezzo è una scatola senza misura: si legge dov'è messo.
+			const { x, y } = el?.getBoundingClientRect() ?? { x: 0, y: 0 };
+			return {
+				moving: document.querySelector("[data-map-state]")!.getAttribute("data-map-state") === "moving",
+				kind: el?.getAttribute("data-map-traveler") ?? "",
+				x,
+				y,
+				wide: el?.querySelector("svg")?.getBoundingClientRect().width ?? 0,
+				named: document.querySelectorAll('[data-map-dot] [data-map-part=label]:not([data-side="none"])').length,
+			};
+		});
+		if (!moving) return frames;
+		frames.push(frame);
+	}
+	throw new Error("La mappa non si ferma mai");
+}
+const far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
 async function center(page: Page, selector: string) {
 	const box = (await page.locator(selector).boundingBox())!;
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 const pin = (page: Page, place: string) => center(page, `[data-map-stop][aria-label*="${place}"] [data-map-part=disc]`);
 
-/** La mappa di Tokyo, Kyoto e Osaka, a tutto schermo e ferma. */
-async function japan(page: Page, account: TestAccount) {
+/** La mappa di Tokyo, Kyoto e Osaka, ferma; con `flights` ci si arriva e si torna in volo. */
+async function japan(page: Page, account: TestAccount, flights = false) {
 	await page.addInitScript(() => {
 		const w = window as unknown as { __clock: number | null };
 		w.__clock = null;
@@ -55,6 +91,7 @@ async function japan(page: Page, account: TestAccount) {
 	await seedStop(account, id, "Tokyo", 2, -3, { ...POINT.tokyo });
 	await seedStop(account, id, "Kyoto", -3, -8, { arrival_mode: "treno", ...POINT.kyoto });
 	await seedStop(account, id, "Osaka", -8, -10, { arrival_mode: "auto", ...POINT.osaka });
+	if (flights) await seedRoundTrip(account, id, 3, -10);
 	await login(page, account);
 	await open(page, `/viaggi/${id}/tappe`);
 	await expect(page.locator("[data-trip-map]")).toHaveAttribute("data-trip-map", "ready", { timeout: 20_000 });
@@ -126,6 +163,48 @@ test("«mostra tutte»: la strada si ridisegna una tratta alla volta, ognuna col
 	await clock(page, 1000);
 	await expect(traveler(page)).toHaveCount(0);
 	expect(await road()).toBeCloseTo(whole, 0);
+});
+
+test("«mostra tutte» coi voli: si comincia dall'aereo che arriva dal bordo, e si finisce con quello che esce", async ({ page, account }) => {
+	await japan(page, account, true);
+	await expand(page);
+	await clock(page, 0);
+	await full(page).getByRole("button", { name: "Mostra tutte le tappe" }).click();
+	const frames = await film(page);
+	// Un mezzo dopo l'altro. Le strade che da qui non si vedono, fra Roma e Helsinki, non prendono tempo.
+	const kinds = frames.map(({ kind }) => kind);
+	expect(kinds.filter((kind, i) => kind && kind !== kinds[i - 1])).toEqual(["aereo", "treno", "auto", "aereo"]);
+	const empty = kinds.map((kind) => (kind ? "x" : " ")).join("").split("x");
+	expect(Math.max(...empty.map((steps) => steps.length))).toBeLessThan(4);
+	const [tokyo, osaka] = [await pin(page, "Tokyo"), await pin(page, "Osaka")];
+	const planes = frames.filter(({ kind }) => kind === "aereo");
+	const [enters, leaves] = [planes[0], planes.at(-1)!];
+	// Sul bordo, o un passo più in là: mai da dove la strada comincia, a migliaia di pixel.
+	for (const { x, y } of [enters, leaves]) {
+		expect(Math.min(x, y)).toBeGreaterThan(-40);
+		expect(Math.min(x, y)).toBeLessThan(120);
+	}
+	expect(Math.min(...planes.map((spot) => far(spot, tokyo)))).toBeLessThan(30);
+	expect(Math.min(...planes.map((spot) => far(spot, osaka)))).toBeLessThan(30);
+	// Sul bordo è già in viaggio: grande com'è a metà strada, non come quando parte da un numero.
+	const largest = Math.max(...planes.map(({ wide }) => wide));
+	for (const { wide } of [enters, leaves]) expect(wide).toBeGreaterThan(0.8 * largest);
+});
+
+test("un volo scelto dall'elenco: l'aereo lo fa, e dopo lo scalo va avanti fino a dove si dorme @desktop", async ({ page, account }) => {
+	await japan(page, account, true);
+	const dot = (place: string) => center(page, `[data-map-dot]:has-text("${place}") [data-map-part=disc]`);
+	await clock(page, 0);
+	await page.locator("ol > li > button").filter({ hasText: "Roma → Helsinki" }).click();
+	await expect(state(page)).toHaveAttribute("data-map-state", "moving");
+	const planes = (await film(page)).filter(({ kind }) => kind === "aereo");
+	// I nomi di casa e dello scalo ci sono da quando l'aereo parte, non a giro finito.
+	expect(planes[0].named).toBe(2);
+	const near = (spot: { x: number; y: number }) => planes.findIndex((plane) => far(plane, spot) < 30);
+	const [home, layover, tokyo] = [near(await dot("Roma")), near(await dot("Helsinki")), near(await pin(page, "Tokyo"))];
+	expect(home).toBe(0);
+	expect(layover).toBeGreaterThan(home);
+	expect(tokyo).toBeGreaterThan(layover);
 });
 
 test("un dito la ferma dov'è, e il mezzo non resta per strada", async ({ page, account }) => {

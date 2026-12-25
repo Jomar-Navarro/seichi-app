@@ -1362,6 +1362,9 @@ export const it = {
 			/** Nel pannello di un volo: lo scalo dopo, e quello prima. */
 			layoverNext: "Poi {number} per {place}, alle {time}",
 			layoverNextPlain: "Poi si parte per {place}, alle {time}",
+			/** Le stesse due cose in una riga, sulla mappa. */
+			layoverThen: "Scalo di {time}, poi {number} per {place}.",
+			layoverThenPlain: "Scalo di {time}, poi si parte per {place}.",
 			layoverBefore: "Prima, scalo di {time}",
 			layoverBeforeHint: "Si arriva da {place} alle {time}",
 			misses: "Parte prima che arrivi l'altro volo",

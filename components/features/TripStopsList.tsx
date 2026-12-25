@@ -23,12 +23,13 @@ const FOCUS = "cursor-pointer hover:bg-selected active:bg-selected focus-visible
  * Lo mostrano la pagina e il suo scheletro, che arrivando dal viaggio ha già le tappe (#326):
  * senza `onOpen` le righe non sono bottoni. I segni `data-stop-part` li legge `stops-motion.ts`.
  *
- * `chosen` c'è solo accanto a una mappa che si usa (#320): è la tappa che si guarda, o `null`.
+ * `picks` c'è solo accanto a una mappa che si usa (#320): le tappe e i voli che sa disegnare, e quello
+ * che si guarda. Quelle righe scelgono sulla mappa.
  */
 export default function TripStopsList({
 	trip,
 	clock,
-	chosen,
+	picks,
 	onOpen,
 	onOpenFlight,
 	onAdd,
@@ -38,7 +39,7 @@ export default function TripStopsList({
 	trip: Trip;
 	/** L'ora di chi guarda: dice in quale riga si è. */
 	clock: string;
-	chosen?: string | null;
+	picks?: { chosen: string | null; ids: ReadonlySet<string> };
 	onOpen?: (stop: TripStop) => void;
 	onOpenFlight?: (flight: TripFlight) => void;
 	onAdd?: () => void;
@@ -53,6 +54,8 @@ export default function TripStopsList({
 	// Un viaggio chiuso è finito: non si è più da nessuna parte.
 	const here = trip.closed ? null : whereNow(stops, flights, clock);
 	const road = roadOf(stops, flights);
+
+	const chosen = (id: string) => (picks?.ids.has(id) ? id === picks.chosen : undefined);
 
 	// Un avviso solo se è un'eccezione: senza nessuna tappa sulla mappa lo dice la pagina, una volta.
 	const onMap = stops.some(hasPoint);
@@ -84,7 +87,7 @@ export default function TripStopsList({
 				{before && (
 					<Road from={before.kind} to="stop" mode={flown ? null : stop.arrival_mode} text={flown ? (stop.arrival ?? "") : words.arrival(stop)} />
 				)}
-				<Row current={current} chosen={chosen === undefined || !hasPoint(stop) ? undefined : stop.id === chosen} onClick={onOpen && (() => onOpen(stop))}>
+				<Row current={current} chosen={chosen(stop.id)} onClick={onOpen && (() => onOpen(stop))}>
 					<span className="mt-1.75">
 						<StopNumber n={index + 1} today={current} />
 					</span>
@@ -109,7 +112,7 @@ export default function TripStopsList({
 		return (
 			<li key={flight.id} {...{ [ROW_KEY_ATTR]: flight.id }}>
 				{before && <Road from={before.kind} to="flight" layover={wait !== null} text={wait === null ? "" : flightWords.layover(wait)} />}
-				<Row current={current} onClick={onOpenFlight && (() => onOpenFlight(flight))}>
+				<Row current={current} chosen={chosen(flight.id)} onClick={onOpenFlight && (() => onOpenFlight(flight))}>
 					<span className="mt-1.75">
 						<FlightMark current={current} />
 					</span>
@@ -212,7 +215,7 @@ function AddRow({ label, onClick }: { label: string; onClick?: () => void }) {
 	);
 }
 
-/** `chosen` c'è solo se la riga sceglie la tappa sulla mappa, invece di aprirne il pannello. */
+/** `chosen` c'è solo se la riga sceglie sulla mappa, invece di aprire il suo pannello. */
 function Row({ current, chosen, onClick, children }: { current: boolean; chosen?: boolean; onClick?: () => void; children: ReactNode }) {
 	const classes = "flex items-start gap-3.5 w-full px-5 py-1 text-left text-foreground";
 	if (!onClick)

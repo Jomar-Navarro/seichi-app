@@ -71,25 +71,30 @@ export class TripMapCanvas {
 		for (const [i, leg] of route.legs.entries()) {
 			const until = drawn[i] ?? 1;
 			if (until <= 0) continue;
-			const trace = (t: number) => {
-				const p = curveAt(leg, t);
-				return see(p, 0, eye, size).visible ? this.ground(p) : null;
+			// ⚡ L'arco e la sua traccia passano dagli stessi punti: dove stanno a terra si chiede una volta sola.
+			const feet = new Map<number, Point>();
+			const foot = (t: number) => {
+				const at = feet.get(t) ?? this.ground(curveAt(leg, t));
+				feet.set(t, at);
+				return at;
 			};
+			const trace = (t: number) => (see(curveAt(leg, t), 0, eye, size).visible ? foot(t) : null);
 			if (leg.mode !== "aereo") {
 				this.dots(roadDots(trace, size, holes, until), DOT_RADIUS, ink("road"), ink("edge"));
 				continue;
 			}
 			if (eye.pitch > TRACE_FROM_PITCH) this.dots(roadDots(trace, size, holes, until), TRACE_RADIUS, ink("trace"));
-			this.dots(roadDots((t) => this.above(curveAt(leg, t), altitudeAt(leg, t), eye, size), size, holes, until), DOT_RADIUS, ink("road"), ink("edge"));
+			const arc = (t: number) => this.above(curveAt(leg, t), altitudeAt(leg, t), eye, size, () => foot(t));
+			this.dots(roadDots(arc, size, holes, until), DOT_RADIUS, ink("road"), ink("edge"));
 		}
 		if (riding) this.ride(riding, eye, size, ink);
 	}
 
 	/** Un punto in aria: il suo piede lo dà la libreria, quanto sale il conto; `null` dietro il globo. */
-	private above(p: Point, metres: number, eye: Eye, size: Size): Point | null {
-		const [foot, top] = [see(p, 0, eye, size), see(p, metres, eye, size)];
+	private above(p: Point, metres: number, eye: Eye, size: Size, ground = () => this.ground(p)): Point | null {
+		const top = see(p, metres, eye, size);
 		if (!top.visible) return null;
-		const at = this.ground(p);
+		const [foot, at] = [see(p, 0, eye, size), ground()];
 		return { x: at.x + top.x - foot.x, y: at.y + top.y - foot.y };
 	}
 

@@ -197,6 +197,7 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
   che il volo parte prima che arrivi l'altro.
 - **«Salva e aggiungi il volo dopo»** c'è finché non si è arrivati a una tappa o a casa: una coincidenza
   si scrive di fila, nello stesso pannello.
+- **Sulla mappa** ogni volo ha il suo arco: sotto, in «La mappa».
 
 ### Riordinare (#345)
 
@@ -233,6 +234,14 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
     né orari.
 - **Un bottone «3D»** la inclina, col rilievo. Spento a ogni apertura (D30). C'è quando la mappa è
   arrivata; se il rilievo non risponde si inclina lo stesso, e lo dice.
+- **I voli** (#340) sono archi di puntini. Casa, uno scalo, un aeroporto altrove sono un **cerchietto** di
+  12 px col nome, senza numero, che non si tocca; se l'aeroporto è nella città di una tappa l'arco finisce
+  sul suo numero. **Si inquadrano sempre le tappe**, come senza voli: le strade verso casa escono dal bordo. A
+  tutto schermo il pannello comincia dal conto, «3 tappe · 4 voli · 2 scali».
+- **Sul computer un volo si sceglie dall'elenco**, come una tappa: la mappa inquadra il suo viaggio, coi voli
+  uniti da scali, e nasconde il resto. Il pannello dice «Roma → Helsinki», «2 novembre, 10:35–14:55 · AY1762»
+  e, sotto un filo, «Scalo di 2 h 35 min, poi AY73 per Tokyo.»; la freccia apre il volo. Toccato ancora,
+  l'aereo riparte. Un volo di cui la mappa non sa un posto apre il suo pannello, e così fa sempre il telefono.
 
 ## 4. L'elenco, e gli ingressi
 

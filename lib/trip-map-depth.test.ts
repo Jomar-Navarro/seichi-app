@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Point } from "./stops-motion";
-import { cameraWith, curveAt, mercator, tripRoute, visibleCenter, worldPx, type Inset, type Leg, type Route, type Size } from "./trip-map";
+import type { TripFlight } from "./trip-flights";
+import { cameraWith, curveAt, mercator, stopsOnly, tripRoute, visibleCenter, worldPx, type Inset, type Leg, type Route, type Size } from "./trip-map";
 import {
 	altitudeAt,
 	blend,
@@ -24,7 +25,7 @@ import {
 	type Eye,
 	type Pose,
 } from "./trip-map-depth";
-import { STOP_MODES, type StopMode } from "./trip-stops";
+import { STOP_MODES, type StopMode, type TripStop } from "./trip-stops";
 
 const stop = (place: string, latitude: number, longitude: number, arrival_mode: StopMode | null = null) => ({ id: place, place, latitude, longitude, arrival_mode });
 const TOKYO = stop("Tokyo", 35.6895, 139.69171);
@@ -45,6 +46,22 @@ const TRIPS: Record<string, Route> = {
 		stop("Roma ancora", 41.9028, 12.4964, "aereo"),
 	),
 };
+
+/** Una tappa a Tokyo, o anche Kyoto e Osaka, coi voli da casa e ritorno (#340), passando da Helsinki. */
+const withFlights = (...cities: [ReturnType<typeof stop>, from: string, to: string][]) => {
+	const end = (place: string, latitude: number, longitude: number) => ({ place, latitude, longitude, country: null });
+	const [roma, helsinki] = [end("Roma", 41.89193, 12.51133), end("Helsinki", 60.1695, 24.9355)];
+	const [first, last] = [cities[0][0], cities.at(-1)![0]].map(({ place, latitude, longitude }) => end(place, latitude, longitude));
+	const fly = (id: string, from: typeof roma, to: typeof roma, departs_at: string, arrives_at: string): TripFlight => ({ id, from, to, departs_at, arrives_at, flight_number: null, notes: null });
+	const stops = cities.map(([city, from, to]): TripStop => ({ ...city, start_date: `2026-11-${from}`, end_date: `2026-11-${to}`, lodging: null, arrival: null, notes: null, country: null }));
+	return tripRoute(stops, [
+		fly("andata", roma, helsinki, "2026-11-02T10:35", "2026-11-02T14:55"),
+		fly("dopo lo scalo", helsinki, first, "2026-11-02T17:30", "2026-11-03T13:40"),
+		fly("ritorno", last, helsinki, "2026-11-16T10:50", "2026-11-16T17:20"),
+		fly("verso casa", helsinki, roma, "2026-11-16T19:10", "2026-11-16T21:40"),
+	]);
+};
+const FLOWN = withFlights([TOKYO, "03", "08"], [stop("Kyoto", 35.02107, 135.75385, "treno"), "08", "13"], [stop("Osaka", 34.69379, 135.50107, "treno"), "13", "16"]);
 
 // `inset` è lo spazio per inquadrare, margini compresi; `panel` è la sola parte coperta dal pannello.
 const SCREENS: { nome: string; size: Size; inset: Inset; panel: Inset }[] = [
@@ -212,6 +229,14 @@ describe("tutto il viaggio e le tappe", () => {
 		expect(reliefOf(TRIPS.italia)).toBe(3);
 		expect(reliefOf(TRIPS.sola)).toBeLessThan(3);
 		expect(reliefOf(TRIPS.confine)).toBeCloseTo(1.2, 6);
+	});
+
+	it("coi voli una tappa si guarda come prima, e i monti sono alti uguali: anche se la tappa è una sola", () => {
+		const sapporo = stop("Sapporo", 43.0621, 141.3544, "treno");
+		for (const [flown, bare] of [[FLOWN, TRIPS.giappone], [withFlights([TOKYO, "03", "16"]), TRIPS.sola], [withFlights([TOKYO, "03", "08"], [sapporo, "08", "16"]), trip(TOKYO, sapporo)]]) {
+			expect(reliefOf(flown)).toBe(reliefOf(bare));
+			for (const { size, inset } of SCREENS) for (const i of bare.stops.keys()) expect(stopEye(flown, i, size, inset)).toEqual(stopEye(bare, i, size, inset));
+		}
 	});
 });
 
@@ -453,16 +478,17 @@ describe("il viaggio di un mezzo", () => {
 });
 
 describe("il giro di tutte le tratte", () => {
-	const tours = EVERY.map(({ name, route, size, inset }) => {
-		const whole = wholeEye(route, size, inset);
+	const tours = [...EVERY, ...SCREENS.map((screen) => ({ ...screen, name: `da casa, ${screen.nome}`, route: FLOWN }))].map(({ name, route, size, inset }) => {
+		const whole = wholeEye(stopsOnly(route), size, inset);
 		return { name, route, size, inset, whole, trip: tour(route, whole, size, inset) };
 	});
 
 	it("dal mondo a tutto il viaggio, poi una tratta alla volta, e di nuovo tutto il viaggio", () => {
 		for (const { name, route, size, inset, whole, trip } of tours) {
+			if (route === FLOWN) continue;
 			const globe = descent(whole, size, inset);
 			for (const ms of [0, 1500, 3000, globe.ms]) expect(trip.eye(ms), name).toEqual(globe.eye(ms));
-			expect(trip.rides, name).toHaveLength(route.legs.length);
+			expect(trip.rides.map(({ leg }) => leg), name).toEqual([...route.legs.keys()]);
 			let last = globe.ms;
 			for (const { starts, leaves, arrives } of trip.rides) {
 				expect(starts, name).toBeGreaterThanOrEqual(last);
@@ -474,6 +500,40 @@ describe("il giro di tutte le tratte", () => {
 			// Prima di andare sulla prima tratta si guarda per mezzo secondo tutto il viaggio.
 			else for (const ms of [globe.ms + 100, trip.rides[0].starts]) expect(trip.eye(ms), name).toEqual(whole);
 			expect(trip.eye(trip.ms), name).toBe(whole);
+		}
+	});
+
+	it("da casa: dal mondo si scende sul primo volo, che parte subito, e tutto il viaggio si vede solo alla fine", () => {
+		for (const { name, route, size, inset, whole, trip } of tours) {
+			if (route !== FLOWN) continue;
+			const lands = trip.eye(trip.rides[0].starts);
+			const globe = descent(lands, size, inset);
+			for (const ms of [0, 1500, 3000, globe.ms]) expect(trip.eye(ms), name).toEqual(globe.eye(ms));
+			expect(trip.rides.map(({ leg }) => leg), name).toEqual([0, 1, 2, 3, 4, 5]);
+			const [{ starts, leaves, arrives }] = trip.rides;
+			expect([starts, leaves], name).toEqual([globe.ms, globe.ms + 500]);
+			// Ferma sulla tratta mentre l'aereo esce dal cerchietto.
+			for (const ms of [starts, starts + 250, leaves]) expect(trip.eye(ms), name).toEqual(lands);
+			expect(trip.vehicle(0, starts + 400)!.scale, name).toBeGreaterThan(0);
+			for (const end of [route.legs[0].start, route.legs[0].end]) expect(see(end, 0, trip.eye(arrives), size).visible, name).toBe(true);
+			expect(trip.eye(trip.ms), name).toBe(whole);
+		}
+	});
+
+	it("solo dal volo scelto in poi: si parte da dove si è, e si finisce sul suo viaggio", () => {
+		for (const { size, inset } of SCREENS) {
+			const here = wholeEye(stopsOnly(FLOWN), size, inset);
+			const back = wholeEye({ stops: FLOWN.stops.slice(2), legs: FLOWN.legs.slice(4) }, size, inset);
+			const trip = tour(FLOWN, back, size, inset, { legs: [5], from: here });
+			expect(trip.rides).toHaveLength(1);
+			expect(trip.rides[0]).toMatchObject({ leg: 5, starts: 0 });
+			expect(trip.eye(0)).toBe(here);
+			expect(trip.eye(trip.ms)).toBe(back);
+			expect(trip.views.map(({ ride }) => ride)).toEqual([0, undefined]);
+			// L'aereo va da Helsinki a Roma, e i due capi si vedono.
+			const { leaves, arrives } = trip.rides[0];
+			expect(trip.vehicle(0, (leaves + arrives) / 2)).not.toBeNull();
+			for (const end of [FLOWN.legs[5].start, FLOWN.legs[5].end]) expect(see(end, 0, trip.eye(leaves), size).visible).toBe(true);
 		}
 	});
 
@@ -508,7 +568,7 @@ describe("il giro di tutte le tratte", () => {
 		const rise = (p: Point, over: readonly Point[]) => ground(p) - over.reduce((sum, q) => sum + ground(q), 0) / over.length;
 		const outside = (used?: typeof rise) =>
 			SCREENS.map(({ size, inset }) => {
-				const { views, eye, rides } = tour(route, wholeEye(route, size, inset), size, inset, used);
+				const { views, eye, rides } = tour(route, wholeEye(route, size, inset), size, inset, { rise: used });
 				expect(views[0].from.over).toEqual([valley.at, peak.at]);
 				// Non il globo intero, dove ci starebbero sempre.
 				const [a, b] = [valley.at, peak.at].map((p) => see(p, rise(p, [valley.at, peak.at]), views[0].from, size));
@@ -582,6 +642,32 @@ describe("il giro di tutte le tratte", () => {
 		expect(worst.zoom).toBeLessThan(0.2);
 		expect(worst.bearing).toBeLessThan(1);
 		expect(worst.pitch).toBeLessThan(3);
+	});
+
+	it("il mondo si attraversa senza chiederne i riquadri, e a ogni arrivo si chiedono i suoi", () => {
+		let crossed = 0;
+		for (const { name, trip } of tours) {
+			// Dove ci si ferma: dopo la discesa dal mondo, prima di ogni partenza e alla fine.
+			const ends = [trip.rides[0]?.starts ?? trip.ms, ...trip.rides.map(({ leaves }) => leaves), trip.ms];
+			const level = (ms: number) => Math.floor(trip.eye(ms).zoom);
+			const arrival = (ms: number) => level(ends.find((end) => end >= ms)!);
+			for (let ms = 0; ms < trip.ms; ms += 10) {
+				const passing = trip.passes.some(([from, to]) => ms >= from && ms < to);
+				// La scelta si fa su un centinaio di istanti per spostamento: a ridosso di un cambio può essere già l'altra.
+				if ([ms - 50, ms + 50].some((near) => near < 0 || near > trip.ms || level(near) !== level(ms) || arrival(near) !== arrival(ms))) continue;
+				if (trip.rides.some(({ leaves, arrives }) => ms >= leaves && ms < arrives)) expect(passing, `${name}, una corsa a ${ms}`).toBe(false);
+				else if (level(ms) === arrival(ms)) expect(passing, `${name}, arrivati a ${ms}`).toBe(false);
+				else if (level(ms) < 3) {
+					crossed++;
+					expect(passing, `${name}, di passaggio a ${ms}`).toBe(true);
+				}
+			}
+		}
+		expect(crossed).toBeGreaterThan(1000);
+		// Coi voli si torna a vedere il mondo per ogni oceano: non basta la prima discesa.
+		const { trip } = tours.find(({ route }) => route === FLOWN)!;
+		expect(trip.passes.length).toBeGreaterThan(4);
+		expect(tour(TRIPS.giappone, wholeEye(TRIPS.giappone, PHONE.size, PHONE.inset), PHONE.size, PHONE.inset).passes).toHaveLength(1);
 	});
 
 	it("con tante tratte si va più in fretta, fino a un limite", () => {
@@ -759,6 +845,16 @@ describe("la strada a puntini", () => {
 		const dots = roadDots(long.place, size, []);
 		expect(dots.length).toBeGreaterThan(20);
 		expect(long.calls()).toBeLessThan(1000);
+		// Dove si vede tutta si chiede solo di chi diventa un puntino, e dei capi.
+		const plain = road({ x: 40, y: 400 }, { x: 360, y: 400 });
+		expect(roadDots(plain.place, size, []).length).toBeGreaterThanOrEqual(plain.calls() - 2);
+		// Una dietro il globo si riconosce subito, e di una nascosta per metà si cerca solo il bordo.
+		const behind = road({ x: 40, y: 400 }, { x: 360, y: 400 }, () => false);
+		roadDots(behind.place, size, []);
+		expect(behind.calls()).toBeLessThan(40);
+		const half = road({ x: 40, y: 400 }, { x: 360, y: 400 }, (t) => t < 0.3);
+		expect(roadDots(half.place, size, []).length).toBeGreaterThan(5);
+		expect(half.calls()).toBeLessThan(90);
 		// Anche dove niente si può scartare c'è un tetto.
 		const tangle = road({ x: 0, y: 0 }, { x: 0, y: 0 }, () => false);
 		let calls = 0;
