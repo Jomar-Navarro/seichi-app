@@ -49,6 +49,12 @@ diceva la prima tappa, dove si dorme il giorno dopo.
   secondo, il primo volo gli finiva sotto, e nessuno dei due era più «il volo prima» dell'altro. E un
   ritardo oltre la mezzanotte teneva il giorno d'arrivo salvato: ora un volo che si modifica lo ha
   scelto a mano solo se è diverso da quello che si proporrebbe.
+- **La correzione ne aveva portati altri due** (seconda revisione). Rimesso il volo in ritardo davanti,
+  chi aspettava in aeroporto risultava «in volo» su quello perso; e un viaggio che va in una città e torna
+  da un'altra (Tokyo–Sapporo, Hakodate–Tokyo) veniva letto al contrario, come una coincidenza persa. Ora
+  un volo passa davanti a quelli già partiti solo se parte prima che atterrino, e su un volo perso non si
+  è mai (`missedFlights()`). Resta fuori un caso: un ritardo così lungo che il secondo volo è già
+  atterrato. Dalle sole ore non si distingue dal viaggio che torna da un'altra città.
 - **Il giorno d'arrivo** si stima dalla longitudine dei due posti: su Helsinki–Tokyo dice «il giorno
   dopo», su un volo verso est nel Pacifico «lo stesso giorno, o quello prima».
 
@@ -57,5 +63,5 @@ diceva la prima tappa, dove si dorme il giorno dopo.
 - `lib/trip-flights.test.ts`, `flight-words`, `clock-input`, `stops-motion`; `voli.test.sql` (pgTAP).
   45 mutazioni di «dove si è adesso»: cadono tutte.
 - `viaggi-voli.spec.ts`: l'andata con uno scalo scritta di fila, il giorno della partenza a quattro ore
-  diverse, dallo scalo all'altro volo, la partenza spostata e una coincidenza persa. Controprove v1–v5.
+  diverse, dallo scalo all'altro volo, la partenza spostata e una coincidenza persa. Controprove v1–v7.
 - Le schermate vere confrontate una per una con le tavole, telefono e computer.
