@@ -58,7 +58,7 @@ test("un'icona di un altro tema si cerca, si sceglie e arriva in ogni lista", as
 	const height = async () => (await library.boundingBox())!.height;
 	const full = await height();
 	await search.fill("xyzzy");
-	await expect(library.getByText("Nessuna icona per «xyzzy»")).toBeVisible();
+	await expect(library.getByText("Nessuna icona per «xyzzy»").last()).toBeVisible();
 	expect(await height(), "il pannello non si accorcia mentre si cerca").toBe(full);
 	await library.getByRole("button", { name: "Svuota la ricerca" }).click();
 	await expect(library.getByRole("heading", { name: "Animali" })).toBeVisible();

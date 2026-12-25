@@ -620,6 +620,7 @@ export const en: Dictionary = {
 			likeThis: "at this expense's rate",
 			likeCash: "from your cash",
 			likeExchange: "same rate as the last exchange",
+			likeToday: "today's rate",
 			cashShort: "more than the cash you recorded",
 			cashLeft: "{amount} left.",
 			cashAfter: "You will have {amount} left.",
@@ -648,6 +649,8 @@ export const en: Dictionary = {
 			homeHintExchange: "From the last cash exchange. Correct it if it was different.",
 			homeHintCash: "From the cash left. Correct it if it was different.",
 			homeHintThis: "From this expense's rate. Correct it if it was different.",
+			homeHintToday: "From today's reference rate. Correct it if it was different.",
+			homeHintTodayCard: "From today's reference rate. Your card may use a slightly different one: correct it with the amount charged.",
 			homeCharged: "What you were charged.",
 			homeWorth: "What it is worth.",
 			homeNext: "Next time I will suggest it.",
@@ -664,6 +667,23 @@ export const en: Dictionary = {
 			hint: "A repayment is not an expense: your share is already in Spending.",
 			save: "Save repayment",
 			delete: "Delete repayment",
+		},
+
+		summary: {
+			send: "Send the summary",
+			copy: "Copy the summary",
+			hint: "A plain-text message, for those who don't use Seichi.",
+			copied: "Summary copied: paste it into the group chat.",
+			notSent: "Sharing did not work: you can copy the summary.",
+			failed: "The summary could not be copied: the browser does not allow it.",
+			since: "from {date}",
+			shares: "Each person's share",
+			person: "{name} {share}, paid {paid}",
+			me: "Me {share}, paid {paid}",
+			meFrom: "Me",
+			meTo: "me",
+			refunds: "Repayments already made",
+			even: "We are all even.",
 		},
 
 		cash: {
@@ -683,6 +703,20 @@ export const en: Dictionary = {
 			overspent: "An exchange may be missing",
 			costSpent: "Their cost is already all in the expenses",
 			entry: "Money exchanged",
+		},
+
+		currencies: {
+			title: "Choose the currency",
+			searchPlaceholder: "Country or currency",
+			inTrip: "On this trip",
+			all: "All",
+			results: { one: "{n} currency found", other: "{n} currencies found" },
+			noResults: "No currency for “{query}”",
+			noResultsHint: "Try the country's name.",
+			missing: "{country}: {currency}",
+			missingHint: "It has three decimals and Seichi writes two. Record the expense in {currency}, for what it cost you.",
+			missingCash: "It has three decimals and Seichi writes two: this exchange can't be recorded. Record the expenses in {currency}, for what they cost you.",
+			own: "It's the currency of your accounts: choose the one you received.",
 		},
 
 		budget: {

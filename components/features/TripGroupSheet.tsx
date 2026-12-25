@@ -5,33 +5,43 @@ import SectionTitle from "@/components/UI/SectionTitle";
 import { StoneGroup } from "@/components/UI/Surface";
 import { formatMoney } from "@/lib/i18n/format";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
+import { groupTotal } from "@/lib/trip-summary";
 import { settleUp, type Payment, type Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
 import { TripPanel, usePersonName } from "./TripPieces";
+import TripSummaryButton from "./TripSummaryButton";
 
 const cents = (value: number) => Math.round(value * 100);
 
+interface TripGroupSheetProps {
+	trip: Trip;
+	/** Il nome nel profilo, per il riepilogo da mandare. */
+	myName: string | null;
+	onSettle: (payment: Payment) => void;
+	onClose: () => void;
+}
+
 /**
  * «Con il gruppo» (#312): da dove viene ciò che devo, e i pagamenti che pareggiano. Sta in un
- * pannello e non nella pagina: serve quando si fanno i conti, non ogni volta che si apre.
+ * pannello e non nella pagina: serve quando si fanno i conti, non ogni volta che si apre. In
+ * fondo il riepilogo da mandare a chi non usa Seichi (#308), anche a viaggio chiuso.
  *
  * ⚠️ La posizione resta il saldo del conto collegato. I rimborsi sono la differenza fra lei e
  * «pagato − mia parte»: così la somma delle righe torna sempre.
  */
-export default function TripGroupSheet({ trip, onSettle, onClose }: { trip: Trip; onSettle: (payment: Payment) => void; onClose: () => void }) {
+export default function TripGroupSheet({ trip, myName, onSettle, onClose }: TripGroupSheetProps) {
 	const { t, locale, currency } = useI18n();
 	const name = usePersonName(trip.people);
 	const money = (value: number) => formatMoney(value, { locale, currency, decimals: 2 });
 	const me = trip.people.find((p) => p.is_me);
 	const payments = settleUp(trip.people.map((p) => ({ id: p.person_id, balance: p.balance })));
 
-	const total = trip.people.reduce((sum, p) => sum + cents(p.paid), 0) / 100;
 	const paid = me?.paid ?? 0;
 	const refunds = (cents(trip.balance) - cents(paid) + cents(trip.spent)) / 100;
 	const position = trip.balance === 0 ? (payments.length === 0 ? t.trips.even : t.trips.meEven) : trip.balance < 0 ? t.trips.owe : t.trips.owed;
 
 	const lines = [
-		{ label: t.trips.groupTotal, amount: total },
+		{ label: t.trips.groupTotal, amount: groupTotal(trip.people) },
 		{ label: t.trips.myShare, amount: trip.spent },
 		{ label: t.trips.groupPaid, amount: paid },
 		...(refunds === 0 ? [] : [{ label: refunds > 0 ? t.trips.groupGaveBack : t.trips.groupGotBack, amount: Math.abs(refunds) }]),
@@ -68,6 +78,7 @@ export default function TripGroupSheet({ trip, onSettle, onClose }: { trip: Trip
 					</StoneGroup>
 				</section>
 			)}
+			<TripSummaryButton trip={trip} myName={myName} />
 		</TripPanel>
 	);
 }

@@ -40,7 +40,8 @@ Una pagina sola, dall'alto in basso:
 - **Il vetro** (D12): «Puoi ancora spendere», la cifra, la barra con speso e budget, e quanto
   al giorno. Senza budget «Hai speso» e «Decidi quanto spendere».
 - **Contanti** e **Con il gruppo**, una riga l'uno. La prima dice quanti ne restano e segna un
-  cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare»). Da soli non c'è.
+  cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare») e in fondo ha «Manda il
+  riepilogo». Da soli non c'è.
 - **Aggiungi spesa**, l'unico bottone pieno.
 - **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Senza
   tappe una riga, «Aggiungi le tappe».
@@ -67,8 +68,8 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
     ogni altra valuta in gioco: quella del viaggio, quelle già usate, la propria (il volo pagato
     in euro). Il chip toccato e la valuta lasciata si scambiano di posto, così un secondo tocco
     torna indietro.
-  - **«Altra valuta»** apre l'elenco completo, col nome e il codice («Yuan cinese · CNY»): è
-    la strada per uno scalo, e c'è anche in un viaggio nella propria valuta.
+  - **«Altra valuta»** apre «Scegli la valuta» (sotto): è la strada per uno scalo, e c'è
+    anche in un viaggio nella propria valuta.
   - Una valuta estera porta il codice e mai il simbolo, e coi suoi decimali: in yuan c'è il
     tasto della virgola, in yen no.
 - **Secondo passo**, già compilato perché di solito basti «Salva»:
@@ -82,6 +83,10 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
 - **Gli euro proposti dicono da dove vengono**, in testo secondario: «dai tuoi
   contanti», «come l'ultima spesa», «cambio di oggi». Senza niente da proporre, il
   campo degli euro è vuoto e lo si compila.
+- **Il cambio di oggi** (#308) arriva da un servizio, quindi può tardare: intanto il suo posto
+  resta vuoto e non si dice che manca, e quando arriva niente si sposta. Sotto il campo degli
+  euro una frase invita a correggerlo, e a chi ha pagato con la carta dice che lei può usarne
+  uno un po' diverso.
 
 Chi ha pagato e per chi sono due file di chip coi nomi (la **A**, scelta il
 2026-12-22). Scartata la **B**, una riga per persona con un segno per «ha pagato» e
@@ -115,6 +120,18 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 
 «Da ricordare» e «Regali da portare». Si scrive e si preme Invio, uno dopo l'altro; toccando
 una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato.
+
+### Il riepilogo per il gruppo (#308)
+
+Gli altri non usano Seichi. Dal pannello «Con il gruppo» un tocco manda in chat un testo
+semplice: nome e date, speso in tutto, la parte di ognuno e quanto ha pagato, i rimborsi già
+fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
+
+- **Chi scrive ha il suo nome**, quello del profilo, e sta in fondo: in una chat «tu» è chi
+  legge. Senza un nome, o se un altro del gruppo ha lo stesso, è «Io».
+- **Dove non si può condividere** il bottone è «Copia il riepilogo», già prima del tocco.
+  L'esito prende il posto della frase sotto. Chiudere il foglio del telefono non è un errore.
+- **A viaggio chiuso c'è ancora**: è quando serve di più.
 
 ### Le tappe (#319)
 
@@ -159,6 +176,12 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
   (o quanto si è speso, senza budget). Vuoto: una frase e «Nuovo viaggio».
 - **Nuovo viaggio**: dove, date, budget, chi viene (solo un nome, nessun account; io ci sono
   già), valuta. Nessun conto da scegliere.
+- **«Scegli la valuta»** (#344), dal viaggio, da «Altra valuta» e dal cambio di contanti: si
+  cerca per paese, per nome o per sigla. Ogni riga dice la valuta, i paesi dove è la moneta e la
+  sigla; cercando un paese, la riga mostra quello trovato. A campo vuoto «In questo viaggio»
+  e «Tutte». L'altezza non cambia coi risultati.
+  - Una valuta con tre decimali non si può scegliere, e cercandola si legge quale e perché;
+    così la propria nel cambio di contanti.
 - **Sul computer**: voce nella barra laterale; il viaggio prende tutta la larghezza, in due
   colonne: a sinistra i soldi e i promemoria, a destra le spese. Non sta accanto all'elenco
   (D21): la pagina ha molto contenuto, e di viaggi in corso ce n'è quasi sempre uno.

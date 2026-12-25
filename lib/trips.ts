@@ -175,10 +175,18 @@ export function cashFor(cash: readonly CashLeft[], original: number, currency: s
 }
 
 /**
+ * L'ultima voce nella stessa valuta e dallo stesso conto, che ne dà il cambio: la carta e i
+ * contanti hanno costi diversi. `expenses` dalla più recente.
+ */
+export function lastRated<E extends RatedExpense>(expenses: readonly E[], currency: string, accountId: string | null): E | undefined {
+	return expenses.find((e) => e.currency === currency && e.accountId === accountId);
+}
+
+/**
  * Gli euro da proporre per una spesa. Dai contanti rimasti in quel conto, se bastano: la
  * loro parte di ciò che sono costati, così spesi tutti gli euro tornano. Se no dal cambio
- * dell'ultima voce nella stessa valuta e dallo stesso conto: la carta e i contanti hanno
- * costi diversi. `expenses` dalla più recente.
+ * dell'ultima voce (`lastRated()`). Se no da `todayRate`, quanto vale oggi un'unità di quella
+ * valuta nella mia (#308): è l'unico che non viene da ciò che ho pagato, quindi per ultimo.
  *
  * `null` quando non c'è niente da cui ricavarli: il campo resta vuoto e si chiede, perché un
  * cambio inventato finirebbe nel budget come un fatto. Se la valuta è già quella del profilo
@@ -191,11 +199,13 @@ export function proposeAmount(
 	expenses: RatedExpense[],
 	homeCurrency: string,
 	cash: readonly CashLeft[] = [],
+	todayRate: number | null = null,
 ): number | null {
 	if (currency === homeCurrency) return original;
 	const rate =
 		cashFor(cash, original, currency, accountId) ??
-		expenses.find((e) => e.currency === currency && e.accountId === accountId);
+		lastRated(expenses, currency, accountId) ??
+		(todayRate === null ? null : { original: 1, amount: todayRate });
 	if (!rate) return null;
 	const scale = 10 ** currencyDecimals(homeCurrency);
 	const proposed = Math.round((original * rate.amount * scale) / rate.original) / scale;

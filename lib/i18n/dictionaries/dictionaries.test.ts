@@ -61,7 +61,9 @@ const SAME_IN_BOTH = new Set<string>([
 	"trips.flights.leavesHint",
 	"trips.flights.landsHint",
 	// Solo segnaposto e punteggiatura: «{name}: {value}».
+	// Solo segnaposto e punteggiatura: «{name}: {value}», «{country}: {currency}».
 	"transactions.filterChipLabel",
+	"trips.currencies.missing",
 	"presetCategories.freelance.title",
 	"presetCategories.bonus.title",
 	"presetCategories.streaming.title",
@@ -78,6 +80,8 @@ const SAME_IN_BOTH = new Set<string>([
 	// Formati senza parole.
 	"import.file.recognised",
 	"common.notesCounter",
+	// «Anna → me»: la stessa parola nelle due lingue.
+	"trips.summary.meTo",
 ]);
 
 const IT = leaves(itDict);
