@@ -486,7 +486,6 @@ describe("il giro di tutte le tratte", () => {
 		for (const { name, route, size, inset, whole, trip } of tours) {
 			if (route === FLOWN) continue;
 			const globe = descent(whole, size, inset);
-			expect(trip.lands, name).toBe(whole);
 			for (const ms of [0, 1500, 3000, globe.ms]) expect(trip.eye(ms), name).toEqual(globe.eye(ms));
 			expect(trip.rides.map(({ leg }) => leg), name).toEqual([...route.legs.keys()]);
 			let last = globe.ms;
@@ -506,13 +505,14 @@ describe("il giro di tutte le tratte", () => {
 	it("da casa: dal mondo si scende sul primo volo, che parte subito, e tutto il viaggio si vede solo alla fine", () => {
 		for (const { name, route, size, inset, whole, trip } of tours) {
 			if (route !== FLOWN) continue;
-			const globe = descent(trip.lands!, size, inset);
+			const lands = trip.eye(trip.rides[0].starts);
+			const globe = descent(lands, size, inset);
 			for (const ms of [0, 1500, 3000, globe.ms]) expect(trip.eye(ms), name).toEqual(globe.eye(ms));
 			expect(trip.rides.map(({ leg }) => leg), name).toEqual([0, 1, 2, 3, 4, 5]);
 			const [{ starts, leaves, arrives }] = trip.rides;
 			expect([starts, leaves], name).toEqual([globe.ms, globe.ms + 500]);
 			// Ferma sulla tratta mentre l'aereo esce dal cerchietto.
-			for (const ms of [starts, starts + 250, leaves]) expect(trip.eye(ms), name).toEqual(trip.lands);
+			for (const ms of [starts, starts + 250, leaves]) expect(trip.eye(ms), name).toEqual(lands);
 			expect(trip.vehicle(0, starts + 400)!.scale, name).toBeGreaterThan(0);
 			for (const end of [route.legs[0].start, route.legs[0].end]) expect(see(end, 0, trip.eye(arrives), size).visible, name).toBe(true);
 			expect(trip.eye(trip.ms), name).toBe(whole);
@@ -524,7 +524,6 @@ describe("il giro di tutte le tratte", () => {
 			const here = wholeEye(stopsOnly(FLOWN), size, inset);
 			const back = wholeEye({ stops: FLOWN.stops.slice(2), legs: FLOWN.legs.slice(4) }, size, inset);
 			const trip = tour(FLOWN, back, size, inset, { legs: [5], from: here });
-			expect(trip.lands).toBeNull();
 			expect(trip.rides).toHaveLength(1);
 			expect(trip.rides[0]).toMatchObject({ leg: 5, starts: 0 });
 			expect(trip.eye(0)).toBe(here);
@@ -642,6 +641,32 @@ describe("il giro di tutte le tratte", () => {
 		expect(worst.zoom).toBeLessThan(0.2);
 		expect(worst.bearing).toBeLessThan(1);
 		expect(worst.pitch).toBeLessThan(3);
+	});
+
+	it("il mondo si attraversa senza chiederne i riquadri, e a ogni arrivo si chiedono i suoi", () => {
+		let crossed = 0;
+		for (const { name, trip } of tours) {
+			// Dove ci si ferma: dopo la discesa dal mondo, prima di ogni partenza e alla fine.
+			const ends = [trip.rides[0]?.starts ?? trip.ms, ...trip.rides.map(({ leaves }) => leaves), trip.ms];
+			const level = (ms: number) => Math.floor(trip.eye(ms).zoom);
+			const arrival = (ms: number) => level(ends.find((end) => end >= ms)!);
+			for (let ms = 0; ms < trip.ms; ms += 10) {
+				const passing = trip.passes.some(([from, to]) => ms >= from && ms < to);
+				// La scelta si fa su un centinaio di istanti per spostamento: a ridosso di un cambio può essere già l'altra.
+				if ([ms - 50, ms + 50].some((near) => near < 0 || near > trip.ms || level(near) !== level(ms) || arrival(near) !== arrival(ms))) continue;
+				if (trip.rides.some(({ leaves, arrives }) => ms >= leaves && ms < arrives)) expect(passing, `${name}, una corsa a ${ms}`).toBe(false);
+				else if (level(ms) === arrival(ms)) expect(passing, `${name}, arrivati a ${ms}`).toBe(false);
+				else if (level(ms) < 3) {
+					crossed++;
+					expect(passing, `${name}, di passaggio a ${ms}`).toBe(true);
+				}
+			}
+		}
+		expect(crossed).toBeGreaterThan(1000);
+		// Coi voli si torna a vedere il mondo per ogni oceano: non basta la prima discesa.
+		const { trip } = tours.find(({ route }) => route === FLOWN)!;
+		expect(trip.passes.length).toBeGreaterThan(4);
+		expect(tour(TRIPS.giappone, wholeEye(TRIPS.giappone, PHONE.size, PHONE.inset), PHONE.size, PHONE.inset).passes).toHaveLength(1);
 	});
 
 	it("con tante tratte si va più in fretta, fino a un limite", () => {

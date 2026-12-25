@@ -676,13 +676,11 @@ export class TripMapStage {
 		let carrier: ReturnType<TripMapStage["carrier"]> | null = null;
 		// Da lontano i numeri sono uno sull'altro: i nomi tornano una tratta alla volta.
 		this.writeSides(stops.map(() => null));
-		if (trip.lands) this.gl?.passing(true);
 		this.run(
 			trip.ms,
 			(elapsed) => {
 				const eye = trip.eye(elapsed);
-				// Nello stesso livello di zoom dell'arrivo i riquadri sono già i suoi.
-				if (trip.lands && Math.floor(eye.zoom) >= Math.floor(trip.lands.zoom)) this.gl?.passing(false);
+				this.gl?.passing(trip.passes.some(([from, to]) => elapsed >= from && elapsed < to));
 				const now = trip.rides.findLastIndex(({ starts }) => elapsed >= starts);
 				if (now !== ride) {
 					ride = now;

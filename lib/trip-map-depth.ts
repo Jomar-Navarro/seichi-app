@@ -458,8 +458,8 @@ export function journey(from: Eye, leg: Leg, backwards: boolean, size: Size, ins
  * viaggio. Se comincia da casa, dal mondo si scende sulla sua prima tratta.
  */
 export interface Tour extends EyeMove {
-	/** Dove si arriva dal mondo; `null` se si parte da dove si è. */
-	lands: Eye | null;
+	/** Quando si attraversa il mondo di passaggio: i riquadri dei livelli in mezzo arriverebbero a movimento finito. */
+	passes: (readonly [from: number, to: number])[];
 	/** Una per tratta: quale, quando ci si va, quando il mezzo parte, quando arriva. */
 	rides: { leg: number; starts: number; leaves: number; arrives: number }[];
 	/** Dove si sta per arrivare, e da quando i numeri sono abbastanza lontani fra loro da scriverci i nomi. `ride` manca quando si torna a tutto il viaggio. */
@@ -497,6 +497,18 @@ function calm(from: Eye, to: Eye, size: Size): number {
 	return most * CALM_SAMPLES;
 }
 
+/** Da questo zoom in giù in un riquadro c'è un pezzo di mondo, e pesa anche mezzo megabyte. */
+const WORLD_ZOOM = 3;
+const PASS_SAMPLES = 96;
+
+/** Uno spostamento che comincia a `starts`: da quando guarda il mondo da lontano, fino al livello di zoom dove arriva. */
+function passage({ ms, eye }: EyeMove, starts: number): Tour["passes"] {
+	const level = (elapsed: number) => Math.floor(eye(elapsed).zoom);
+	const times = Array.from({ length: PASS_SAMPLES + 1 }, (_, i) => (i / PASS_SAMPLES) * ms);
+	const from = times.find((time) => level(time) < WORLD_ZOOM && level(time) !== level(ms));
+	return from === undefined ? [] : [[starts + from, starts + (times.find((time) => time > from && level(time) === level(ms)) ?? ms)]];
+}
+
 /**
  * Di ogni tratta si vedono sempre i due capi: è così che si capisce chi va dove, anche se nel viaggio
  * intero sono vicini. Con `legs` se ne fanno solo alcune, e con `from` si parte da lì, senza il mondo.
@@ -514,7 +526,7 @@ export function tour(route: Route, whole: Eye, size: Size, inset: Inset, { rise,
 	const away = !from && plans.length > 0 && route.stops[route.legs[plans[0].leg].from].n === null;
 	const lands = from ? null : away ? plans[0].look(0) : whole;
 	const globe = lands ? descent(lands, size, inset) : { ms: 0, eye: () => whole };
-	if (plans.length === 0) return { ...globe, lands, rides: [], views: [], vehicle: () => null };
+	if (plans.length === 0) return { ...globe, passes: passage(globe, 0), rides: [], views: [], vehicle: () => null };
 	/** Da dove si parte per ogni tratta. */
 	const before = [from ?? lands ?? whole, ...plans.map(({ look }) => look(1))];
 	/** Più è lontana, e più lo zoom cambia, più ci si mette. */
@@ -538,7 +550,7 @@ export function tour(route: Route, whole: Eye, size: Size, inset: Inset, { rise,
 	const back = glide(last, whole, size, Math.max(TOUR_BACK_MS, calm(last, whole, size)));
 	return {
 		ms: clock + back.ms,
-		lands,
+		passes: [...passage(globe, 0), ...steps.flatMap(({ near, starts }) => passage(near, starts)), ...passage(back, clock)],
 		rides: steps.map(({ leg, starts, leaves, arrives }) => ({ leg, starts, leaves, arrives })),
 		views: [...steps.map(({ starts, near, eye }, ride) => ({ at: starts + OUT_FROM * near.ms, from: eye, ride })), { at: clock + OUT_FROM * back.ms, from: whole }],
 		vehicle: (ride, elapsed) => {
