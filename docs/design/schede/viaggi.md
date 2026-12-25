@@ -43,8 +43,9 @@ Una pagina sola, dall'alto in basso:
   cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare») e in fondo ha «Manda il
   riepilogo». Da soli non c'è.
 - **Aggiungi spesa**, l'unico bottone pieno.
-- **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Senza
-  tappe una riga, «Aggiungi le tappe».
+- **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Coi voli (#340)
+  sotto il titolo c'è il conto, «3 tappe · 4 voli · 2 scali», e fra le righe i voli da prendere. Senza
+  tappe né voli una riga, «Aggiungi tappe e voli». **Nei giorni di volo sale subito sotto il vetro.**
 - **Le tue spese**: una colonna per giorno, con la linea di quanto si può spendere al giorno;
   sotto, le categorie su una scala sola, e il limite come tacca. Se non c'è un'altra
   cifra con cui confrontarla la barra non c'è: sarebbe sempre piena. Toccare una categoria apre il
@@ -146,7 +147,30 @@ fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
   arriva, le note, e «Registra la spesa dell'alloggio», che apre la spesa con nome e data già
   scritti. «Modifica» la rende da scrivere.
 - **Una tappa nuova** ha le date già proposte, e una frase che dice da dove vengono.
-- **Vuoto**: «Dove si va?», e «Aggiungi la prima tappa».
+- **Vuoto**: «Dove si va?», «Aggiungi la prima tappa» e, sotto, «Aggiungi un volo».
+
+### I voli e gli scali (#340)
+
+> Mockup approvato da Jomar il 2026-12-25, con una sua correzione: nei giorni di volo prima il
+> budget, poi le tappe.
+
+- **Nell'elenco delle tappe**, nella stessa strada: un aereo al posto del numero, «Roma → Helsinki», il
+  giorno, gli orari e il numero. Fra due voli un cerchietto e «Scalo di 2 h 35 min». Le tappe restano
+  numerate da 1: un volo non sposta i numeri.
+- **Il conto**, sotto il titolo: «3 tappe · 4 voli · 2 scali». Ciò che non c'è non si conta.
+- **Nella pagina del viaggio** si vedono i voli da prendere fino alla prossima tappa; un volo atterrato
+  se ne va. Quello di adesso è pieno e dice «Oggi», poi «In volo» e a destra «arriva 13:40». Lo decide
+  l'ora del telefono.
+- **Nei giorni di volo** la sezione sale subito sotto il vetro, prima di promemoria, contanti e
+  «Aggiungi spesa»: in aeroporto si cercano orario e numero. Gli altri giorni resta al suo posto.
+  L'intestazione conta i giorni che mancano al primo volo, e quel giorno dice «Si parte oggi».
+- **Un volo** è un pannello che si legge: le due ore, grandi, coi posti e i giorni; lo scalo prima e quello
+  dopo, che portano all'altro volo; «Stato del volo», che cerca il numero su Google; le note.
+- **Un volo nuovo**: da dove, quando e a che ora, dove, l'arrivo, numero e note. A campo vuoto si scelgono
+  i posti del viaggio. Il giorno d'arrivo si propone scritta l'ora; sotto la partenza si legge lo scalo, o
+  che il volo parte prima che arrivi l'altro.
+- **«Salva e aggiungi il volo dopo»** c'è finché non si è arrivati a una tappa o a casa: una coincidenza
+  si scrive di fila, nello stesso pannello.
 
 ### La mappa (#320)
 
@@ -209,6 +233,7 @@ fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
 | importi diversi | quote personalizzate | dice che cosa si scrive |
 | siete pari | saldato | si legge senza sapere di contabilità |
 | Spese (la mia parte) | spese totali | regola del glossario |
+| volo, scalo | tratta, connessione, stopover | è la parola del biglietto; uno scalo non è una tappa |
 
 L'inglese nasce insieme all'italiano. I nomi dei partecipanti entrano in frasi
 senza articolo né accordo («Pagato da Anna»).

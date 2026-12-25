@@ -11,7 +11,7 @@ import { day, pickDay, POINT, seedFlight as flight, seedStop as stop, seedStopsT
  * Controprove:
  *   v1 · `TripFlightForm` senza i voli appena scritti (`written`): cade «andata con uno scalo»,
  *        sulla durata dello scalo;
- *   v2 · `flying` sempre falso in `TripDetailClient`: cade «il giorno della partenza», sull'ordine;
+ *   v2 · `flying` sempre falso in `TripDetailClient`: cade «il giorno della partenza», su «Si parte oggi»;
  *   v3 · `useClientClock()` che dice solo il giorno: cade «il giorno della partenza», dopo l'atterraggio;
  *   v4 · il giorno di arrivo che non segue la partenza: cade «spostando la partenza»;
  *   v5 · il fuoco che non passa al volo nuovo in `FlightReading`: cade «dallo scalo».

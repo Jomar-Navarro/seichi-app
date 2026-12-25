@@ -75,6 +75,9 @@ trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, d
 trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival_mode (il mezzo;
                  NULL = non detto), arrival, notes, latitude + longitude (insieme o NULL = non è
                  sulla mappa), country: l'ordine è quello delle date, non c'è una position
+trip_flights     id, user_id, trip_id, from_place + to_place, coi loro punti e paesi, departs_at +
+                 arrives_at (timestamp SENZA fuso: le ore del posto), flight_number, notes: non è
+                 legato a una tappa, e lo scalo non si scrive
 rate_events      id, user_id, action (receipt|import|export|avatar|archive) — RLS, zero policy:
                  la scrive solo consume_rate_limit()
 ```

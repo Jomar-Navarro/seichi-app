@@ -36,7 +36,7 @@ paths:
 Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-cambio-di-oggi`,
 `fase-viaggi-riepilogo`, `issue-344-valuta-per-paese`, `fase-viaggi-budget`, `fase-viaggi-tappe` e `fase-viaggi-movimento`. Il
 contratto sui soldi è `docs/progetti/viaggi/modello.md`, le schermate
-`docs/design/schede/viaggi.md`. La mappa delle tappe ha le sue regole in `mappa.md`.
+`docs/design/schede/viaggi.md`. La mappa delle tappe ha le sue regole in `mappa.md`, i voli in `voli.md`.
 
 ## Le parole
 
@@ -103,7 +103,7 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 1. **Il numero di una tappa è la sua posizione** nell'ordine di `loadTrip` (inizio, fine,
    creazione). Mai una colonna, mai un `sort` in una schermata. Perché: le date sono l'unica
    verità, e spostarne una deve bastare.
-2. **La tappa di oggi la dice `currentStop()`**: il giorno in cui si parte vale già quella
+2. **La tappa di oggi la dice `currentStop()`**, e coi voli `whereNow()` (`voli.md`): il giorno in cui si parte vale già quella
    d'arrivo, e una gita in giornata vince sulla città. Perché: le date si toccano, e due tappe
    risponderebbero entrambe «oggi».
 3. **Una data fuori dal viaggio si segnala, non si rifiuta** (`outsideTrip()`), né nel modulo né
