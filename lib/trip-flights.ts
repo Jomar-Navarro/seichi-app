@@ -230,10 +230,10 @@ export function whereNow(stops: readonly TripStop[], flights: readonly TripFligh
 	return next && firstDay(next.flight) === today ? flightItem(next.flight) : null;
 }
 
-/** L'id della tappa dove si è: in volo, e in un viaggio chiuso, non si è in nessuna. */
-export function stopNow({ closed, stops, flights }: { closed: boolean; stops: readonly TripStop[]; flights: readonly TripFlight[] }, clock: string): string | null {
+/** L'id della tappa dove si è, o del volo che si prende. Un viaggio chiuso è finito: non si è da nessuna parte. */
+export function hereNow({ closed, stops, flights }: { closed: boolean; stops: readonly TripStop[]; flights: readonly TripFlight[] }, clock: string): string | null {
 	const here = closed ? null : whereNow(stops, flights, clock);
-	return here?.kind === "stop" ? stops[here.index].id : null;
+	return here && (here.kind === "stop" ? stops[here.index].id : here.flight.id);
 }
 
 /**

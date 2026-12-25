@@ -1,15 +1,15 @@
 "use client";
 
 import { MapPin, Plane, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import PageHeader from "@/components/UI/PageHeader";
 import TextAction from "@/components/UI/TextAction";
 import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
 import { countLabel } from "@/lib/flight-words";
 import { stopBlocks } from "@/lib/stops-order";
-import { dayOf, stopNow, tripCount, type TripFlight } from "@/lib/trip-flights";
-import { hasPoint } from "@/lib/trip-map";
+import { dayOf, hereNow, tripCount, type TripFlight } from "@/lib/trip-flights";
+import { hasPoint, tripRoute } from "@/lib/trip-map";
 import { lodgingDate, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
@@ -44,6 +44,13 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 	const empty = stops.length === 0 && flights.length === 0;
 	const onMap = stops.some(hasPoint);
 	const map = useTripMap(onMap);
+	// Ciò che la mappa sa disegnare: una riga di queste lo sceglie lì, le altre aprono il loro pannello.
+	const drawn = useMemo(() => {
+		const route = tripRoute(stops, flights);
+		return new Set([...route.stops.map(({ id }) => id), ...route.legs.flatMap((leg) => leg.flight ?? [])]);
+	}, [stops, flights]);
+	const picks = map.picks && onMap ? { chosen: map.chosen, ids: drawn } : undefined;
+	const open = (id: string, sheet: Panel) => (picks?.ids.has(id) ? map.choose(id) : setPanel(sheet));
 	const list = useRef<HTMLDivElement>(null);
 	useStopsEntry(list, trip);
 	useStopsChange(list, trip, panel !== null || map.full);
@@ -80,14 +87,21 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 						ref={list}
 						trip={trip}
 						clock={clock}
-						chosen={map.picks && onMap ? map.chosen : undefined}
-						onOpen={(stop) => (map.picks && hasPoint(stop) ? map.choose(stop.id) : setPanel({ kind: "stop", stop }))}
-						onOpenFlight={(flight) => setPanel({ kind: "flight", flight })}
+						picks={picks}
+						onOpen={(stop) => open(stop.id, { kind: "stop", stop })}
+						onOpenFlight={(flight) => open(flight.id, { kind: "flight", flight })}
 						onAdd={() => setPanel({ kind: "stop", stop: null })}
 						onAddFlight={() => setPanel({ kind: "flight", flight: null })}
 					/>
 					{onMap ? (
-						<TripMap trip={trip} today={stopNow(trip, clock)} map={map} covered={panel !== null} onOpenStop={(stop) => setPanel({ kind: "stop", stop })} />
+						<TripMap
+							trip={trip}
+							today={hereNow(trip, clock)}
+							map={map}
+							covered={panel !== null}
+							onOpenStop={(stop) => setPanel({ kind: "stop", stop })}
+							onOpenFlight={(flight) => setPanel({ kind: "flight", flight })}
+						/>
 					) : (
 						!trip.closed && stops.length > 0 && <MapNote icon={<MapPin size={22} strokeWidth={1.5} />} title={t.trips.stops.noneOnMap} hint={t.trips.stops.noneOnMapHint} />
 					)}

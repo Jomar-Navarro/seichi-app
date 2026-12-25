@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import PageHeader from "@/components/UI/PageHeader";
 import { countLabel } from "@/lib/flight-words";
 import { toLocalClock } from "@/lib/dates";
-import { stopNow, tripCount } from "@/lib/trip-flights";
+import { hereNow, tripCount } from "@/lib/trip-flights";
 import { hasPoint } from "@/lib/trip-map";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
@@ -63,7 +63,7 @@ function KnownStops({ trip }: { trip: Trip }) {
 	return (
 		<TripStopsFrame>
 			<TripStopsList ref={root} trip={trip} clock={clock} />
-			{onMap && <TripMap still trip={trip} today={stopNow(trip, clock)} map={map} />}
+			{onMap && <TripMap still trip={trip} today={hereNow(trip, clock)} map={map} />}
 		</TripStopsFrame>
 	);
 }

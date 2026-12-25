@@ -939,6 +939,8 @@ export const en: Dictionary = {
 			layover: "{time} layover",
 			layoverNext: "Then {number} to {place}, at {time}",
 			layoverNextPlain: "Then on to {place}, at {time}",
+			layoverThen: "{time} layover, then {number} to {place}.",
+			layoverThenPlain: "{time} layover, then on to {place}.",
 			layoverBefore: "Before it, a {time} layover",
 			layoverBeforeHint: "You land from {place} at {time}",
 			misses: "Leaves before the other flight lands",

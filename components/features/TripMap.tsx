@@ -9,11 +9,13 @@ import { MAP_CHROME_ATTR, MAP_OVER_ATTR, TripMapStage } from "@/components/UI/tr
 import { useDialog, useDismissLayer } from "@/components/UI/useDialog";
 import { useWide } from "@/components/UI/WideOnly";
 import { layoutPlace, layoutRect } from "@/lib/app-zoom";
+import { countLabel } from "@/lib/flight-words";
 import { fill, plural } from "@/lib/i18n/format";
 import { INK_DROP_TTL_MS } from "@/lib/ink-drop";
 import { canDrawMap, loadMapGl } from "@/lib/map-gl-loader";
 import { MAP_KINDS, type MapKind, type MapLook } from "@/lib/map-style";
 import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
+import { flightsAround, tripCount, type TripFlight } from "@/lib/trip-flights";
 import { hasPoint, tripRoute, type Inset } from "@/lib/trip-map";
 import { directionsFrom, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
@@ -21,6 +23,7 @@ import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
 import { useTheme } from "./ThemeProvider";
 import TripDirections from "./TripDirections";
+import { FlightMark, useFlightWords } from "./TripFlightPieces";
 import { MapCredits, MapKindPicker, MapNote, MapRound, TripMapPins } from "./TripMapPieces";
 import { useTripDates } from "./TripPieces";
 import { StopNumber } from "./TripStopPieces";
@@ -30,7 +33,7 @@ import { useMapGround, type MapStatus } from "./useMapGround";
 export const TRIP_MAP_ATTR = "data-trip-map";
 
 /**
- * Lo stato che l'elenco accanto deve sapere: che tappa si guarda, e se c'è una mappa su cui guardarla.
+ * Lo stato che l'elenco accanto deve sapere: che cosa si guarda, e se c'è una mappa su cui guardarlo.
  * `present`: almeno una tappa ha un punto, e la mappa c'è.
  */
 export function useTripMap(present: boolean) {
@@ -59,7 +62,7 @@ export function useTripMap(present: boolean) {
 			setStatus(next);
 			if (next !== "ready") setTilted(false);
 		},
-		/** Una tappa, o nessuna. Anche la stessa di prima: la mappa ci torna, se intanto è andata altrove. */
+		/** Una tappa, un volo, o niente. Anche la stessa tappa di prima: la mappa ci torna, se intanto è andata altrove. */
 		choose(id: string | null) {
 			setKinds(false);
 			setChosen(id);
@@ -81,7 +84,7 @@ export function useTripMap(present: boolean) {
 		/** Sul computer la mappa si usa dov'è, sul telefono a tutto schermo. */
 		wide,
 		full,
-		/** Una tappa si guarda solo dove la mappa si usa. */
+		/** Si sceglie solo dove la mappa si usa. */
 		chosen: full || (wide && alive) ? chosen : null,
 		/** L'elenco sceglie sulla mappa invece di aprire il pannello. */
 		picks: wide && alive,
@@ -155,7 +158,7 @@ function insetOf(frame: HTMLElement, wide: boolean): Inset {
 /**
  * Le tappe sulla mappa (#320; schede `viaggi.md` § 3 e `viaggi-movimento.md` § 4). Sul telefono è una
  * card che si apre a tutto schermo; sul computer sta accanto all'elenco e si usa lì. È sempre la
- * stessa mappa (`TripMapStage`), che cambia posto.
+ * stessa mappa (`TripMapStage`), che cambia posto. Un volo (#340) si sceglie dall'elenco accanto.
  *
  * `covered`: un pannello copre la pagina, e i cambiamenti aspettano che si chiuda. `still`: nello
  * scheletro i numeri ci sono già e la libreria comincia a scaricarsi, il fondo no.
@@ -167,17 +170,20 @@ export default function TripMap({
 	covered = false,
 	still = false,
 	onOpenStop,
+	onOpenFlight,
 }: {
 	trip: Trip;
-	/** L'id della tappa dove si è (`stopNow()`), lo stesso dell'elenco. */
+	/** L'id della tappa dove si è, o del volo che si prende (`hereNow()`): lo stesso dell'elenco. */
 	today: string | null;
 	map: TripMapState;
 	covered?: boolean;
 	still?: boolean;
 	onOpenStop?: (stop: TripStop) => void;
+	onOpenFlight?: (flight: TripFlight) => void;
 }) {
 	const { t, locale } = useI18n();
 	const words = t.trips.stops.map;
+	const flightWords = useFlightWords();
 	const dates = useTripDates();
 	const dark = useTheme().resolved === "dark";
 	const { wide, full, status, setStatus, choose, asked, kinds, setKinds } = map;
@@ -186,11 +192,12 @@ export default function TripMap({
 	const tilted = map.tilted && usable && status === "ready";
 
 	// Il pannello che salva copre la mappa: la tappa nuova compare quando si torna a vederla.
-	const [stops, setStops] = useState(trip.stops);
-	if (!covered && stops !== trip.stops) setStops(trip.stops);
-	const route = useMemo(() => tripRoute(stops), [stops]);
+	const [{ stops, flights }, setShown] = useState({ stops: trip.stops, flights: trip.flights });
+	if (!covered && (stops !== trip.stops || flights !== trip.flights)) setShown({ stops: trip.stops, flights: trip.flights });
+	const route = useMemo(() => tripRoute(stops, flights), [stops, flights]);
 	const chosen = stops.findIndex((stop) => stop.id === map.chosen && hasPoint(stop));
-	const picked = chosen < 0 ? null : stops[chosen].id;
+	const flight = flights.find(({ id }) => id === map.chosen && route.legs.some((leg) => leg.flight === id));
+	const picked = chosen < 0 ? (flight?.id ?? null) : stops[chosen].id;
 
 	const wanted = useSyncExternalStore(subscribeKind, savedKind, () => "mappa" as const);
 	const [mute, setMute] = useState<MapKind | null>(null);
@@ -300,6 +307,7 @@ export default function TripMap({
 		</>
 	);
 	const from = chosen < 0 ? null : directionsFrom(stops, chosen);
+	const layover = flight && flightWords.layoverNote(flight, flightsAround(stops, flights, flight.id));
 	const panel = kinds ? (
 		<MapKindPicker
 			value={wanted}
@@ -314,23 +322,27 @@ export default function TripMap({
 		/>
 	) : chosen >= 0 ? (
 		<>
-			<button
-				type="button"
+			<PanelRow
+				mark={<StopNumber n={chosen + 1} today={picked === today} />}
+				title={stops[chosen].place}
+				note={[dates(stops[chosen]), stops[chosen].lodging]}
 				onClick={() => onOpenStop?.(stops[chosen])}
-				className="w-full min-h-11 flex items-center gap-3.5 text-left cursor-pointer active:opacity-70 rounded-inner focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
-			>
-				<StopNumber n={chosen + 1} today={picked === today} />
-				<span className="flex-1 min-w-0">
-					<span className="block text-section break-words">{stops[chosen].place}</span>
-					<span className="block text-note text-muted truncate">{[dates(stops[chosen]), stops[chosen].lodging].filter(Boolean).join(" · ")}</span>
-				</span>
-				<ChevronRight size={20} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
-			</button>
+			/>
 			{from && (
 				<div className="mt-5">
 					<TripDirections key={stops[chosen].id} from={from} to={stops[chosen]} />
 				</div>
 			)}
+		</>
+	) : flight ? (
+		<>
+			<PanelRow
+				mark={<FlightMark current={picked === today} />}
+				title={flightWords.title(flight)}
+				note={[flightWords.when(flight), flight.flight_number]}
+				onClick={() => onOpenFlight?.(flight)}
+			/>
+			{layover && <p className="mt-3 pt-3 border-t border-line text-note text-muted tabular-nums">{layover}</p>}
 		</>
 	) : null;
 
@@ -410,13 +422,31 @@ export default function TripMap({
 					{panel && lacks && <p className="mt-4 text-note text-muted">{lacks}</p>}
 					{!panel && !note && (
 						<div role="status">
-							<h2 className="text-section">{plural(words.count, route.stops.length, locale)}</h2>
+							<h2 className="text-section">{flights.length > 0 ? countLabel(tripCount(stops, flights), t, locale) : plural(words.count, route.stops.length, locale)}</h2>
 							<p className="text-note text-muted">{lacks || (tilted ? words.tiltHint : words.hint)}</p>
 						</div>
 					)}
 				</FullMap>
 			)}
 		</section>
+	);
+}
+
+/** La tappa o il volo che si guarda, nel pannello della mappa: toccandolo si apre il suo. */
+function PanelRow({ mark, title, note, onClick }: { mark: ReactNode; title: string; note: (string | null)[]; onClick: () => void }) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			className="w-full min-h-11 flex items-center gap-3.5 text-left cursor-pointer active:opacity-70 rounded-inner focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+		>
+			{mark}
+			<span className="flex-1 min-w-0">
+				<span className="block text-section break-words">{title}</span>
+				<span className="block text-note text-muted truncate">{note.filter(Boolean).join(" · ")}</span>
+			</span>
+			<ChevronRight size={20} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
+		</button>
 	);
 }
 
