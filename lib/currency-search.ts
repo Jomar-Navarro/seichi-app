@@ -23,6 +23,8 @@ export interface CurrencyWords {
 	countries: Partial<Record<string, string>>;
 	/** Gli altri nomi di una valuta: per sigla, «CNY». */
 	currencies: Partial<Record<string, string>>;
+	/** Ciò che si scrive intorno a un nome: «isole Maldive», «the UK». Conta solo se con lui si trova. */
+	around: string;
 }
 
 interface Country {
@@ -44,6 +46,7 @@ export interface CurrencyBook {
 	all: Entry[];
 	/** Quelle con tre decimali, che non si possono scegliere. */
 	missing: Entry[];
+	around: string[];
 }
 
 const books: Partial<Record<Locale, CurrencyBook>> = {};
@@ -85,7 +88,7 @@ function buildBook(locale: Locale, words: CurrencyWords): CurrencyBook {
 			})
 			.sort((a, b) => collator.compare(a.name, b.name));
 
-	return { all: entries(CURRENCY_COUNTRIES), missing: entries(THREE_DECIMAL_COUNTRIES) };
+	return { all: entries(CURRENCY_COUNTRIES), missing: entries(THREE_DECIMAL_COUNTRIES), around: wordsOf(words.around) };
 }
 
 const listNames = (places: readonly Country[]) => places.map((place) => place.name).join(", ");
@@ -103,9 +106,14 @@ export type CurrencySearch =
 
 const sameWord: WordMatch = (word, token) => word === token;
 
-/** Prima chi ha le parole scritte per intero («Niger» prima di «Nigeria»), poi chi comincia così. */
 export function searchCurrencies(book: CurrencyBook, query: string): CurrencySearch {
 	const tokens = wordsOf(query);
+	const found = searchWords(book, tokens);
+	return found.kind === "none" ? searchWords(book, tokens.filter((token) => !book.around.includes(token))) : found;
+}
+
+/** Prima chi ha le parole scritte per intero («Niger» prima di «Nigeria»), poi chi comincia così. */
+function searchWords(book: CurrencyBook, tokens: readonly string[]): CurrencySearch {
 	if (tokens.length === 0) return { kind: "none" };
 	const found = [...find(book.all, tokens, sameWord), ...find(book.all, tokens, startsWith)];
 	const rows = found.filter((row, i) => found.findIndex((other) => other.code === row.code) === i);
