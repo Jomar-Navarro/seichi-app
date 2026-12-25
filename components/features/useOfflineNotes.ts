@@ -1,9 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
 	getOfflineBookmark,
 	getOfflineNotes,
+	removeOfflineNotes,
 	subscribeOffline,
 	type OfflineBookmark,
 	type OfflineNote,
@@ -27,4 +28,18 @@ export function useOfflineNotes(account: string | null): readonly OfflineNote[] 
 		() => (account === null ? NONE : getOfflineNotes(account)),
 		() => NONE,
 	);
+}
+
+/**
+ * Quelle che aspettano ancora di essere salvate. Un'annotazione ha già l'id di ciò che nasce: se
+ * la risposta del server si è persa la riga c'è (`savedIds`), e l'annotazione se ne va da sola.
+ * Riproposta, sembrerebbe ancora da salvare.
+ */
+export function usePendingNotes(account: string, savedIds: readonly string[]): readonly OfflineNote[] {
+	const noted = useOfflineNotes(account);
+	const saved = noted.filter((note) => savedIds.includes(note.id)).map((note) => note.id).join(",");
+	useEffect(() => {
+		if (saved) removeOfflineNotes(account, saved.split(","));
+	}, [account, saved]);
+	return noted.filter((note) => !savedIds.includes(note.id));
 }

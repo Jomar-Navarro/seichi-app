@@ -3,13 +3,12 @@ import type { Page } from "@playwright/test";
 import { createTestAccount, deleteUser, type TestAccount } from "./support/accounts";
 import { choose, chooseCurrency } from "./support/app";
 import { expect, leave, login, open, test } from "./support/fixtures";
+import { BOOKMARK, dayOf, enterOnPhone, jot, note, notesKey, ramen, reopenOffline, sheet, stored, toConfirm, type Note } from "./support/offline";
 import { seedBasic, seedTrip, todayNoon } from "./support/seed";
 
 /**
- * Le spese annotate senza rete (#309; scheda `docs/design/schede/viaggi.md` § 3).
- *
- * ⚠️ «Da app chiusa» vuol dire aprire `/` senza rete: il service worker risponde con la sua
- * pagina e l'indirizzo resta quello, com'è toccando l'icona sul telefono.
+ * Le spese di un viaggio annotate senza rete (#309; scheda `docs/design/schede/viaggi.md` § 3).
+ * Fuori dal viaggio, e la riga in home: `senza-rete.spec.ts`.
  *
  * Controprove:
  *   r1 · `OfflineNoteSheet` che non guarda l'esito di `addOfflineNote()`: cade «se il telefono
@@ -20,7 +19,7 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        «una conferma interrotta», sull'annotazione riproposta;
  *   r4 · `noted?.forget()` senza guardare `result.error`: cade «una conferma interrotta»,
  *        sull'annotazione che il server ha rifiutato;
- *   r5 · `isSaved()` sempre falsa in `TripDetailClient`: lo stesso, sull'annotazione riproposta;
+ *   r5 · `usePendingNotes()` senza `savedIds` in `TripDetailClient`: lo stesso, sull'annotazione riproposta;
  *   r6 · `getOfflineNotes()` che legge le annotazioni di chiunque: cade «un altro account»;
  *   r7 · `ClearOfflineBookmark` tolto da `/welcome` e `/sign`: lo stesso, sulla pagina senza
  *        rete dopo l'uscita;
@@ -30,53 +29,21 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   r10 · `clearOfflineNotes()` tolta da `DeleteAccountFlow`: cade «con l'account», alla fine;
  *   r11 · la stessa chiamata per ogni errore: lo stesso, sul guasto;
  *   r12 · `squeeze` tolto dal pannello: cade «su un telefono basso»;
- *   r13 · `ClearOfflineBookmark` tolto dalla home: cade «senza un viaggio aperto»;
- *   r14 · «Torna alla home» senza `reload`: lo stesso, sul tocco che non ricarica;
+ *   r14 · «Torna alla home» senza `reload`: cade «Torna alla home» ricarica, sul tocco in sospeso;
  *   r15 · un importo nella pagina senza rete: cade «da app chiusa», quando si riapre l'app;
  *   r16 · `saveTripExpense()` senza `savedElsewhere`: cade «già salva in un altro viaggio»;
  *   r17 · `AmountKeypad` senza `closest("[inert]")`: cade «in uno scalo»;
  *   r18 · `OfflineNoteSheet` senza `home` ai chip: cade «la pagina senza rete parla della valuta dei conti».
  */
-const BOOKMARK = "seichi-offline-bookmark";
-const notesKey = (id: string) => `seichi-offline-notes:${id}`;
-const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
-
-const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
-const note = (page: Page) => page.getByRole("button", { name: "Annota una spesa" });
-const toConfirm = (page: Page) => page.getByRole("button", { name: /spes[ae] da confermare/ });
-
 /** Entra con un viaggio aperto: il worker è in funzione, e il telefono sa chi può annotare. */
 async function enter(page: Page, account: TestAccount) {
 	const s = await seedBasic(account);
 	// La cena è di ieri: ciò che si annota è sempre l'ultima spesa.
 	const { trip, expense } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
-	await login(page, account);
-	await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 30_000 }).toBe(true);
-	await expect.poll(() => stored(page, BOOKMARK)).toContain(account.id);
+	await enterOnPhone(page, account);
+	await expect.poll(() => stored(page, BOOKMARK), "e in quale viaggio è").toContain(trip);
 	return { trip, expense };
 }
-
-/** L'app si riapre dalla sua icona, senza rete. */
-async function reopenOffline(page: Page) {
-	await page.context().setOffline(true);
-	await page.goto("/");
-	await expect(page.getByRole("heading", { name: "Sei offline" })).toBeVisible();
-}
-
-type Note = { id: string; amount: number; currency: string; notes: string; at: string };
-
-/** Annotazioni già sul telefono, nella forma di `lib/offline-notes.ts`. */
-async function jot(page: Page, account: string, notes: Note[]) {
-	await page.evaluate(([key, value]) => localStorage.setItem(key, value), [notesKey(account), JSON.stringify(notes)] as const);
-}
-const ramen = (day: string): Note => ({ id: randomUUID(), amount: 1200, currency: "JPY", notes: "Ramen", at: `${day}T13:42:00` });
-/** Il giorno del browser, che sta a Roma. */
-const dayOf = (page: Page, daysAgo = 0) =>
-	page.evaluate((n) => {
-		const d = new Date();
-		d.setDate(d.getDate() - n);
-		return d.toLocaleDateString("sv-SE");
-	}, daysAgo);
 
 /** Le spese del viaggio oltre alla cena. */
 async function saved(account: TestAccount, dinner: string) {
@@ -370,18 +337,12 @@ test("su un telefono basso il tastierino si vede tutto", async ({ page, account 
 	const footer = (await panel.locator("[data-step-footer]").boundingBox())!;
 	expect(zero.y + zero.height, "lo zero sta sopra il bottone").toBeLessThanOrEqual(footer.y);
 	expect(zero.height).toBeGreaterThanOrEqual(44);
+	await expect(panel.getByLabel("Nota", { exact: true }), "l'etichetta non si vede: il nome lo dice il segnaposto").toHaveAttribute("placeholder", "Nota, per esempio cena");
 });
 
-test("senza un viaggio aperto non si annota: la spesa non avrebbe dove finire", async ({ page, context, account }) => {
-	const { trip, expense } = await enter(page, account);
-	await account.rest("POST", "rpc/delete_trip_expense", { p_expense_id: expense });
-	await account.rest("POST", "rpc/close_trip", { p_trip_id: trip, p_closed: true });
-	await open(page, "/");
-	await expect.poll(() => stored(page, BOOKMARK)).toBeNull();
+test("«Torna alla home» ricarica: un tocco in sospeso porterebbe via ciò che si scrive", async ({ page, context, account }) => {
+	await enter(page, account);
 	await reopenOffline(page);
-	await expect(page.getByText("Saldi e movimenti tornano con la rete.", { exact: true })).toBeVisible();
-	await expect(note(page)).toHaveCount(0);
-	// Senza rete il tocco ricarica: in sospeso, al ritorno della rete porterebbe via la pagina con ciò che si scrive.
 	const home = page.getByRole("link", { name: "Torna alla home" });
 	await Promise.all([page.waitForEvent("domcontentloaded"), home.click()]);
 	await expect(page.getByRole("heading", { name: "Sei offline" })).toBeVisible();

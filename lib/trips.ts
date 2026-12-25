@@ -388,7 +388,7 @@ export interface Trip extends TripSummary {
 	flights: TripFlight[];
 }
 
-/** Quale spesa aprire arrivando: l'id di una voce, o `NEW_EXPENSE`. */
+/** Quale spesa aprire arrivando: l'id di una voce o di un'annotazione, che è lo stesso, o `NEW_EXPENSE`. */
 export const EXPENSE_PARAM = "spesa";
 export const NEW_EXPENSE = "nuova";
 
@@ -397,7 +397,7 @@ export function tripExpenseHref(expenseId: string): string {
 	return `/viaggi?${EXPENSE_PARAM}=${encodeURIComponent(expenseId)}`;
 }
 
-/** Il viaggio con il pannello di una spesa nuova già aperto. */
-export function newTripExpenseHref(tripId: string): string {
-	return `/viaggi/${tripId}?${EXPENSE_PARAM}=${NEW_EXPENSE}`;
+/** Il viaggio con il pannello di una spesa nuova già aperto: vuota, o annotata senza rete (#351). */
+export function newTripExpenseHref(tripId: string, noteId: string = NEW_EXPENSE): string {
+	return `/viaggi/${tripId}?${EXPENSE_PARAM}=${noteId}`;
 }

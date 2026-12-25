@@ -25,6 +25,8 @@ import { useId, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "id"> {
 	label: string;
+	/** L'etichetta resta solo per chi ascolta, dove lo schermo è basso: allora il segnaposto deve dire il nome del campo. */
+	hideLabel?: boolean;
 	/** Di norma lo genera il campo; passalo se un altro elemento lo nomina. */
 	id?: string;
 	error?: string;
@@ -38,6 +40,7 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "classN
 
 export default function Field({
 	label,
+	hideLabel = false,
 	id,
 	error,
 	hint,
@@ -61,7 +64,7 @@ export default function Field({
 
 	return (
 		<div className={`flex flex-col gap-2 ${className}`}>
-			<label htmlFor={inputId} className="text-note font-medium text-foreground">
+			<label htmlFor={inputId} className={hideLabel ? "sr-only" : "text-note font-medium text-foreground"}>
 				{label}
 			</label>
 			{above}

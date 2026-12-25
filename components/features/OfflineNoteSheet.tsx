@@ -6,19 +6,26 @@ import { announce } from "@/components/UI/Announcer";
 import Field from "@/components/UI/Field";
 import NotesCounter from "@/components/UI/NotesCounter";
 import SaveButton, { SAVE_CHECK_MS, type SaveStage } from "@/components/UI/SaveButton";
+import SegmentedControl from "@/components/UI/SegmentedControl";
 import StepSheet, { useSteps, WizardFooter } from "@/components/UI/StepSheet";
 import { amountErrorMessage, applyAmountKey, carryAmount, parseAmountInput } from "@/lib/amount";
+import { todayLocalISO } from "@/lib/dates";
 import { currencySymbol } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
-import { addOfflineNote, noteTime, type OfflineBookmark } from "@/lib/offline-notes";
+import { addOfflineNote, isUnderWay, noteTime, type OfflineBookmark } from "@/lib/offline-notes";
+import { HomeIcon, PlaneIcon } from "@/lib/seichi-icons";
 import { pickCurrency } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import CurrencyChips from "./CurrencyChips";
 import { useI18n } from "./I18nProvider";
 
+/** Sotto quest'altezza il selettore spingerebbe lo zero sotto il bottone: si stringe ciò che non è un tasto. */
+const LOW_SCREEN = "(max-height: 740px)";
+
 /**
- * «Annota una spesa» (#309, scheda `viaggi.md` § 3): alla cassa e senza rete bastano quanto e
- * una nota. Il cambio, con cosa si è pagato e per chi si dicono alla conferma, quando c'è il viaggio.
+ * «Annota una spesa» (#309, #351, scheda `viaggi.md` § 3): alla cassa e senza rete bastano quanto
+ * e una nota. Il resto si dice alla conferma. Con un viaggio aperto si dice anche dove va: fuori
+ * dal viaggio c'è solo la valuta dei conti, perché Seichi non converte.
  *
  * ⚠️ Chi lo usa lo monta e lo smonta: montare è l'azzeramento (`react.md`).
  */
@@ -28,8 +35,13 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 	// Uno per pannello: è anche l'id della spesa, e un secondo tocco riscrive la stessa.
 	const [id] = useState(newUuid);
 	// ⚠️ La valuta del profilo dal segnalibro, non da `useI18n()`: la pagina senza rete porta quella di quando è stata scaricata.
-	const [currencies, setCurrencies] = useState(() => [...new Set<string>([bookmark.trip, bookmark.home])]);
-	const currency = currencies[0];
+	const { home, trip } = bookmark;
+	const [currencies, setCurrencies] = useState(() => [...new Set<string>([trip?.currency ?? home, home])]);
+	// Nei giorni del viaggio si paga quasi sempre per lui; prima e dopo, quasi mai.
+	const [inTrip, setInTrip] = useState(() => trip !== null && isUnderWay(trip, todayLocalISO()));
+	const currency = inTrip ? currencies[0] : home;
+	// Letto all'apertura e non seguito: con la tastiera del telefono aperta lo schermo si abbassa, e il campo si sposterebbe sotto il dito.
+	const [low] = useState(() => trip !== null && window.matchMedia(LOW_SCREEN).matches);
 	const [amount, setAmount] = useState("");
 	const [notes, setNotes] = useState("");
 	const [stage, setStage] = useState<SaveStage>("idle");
@@ -51,7 +63,8 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 	async function save() {
 		if (value === null || stage !== "idle") return;
 		// ⚠️ Mai «annotata» se non lo è: il telefono può rifiutare, e il pannello resta aperto con ciò che si è scritto.
-		if (!addOfflineNote(bookmark.account, { id, amount: value, currency, notes: notes.trim(), at: noteTime(new Date()) })) {
+		const note = { id, amount: value, currency, notes: notes.trim(), at: noteTime(new Date()), ...(trip && inTrip ? { trip: trip.id } : { outside: true as const }) };
+		if (!addOfflineNote(bookmark.account, note)) {
 			setRefused(true);
 			return;
 		}
@@ -68,26 +81,46 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 			{() => (
 				<>
 					<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
-						<div className="flex-1 flex flex-col items-center justify-center gap-4">
-							<AmountTyped amount={amount} symbol={currency === bookmark.home ? currencySymbol(currency, locale) : currency} />
+						{trip && (
+							<div className={low ? "shrink-0" : "shrink-0 pt-3"}>
+								<SegmentedControl
+									label={t.trips.offline.where}
+									options={[
+										{ value: "trip", label: t.trips.offline.inTrip, icon: <PlaneIcon size={18} strokeWidth={1.5} aria-hidden /> },
+										{ value: "outside", label: t.trips.offline.outsideTrip, icon: <HomeIcon size={18} strokeWidth={1.5} aria-hidden /> },
+									]}
+									value={inTrip ? "trip" : "outside"}
+									onChange={(where) => {
+										const next = where === "trip";
+										setInTrip(next);
+										setAmount((prev) => carryAmount(prev, locale, next ? currencies[0] : home));
+									}}
+								/>
+							</div>
+						)}
+						<div className={`flex-1 flex flex-col items-center justify-center ${low ? "gap-1" : "gap-4"}`}>
+							<AmountTyped amount={amount} symbol={currency === home ? currencySymbol(currency, locale) : currency} />
 							{problem && (
 								<p role="alert" className="px-4 text-center text-note text-aka-ink">
 									{problem}
 								</p>
 							)}
-							<CurrencyChips
-								currencies={currencies}
-								home={bookmark.home}
-								onSwitch={(next) => {
-									setAmount((prev) => carryAmount(prev, locale, next));
-									setCurrencies((prev) => pickCurrency(prev, next));
-								}}
-							/>
+							{inTrip && (
+								<CurrencyChips
+									currencies={currencies}
+									home={home}
+									onSwitch={(next) => {
+										setAmount((prev) => carryAmount(prev, locale, next));
+										setCurrencies((prev) => pickCurrency(prev, next));
+									}}
+								/>
+							)}
 						</div>
-						<div className="shrink-0 pb-5">
+						<div className={low ? "shrink-0 pb-2" : "shrink-0 pb-5"}>
 							<Field
 								label={t.trips.expense.note}
-								placeholder={t.trips.expense.notePlaceholder}
+								hideLabel={low}
+								placeholder={low ? t.trips.offline.notePlaceholder : t.trips.expense.notePlaceholder}
 								value={notes}
 								onChange={(e) => setNotes(limitNotesInput(notes, e.target.value))}
 								enterKeyHint="done"

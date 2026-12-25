@@ -131,10 +131,17 @@ export async function saveTransaction(
 	data: string,
 	conto_id: string,
 	a_conto_id: string | null = null,
+	/**
+	 * L'id con cui nasce, se chi salva lo ha già: quello di una spesa annotata senza rete (#351).
+	 * ⚠️ Ripetuta, la conferma riscrive la stessa riga: se la risposta si è persa il movimento
+	 * c'è già, e uno nuovo sarebbe un doppione. L'id di un altro utente lo rifiuta la RLS.
+	 */
+	id: string | null = null,
 ) {
 	const { supabase, user, t, currency } = await requireUser();
 
 	if (!user) return { error: t.errors.notAuthenticated };
+	if (id !== null && !isUuid(id)) return { error: t.common.genericError };
 	// Un importo che `DECIMAL(10,2)` non scrive così com'è: i campi lo fermano
 	// prima (issue #119), questa è la stessa regola per una POST diretta.
 	if (!isStorableAmount(importo, currency)) return { error: t.errors.amountInvalid };
@@ -153,20 +160,25 @@ export async function saveTransaction(
 	 * scritta, cercandola per campi che non la identificano: due movimenti
 	 * identici lo stesso giorno sono indistinguibili.
 	 */
-	const { data: row, error } = await supabase
-		.from("transactions")
-		.insert({
-			user_id: user.id,
-			amount: importo,
-			type: tipo,
-			category_id: categoria_id,
-			notes: nota,
-			date: data,
-			account_id: conto_id,
-			to_account_id: a_conto_id,
-		})
-		.select("id")
-		.single();
+	if (id !== null) {
+		// ⚠️ Già salvata in un viaggio, che intanto si è chiuso: il movimento di là ha un id suo, e questo sarebbe un doppione.
+		const inTrip = await supabase.from("trip_expenses").select("id").eq("id", id).maybeSingle();
+		if (inTrip.error) return { error: genericError("movimenti: annotazione", inTrip.error, t) };
+		if (inTrip.data) return { error: t.trips.errors.savedInTrip };
+	}
+
+	const values = {
+		user_id: user.id,
+		amount: importo,
+		type: tipo,
+		category_id: categoria_id,
+		notes: nota,
+		date: data,
+		account_id: conto_id,
+		to_account_id: a_conto_id,
+	};
+	const table = supabase.from("transactions");
+	const { data: row, error } = await (id === null ? table.insert(values) : table.upsert({ id, ...values })).select("id").single();
 
 	if (error) return { error: contoError(error, t) };
 	revalidatePath("/", "layout");

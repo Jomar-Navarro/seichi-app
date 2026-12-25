@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import LoadError from "@/components/UI/LoadError";
 import HomeHero from "@/components/features/HomeHero";
+import HomeNoted from "@/components/features/HomeNoted";
 import HomeSaved from "@/components/features/HomeSaved";
 import HomeTrend from "@/components/features/HomeTrend";
 import HomeTrips from "@/components/features/HomeTrips";
@@ -16,12 +17,13 @@ import RecentTransaction from "@/components/features/RecentTransaction";
 import DashboardRefresher from "@/components/features/DashboardRefresher";
 import ViewedAccount from "@/components/features/ViewedAccount";
 import HomeSkeleton from "@/components/features/HomeSkeleton";
-import { ClearOfflineBookmark } from "@/components/features/OfflineBookmark";
+import { WriteOfflineBookmark } from "@/components/features/OfflineBookmark";
 import ProfileMenu from "@/components/features/ProfileMenu";
 import NotificationBell from "@/components/features/NotificationBell";
 import { getUnreadCount } from "@/app/(main)/notification-actions";
 import { getFirstStepsVisibility, getProfileHeader } from "@/lib/account";
 import { activeAccounts, balanceNote, isOwnAccount } from "@/lib/accounts";
+import { requireUser } from "@/lib/auth";
 import { loadFirstSteps } from "@/lib/first-steps-server";
 import FirstSteps, { FirstStepsSkeleton } from "@/components/features/FirstSteps";
 import { getSelectedAccount } from "@/lib/accounts-server";
@@ -120,6 +122,7 @@ async function DashboardContent({
 			getAccounts(),
 		]);
 	const { t, locale } = await getI18n();
+	const { user, currency } = await requireUser();
 	// Già risolta: è la lettura del profilo che `getProfileHeader()` ha appena fatto.
 	const firstStepsVisibility = await getFirstStepsVisibility();
 
@@ -311,6 +314,15 @@ async function DashboardContent({
 				)}
 			</div>
 
+			{/* Le spese annotate senza rete (#351). Se i conti non si sono letti non si sa in quale viaggio andrebbero, e si tace. */}
+			{user && !("error" in accountsResult) && (
+				<HomeNoted
+					account={user.id}
+					trips={openTrips.map((trip) => trip.id)}
+					saved={transaction.data.flatMap((tx) => [tx.id, ...(tx.trip_expense_id ? [tx.trip_expense_id] : [])])}
+				/>
+			)}
+
 			{/*
 				«Primi passi» (#163): sopra il vetro, perché per un utente nuovo è la
 				cosa da fare prima di avere numeri da guardare. Il Suspense si apre
@@ -383,8 +395,12 @@ async function DashboardContent({
 				/>
 			</div>
 			<DashboardRefresher />
-			{/* Annotare senza rete (#309). Se i conti non si sono letti non si sa dei viaggi, e il segnalibro resta com'è. */}
-			{openTrips.length > 0 ? <OpenTripsBookmark /> : !("error" in accountsResult) && <ClearOfflineBookmark />}
+			{/* Annotare senza rete (#309, #351). Se i conti non si sono letti non si sa dei viaggi, e il segnalibro resta com'è. */}
+			{openTrips.length > 0 ? (
+				<OpenTripsBookmark />
+			) : (
+				user && !("error" in accountsResult) && <WriteOfflineBookmark account={user.id} home={currency} trips={[]} />
+			)}
 		</div>
 	);
 }

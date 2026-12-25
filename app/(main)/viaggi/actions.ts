@@ -121,6 +121,8 @@ export interface TripExpenseInput {
 	 * pagano o si ricevono contanti. Nessuno deve crearlo prima.
 	 */
 	newCashId: string | null;
+	/** Conferma una spesa annotata senza rete. */
+	noted?: boolean;
 }
 
 export async function saveTripExpense(input: TripExpenseInput): Promise<Result> {
@@ -131,6 +133,13 @@ export async function saveTripExpense(input: TripExpenseInput): Promise<Result> 
 	}
 	if (!isTripCurrency(input.currency)) return { error: t.trips.errors.saveFailed };
 	if (!isStorableNotes(input.notes)) return { error: fill(t.errors.notesTooLong, { max: NOTES_MAX }) };
+
+	if (input.noted) {
+		// ⚠️ Già salvata come movimento, quando il viaggio era chiuso (#351): qui sarebbe un doppione.
+		const movement = await supabase.from("transactions").select("id").eq("id", input.id).maybeSingle();
+		if (movement.error) return { error: tripError("viaggio: annotazione", movement.error, t) };
+		if (movement.data) return { error: t.trips.errors.savedAsMovement };
+	}
 
 	if (input.newCashId && (input.accountId === input.newCashId || input.toAccountId === input.newCashId)) {
 		// Un secondo tocco rimanda lo stesso id, e lo trova: ne nasce uno solo.

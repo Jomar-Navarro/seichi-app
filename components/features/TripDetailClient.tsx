@@ -2,7 +2,7 @@
 
 import { Coins, Gift, ListChecks, Lock, LockOpen, NotebookPen, Plus, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { setTripClosed } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import Button from "@/components/UI/Button";
@@ -21,7 +21,7 @@ import { myPart } from "@/lib/plan";
 import { capitalize, fill, formatDate, formatMoney, plural, relativeDayLabel } from "@/lib/i18n/format";
 import { ArrowLeftRightIcon, BanknoteIcon } from "@/lib/seichi-icons";
 import { daysBetweenISO } from "@/lib/dates";
-import { removeOfflineNotes, type OfflineNote } from "@/lib/offline-notes";
+import { noteTrip, removeOfflineNotes, type OfflineNote } from "@/lib/offline-notes";
 import { dayOf, isFlightDay, leavesToday, leavingDay } from "@/lib/trip-flights";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
 import { formatOriginal, formatRate } from "@/lib/trip-money";
@@ -37,13 +37,13 @@ import {
 	type TripTask,
 } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
+import NotedSheet from "./NotedSheet";
 import TripBudgetCard from "./TripBudgetCard";
 import TripCashSheet from "./TripCashSheet";
 import TripDelete from "./TripDelete";
 import TripExpenseSheet from "./TripExpenseSheet";
 import TripGroupSheet from "./TripGroupSheet";
 import TripLimitSheet from "./TripLimitSheet";
-import TripNotedSheet from "./TripNotedSheet";
 import { usePersonName, useTripDates } from "./TripPieces";
 import TripRefundSheet from "./TripRefundSheet";
 import TripSheet from "./TripSheet";
@@ -52,12 +52,14 @@ import TripStopsSection from "./TripStopsSection";
 import TripTasks from "./TripTasks";
 import TripTaskSheet from "./TripTaskSheet";
 import { useClientClock, useClientToday } from "./useClientNow";
-import { useOfflineNotes } from "./useOfflineNotes";
+import { usePendingNotes } from "./useOfflineNotes";
 
 type Panel =
 	| { kind: "trip"; budget?: boolean }
 	| { kind: "expense"; expense: TripExpense | null }
 	| { kind: "toConfirm" }
+	/** Un id dall'indirizzo che non è di una voce: un'annotazione, che si legge solo dal telefono. */
+	| { kind: "asked"; id: string }
 	/** L'annotazione intera: tolta dal telefono appena è salva, il pannello resta fino alla spunta. */
 	| { kind: "note"; note: OfflineNote; fromList: boolean }
 	| { kind: "refund"; refund: TripExpense | Payment }
@@ -86,7 +88,7 @@ function initialPanel(trip: Trip, param: string | undefined): Panel | null {
 	if (!param || trip.closed) return null;
 	if (param === NEW_EXPENSE) return { kind: "expense", expense: null };
 	const entry = trip.expenses.find((e) => e.id === param);
-	return entry ? panelFor(entry) : null;
+	return entry ? panelFor(entry) : { kind: "asked", id: param };
 }
 
 /**
@@ -100,6 +102,7 @@ function initialPanel(trip: Trip, param: string | undefined): Panel | null {
 export default function TripDetailClient({
 	trip,
 	account,
+	openTrips,
 	myName,
 	openExpense,
 	serverToday,
@@ -107,6 +110,8 @@ export default function TripDetailClient({
 	trip: Trip;
 	/** L'id di chi è entrato: le annotazioni sul telefono sono le sue. */
 	account: string;
+	/** Gli id dei viaggi aperti. */
+	openTrips: string[];
 	myName: string | null;
 	openExpense?: string;
 	serverToday: string;
@@ -125,17 +130,12 @@ export default function TripDetailClient({
 	const sheetRef = useRef<HTMLDivElement>(null);
 	useInkDrop(trip.expenses, sheetRef);
 
-	/*
-	 * Un'annotazione ha già l'id della sua spesa. Se la risposta del server si è persa la spesa è
-	 * qui, e l'annotazione se ne va da sola: riproposta, sembrerebbe ancora da salvare (#309).
-	 */
-	const noted = useOfflineNotes(account);
-	const isSaved = (note: OfflineNote) => trip.expenses.some((e) => e.id === note.id);
-	const notes = noted.filter((note) => !isSaved(note));
-	const savedNotes = noted.filter(isSaved).map((note) => note.id).join(",");
-	useEffect(() => {
-		if (savedNotes) removeOfflineNotes(account, savedNotes.split(","));
-	}, [account, savedNotes]);
+	// Fuori restano quelle che in home diventano un movimento (#351): annotate fuori, o di un viaggio che si è chiuso.
+	const notes = usePendingNotes(account, trip.expenses.map((e) => e.id)).filter((note) => noteTrip(note, openTrips, trip.id) !== null);
+	if (panel?.kind === "asked" && hydrated) {
+		const note = notes.find((n) => n.id === panel.id);
+		setPanel(note ? { kind: "note", note, fromList: false } : null);
+	}
 	// L'elenco rimasto vuoto si chiude: l'ultima l'ha eliminata chi lo guarda, o un'altra scheda.
 	if (panel?.kind === "toConfirm" && notes.length === 0) setPanel(null);
 
@@ -503,7 +503,7 @@ export default function TripDetailClient({
 			{hydrated && panel?.kind === "trip" && <TripSheet trip={trip} focusBudget={panel.budget} onClose={closePanel} />}
 			{hydrated && panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={panel.expense} onClose={closePanel} />}
 			{hydrated && panel?.kind === "toConfirm" && (
-				<TripNotedSheet notes={notes} onPick={(note) => void swapPanel({ kind: "note", note, fromList: true })} onClose={closePanel} />
+				<NotedSheet notes={notes} onPick={(note) => void swapPanel({ kind: "note", note, fromList: true })} onClose={closePanel} />
 			)}
 			{hydrated && panel?.kind === "note" && (
 				<TripExpenseSheet

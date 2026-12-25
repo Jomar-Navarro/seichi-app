@@ -23,7 +23,8 @@ import { ACCOUNT_ICON_FALLBACK, ACCOUNT_TYPE_ICON, accountColor } from "@/lib/ac
 import FrequencySelector from "@/components/UI/FrequencySelector";
 import { SwitchVisual } from "@/components/UI/Switch";
 import { categoryTypeFor, TIPO_INK } from "@/lib/transaction-utils";
-import { currencySymbol, formatMoney } from "@/lib/i18n/format";
+import { currencySymbol, fill, formatMoney } from "@/lib/i18n/format";
+import { currencyPlural } from "@/lib/trip-money";
 import AttachmentPicker, {
 	type AttachmentPickerHandle,
 } from "@/components/features/AttachmentPicker";
@@ -34,7 +35,7 @@ import {
 	deleteTransaction,
 	createRecurringRule,
 } from "@/app/(main)/action";
-import { useUIStore } from "@/store/useUIStore";
+import { useUIStore, type NotedMovement } from "@/store/useUIStore";
 import DatePicker from "@/components/UI/DatePicker";
 import { announce } from "@/components/UI/Announcer";
 import { useI18n } from "@/components/features/I18nProvider";
@@ -89,6 +90,10 @@ interface TransactionFormProps {
 	onWrite: (createdId?: string | null) => void;
 	/** Il riepilogo in cima riporta al tastierino (30d). */
 	onEditAmount: () => void;
+	/** La spesa annotata senza rete da cui il movimento nasce (#351): non si salva da sola. */
+	noted?: NotedMovement;
+	/** Quanto era, se era in un'altra valuta: l'importo in cima è da scrivere. */
+	foreign?: string | null;
 }
 
 export default function TransactionForm({
@@ -98,6 +103,8 @@ export default function TransactionForm({
 	createdId,
 	onWrite,
 	onEditAmount,
+	noted,
+	foreign = null,
 }: TransactionFormProps) {
 	const { t, locale, currency } = useI18n();
 	const isEditing = !!transaction;
@@ -108,6 +115,8 @@ export default function TransactionForm({
 	 * aggiornamento in una regola nuova.
 	 */
 	const exists = isEditing || createdId !== null;
+	/** L'annotazione c'è ancora: salvata, resta il movimento. */
+	const jotted = createdId === null ? noted : undefined;
 	/*
 	 * ⚠️ La categoria si ricorda PER TIPO di categoria (#122). Il form ora
 	 * sopravvive al ritorno alla griglia dei tipi, e una sola `categoryId`
@@ -125,10 +134,10 @@ export default function TransactionForm({
 	const setCategoryId = (id: string | null) =>
 		setCategoryByType((prev) => ({ ...prev, [categoryKey]: id }));
 	const [description, setDescription] = useState<string | null>(
-		transaction?.notes ?? null,
+		transaction?.notes ?? (noted?.note.notes || null),
 	);
 	const [date, setDate] = useState(() =>
-		transaction ? new Date(transaction.date) : new Date(),
+		transaction ? new Date(transaction.date) : noted ? new Date(noted.note.at) : new Date(),
 	);
 	/*
 	 * ⚠️ `accountId` parte da `null` anche in creazione, e viene riempito quando
@@ -339,8 +348,11 @@ export default function TransactionForm({
 	 * il disinvestimento, i due tipi che il CHECK esclude (`canRepeat`). Lo
 	 * stesso vale per un movimento che esiste già: "Salva" lo aggiorna, non crea
 	 * una regola.
+	 *
+	 * E per una spesa annotata senza rete (#351): una regola non prende l'id
+	 * dell'annotazione, e una conferma ripetuta ne creerebbe due.
 	 */
-	const repeatable = canRepeat(selectedType.id);
+	const repeatable = canRepeat(selectedType.id) && !noted;
 	const recurring = isRecurring && repeatable && !exists;
 	/*
 	 * Le ricevute appartengono a un MOVIMENTO. Un trasferimento non ha scontrino;
@@ -443,6 +455,7 @@ export default function TransactionForm({
 							date.toISOString(),
 							accountId,
 							effectiveToAccountId,
+							jotted?.note.id,
 						);
 
 			if (result?.error) {
@@ -450,6 +463,8 @@ export default function TransactionForm({
 				return;
 			}
 			saved = true;
+			// ⚠️ Dal telefono si toglie solo dopo il sì del server, e subito: a pannello chiuso l'app può non esserci più.
+			jotted?.forget();
 
 			// #173 — regola salvata, movimento già dovuto non scritto: il
 			// pannello resta aperto con la frase e «Chiudi». Niente ricevute da
@@ -587,6 +602,19 @@ export default function TransactionForm({
 		}
 	}
 
+	/** Butta l'annotazione: niente è ancora un movimento, e il server non c'entra. */
+	function handleForget() {
+		if (!jotted || isSaving) return;
+		if (!jotted.forget()) {
+			setSaveError(t.trips.errors.deleteFailed);
+			setIsDeleteConfirm(false);
+			return;
+		}
+		announce(t.trips.offline.deleted);
+		if (jotted.toList) jotted.toList();
+		else closeTransactionModal();
+	}
+
 	// Solo ciò che il `Select` mostra: la categoria del movimento non si spaccia
 	// per una riga intera di `categories`, con un `user_id` inventato (#157).
 	const effectiveCategoryList: CategoryOptionSource[] =
@@ -710,6 +738,11 @@ export default function TransactionForm({
 						</span>
 						<AmountSummary amount={amount} currency={currency} symbol={currencySymbol(currency, locale)} />
 					</button>
+					{foreign && (
+						<p className="-mt-2 mb-1 text-note text-center text-muted text-balance">
+							{fill(t.trips.offline.foreignHint, { amount: foreign, currency: currencyPlural(currency, locale) })}
+						</p>
+					)}
 
 					{/*
 						Categoria — assente sui trasferimenti, dove il posto lo prendono i
@@ -931,7 +964,7 @@ export default function TransactionForm({
 					<Button onClick={closeTransactionModal} className="w-full">
 						{t.common.close}
 					</Button>
-				) : isEditing && isDeleteConfirm ? (
+				) : (isEditing || jotted) && isDeleteConfirm ? (
 					/*
 						La conferma, nello stesso posto (scheda §5): «Annulla» secondario e
 						«Elimina movimento» pieno aka, l'unico bottone pieno rosso dell'app.
@@ -940,8 +973,8 @@ export default function TransactionForm({
 						<Button variant="secondary" onClick={() => setIsDeleteConfirm(false)} className="flex-1 whitespace-nowrap">
 							{t.common.cancel}
 						</Button>
-						<Button variant="danger" onClick={handleDelete} disabled={isSaving} className="flex-1 whitespace-nowrap">
-							{isSaving ? t.common.deleting : t.transactions.form.delete}
+						<Button variant="danger" onClick={jotted ? handleForget : handleDelete} disabled={isSaving} className="flex-1 whitespace-nowrap">
+							{isSaving ? t.common.deleting : jotted ? t.trips.offline.delete : t.transactions.form.delete}
 						</Button>
 					</ConfirmActions>
 				) : isEditing ? (
@@ -984,6 +1017,17 @@ export default function TransactionForm({
 						disabled={!isValid}
 						className="w-full"
 					/>
+				)}
+				{/* Sotto «Salva», con le parole intere: ciò che se ne va non è un movimento (com'è nel viaggio, `EntryFooter`). */}
+				{jotted && !isDeleteConfirm && (
+					<button
+						type="button"
+						onClick={() => setIsDeleteConfirm(true)}
+						disabled={isSaving}
+						className="self-center min-h-11 -mt-1 px-3 rounded-full text-body font-medium text-aka-ink cursor-pointer disabled:opacity-50 active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+					>
+						{t.trips.offline.delete}
+					</button>
 				)}
 			</WizardFooter>
 		</>

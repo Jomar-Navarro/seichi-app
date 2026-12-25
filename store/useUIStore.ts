@@ -2,12 +2,24 @@ import { create } from "zustand";
 import type { Transaction } from "@/types";
 import type { InkDrop } from "@/lib/ink-drop";
 import type { JourneyPreview } from "@/lib/journey";
+import type { OfflineNote } from "@/lib/offline-notes";
 import type { Trip } from "@/lib/trips";
+
+/** Una spesa annotata senza rete che diventa un movimento (#351). */
+export interface NotedMovement {
+	note: OfflineNote;
+	/** Toglie l'annotazione dal telefono; `false` se il telefono rifiuta. */
+	forget: () => boolean;
+	/** L'elenco da cui si è arrivati, se c'era. */
+	toList?: () => void;
+}
 
 interface UIStore {
 	isTransactionModalOpen: boolean;
 	selectedTransactionType: string | null;
 	editingTransaction: Transaction | null;
+	/** L'annotazione con cui il pannello nasce già scritto, o `null`. */
+	notedMovement: NotedMovement | null;
 	recurringDefault: boolean;
 	transactionSavedAt: number;
 	/**
@@ -71,6 +83,7 @@ interface UIStore {
 	closeTransactionModal: () => void;
 	setTransactionType: (type: string | null) => void;
 	openEditModal: (transaction: Transaction) => void;
+	openNotedMovement: (noted: NotedMovement) => void;
 	/** `savedId`: il movimento scritto, nuovo o corretto, che riceverà la goccia. */
 	notifyTransactionSaved: (savedId?: string) => void;
 	/** Toglie la goccia, se è ancora quella di `id`: l'ha già posata una lista. */
@@ -135,6 +148,7 @@ export const useUIStore = create<UIStore>((set, get) => {
 		isTransactionModalOpen: false,
 		selectedTransactionType: null,
 		editingTransaction: null,
+		notedMovement: null,
 		recurringDefault: false,
 		transactionSavedAt: 0,
 		inkDrop: null,
@@ -153,17 +167,26 @@ export const useUIStore = create<UIStore>((set, get) => {
 		// `tsc` non lo vede, perché `() => void` accetta una funzione con un
 		// parametro opzionale.
 		openTransactionModal: (recurring = false) =>
-			set({ isTransactionModalOpen: true, editingTransaction: null, recurringDefault: recurring === true }),
+			set({ isTransactionModalOpen: true, editingTransaction: null, notedMovement: null, recurringDefault: recurring === true }),
 		closeTransactionModal: () =>
 			set({
 				isTransactionModalOpen: false,
 				selectedTransactionType: null,
 				editingTransaction: null,
+				notedMovement: null,
 				recurringDefault: false,
 			}),
 		setTransactionType: (type) => set({ selectedTransactionType: type }),
 		openEditModal: (transaction) =>
-			set({ isTransactionModalOpen: true, editingTransaction: transaction, recurringDefault: false }),
+			set({ isTransactionModalOpen: true, editingTransaction: transaction, notedMovement: null, recurringDefault: false }),
+		openNotedMovement: (noted) =>
+			set({
+				isTransactionModalOpen: true,
+				selectedTransactionType: "spesa",
+				editingTransaction: null,
+				notedMovement: noted,
+				recurringDefault: false,
+			}),
 		/*
 		 * ⚠️ `typeof === "string"`, non il valore così com'è: passata come handler
 		 * nudo riceverebbe un evento (la stessa trappola di `openTransactionModal`).
