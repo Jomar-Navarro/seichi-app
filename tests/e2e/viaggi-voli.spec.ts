@@ -14,7 +14,11 @@ import { day, pickDay, POINT, seedFlight as flight, seedStop as stop, seedStopsT
  *   v2 · `flying` sempre falso in `TripDetailClient`: cade «il giorno della partenza», su «Si parte oggi»;
  *   v3 · `useClientClock()` che dice solo il giorno: cade «il giorno della partenza», dopo l'atterraggio;
  *   v4 · il giorno di arrivo scelto a mano che non segue la partenza: cade «spostando la partenza»;
- *   v5 · il fuoco che non passa al volo nuovo in `FlightReading`: cade «dallo scalo».
+ *   v5 · il fuoco che non passa al volo nuovo in `FlightReading`: cade «dallo scalo»;
+ *   v6 · in `TripFlightForm` il giorno di arrivo salvato che vale come scelto a mano: cade
+ *        «spostando la partenza», sul volo che passa la mezzanotte;
+ *   v7 · la coincidenza persa cercata fra i soli voli mostrati, in `TripStopsSection`: cade
+ *        «spostando la partenza», atterrato il primo.
  */
 test.use({ timezoneId: "UTC" });
 
@@ -150,6 +154,12 @@ test("spostando la partenza l'arrivo la segue, una coincidenza persa si dice, e 
 	await expect(rows(page).nth(0)).toHaveText(/^Roma → Helsinki.*18:00–22:30/);
 	await expect(rows(page).nth(1)).toHaveText(/^Helsinki → Tokyo.*Parte prima che arrivi l'altro volo$/);
 
+	// Atterrati a Helsinki, il secondo è partito da un pezzo: non ci si è sopra.
+	await clock(page, `${day(0)}T23:00`);
+	await open(page, `/viaggi/${id}`);
+	await expect(brief(page).getByRole("link", { name: /^Helsinki → Tokyo/ })).toHaveText(/Coincidenza persa · AY73\s*17:30$/);
+	await open(page, `/viaggi/${id}/tappe`);
+
 	await rows(page).nth(1).click();
 	await expect(sheet(page, "Helsinki → Tokyo").getByRole("button", { name: /^Parte prima che arrivi l'altro volo\s*Si arriva da Roma alle 22:30/ })).toBeVisible();
 	await sheet(page, "Helsinki → Tokyo").getByRole("button", { name: "Modifica" }).click();
@@ -165,6 +175,15 @@ test("spostando la partenza l'arrivo la segue, una coincidenza persa si dice, e 
 	expect(await account.rest("GET", "trip_flights?flight_number=eq.AY73&select=departs_at,arrives_at")).toEqual([
 		{ departs_at: `${day(-2)}T14:00:00`, arrives_at: `${day(-2)}T13:40:00` },
 	]);
+
+	// Ritarda ancora e atterra dopo la mezzanotte: il giorno di arrivo, mai scelto a mano, cambia da sé.
+	await rows(page).nth(0).click();
+	await sheet(page, "Roma → Helsinki").getByRole("button", { name: "Modifica" }).click();
+	await edit.getByLabel("Parte alle").fill("2200");
+	await edit.getByLabel("Arriva alle").fill("0030");
+	await edit.getByRole("button", { name: "Salva volo" }).click();
+	await expect(edit).toHaveCount(0);
+	expect(await account.rest("GET", "trip_flights?flight_number=eq.AY1762&select=arrives_at")).toEqual([{ arrives_at: `${day(-1)}T00:30:00` }]);
 
 	await rows(page).nth(0).click();
 	await sheet(page, "Roma → Helsinki").getByRole("button", { name: "Modifica" }).click();
