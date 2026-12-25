@@ -910,6 +910,8 @@ export const en: Dictionary = {
 			layoverBefore: "Before it, a {time} layover",
 			layoverBeforeHint: "You land from {place} at {time}",
 			misses: "Leaves before the other flight lands",
+			missesNext: "The next flight leaves before this one lands",
+			missed: "Missed connection",
 			before: { one: "Leaves {n} day before the trip", other: "Leaves {n} days before the trip" },
 			after: { one: "Lands {n} day after the trip", other: "Lands {n} days after the trip" },
 			status: "Flight status",

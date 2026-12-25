@@ -10,7 +10,7 @@ import { returnToTrip, tapToStops } from "@/components/UI/stops-motion";
 import TextAction from "@/components/UI/TextAction";
 import { countLabel } from "@/lib/flight-words";
 import { fill } from "@/lib/i18n/format";
-import { dayOf, inFlight, layover, timeOf, tripBrief, tripCount, whereNow, type TripFlight } from "@/lib/trip-flights";
+import { dayOf, inFlight, layover, missesConnection, timeOf, tripBrief, tripCount, whereNow, type TripFlight } from "@/lib/trip-flights";
 import { lodgingMissing } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
@@ -61,14 +61,17 @@ export default function TripStopsSection({ trip, clock }: { trip: Trip; clock: s
 		const current = here?.kind === "flight" && here.flight.id === flight.id;
 		const flying = current && inFlight(flight, clock);
 		const wait = last && layover(last, flight);
+		const missed = last !== null && missesConnection(last, flight);
 		const today = dayOf(flight.departs_at) === day;
-		const when = flying
-			? t.trips.flights.flying
-			: wait !== null
-				? flightWords.layover(wait)
-				: current
-					? today && t.trips.stops.today
-					: next;
+		const when = missed
+			? t.trips.flights.missed
+			: flying
+				? t.trips.flights.flying
+				: wait !== null
+					? flightWords.layover(wait)
+					: current
+						? today && t.trips.stops.today
+						: next;
 		// L'ora sta a destra solo se è di oggi: negli altri giorni lì c'è la data. Lo scalo la dice già.
 		const at = !today && !flying && wait === null && fill(t.trips.flights.at, { time: timeOf(flight.departs_at) });
 		const right = flying

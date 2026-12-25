@@ -79,8 +79,15 @@ export default function TripFlightForm({
 	const [to, setTo] = useState<Spot>(flight?.to ?? NOWHERE);
 	const [leavesOn, setLeavesOn] = useState(flight ? dayOf(flight.departs_at) : (proposal.day ?? ""));
 	const [leavesAt, setLeavesAt] = useState(flight ? timeOf(flight.departs_at) : "");
-	/** Il giorno di arrivo scelto a mano; `null` finché vale quello proposto. */
-	const [landsOn, setLandsOn] = useState(flight ? dayOf(flight.arrives_at) : null);
+	/**
+	 * Il giorno di arrivo scelto a mano; `null` finché vale quello proposto. Modificando un volo è
+	 * scelto solo se è diverso dalla proposta: se no, con un ritardo oltre la mezzanotte, resterebbe ieri.
+	 */
+	const [landsOn, setLandsOn] = useState(() => {
+		if (!flight) return null;
+		const day = dayOf(flight.arrives_at);
+		return day === arrivalDay(flight.from, flight.to, flight.departs_at, timeOf(flight.arrives_at)) ? null : day;
+	});
 	const [landsAt, setLandsAt] = useState(flight ? timeOf(flight.arrives_at) : "");
 	const [number, setNumber] = useState(flight?.flight_number ?? "");
 	const [notes, setNotes] = useState(flight?.notes ?? "");
@@ -104,22 +111,24 @@ export default function TripFlightForm({
 		notes: notes.trim() || null,
 	};
 
+	// Mentre si scrive l'ora conta solo se è finita, o le frasi cambierebbero a ogni cifra.
+	const at = clockOf(leavesOn, parseTime(leavesAt));
+	const draft = at === null ? null : { ...fields, departs_at: at, arrives_at: arrives ?? at };
+	const { before, after } = draft ? flightsAround(stops, [...others, draft], id) : { before: null, after: null };
 	/** Sotto la partenza: lo scalo dal volo di prima, o da dove viene la proposta finché è lei. */
 	const leavingHint = () => {
-		// Mentre si scrive l'ora conta solo se è finita, o la frase cambierebbe a ogni cifra.
-		const at = clockOf(leavesOn, parseTime(leavesAt));
-		if (at) {
-			const draft = { ...fields, departs_at: at, arrives_at: arrives ?? at };
-			const { before } = flightsAround(stops, [...others, draft], id);
-			if (before && missesConnection(before, draft)) return `${labels.misses}.`;
-			const wait = before && layover(before, draft);
+		if (draft && before) {
+			if (missesConnection(before, draft)) return `${labels.misses}.`;
+			const wait = layover(before, draft);
 			if (wait !== null) return `${words.layover(wait)}.`;
 		}
 		if (!proposal.from || from.place !== proposal.from.place || leavesOn !== proposal.day) return null;
 		return fill(proposal.why === "return" ? labels.proposedReturn : labels.proposedNext, { place: proposal.from.place });
 	};
 	const leaving = leavingHint();
-	const timesError = departs && arrives && parseTime(leavesAt) && parseTime(landsAt) ? flightTimesError({ departs_at: departs, arrives_at: arrives }) : null;
+	const landed = draft !== null && arrives !== null && parseTime(landsAt) !== null;
+	const timesError = landed ? flightTimesError(draft) : null;
+	const missesNext = landed && after !== null && missesConnection(draft, after);
 
 	const tooLong = (place: string) => (notesLength(place) > STOP_PLACE_MAX ? fill(t.trips.stops.placeInvalid, { max: STOP_PLACE_MAX }) : undefined);
 	const fromError = tooLong(fields.from.place);
@@ -177,7 +186,7 @@ export default function TripFlightForm({
 							{timesError === "early" ? labels.tooEarly : labels.tooLate}
 						</p>
 					) : (
-						<p className="text-note text-muted">{labels.localTimes}</p>
+						<p className="text-note text-muted">{missesNext ? `${labels.missesNext}.` : labels.localTimes}</p>
 					)}
 				</div>
 				<Field

@@ -68,10 +68,14 @@ export function samePlace(a: Place, b: FlightEnd): boolean {
 	return plainName(a.place) === plainName(b.place);
 }
 
+/** Oltre le 24 ore non è uno scalo: è una sosta, e si scrive come tappa. */
+const LAYOVER_LIMIT = 24 * 60;
+
 /**
  * Per ora di partenza, a parità com'erano. Poi il cambio di data: un volo che sull'orologio
  * arriva prima di partire si porta dietro chi riparte da lì dopo il suo arrivo, anche se
- * l'ora di quella partenza viene prima della sua.
+ * l'ora di quella partenza viene prima della sua. E infine i ritardi: un volo spostato dopo la
+ * partenza di quello che lo continua resta prima di lui, o la coincidenza persa non si vedrebbe.
  */
 export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
 	const ordered = [...flights].sort((a, b) => (a.departs_at < b.departs_at ? -1 : a.departs_at > b.departs_at ? 1 : 0));
@@ -87,6 +91,14 @@ export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
 			ordered.splice(ordered.indexOf(next), 1);
 			ordered.splice(ordered.indexOf(anchor) + 1, 0, next);
 			anchor = next;
+		}
+	}
+	for (let i = 1; i < ordered.length; i++) {
+		const [next, late] = [ordered[i - 1], ordered[i]];
+		const missed = minutesBetween(next.departs_at, late.arrives_at);
+		// Un'andata e ritorno atterra anche lei da dove è partita, ma il primo arriva dove parte il secondo.
+		if (samePlace(late.to, next.from) && !samePlace(next.to, late.from) && missed > 0 && missed < LAYOVER_LIMIT) {
+			ordered.splice(i - 1, 2, late, next);
 		}
 	}
 	return ordered;
@@ -125,9 +137,6 @@ export function flightsByGap(stops: readonly TripStop[], flights: readonly TripF
 	}
 	return gaps;
 }
-
-/** Oltre le 24 ore non è uno scalo: è una sosta, e si scrive come tappa. */
-const LAYOVER_LIMIT = 24 * 60;
 
 /** I minuti di scalo fra `a` e `b`, o `null` se non è uno scalo. */
 export function layover(a: TripFlight, b: TripFlight): number | null {
@@ -235,7 +244,8 @@ export function tripBrief(stops: readonly TripStop[], flights: readonly TripFlig
 	if (here) return onwards(all.findIndex((gap) => gap.includes(here.flight)));
 
 	const ahead = onwards(Math.max(0, all.findLastIndex((gap) => gap.some((f) => ends(f) <= clock))));
-	if (ahead.length === 0) return stops.map((_, i) => stopItem(i)).slice(-2);
+	// Tutto finito: le ultime due tappe, o gli ultimi due voli se di tappe non ce ne sono.
+	if (ahead.length === 0) return (stops.length > 0 ? stops.map((_, i) => stopItem(i)) : all.flat().map(flightItem)).slice(-2);
 	// Una tappa sola, senza voli prima: anche la successiva, come quando voli non ce ne sono.
 	return ahead[0].kind === "stop" ? [ahead[0], ...onwards(ahead[0].index + 1)] : ahead;
 }
@@ -248,6 +258,12 @@ export function isFlightDay(flights: readonly TripFlight[], day: string): boolea
 /** Il giorno in cui si parte da casa: quello del primo volo, se viene prima del viaggio. */
 export function leavingDay(startDate: string, flights: readonly TripFlight[]): string {
 	return flights.reduce((day, f) => (firstDay(f) < day ? firstDay(f) : day), startDate);
+}
+
+/** Oggi si parte da casa, finché di quel giorno resta un volo da prendere o da finire. */
+export function leavesToday(startDate: string, flights: readonly TripFlight[], clock: string): boolean {
+	const today = dayOf(clock);
+	return today === leavingDay(startDate, flights) && flights.some((f) => firstDay(f) === today && clock < ends(f));
 }
 
 export interface ProposedFlight {

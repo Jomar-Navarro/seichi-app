@@ -13,7 +13,7 @@ import { day, pickDay, POINT, seedFlight as flight, seedStop as stop, seedStopsT
  *        sulla durata dello scalo;
  *   v2 · `flying` sempre falso in `TripDetailClient`: cade «il giorno della partenza», su «Si parte oggi»;
  *   v3 · `useClientClock()` che dice solo il giorno: cade «il giorno della partenza», dopo l'atterraggio;
- *   v4 · il giorno di arrivo che non segue la partenza: cade «spostando la partenza»;
+ *   v4 · il giorno di arrivo scelto a mano che non segue la partenza: cade «spostando la partenza»;
  *   v5 · il fuoco che non passa al volo nuovo in `FlightReading`: cade «dallo scalo».
  */
 test.use({ timezoneId: "UTC" });
@@ -138,17 +138,32 @@ test("spostando la partenza l'arrivo la segue, una coincidenza persa si dice, e 
 	await clock(page, `${day(0)}T08:00`);
 	await login(page, account);
 	await open(page, `/viaggi/${id}/tappe`);
-	await rows(page).nth(1).click();
-	await sheet(page, "Helsinki → Tokyo").getByRole("button", { name: "Modifica" }).click();
 	const edit = sheet(page, "Modifica volo");
+	// Il primo ritarda, e ora parte dopo quello che lo continua: resta prima di lui.
+	await rows(page).nth(0).click();
+	await sheet(page, "Roma → Helsinki").getByRole("button", { name: "Modifica" }).click();
+	await edit.getByLabel("Parte alle").fill("1800");
+	await edit.getByLabel("Arriva alle").fill("2230");
+	await expect(edit.getByText("Il volo dopo parte prima che questo arrivi.")).toBeVisible();
+	await edit.getByRole("button", { name: "Salva volo" }).click();
+	await expect(edit).toHaveCount(0);
+	await expect(rows(page).nth(0)).toHaveText(/^Roma → Helsinki.*18:00–22:30/);
+	await expect(rows(page).nth(1)).toHaveText(/^Helsinki → Tokyo.*Parte prima che arrivi l'altro volo$/);
+
+	await rows(page).nth(1).click();
+	await expect(sheet(page, "Helsinki → Tokyo").getByRole("button", { name: /^Parte prima che arrivi l'altro volo\s*Si arriva da Roma alle 22:30/ })).toBeVisible();
+	await sheet(page, "Helsinki → Tokyo").getByRole("button", { name: "Modifica" }).click();
 	await edit.getByLabel("Parte alle").fill("1400");
 	await expect(edit.getByText("Parte prima che arrivi l'altro volo.")).toBeVisible();
 	await pickDay(edit, "Parte il", day(-1));
-	await expect(edit.getByText("Scalo di 23 h 5 min.")).toBeVisible();
+	await expect(edit.getByText("Scalo di 15 h 30 min.")).toBeVisible();
+	// Il giorno proposto segue la partenza, e quello scelto a mano anche: il volo dura quanto prima.
+	await pickDay(edit, "Arriva il", day(-1));
+	await pickDay(edit, "Parte il", day(-2));
 	await edit.getByRole("button", { name: "Salva volo" }).click();
 	await expect(edit).toHaveCount(0);
 	expect(await account.rest("GET", "trip_flights?flight_number=eq.AY73&select=departs_at,arrives_at")).toEqual([
-		{ departs_at: `${day(-1)}T14:00:00`, arrives_at: `${day(-2)}T13:40:00` },
+		{ departs_at: `${day(-2)}T14:00:00`, arrives_at: `${day(-2)}T13:40:00` },
 	]);
 
 	await rows(page).nth(0).click();

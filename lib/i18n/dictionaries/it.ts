@@ -1312,6 +1312,9 @@ export const it = {
 			layoverBefore: "Prima, scalo di {time}",
 			layoverBeforeHint: "Si arriva da {place} alle {time}",
 			misses: "Parte prima che arrivi l'altro volo",
+			missesNext: "Il volo dopo parte prima che questo arrivi",
+			/** Nella pagina del viaggio, dove la frase intera non ci sta. */
+			missed: "Coincidenza persa",
 			before: { one: "Parte {n} giorno prima del viaggio", other: "Parte {n} giorni prima del viaggio" },
 			after: { one: "Arriva {n} giorno dopo il viaggio", other: "Arriva {n} giorni dopo il viaggio" },
 			status: "Stato del volo",

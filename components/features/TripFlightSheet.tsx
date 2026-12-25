@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronRight, Plane, Radar, TextAlignStart } from "lucide-react";
+import { ChevronRight, CircleAlert, Plane, Radar, TextAlignStart } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import CommandRow from "@/components/UI/CommandRow";
 import { StoneGroup } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
 import { fill, formatDate } from "@/lib/i18n/format";
-import { dayOf, flightsAround, layover, timeOf, type TripFlight } from "@/lib/trip-flights";
+import { dayOf, flightsAround, layover, missesConnection, timeOf, type TripFlight } from "@/lib/trip-flights";
 import type { Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
 import TripFlightForm from "./TripFlightForm";
@@ -70,6 +70,8 @@ function FlightReading({ trip, flight, onShow }: { trip: Trip; flight: TripFligh
 	const { before, after } = flightsAround(trip.stops, trip.flights, flight.id);
 	const waited = before && layover(before, flight);
 	const wait = after && layover(flight, after);
+	const late = before !== null && missesConnection(before, flight);
+	const missesNext = after !== null && missesConnection(flight, after);
 	const { flight_number: number, notes } = flight;
 
 	// Passando all'altro volo la riga toccata sparisce, e il fuoco con lei.
@@ -92,18 +94,20 @@ function FlightReading({ trip, flight, onShow }: { trip: Trip; flight: TripFligh
 				</span>
 				<Terminal at={flight.arrives_at} place={flight.to.place} end />
 			</div>
-			{(waited !== null || wait !== null || number || notes) && (
+			{(waited !== null || late || wait !== null || missesNext || number || notes) && (
 				<StoneGroup>
-					{before && waited !== null && (
+					{before && (waited !== null || late) && (
 						<LayoverRow
-							title={fill(t.trips.flights.layoverBefore, { time: words.duration(waited) })}
+							missed={late}
+							title={waited === null ? t.trips.flights.misses : fill(t.trips.flights.layoverBefore, { time: words.duration(waited) })}
 							detail={fill(t.trips.flights.layoverBeforeHint, { place: before.from.place, time: timeOf(before.arrives_at) })}
 							onClick={() => onShow(before)}
 						/>
 					)}
-					{after && wait !== null && (
+					{after && (wait !== null || missesNext) && (
 						<LayoverRow
-							title={words.layover(wait)}
+							missed={missesNext}
+							title={wait === null ? t.trips.flights.missesNext : words.layover(wait)}
 							detail={fill(after.flight_number ? t.trips.flights.layoverNext : t.trips.flights.layoverNextPlain, {
 								number: after.flight_number ?? "",
 								place: after.to.place,
@@ -140,16 +144,16 @@ function Terminal({ at, place, end = false }: { at: string; place: string; end?:
 	);
 }
 
-/** Lo scalo, e il volo che gli sta dall'altra parte: toccandolo si legge lui. */
-function LayoverRow({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
+/** Lo scalo, o la coincidenza persa, e il volo che sta dall'altra parte: toccandolo si legge lui. */
+function LayoverRow({ missed, title, detail, onClick }: { missed: boolean; title: string; detail: string; onClick: () => void }) {
 	return (
 		<button
 			type="button"
 			onClick={onClick}
 			className="flex items-center gap-3.5 w-full min-h-14 px-5 py-3 text-left text-foreground cursor-pointer hover:bg-selected active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
 		>
-			<span aria-hidden className="w-5.5 shrink-0 flex justify-center text-muted">
-				<span className="w-2.5 h-2.5 rounded-full shadow-[inset_0_0_0_1.5px_currentColor]" />
+			<span aria-hidden className={`w-5.5 shrink-0 flex justify-center ${missed ? "" : "text-muted"}`}>
+				{missed ? <CircleAlert size={22} strokeWidth={1.5} /> : <span className="w-2.5 h-2.5 rounded-full shadow-[inset_0_0_0_1.5px_currentColor]" />}
 			</span>
 			<span className="flex-1 min-w-0 flex flex-col">
 				<span className="text-body font-medium">{title}</span>

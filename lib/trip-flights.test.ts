@@ -15,6 +15,7 @@ import {
 	isStorableFlight,
 	landingPlaces,
 	layover,
+	leavesToday,
 	leavingDay,
 	minutesBetween,
 	missesConnection,
@@ -138,9 +139,23 @@ describe("l'ordine", () => {
 		expect(ids(orderFlights([further, ON, EAST, NORTH]))).toEqual(["north", "east", "on", "further"]);
 	});
 
-	it("ma non chi è partito da lì prima del suo arrivo", () => {
+	it("chi parte da lì prima del suo arrivo sta dopo di lui: è una coincidenza persa", () => {
 		const early = flight("early", "Honolulu", "Hilo", at("16", "08:00"), at("16", "09:00"));
-		expect(ids(orderFlights([EAST, early]))).toEqual(["early", "east"]);
+		expect(ids(orderFlights([EAST, early]))).toEqual(["east", "early"]);
+		expect(missesConnection(EAST, early)).toBe(true);
+		// Il primo volo ritarda di mezza giornata, e ora parte dopo quello che doveva continuarlo.
+		const late = { ...AY1762, departs_at: at("02", "18:00"), arrives_at: at("02", "22:30") };
+		expect(ids(orderFlights([AY73, late]))).toEqual(["AY1762", "AY73"]);
+		expect(missesConnection(late, AY73)).toBe(true);
+		expect(flightsAround(STOPS, [AY73, late], "AY1762").after?.id).toBe("AY73");
+	});
+
+	it("un'andata e ritorno in giornata non è una coincidenza persa, né un volo di giorni prima", () => {
+		const out = flight("out", "Roma", "Milano", at("05", "10:00"), at("05", "11:00"));
+		const back = flight("back", "Milano", "Roma", at("05", "18:00"), at("05", "19:00"));
+		expect(ids(orderFlights([back, out]))).toEqual(["out", "back"]);
+		const days = flight("days", "Parigi", "Roma", at("09", "10:00"), at("09", "12:00"));
+		expect(ids(orderFlights([days, out]))).toEqual(["out", "days"]);
 	});
 });
 
@@ -359,7 +374,8 @@ describe("cosa mostrare nella pagina del viaggio", () => {
 	it("nessuna tappa: i voli che restano", () => {
 		expect(brief([], FLIGHTS, "2026-10-20T09:00")).toEqual(["AY1762", "AY73", "AY68", "AY1763"]);
 		expect(brief([], FLIGHTS, at("16", "09:00"))).toEqual(["AY68", "AY1763"]);
-		expect(brief([], FLIGHTS, at("18", "09:00"))).toEqual([]);
+		// Atterrati tutti, gli ultimi due: una sezione con un titolo e niente sotto sembrerebbe rotta.
+		expect(brief([], FLIGHTS, at("18", "09:00"))).toEqual(["AY68", "AY1763"]);
 		expect(brief([], [], at("05", "09:00"))).toEqual([]);
 	});
 });
@@ -375,6 +391,14 @@ describe("il giorno del volo", () => {
 		expect(leavingDay(TRIP.start_date, FLIGHTS)).toBe(day("02"));
 		expect(leavingDay(TRIP.start_date, [])).toBe(day("03"));
 		expect(leavingDay(TRIP.start_date, [AY68])).toBe(day("03"));
+	});
+
+	it("si parte oggi finché c'è un volo di oggi da prendere o da finire", () => {
+		const leaves = (clock: string, flights = [AY1762]) => leavesToday(TRIP.start_date, flights, clock);
+		expect([at("01", "09:00"), at("02", "00:00"), at("02", "14:54"), at("02", "14:55"), at("03", "09:00")].map((clock) => leaves(clock))).toEqual([false, true, true, false, false]);
+		// Nello scalo si sta ancora partendo; e il giorno d'inizio, senza un volo, non è una partenza.
+		expect(leaves(at("02", "15:30"), FLIGHTS)).toBe(true);
+		expect(leaves(at("03", "09:00"), [])).toBe(false);
 	});
 });
 

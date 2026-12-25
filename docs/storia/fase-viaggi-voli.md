@@ -45,6 +45,10 @@ diceva la prima tappa, dove si dorme il giorno dopo.
 - **«Lo stesso posto» sono due domande.** Haneda e Narita sono 60 km ma fanno uno scalo, quindi la
   distanza vale fino a 100. Guardando l'app coi posti veri, però, fra le scelte rapide mancava Kyoto: a 43
   km da Osaka contava come lei. Le prove non lo vedevano, perché usavano nomi senza punto.
+- **Un ritardo grande nascondeva la coincidenza persa** (revisione). Spostato dopo la partenza del
+  secondo, il primo volo gli finiva sotto, e nessuno dei due era più «il volo prima» dell'altro. E un
+  ritardo oltre la mezzanotte teneva il giorno d'arrivo salvato: ora un volo che si modifica lo ha
+  scelto a mano solo se è diverso da quello che si proporrebbe.
 - **Il giorno d'arrivo** si stima dalla longitudine dei due posti: su Helsinki–Tokyo dice «il giorno
   dopo», su un volo verso est nel Pacifico «lo stesso giorno, o quello prima».
 

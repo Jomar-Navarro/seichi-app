@@ -21,7 +21,7 @@ import { myPart } from "@/lib/plan";
 import { capitalize, fill, formatDate, formatMoney, plural, relativeDayLabel } from "@/lib/i18n/format";
 import { ArrowLeftRightIcon, BanknoteIcon } from "@/lib/seichi-icons";
 import { daysBetweenISO } from "@/lib/dates";
-import { dayOf, isFlightDay, leavingDay } from "@/lib/trip-flights";
+import { dayOf, isFlightDay, leavesToday, leavingDay } from "@/lib/trip-flights";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
 import { formatOriginal, formatRate } from "@/lib/trip-money";
 import {
@@ -129,7 +129,7 @@ export default function TripDetailClient({ trip, myName, openExpense, serverToda
 	const when =
 		!trip.closed && day < leaving
 			? plural(t.trips.daysLeft, daysBetweenISO(day, leaving), locale)
-			: flying && day === leaving
+			: !trip.closed && leavesToday(trip.start_date, trip.flights, clock)
 				? t.trips.flights.leavingToday
 				: dates(trip);
 	const remindersOf = (kind: TripTask["kind"]) => trip.tasks.filter((task) => task.kind === kind);
