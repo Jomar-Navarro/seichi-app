@@ -21,6 +21,7 @@ import { myPart } from "@/lib/plan";
 import { capitalize, fill, formatDate, formatMoney, plural, relativeDayLabel } from "@/lib/i18n/format";
 import { ArrowLeftRightIcon, BanknoteIcon } from "@/lib/seichi-icons";
 import { daysBetweenISO } from "@/lib/dates";
+import { dayOf, isFlightDay, leavingDay } from "@/lib/trip-flights";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
 import { formatOriginal, formatRate } from "@/lib/trip-money";
 import {
@@ -48,7 +49,7 @@ import TripSpending from "./TripSpending";
 import TripStopsSection from "./TripStopsSection";
 import TripTasks from "./TripTasks";
 import TripTaskSheet from "./TripTaskSheet";
-import { useClientToday } from "./useClientNow";
+import { useClientClock, useClientToday } from "./useClientNow";
 
 type Panel =
 	| { kind: "trip"; budget?: boolean }
@@ -118,8 +119,19 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 	 * telefono. Finché il browser non dice il suo giorno vale quello del server: sbaglia solo
 	 * intorno a mezzanotte, e la pagina non si riordina a ogni apertura.
 	 */
-	const day = today ?? serverToday;
+	const clock = useClientClock() ?? `${serverToday}T00:00`;
+	const day = dayOf(clock);
 	const before = !trip.closed && day < trip.start_date;
+	/** Nei giorni di volo le tappe salgono: in aeroporto si cercano loro (#340). */
+	const flying = !trip.closed && isFlightDay(trip.flights, day);
+	/** Si parte da casa col primo volo, che può essere il giorno prima del viaggio. */
+	const leaving = leavingDay(trip.start_date, trip.flights);
+	const when =
+		!trip.closed && day < leaving
+			? plural(t.trips.daysLeft, daysBetweenISO(day, leaving), locale)
+			: flying && day === leaving
+				? t.trips.flights.leavingToday
+				: dates(trip);
 	const remindersOf = (kind: TripTask["kind"]) => trip.tasks.filter((task) => task.kind === kind);
 
 	/** ⚠️ `?spesa=` si toglie alla chiusura, o ricaricando il pannello tornerebbe (#222). */
@@ -254,7 +266,7 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 			/>
 			<p className="mt-1 text-note text-muted">
 				{[
-					before ? plural(t.trips.daysLeft, daysBetweenISO(day, trip.start_date), locale) : dates(trip),
+					when,
 					...(alone ? [] : [trip.people.map((p) => name(p.person_id)).join(", ")]),
 				].join(" · ")}
 			</p>
@@ -269,7 +281,12 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 				<div className="flex flex-col gap-8">
 					<div className="flex flex-col gap-3">
 						<TripBudgetCard trip={trip} onSetBudget={() => setPanel({ kind: "trip", budget: true })} />
-						{before && tasks("my-5 flex lg:hidden")}
+						{(flying || before) && (
+							<div className={`my-5 flex flex-col gap-8 ${flying ? "" : "lg:hidden"}`}>
+								{flying && <TripStopsSection trip={trip} clock={clock} />}
+								{before && tasks("flex lg:hidden")}
+							</div>
+						)}
 						{(cashRow || !alone) && (
 							<StoneGroup>
 								{cash.length === 0 && cashRow && (
@@ -319,7 +336,7 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 							</>
 						)}
 					</div>
-					<TripStopsSection trip={trip} day={day} />
+					{!flying && <TripStopsSection trip={trip} clock={clock} />}
 					{tasks("hidden lg:flex")}
 				</div>
 
