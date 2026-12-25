@@ -11,7 +11,10 @@ import { AmountKeypad, AmountTyped, QuickAmounts } from "./AmountPad";
 import { useI18n } from "@/components/features/I18nProvider";
 import StepSheet, { useSteps, WizardFooter } from "./StepSheet";
 import type { StepId } from "./step-motion";
-import { currencySymbol, formatMoney } from "@/lib/i18n/format";
+import { currencySymbol, fill, formatMoney } from "@/lib/i18n/format";
+import { todayLocalISO } from "@/lib/dates";
+import { noteWhen } from "@/lib/offline-notes";
+import { formatOriginal } from "@/lib/trip-money";
 import {
 	amountErrorMessage,
 	applyAmountKey,
@@ -35,21 +38,22 @@ const QUICK_AMOUNTS = [5, 10, 20, 50, 100];
  * Questo componente lo rende il layout di `(main)`, quindi non c'è un genitore
  * che possa montarlo e smontarlo come fanno gli altri pannelli. Il guscio legge
  * lo store e monta il contenuto solo da aperto; la `key` distingue «modifica
- * questo movimento» da «nuovo», così passando dall'uno all'altro React rimonta
- * invece di riusare lo stato.
+ * questo movimento» da «nuovo» e da «annotato» (#351), così passando dall'uno
+ * all'altro React rimonta invece di riusare lo stato.
  */
 export default function TransactionModal() {
-	const { isTransactionModalOpen, editingTransaction } = useUIStore();
+	const { isTransactionModalOpen, editingTransaction, notedMovement } = useUIStore();
 
 	if (!isTransactionModalOpen) return null;
 
-	return <TransactionModalContent key={editingTransaction?.id ?? "new"} />;
+	return <TransactionModalContent key={editingTransaction?.id ?? notedMovement?.note.id ?? "new"} />;
 }
 
 function TransactionModalContent() {
 	const {
 		selectedTransactionType,
 		editingTransaction,
+		notedMovement,
 		closeTransactionModal,
 		setTransactionType,
 		notifyTransactionSaved,
@@ -72,6 +76,8 @@ function TransactionModalContent() {
 	 * ragione a schermo.
 	 */
 	const { step, goTo, carrierRef } = useSteps(() => {
+		// Una spesa annotata senza rete (#351) è già scritta: si parte dai dettagli.
+		if (notedMovement) return "form";
 		if (!editingTransaction) return "type";
 		const initial = parseAmountInput(formatAmountInput(editingTransaction.amount, locale), locale, currency);
 		return initial.status === "ok" ? "form" : "amount";
@@ -84,7 +90,7 @@ function TransactionModalContent() {
 	 * secondo). Il modale intero continua a montarsi e smontarsi: i passi sono
 	 * pagine dello stesso modulo.
 	 */
-	const [formReached, setFormReached] = useState(!!editingTransaction);
+	const [formReached, setFormReached] = useState(!!editingTransaction || !!notedMovement);
 	/**
 	 * L'id del movimento creato da QUESTO modale, ancora aperto perché una
 	 * ricevuta non è passata. Un secondo «Salva» deve aggiornare quella riga,
@@ -104,11 +110,24 @@ function TransactionModalContent() {
 	/** Il tipo è fissato: il movimento esiste, aperto in modifica o già creato qui. */
 	const typeFixed = !!editingTransaction || createdId !== null;
 
+	/** L'annotazione ancora da salvare: creato il movimento, è un movimento come gli altri. */
+	const noted = createdId === null ? notedMovement : null;
+	/*
+	 * ⚠️ Un'annotazione in un'altra valuta (di un viaggio nel frattempo chiuso) non dà il suo
+	 * importo: Seichi non converte, e «1200» yen sarebbero 1200 euro. Si dice cos'era, e lo scrive
+	 * chi sa quanto gli è costata.
+	 */
+	const foreign =
+		noted && noted.note.currency !== currency ? formatOriginal(noted.note.amount, noted.note.currency, locale) : null;
+	// Il pannello si monta solo nel browser: l'oggi è quello di chi scrive.
+	const [today] = useState(todayLocalISO);
+
 	// Vive qui e non in TransactionForm: il passo dell'importo lo legge e lo
 	// scrive prima che il form esista.
-	const [amount, setAmount] = useState(() =>
-		editingTransaction ? formatAmountInput(editingTransaction.amount, locale) : "",
-	);
+	const [amount, setAmount] = useState(() => {
+		const written = editingTransaction?.amount ?? (foreign === null ? notedMovement?.note.amount : undefined);
+		return written === undefined ? "" : formatAmountInput(written, locale);
+	});
 	/*
 	 * Riferimento stabile: lo richiama anche la tastiera fisica, da un effetto.
 	 * ⚠️ Le regole stanno in `applyAmountKey` (#119): il tastierino è un campo
@@ -150,6 +169,8 @@ function TransactionModalContent() {
 	 */
 	const backTo: StepId | null =
 		step === "amount" ? (typeFixed ? "form" : "type") : step === "form" && !editingTransaction ? "amount" : null;
+	// Arrivati dall'elenco delle annotazioni, dai dettagli si torna là (#351); l'importo resta sul riepilogo.
+	const back = (step === "form" && noted?.toList) || (backTo ? () => goTo(backTo) : undefined);
 
 	// ⚠️ Se qualcosa è stato scritto, chiudere lo DICE alle liste (#122): dopo un
 	// salvataggio riuscito con una ricevuta fallita il movimento esiste, e
@@ -162,7 +183,7 @@ function TransactionModalContent() {
 	return (
 		<StepSheet
 			onClose={handleClose}
-			onBack={backTo ? () => goTo(backTo) : undefined}
+			onBack={back}
 			title={editingTransaction ? t.transactions.modalEdit : t.transactions.modalNew}
 			// Sopra il titolo, al passo dell'importo, il tipo scelto nell'inchiostro
 			// del tipo: l'unico punto di colore del passo.
@@ -173,7 +194,13 @@ function TransactionModalContent() {
 					</span>
 				) : undefined
 			}
-			subtitle={step === "type" ? t.transactions.modalTypeQuestion : undefined}
+			subtitle={
+				step === "type"
+					? t.transactions.modalTypeQuestion
+					: step === "form" && noted
+						? fill(t.trips.offline.movementNotedAt, noteWhen(noted.note.at, today, locale))
+						: undefined
+			}
 			carrierRef={carrierRef}
 		>
 			{(titleId) => (
@@ -227,7 +254,9 @@ function TransactionModalContent() {
 					<>
 						<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
 							<div className="flex-1 min-h-35 flex flex-col items-center justify-center gap-1">
-								<span className="text-note text-muted">{t.transactions.form.amount}</span>
+								<span className="text-note text-muted">
+									{foreign ? fill(t.trips.offline.foreign, { amount: foreign }) : t.transactions.form.amount}
+								</span>
 								<AmountTyped amount={amount} symbol={currencySymbol(currency, locale)} />
 								{amountProblem && (
 									<p role="alert" className="px-4 text-center text-note text-aka-ink">
@@ -263,6 +292,8 @@ function TransactionModalContent() {
 						<TransactionForm
 							selectedType={selectedType}
 							transaction={editingTransaction ?? undefined}
+							noted={notedMovement ?? undefined}
+							foreign={foreign}
 							amount={amount}
 							createdId={createdId}
 							onWrite={handleWrite}

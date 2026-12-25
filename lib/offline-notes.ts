@@ -7,17 +7,17 @@ import { isStorableNotes } from "./notes";
 import { isTripCurrency } from "./trip-money";
 
 /**
- * Le spese annotate senza rete (#309).
+ * Le spese annotate senza rete, in viaggio (#309) e fuori (#351).
  *
  * Safari non ha Background Sync, quindi niente parte da solo: l'annotazione resta in
- * `localStorage`, su quel telefono, finché la si conferma nel pannello della spesa.
+ * `localStorage`, su quel telefono, finché la si conferma nel pannello della spesa o del movimento.
  *
  * ⚠️ Stanno in chiaro, come il PIN (`lib/app-lock.ts`): chi le mostra decide quanto. La pagina
  * senza rete si apre senza PIN, e ne dice solo il numero.
  */
 
 export interface OfflineNote {
-	/** ⚠️ È l'id della spesa che nascerà: `save_trip_expense()` riscrive la stessa riga, e una conferma ripetuta non ne fa due. */
+	/** ⚠️ È l'id della spesa, o del movimento, che nascerà: chi salva riscrive la stessa riga, e una conferma ripetuta non ne fa due. */
 	id: string;
 	/** Nella valuta scritta: il cambio si dice alla conferma. */
 	amount: number;
@@ -26,19 +26,29 @@ export interface OfflineNote {
 	notes: string;
 	/** Quando, da `noteTime()`. */
 	at: string;
+	/** Fuori dal viaggio: diventa un movimento. Chi non lo dice è di un viaggio: prima della #351 lo erano tutte. */
+	outside?: true;
+}
+
+/** Quanto basta di un viaggio aperto a scegliere quello in cui si è. */
+export interface OpenTrip {
+	id: string;
+	currency: string;
+	start_date: string;
+	/** `null` se non si sa ancora quando finisce. */
+	end_date: string | null;
 }
 
 /**
  * Chi può annotare, e in quali valute: la pagina senza rete non ha una sessione a cui
- * chiederlo. C'è solo se l'account ha un viaggio aperto, perché l'annotazione deve avere dove
- * finire.
+ * chiederlo.
  */
 export interface OfflineBookmark {
 	account: string;
-	/** La valuta del viaggio aperto. */
-	trip: string;
 	/** La valuta del profilo. */
 	home: Currency;
+	/** Il viaggio in cui si è (`currentTrip()`); `null` se non ce n'è di aperti, e si annota soltanto fuori. */
+	trip: OpenTrip | null;
 }
 
 /**
@@ -77,7 +87,7 @@ const idOf = (entry: unknown) => (entry as { id?: unknown } | null)?.id;
 
 function isNote(entry: unknown): entry is OfflineNote {
 	if (typeof entry !== "object" || entry === null) return false;
-	const { id, amount, currency, notes, at } = entry as Record<string, unknown>;
+	const { id, amount, currency, notes, at, outside } = entry as Record<string, unknown>;
 	return (
 		typeof id === "string" &&
 		isUuid(id) &&
@@ -88,7 +98,8 @@ function isNote(entry: unknown): entry is OfflineNote {
 		isStorableNotes(notes) &&
 		typeof at === "string" &&
 		isISODate(at.slice(0, 10)) &&
-		/^T([01]\d|2[0-3])(:[0-5]\d){2}$/.test(at.slice(10))
+		/^T([01]\d|2[0-3])(:[0-5]\d){2}$/.test(at.slice(10)) &&
+		(outside === undefined || outside === true)
 	);
 }
 
@@ -112,27 +123,34 @@ export function withoutNotes(raw: string | null, ids: readonly string[]): string
 	return left.length > 0 ? JSON.stringify(left) : null;
 }
 
+const isDay = (value: unknown): value is string => typeof value === "string" && isISODate(value);
+
+function isOpenTrip(value: unknown): value is OpenTrip {
+	if (typeof value !== "object" || value === null) return false;
+	const { id, currency, start_date, end_date } = value as Record<string, unknown>;
+	return typeof id === "string" && isUuid(id) && isTripCurrency(currency) && isDay(start_date) && (end_date === null || isDay(end_date));
+}
+
 export function parseBookmark(raw: string | null): OfflineBookmark | null {
 	try {
-		const { account, trip, home } = (JSON.parse(raw ?? "null") ?? {}) as Record<string, unknown>;
-		return typeof account === "string" && isUuid(account) && isTripCurrency(trip) && isCurrency(home)
-			? { account, trip, home }
+		const { account, home, trip } = (JSON.parse(raw ?? "null") ?? {}) as Record<string, unknown>;
+		return typeof account === "string" && isUuid(account) && isCurrency(home) && (trip === null || isOpenTrip(trip))
+			? { account, home, trip }
 			: null;
 	} catch {
 		return null;
 	}
 }
 
-/** Quanto basta di un viaggio aperto a scegliere la valuta del segnalibro. */
-export interface OpenTrip {
-	currency: string;
-	start_date: string;
+/** Il viaggio in cui si è: quello partito per ultimo o, se devono ancora partire tutti, il primo. */
+export function currentTrip(trips: readonly OpenTrip[], today: string): OpenTrip | null {
+	const byStart = [...trips].sort((a, b) => a.start_date.localeCompare(b.start_date));
+	return byStart.findLast((trip) => trip.start_date <= today) ?? byStart[0] ?? null;
 }
 
-/** La valuta del viaggio in cui si è: quello partito per ultimo o, se devono ancora partire tutti, il primo. */
-export function currentTripCurrency(trips: readonly OpenTrip[], today: string): string | null {
-	const byStart = [...trips].sort((a, b) => a.start_date.localeCompare(b.start_date));
-	return (byStart.findLast((trip) => trip.start_date <= today) ?? byStart[0])?.currency ?? null;
+/** Se in quel giorno si è in viaggio: prima di partire, e dopo il ritorno, una spesa di solito ne è fuori. */
+export function isUnderWay(trip: OpenTrip, today: string): boolean {
+	return trip.start_date <= today && (trip.end_date === null || today <= trip.end_date);
 }
 
 /* -------------------------------------------------------------- solo client --- */

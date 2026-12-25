@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	addOfflineNote,
 	clearOfflineNotes,
-	currentTripCurrency,
+	currentTrip,
 	getOfflineBookmark,
 	getOfflineNotes,
+	isUnderWay,
 	noteTime,
 	noteWhen,
 	parseBookmark,
@@ -14,7 +15,9 @@ import {
 	subscribeOffline,
 	withNote,
 	withoutNotes,
+	type OfflineBookmark,
 	type OfflineNote,
+	type OpenTrip,
 } from "./offline-notes";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -29,11 +32,25 @@ const note = (over: Partial<OfflineNote> = {}): OfflineNote => ({
 	...over,
 });
 const taxi = note({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", amount: 12.5, currency: "EUR", notes: "" });
+const market = note({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", amount: 12.5, currency: "EUR", notes: "Mercato", outside: true });
+
+const trip = (over: Partial<OpenTrip> = {}): OpenTrip => ({
+	id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+	currency: "JPY",
+	start_date: "2026-11-03",
+	end_date: "2026-11-16",
+	...over,
+});
+const mark: OfflineBookmark = { account: A, home: "EUR", trip: trip() };
 
 describe("l'archivio delle annotazioni (#309)", () => {
 	it("rilegge ciò che ha scritto, dalla più recente", () => {
 		const raw = withNote(withNote(null, note()), taxi);
 		expect(parseNotes(raw)).toEqual([taxi, note()]);
+	});
+
+	it("dice quale è fuori dal viaggio, e chi non lo dice è di un viaggio (#351)", () => {
+		expect(parseNotes(withNote(withNote(null, note()), market)).map((n) => n.outside)).toEqual([true, undefined]);
 	});
 
 	it("lo stesso id non ne fa due", () => {
@@ -58,6 +75,7 @@ describe("l'archivio delle annotazioni (#309)", () => {
 		["un numero", 7],
 		["un oggetto vuoto", {}],
 		["un id che non è un uuid", { ...note(), id: "1" }],
+		["un posto che non si conosce", { ...note(), outside: "casa" }],
 		["una valuta che non c'è", { ...note(), currency: "ZZZ" }],
 		["una valuta che non è un testo", { ...note(), currency: 3 }],
 		["un importo scritto come testo", { ...note(), amount: "1200" }],
@@ -97,9 +115,12 @@ describe("l'archivio delle annotazioni (#309)", () => {
 });
 
 describe("il segnalibro (#309)", () => {
-	it("dice di chi è, e in quali valute", () => {
-		const mark = { account: A, trip: "JPY", home: "EUR" };
-		expect(parseBookmark(JSON.stringify(mark))).toEqual(mark);
+	it.each([
+		["in viaggio", trip()],
+		["in un viaggio che non sa quando finisce", trip({ end_date: null })],
+		["senza viaggi aperti", null],
+	])("dice di chi è, e in quali valute: %s", (_, trip) => {
+		expect(parseBookmark(JSON.stringify({ ...mark, trip }))).toEqual({ ...mark, trip });
 	});
 
 	it.each([
@@ -107,21 +128,35 @@ describe("il segnalibro (#309)", () => {
 		"{",
 		"[]",
 		"7",
-		JSON.stringify({ account: "io", trip: "JPY", home: "EUR" }),
-		JSON.stringify({ account: A, trip: "ZZZ", home: "EUR" }),
+		JSON.stringify({ ...mark, account: "io" }),
+		JSON.stringify({ ...mark, trip: trip({ currency: "ZZZ" }) }),
+		JSON.stringify({ ...mark, trip: trip({ start_date: "ieri" }) }),
+		// La forma della #309: la home la riscrive alla prima visita.
+		JSON.stringify({ account: A, trip: "JPY", home: "EUR" }),
 		// Una valuta di viaggio che non è una valuta dell'app.
-		JSON.stringify({ account: A, trip: "JPY", home: "THB" }),
+		JSON.stringify({ ...mark, home: "THB" }),
 	])("rovinato (%s), non c'è", (raw) => {
 		expect(parseBookmark(raw)).toBeNull();
 	});
 
-	it("con più viaggi aperti la valuta è quella dell'ultimo partito, poi del primo che parte", () => {
-		const trip = (currency: string, start_date: string) => ({ currency, start_date });
-		const open = [trip("THB", "2026-12-20"), trip("JPY", "2026-11-03"), trip("GBP", "2026-09-01"), trip("NOK", "2027-02-01")];
-		expect(currentTripCurrency(open, "2026-11-13")).toBe("JPY");
-		expect(currentTripCurrency(open, "2026-11-03")).toBe("JPY");
-		expect(currentTripCurrency(open, "2026-08-31")).toBe("GBP");
-		expect(currentTripCurrency([], "2026-11-13")).toBeNull();
+	it("con più viaggi aperti si è in quello partito per ultimo, poi nel primo che parte", () => {
+		const open = [["THB", "2026-12-20"], ["JPY", "2026-11-03"], ["GBP", "2026-09-01"], ["NOK", "2027-02-01"]].map(
+			([currency, start_date]) => trip({ currency, start_date }),
+		);
+		expect(currentTrip(open, "2026-11-13")?.currency).toBe("JPY");
+		expect(currentTrip(open, "2026-11-03")?.currency).toBe("JPY");
+		expect(currentTrip(open, "2026-08-31")?.currency).toBe("GBP");
+		expect(currentTrip([], "2026-11-13")).toBeNull();
+	});
+
+	it.each([
+		["2026-11-02", false],
+		["2026-11-03", true],
+		["2026-11-16", true],
+		["2026-11-17", false],
+	])("si è in viaggio dal primo all'ultimo giorno compresi: %s", (today, expected) => {
+		expect(isUnderWay(trip(), today)).toBe(expected);
+		expect(isUnderWay(trip({ end_date: null }), today), "senza un ritorno, da quando si parte").toBe(today >= "2026-11-03");
 	});
 });
 
@@ -183,7 +218,6 @@ describe("sul telefono (#309)", () => {
 	});
 
 	it("il segnalibro si scrive, si riscrive e si toglie; riscritto uguale non avvisa nessuno", () => {
-		const mark = { account: A, trip: "JPY", home: "EUR" } as const;
 		setOfflineBookmark(mark);
 		expect(getOfflineBookmark()).toEqual(mark);
 

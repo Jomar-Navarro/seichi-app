@@ -1021,13 +1021,17 @@ export const it = {
 		offline: {
 			title: "Annota una spesa",
 			subtitle: "Resta solo su questo telefono",
+			/** Con un viaggio aperto: dove finirà la spesa. Le stesse parole dividono l'elenco (#351). */
+			where: "Dove va la spesa",
+			inTrip: "Nel viaggio",
+			outsideTrip: "Fuori dal viaggio",
 			save: "Annota",
 			announce: "Spesa annotata su questo telefono.",
 			refused: "Non è annotata: il telefono non l'ha salvata, forse non ha più spazio. Scrivila altrove.",
 			/** Nella pagina senza rete, che si apre senza PIN: quante, e nient'altro. */
 			noted: { one: "{n} spesa annotata", other: "{n} spese annotate" },
 			notedHint: "Da confermare quando torni in rete",
-			/** In cima al viaggio, tornata la rete. */
+			/** In cima al viaggio e alla home, tornata la rete. */
 			toConfirm: { one: "{n} spesa da confermare", other: "{n} spese da confermare" },
 			toConfirmHint: { one: "Annotata senza rete su questo telefono", other: "Annotate senza rete su questo telefono" },
 			/** L'elenco, quando sono più di una. */
@@ -1038,6 +1042,11 @@ export const it = {
 			noNote: "Senza nota",
 			/** Sotto «Nuova spesa». `{day}` è «oggi», «ieri» o «sabato 12 novembre». */
 			notedAt: "{trip} · annotata {day} alle {time}",
+			/** Sotto «Nuovo movimento». */
+			movementNotedAt: "Annotato {day} alle {time}",
+			/** Un'annotazione in un'altra valuta che diventa un movimento: Seichi non converte. */
+			foreign: "Annotata in {amount}",
+			foreignHint: "Annotata in {amount}. Tocca l'importo e scrivi quanto ti è costata in {currency}.",
 			delete: "Elimina annotazione",
 			deleted: "Annotazione eliminata.",
 		},

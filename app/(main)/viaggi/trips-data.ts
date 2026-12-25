@@ -158,7 +158,7 @@ export async function loadOpenTrips(): Promise<OpenTrip[] | null> {
 	if (!user) return null;
 	const { data, error } = await supabase
 		.from("accounts")
-		.select("trips!accounts_trip_owner_fkey(currency, start_date)")
+		.select("trips!accounts_trip_owner_fkey(id, currency, start_date, end_date)")
 		.eq("user_id", user.id)
 		.eq("archived", false)
 		.not("trip_id", "is", null);
