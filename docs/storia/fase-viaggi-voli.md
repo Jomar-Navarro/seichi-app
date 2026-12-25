@@ -61,6 +61,10 @@ diceva la prima tappa, dove si dorme il giorno dopo.
   non si dice, in uno su 1500 è sbagliato. Restano fuori due casi: il secondo volo già atterrato, che dalle
   sole ore è uguale al viaggio che torna da un'altra città, e un volo verso ovest fra posti scritti a mano
   senza un punto, che senza i fusi sembra già atterrato.
+- **L'ultima lettura ne ha trovati altri due**, sempre con ore di ritardo, e restano così. Tre voli nello
+  stesso giorno con un rientro via terra in mezzo (Sapporo–Osaka, Osaka–Tokyo in ritardo, treno, Osaka–Sapporo):
+  correggerlo sbagliava 16 itinerari su 200.000 in più. E un secondo volo che atterra pochi minuti dopo la
+  partenza di quello in ritardo: la longitudine sbaglia il fuso fino a mezz'ora, e lo dà già atterrato.
 - **Il giorno d'arrivo** si stima dalla longitudine dei due posti: su Helsinki–Tokyo dice «il giorno
   dopo», su un volo verso est nel Pacifico «lo stesso giorno, o quello prima».
 
