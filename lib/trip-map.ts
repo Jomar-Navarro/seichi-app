@@ -1,9 +1,10 @@
 import type { Point } from "@/lib/stops-motion";
+import { layover, roadOf, samePlace, type FlightEnd, type RoadItem, type TripFlight } from "@/lib/trip-flights";
 import type { StopMode, TripStop } from "@/lib/trip-stops";
 
 /**
- * La mappa delle tappe (#320), la parte che si calcola: dove cade ogni numero, come si inquadra
- * il viaggio, le curve fra una tappa e l'altra, il volo della camera. Senza DOM e senza la
+ * La mappa delle tappe (#320) e dei voli (#340), la parte che si calcola: dove cade ogni numero, come
+ * si inquadra il viaggio, le curve fra un posto e l'altro, il volo della camera. Senza DOM e senza la
  * libreria della mappa: i numeri stanno al loro posto anche prima che arrivi, e anche se non arriva.
  *
  * Le posizioni sono nella proiezione di Mercatore, con il mondo largo 1: x da ovest a est, y da
@@ -55,10 +56,11 @@ export function lngLat({ x, y }: Point): [longitude: number, latitude: number] {
 	return [(x - 0.5) * 360, (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI];
 }
 
-/** Una tappa sulla mappa. `n` è il numero dell'elenco: una senza punto lascia un buco. */
+/** Un posto sulla mappa: una tappa, o dove passa un volo e non è una tappa (casa, uno scalo). */
 export interface MapStop {
 	id: string;
-	n: number;
+	/** Il numero dell'elenco: una tappa senza punto lascia un buco. `null` è un posto dei voli, un cerchietto. */
+	n: number | null;
 	place: string;
 	at: Point;
 	/** Di quanto si sposta il numero, in pixel: due tappe nello stesso posto stanno affiancate. */
@@ -73,14 +75,21 @@ export interface Leg {
 	/** Posizioni in `Route.stops`. */
 	from: number;
 	to: number;
-	/** Il mezzo, solo se le due tappe si seguono davvero: con una senza punto in mezzo non si sa. */
+	/** Il mezzo, solo se i due posti si seguono davvero: con uno senza punto in mezzo non si sa. */
 	mode: StopMode | null;
 	start: Point;
 	bend: Point;
 	end: Point;
+	/** Il volo che la fa. */
+	flight?: string;
+	/** Il primo dei voli uniti a questo da scali: chi ha lo stesso è un viaggio solo. */
+	joined?: string;
+	/** La tratta che passa per prima da questa stessa strada, in un verso o nell'altro. */
+	twin?: number;
 }
 
 export interface Route {
+	/** Prima le tappe, nell'ordine dell'elenco, poi i posti dei voli. */
 	stops: MapStop[];
 	legs: Leg[];
 }
@@ -89,6 +98,7 @@ export interface Route {
 export const nameHolder = (stops: readonly MapStop[], index: number): number => stops.findIndex((stop) => stop.named && near(stop.at, stops[index].at));
 
 type Placed = Pick<TripStop, "id" | "place" | "latitude" | "longitude" | "arrival_mode">;
+type Spot = Pick<FlightEnd, "place"> & { latitude: number; longitude: number };
 
 export const hasPoint = <T extends Pick<TripStop, "latitude" | "longitude">>(stop: T): stop is T & { latitude: number; longitude: number } =>
 	stop.latitude !== null && stop.longitude !== null;
@@ -98,36 +108,143 @@ const SAME_PLACE = 5e-5;
 const FAN_PX = 26;
 const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < SAME_PLACE;
 
-export function tripRoute(all: readonly Placed[]): Route {
-	const placed = all.flatMap((stop, i) => (hasPoint(stop) ? [{ stop, i }] : []));
-	const points: Point[] = [];
-	for (const { stop } of placed) {
-		const at = mercator(stop.latitude, stop.longitude);
+/** La stessa strada, in un verso o nell'altro: la curva di un'andata e del suo ritorno è una sola. */
+const sameRoad = (a: Leg, b: Leg) =>
+	near(a.bend, b.bend) && ((near(a.start, b.start) && near(a.end, b.end)) || (near(a.start, b.end) && near(a.end, b.start)));
+
+/**
+ * Il viaggio sulla mappa, percorso nell'ordine in cui lo si fa (`roadOf()`): le tappe, e i voli fra
+ * l'una e l'altra. Un volo parte e arriva su una tappa se è lo stesso posto, se no su un cerchietto suo.
+ */
+export function tripRoute(stops: readonly Placed[]): Route;
+export function tripRoute(stops: readonly TripStop[], flights: readonly TripFlight[]): Route;
+export function tripRoute(all: readonly Placed[], flights: readonly TripFlight[] = []): Route {
+	// Senza voli le date non servono: la strada è l'elenco.
+	const road: RoadItem[] = flights.length === 0 ? all.map((_, index) => ({ kind: "stop", index })) : roadOf(all as readonly TripStop[], flights);
+
+	// Un aeroporto scritto a mano può non avere un punto: si cerca il suo nome fra le tappe e gli altri voli.
+	const ends = flights.flatMap(({ from, to }) => [from, to]);
+	const located = (end: FlightEnd): Spot | null => [end, ...all, ...ends].find((other): other is typeof other & Spot => hasPoint(other) && samePlace(other, end)) ?? null;
+
+	let last = NaN;
+	const pass = (spot: Spot | null) => {
+		if (!spot) return null;
+		const { x, y } = mercator(spot.latitude, spot.longitude);
 		// Dalla parte più corta del mondo: Tokyo–Los Angeles attraversa il Pacifico, non l'Europa.
-		const last = points.at(-1);
-		points.push(last ? { x: at.x + Math.round(last.x - at.x), y: at.y } : at);
-	}
-	const stops = placed.map(({ stop, i }, j): MapStop => {
-		const here = points.flatMap((p, k) => (near(p, points[j]) ? [k] : []));
+		const worlds = Number.isNaN(last) ? 0 : Math.round(last - x);
+		last = x + worlds;
+		return { spot, x, y, worlds };
+	};
+	const steps = road.map((item) => {
+		if (item.kind === "flight") return { item, from: pass(located(item.flight.from)), to: pass(located(item.flight.to)) };
+		const stop = all[item.index];
+		return { item, from: null, to: pass(hasPoint(stop) ? stop : null) };
+	});
+	// La prima tappa resta nel mondo di sempre, da qualunque parte ci si arrivi.
+	const home = steps.find(({ item, to }) => item.kind === "stop" && to)?.to?.worlds ?? 0;
+	const pointOf = ({ x, y, worlds }: NonNullable<ReturnType<typeof pass>>): Point => ({ x: x + (worlds - home), y });
+
+	const placed = steps.flatMap(({ item, to }) => (item.kind === "stop" && to ? [{ stop: all[item.index], i: item.index, spot: to.spot, at: pointOf(to) }] : []));
+	const stops = placed.map(({ stop, i, at }, j): MapStop => {
+		const here = placed.flatMap((other, k) => (near(other.at, at) ? [k] : []));
 		const place = here.indexOf(j);
 		return {
 			id: stop.id,
 			n: i + 1,
 			place: stop.place,
-			at: points[j],
+			at,
 			fan: (place - (here.length - 1) / 2) * FAN_PX,
 			together: here.length,
 			named: place === here.length - 1,
 		};
 	});
-	const legs = stops.slice(1).flatMap((stop, j): Leg[] => {
-		const start = stops[j].at;
-		if (near(start, stop.at)) return [];
-		const mode = placed[j + 1].i === placed[j].i + 1 ? placed[j + 1].stop.arrival_mode : null;
-		return [{ from: j, to: j + 1, mode, start, bend: bendOf(start, stop.at, mode), end: stop.at }];
-	});
+	const spots = placed.map(({ spot }) => spot);
+
+	/** Il posto di un volo: il primo di `order` che è lui, un cerchietto già fatto, o uno nuovo. */
+	const placeOf = (passed: NonNullable<ReturnType<typeof pass>>, order: readonly number[], id: string): number => {
+		const at = pointOf(passed);
+		const dots = stops.flatMap((stop, i) => (stop.n === null ? [i] : []));
+		// Nella stessa copia del mondo: dopo un giro intero casa sta un mondo più in là.
+		const found = [...order, ...dots].find((i) => samePlace(spots[i], passed.spot) && Math.abs(stops[i].at.x - at.x) < 0.5);
+		if (found !== undefined) return found;
+		stops.push({ id, n: null, place: passed.spot.place, at, fan: 0, together: 1, named: true });
+		spots.push(passed.spot);
+		return stops.length - 1;
+	};
+
+	const legs: Leg[] = [];
+	/** Dove si è, e se da lì in poi si è passati da un posto di cui non si sa il punto. */
+	let here: number | null = null;
+	let lost = false;
+	const go = (to: number, mode: StopMode | null, flown?: Pick<Leg, "flight" | "joined">) => {
+		if (here !== null && !near(stops[here].at, stops[to].at)) {
+			const [start, end] = [stops[here].at, stops[to].at];
+			const by = lost ? null : mode;
+			const leg: Leg = { from: here, to, mode: by, start, bend: bendOf(start, end, by), end, ...(lost ? {} : flown) };
+			const twin = legs.findIndex((other) => sameRoad(other, leg));
+			legs.push(twin < 0 ? leg : { ...leg, twin });
+		}
+		here = to;
+		lost = false;
+	};
+
+	let before: { flight: TripFlight; joined: string } | null = null;
+	const numberOf = new Map(placed.map(({ i }, j) => [i, j]));
+	const stopsOf = (items: readonly RoadItem[]) => items.flatMap((item) => (item.kind === "stop" ? (numberOf.get(item.index) ?? []) : []));
+	for (const [k, { item, from, to }] of steps.entries()) {
+		if (item.kind === "stop") {
+			const mode = all[item.index].arrival_mode;
+			const at = numberOf.get(item.index);
+			if (at === undefined) lost = true;
+			// Atterrati altrove, l'aereo l'ha già detto il volo: come si arrivi di lì a qui non si sa.
+			else go(at, before && mode === "aereo" ? null : mode);
+			before = null;
+			continue;
+		}
+		const { flight } = item;
+		const joined: string = before && layover(before.flight, flight) !== null ? before.joined : flight.id;
+		before = { flight, joined };
+		const [past, next] = [stopsOf(road.slice(0, k)).reverse(), stopsOf(road.slice(k + 1))];
+		if (from) go(placeOf(from, [...(here === null ? [] : [here]), ...past, ...next], `${flight.id}:from`), null);
+		else lost = true;
+		if (to) go(placeOf(to, [...next, ...past], `${flight.id}:to`), "aereo", { flight: flight.id, joined });
+		else lost = true;
+	}
 	return { stops, legs };
 }
+
+/** Le sole tappe, con le strade fra loro: è ciò che si inquadra, e i voli escono dal bordo verso casa. Se tappe non ce ne sono, tutto. */
+export function stopsOnly({ stops, legs }: Route): Route {
+	const numbered = stops.filter((stop) => stop.n !== null);
+	return numbered.length === 0 ? { stops, legs } : { stops: numbered, legs: legs.filter(({ from, to }) => from < numbered.length && to < numbered.length) };
+}
+
+/** Il viaggio di un volo: lui e quelli uniti a lui da scali. Posizioni in `Route`. */
+export interface Flown {
+	/** I posti che tocca, con ogni numero che sta lì. */
+	stops: number[];
+	legs: number[];
+	/** Le tratte dal volo in poi: quelle prima sono già alle spalle. */
+	rides: number[];
+}
+
+/** `null` se la mappa quel volo non può disegnarlo: di un capo non si sa il punto, o sono la stessa città. */
+export function flownWith({ stops, legs }: Route, flight: string): Flown | null {
+	const first = legs.findIndex((leg) => leg.flight === flight);
+	if (first < 0) return null;
+	const mine = legs.flatMap((leg, i) => (leg.joined === legs[first].joined ? [i] : []));
+	const ends = mine.flatMap((i) => [legs[i].start, legs[i].end]);
+	return { stops: stops.flatMap(({ at }, i) => (ends.some((end) => near(end, at)) ? [i] : [])), legs: mine, rides: mine.filter((i) => i >= first) };
+}
+
+export const partOf = ({ stops, legs }: Route, flown: Pick<Flown, "stops" | "legs">): Route => ({ stops: flown.stops.map((i) => stops[i]), legs: flown.legs.map((i) => legs[i]) });
+
+/** Quanto distano, in parti del mondo, le tappe prima e dopo una. Una nello stesso posto non conta. */
+export const nextTo = ({ stops }: Route, index: number): number[] =>
+	[stops[index - 1], stops[index + 1]].flatMap((other) => {
+		const { at } = stops[index];
+		return other && other.n !== null && !near(other.at, at) ? [Math.hypot(other.at.x - at.x, other.at.y - at.y)] : [];
+	});
 
 /** Quanto si incurva la strada, in parti della distanza: verso l'alto, e l'aereo di più e di lato. */
 const BOW = 0.16;
@@ -193,7 +310,7 @@ export const visibleCenter = ({ width, height }: Size, inset: Inset): Point => (
 
 const CURVE_SAMPLES = [0.25, 0.5, 0.75];
 
-/** Tutto il viaggio, curve comprese. */
+/** Tutto ciò che c'è, curve comprese. */
 export function fitRoute({ stops, legs }: Route, size: Size, inset: Inset): Camera {
 	const points = [...stops.map((stop) => stop.at), ...legs.flatMap((leg) => CURVE_SAMPLES.map((t) => curveAt(leg, t)))];
 	const xs = points.map((p) => p.x);
@@ -210,10 +327,10 @@ export function fitRoute({ stops, legs }: Route, size: Size, inset: Inset): Came
  * 1,9 volte il viaggio intero, o il tocco sembrerebbe non aver fatto niente.
  */
 export function stopCamera(route: Route, index: number, size: Size, inset: Inset): Camera {
-	const near = route.legs.filter((leg) => leg.from === index || leg.to === index).map(({ start, end }) => Math.hypot(end.x - start.x, end.y - start.y));
-	const whole = fitRoute(route, size, inset).zoom;
+	const next = nextTo(route, index);
+	const whole = fitRoute(stopsOnly(route), size, inset).zoom;
 	const room = Math.min(size.width - inset.left - inset.right, size.height - inset.top - inset.bottom);
-	const wanted = near.length > 0 ? Math.log2((0.55 * Math.max(room, 120)) / Math.min(...near) / WORLD_PX) : MAX_STOP_ZOOM;
+	const wanted = next.length > 0 ? Math.log2((0.55 * Math.max(room, 120)) / Math.min(...next) / WORLD_PX) : MAX_STOP_ZOOM;
 	const zoom = Math.min(MAX_STOP_ZOOM, Math.max(wanted, whole + STOP_CLOSER));
 	return cameraWith(route.stops[index].at, visibleCenter(size, inset), zoom, size);
 }
@@ -335,34 +452,51 @@ function crossings(p0: number, p1: number, p2: number, value: number): number[] 
 
 const px = (value: number) => Number(value.toFixed(2));
 
-/**
- * La strada di una tratta, da dare a un `<path>`: solo ciò che si vede, dal bordo di un numero a
- * quello dell'altro. `drawn` è quanta se n'è già disegnata.
- *
- * ⚠️ Ogni pezzo comincia su un punto intero contato dalla partenza (`DOT_STEP`): tagliando dove
- * capita, i punti scivolerebbero lungo la strada mentre si trascina la mappa.
- */
-export function legPath(leg: Leg, camera: Camera, size: Size, gaps: { from: number; to: number }, drawn = 1): string {
-	const curve = { start: toScreen(leg.start, camera, size), bend: toScreen(leg.bend, camera, size), end: toScreen(leg.end, camera, size) };
-	const total = lengthTo(curve, 1);
-	const first = GAP_PX + gaps.from;
-	const last = Math.min(total - GAP_PX - gaps.to, total * drawn);
-	if (last <= first) return "";
+const onScreen = ({ start, bend, end }: Curve, camera: Camera, size: Size): Curve => ({ start: toScreen(start, camera, size), bend: toScreen(bend, camera, size), end: toScreen(end, camera, size) });
 
+/** I pezzi di una curva dentro lo schermo allargato di `margin`, come intervalli di `t`. */
+function insideOf(curve: Curve, size: Size, margin: number): [from: number, to: number][] {
 	const { start, bend, end } = curve;
-	const [left, right, top, bottom] = [-MARGIN_PX, size.width + MARGIN_PX, -MARGIN_PX, size.height + MARGIN_PX];
+	const [left, right, top, bottom] = [-margin, size.width + margin, -margin, size.height + margin];
 	const cuts = [
 		...[left, right].flatMap((value) => crossings(start.x, bend.x, end.x, value)),
 		...[top, bottom].flatMap((value) => crossings(start.y, bend.y, end.y, value)),
 	].filter((t) => t > 0 && t < 1);
 	const marks = [0, ...cuts.sort((a, b) => a - b), 1];
+	return marks.slice(0, -1).flatMap((from, i): [number, number][] => {
+		const middle = curveAt(curve, (from + marks[i + 1]) / 2);
+		return middle.x < left || middle.x > right || middle.y < top || middle.y > bottom ? [] : [[from, marks[i + 1]]];
+	});
+}
+
+/** Metà del disco che porta il mezzo: più fuori di così non se ne vede niente. */
+const RIDER_PX = 20;
+
+/** Da quando a quando chi percorre una tratta si vede da questa camera, in `t`; `null` se non si vede mai. */
+export function seenPart(leg: Leg, camera: Camera, size: Size): [from: number, to: number] | null {
+	const parts = insideOf(onScreen(leg, camera, size), size, RIDER_PX);
+	return parts.length === 0 ? null : [parts[0][0], parts[parts.length - 1][1]];
+}
+
+/**
+ * La strada di una tratta, da dare a un `<path>`: solo ciò che si vede, dal bordo di un numero a
+ * quello dell'altro. `drawn` è fin dove è arrivato chi la disegna, in `t`.
+ *
+ * ⚠️ Ogni pezzo comincia su un punto intero contato dalla partenza (`DOT_STEP`): tagliando dove
+ * capita, i punti scivolerebbero lungo la strada mentre si trascina la mappa.
+ */
+export function legPath(leg: Leg, camera: Camera, size: Size, gaps: { from: number; to: number }, drawn = 1): string {
+	const curve = onScreen(leg, camera, size);
+	const { start, bend, end } = curve;
+	const total = lengthTo(curve, 1);
+	const first = GAP_PX + gaps.from;
+	const last = Math.min(total - GAP_PX - gaps.to, drawn < 1 ? lengthTo(curve, drawn) : total);
+	if (last <= first) return "";
 
 	let path = "";
-	for (const [i, from] of marks.slice(0, -1).entries()) {
-		const middle = curveAt(curve, (from + marks[i + 1]) / 2);
-		if (middle.x < left || middle.x > right || middle.y < top || middle.y > bottom) continue;
+	for (const [from, to] of insideOf(curve, size, MARGIN_PX)) {
 		const s0 = first + Math.max(0, Math.floor((lengthTo(curve, from) - first) / DOT_STEP)) * DOT_STEP;
-		const s1 = Math.min(last, lengthTo(curve, marks[i + 1]));
+		const s1 = Math.min(last, lengthTo(curve, to));
 		if (s1 <= s0) continue;
 		const [t0, t1] = [paramAt(curve, s0, total), paramAt(curve, s1, total)];
 		const p = curveAt(curve, t0);

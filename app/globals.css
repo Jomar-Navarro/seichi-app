@@ -859,11 +859,15 @@ body {
 }
 
 /* Il nome accanto al numero di una tappa: da che parte sta lo scrive la scena
-   (`data-side`), e dal numero scelto, che è più grande, si scosta di più. */
+   (`data-side`), e dal numero scelto, che è più grande, si scosta di più. Da un
+   cerchietto, di meno. */
 @utility map-name {
 	--map-reach: 21px;
 	[data-chosen] > & {
 		--map-reach: 29px;
+	}
+	[data-map-dot] > & {
+		--map-reach: 14px;
 	}
 	&[data-side="right"] {
 		left: calc(50% + var(--map-reach));

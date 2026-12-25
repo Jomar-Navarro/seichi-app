@@ -61,7 +61,7 @@ const plainName = (name: string) =>
 type Place = Pick<FlightEnd, "place" | "latitude" | "longitude">;
 
 /** Lo stesso posto: per i punti se ci sono tutti e due, altrimenti per il nome. */
-export function samePlace(a: Place, b: FlightEnd): boolean {
+export function samePlace(a: Place, b: Place): boolean {
 	if (a.latitude !== null && a.longitude !== null && b.latitude !== null && b.longitude !== null) {
 		return distanceKm(a.latitude, a.longitude, b.latitude, b.longitude) <= SAME_PLACE_KM;
 	}

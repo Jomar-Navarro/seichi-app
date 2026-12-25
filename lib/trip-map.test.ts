@@ -6,6 +6,7 @@ import {
 	DOT_STEP,
 	fitRoute,
 	flight,
+	flownWith,
 	headingAt,
 	legPath,
 	lngLat,
@@ -13,16 +14,20 @@ import {
 	nameHolder,
 	nearestWorld,
 	placeLabels,
+	seenPart,
 	stopCamera,
+	stopsOnly,
 	toScreen,
 	tripRoute,
 	visibleCenter,
 	worldPx,
 	type Camera,
 	type Leg,
+	type Route,
 	type Size,
 } from "./trip-map";
-import type { StopMode } from "./trip-stops";
+import type { TripFlight } from "./trip-flights";
+import type { StopMode, TripStop } from "./trip-stops";
 
 /* Il viaggio della scheda, coi punti che dà la ricerca. */
 const stop = (place: string, latitude: number | null, longitude: number | null, arrival_mode: StopMode | null = null, id = place) => ({ id, place, latitude, longitude, arrival_mode });
@@ -91,6 +96,154 @@ describe("i punti", () => {
 
 	it("nessun punto, nessuna mappa", () => {
 		expect(tripRoute([stop("In volo", null, null)])).toEqual({ stops: [], legs: [] });
+	});
+});
+
+/* I voli (#340): da casa in Giappone e ritorno, passando da Helsinki. */
+type Coords = [latitude: number, longitude: number];
+const ROMA: Coords = [41.89193, 12.51133];
+const HELSINKI: Coords = [60.1695, 24.9355];
+/** L'aeroporto, non la stazione: la tappa sta a 15 km. */
+const HANEDA: Coords = [35.5494, 139.7798];
+const KIX: Coords = [34.4347, 135.244];
+const nov = (day: string, time: string) => `2026-11-${day}T${time}`;
+const fly = (id: string, from: string, a: Coords | null, to: string, b: Coords | null, departs_at: string, arrives_at: string): TripFlight => {
+	const end = (place: string, point: Coords | null) => ({ place, latitude: point?.[0] ?? null, longitude: point?.[1] ?? null, country: null });
+	return { id, from: end(from, a), to: end(to, b), departs_at, arrives_at, flight_number: null, notes: null };
+};
+const dated = (at: ReturnType<typeof stop>, start: string, last: string): TripStop => ({
+	...at,
+	start_date: `2026-11-${start}`,
+	end_date: `2026-11-${last}`,
+	lodging: null,
+	arrival: null,
+	notes: null,
+	country: null,
+});
+const JAPAN = [dated(TOKYO, "03", "08"), dated(KYOTO, "08", "13"), dated(OSAKA, "13", "16")];
+const OUT = [
+	fly("andata", "Roma", ROMA, "Helsinki", HELSINKI, nov("02", "10:35"), nov("02", "14:55")),
+	fly("dopo lo scalo", "Helsinki", HELSINKI, "Tokyo", HANEDA, nov("02", "17:30"), nov("03", "13:40")),
+];
+const BACK = [
+	fly("ritorno", "Osaka", KIX, "Helsinki", HELSINKI, nov("16", "10:50"), nov("16", "17:20")),
+	fly("verso casa", "Helsinki", HELSINKI, "Roma", ROMA, nov("16", "19:10"), nov("16", "21:40")),
+];
+const FLOWN = tripRoute(JAPAN, [...OUT, ...BACK]);
+const roads = ({ stops, legs }: Route) => legs.map(({ from, to, mode }) => `${stops[from].place} > ${stops[to].place}: ${mode}`);
+
+describe("i voli sulla mappa", () => {
+	it("prima le tappe, dov'erano; poi casa e lo scalo, una volta sola e senza numero", () => {
+		const { stops } = FLOWN;
+		expect(stops.slice(0, 3)).toEqual(tripRoute(TRIP).stops);
+		expect(stops.slice(3).map(({ place, n, named }) => [place, n, named])).toEqual([["Roma", null, true], ["Helsinki", null, true]]);
+	});
+
+	it("la strada è quella che si fa, da casa a casa, e un aeroporto della città finisce sul numero", () => {
+		expect(roads(FLOWN)).toEqual([
+			"Roma > Helsinki: aereo",
+			"Helsinki > Tokyo: aereo",
+			"Tokyo > Kyoto: treno",
+			"Kyoto > Osaka: treno",
+			"Osaka > Helsinki: aereo",
+			"Helsinki > Roma: aereo",
+		]);
+		expect(FLOWN.legs[1].end).toEqual(FLOWN.stops[0].at);
+		expect(FLOWN.legs.map((leg) => leg.flight)).toEqual(["andata", "dopo lo scalo", undefined, undefined, "ritorno", "verso casa"]);
+	});
+
+	it("la strada già fatta, anche al contrario, si riconosce; con un altro mezzo è un'altra curva", () => {
+		expect(FLOWN.legs.map((leg) => leg.twin)).toEqual([undefined, undefined, undefined, undefined, undefined, 0]);
+		const thereAndBack = (mode: StopMode) => tripRoute([TOKYO, KYOTO, { ...TOKYO, id: "ritorno", arrival_mode: mode }]).legs[1].twin;
+		expect(thereAndBack("treno")).toBe(0);
+		expect(thereAndBack("aereo")).toBeUndefined();
+	});
+
+	it("scegliere un volo prende anche quelli uniti a lui da uno scalo, e l'aereo parte da lui", () => {
+		const places = (id: string) => flownWith(FLOWN, id)!.stops.map((i) => FLOWN.stops[i].place);
+		expect(flownWith(FLOWN, "andata")).toMatchObject({ legs: [0, 1], rides: [0, 1] });
+		expect(flownWith(FLOWN, "dopo lo scalo")).toMatchObject({ legs: [0, 1], rides: [1] });
+		expect(places("dopo lo scalo")).toEqual(["Tokyo", "Roma", "Helsinki"]);
+		expect(places("verso casa")).toEqual(["Osaka", "Roma", "Helsinki"]);
+		// Ventisette ore a Helsinki non sono uno scalo: due viaggi.
+		const stay = tripRoute(JAPAN, [{ ...OUT[0], departs_at: nov("01", "10:05"), arrives_at: nov("01", "14:25") }, OUT[1]]);
+		expect(flownWith(stay, "andata")).toMatchObject({ legs: [0], rides: [0] });
+	});
+
+	it("chi ci torna ha due numeri nello stesso posto, e di un volo che ci arriva si vedono tutti e due", () => {
+		const again = tripRoute([...JAPAN, dated({ ...TOKYO, id: "ancora", arrival_mode: "treno" }, "16", "18")], OUT);
+		expect(flownWith(again, "dopo lo scalo")!.stops.map((i) => again.stops[i].n)).toEqual([1, 4, null, null]);
+	});
+
+	it("un capo senza punto si cerca per nome; se non si trova, la strada che lo salta non sa con che mezzo", () => {
+		const bare = tripRoute(JAPAN, [OUT[0], { ...OUT[1], from: { ...OUT[1].from, latitude: null, longitude: null }, to: { ...OUT[1].to, latitude: null, longitude: null } }]);
+		expect(roads(bare).slice(0, 2)).toEqual(["Roma > Helsinki: aereo", "Helsinki > Tokyo: aereo"]);
+
+		const unknown = tripRoute(JAPAN, [OUT[0], fly("a mano", "Vantaa", null, "Tokyo", HANEDA, nov("02", "17:30"), nov("03", "13:40"))]);
+		expect(roads(unknown).slice(0, 2)).toEqual(["Roma > Helsinki: aereo", "Helsinki > Tokyo: null"]);
+		expect(flownWith(unknown, "a mano")).toBeNull();
+		// Prima della prima tappa, un volo che non si sa dove sia non cambia niente.
+		expect(tripRoute(JAPAN, [fly("a mano", "Casa", null, "Vantaa", null, nov("02", "10:35"), nov("02", "14:55"))])).toEqual(tripRoute(TRIP));
+	});
+
+	it("un volo interno che atterra lontano dalla tappa: il resto si fa come dice la tappa, mai in aereo", () => {
+		const north = (mode: StopMode) =>
+			tripRoute([JAPAN[0], dated(stop("Abashiri", 44.0206, 144.2734, mode), "08", "11")], [fly("interno", "Tokyo", HANEDA, "Sapporo", [43.0621, 141.3544], nov("08", "09:00"), nov("08", "10:35"))]);
+		expect(roads(north("treno"))).toEqual(["Tokyo > Sapporo: aereo", "Sapporo > Abashiri: treno"]);
+		expect(roads(north("aereo"))).toEqual(["Tokyo > Sapporo: aereo", "Sapporo > Abashiri: null"]);
+	});
+
+	it("un volo fra due posti della stessa città non ha una strada", () => {
+		const hop = tripRoute(JAPAN, [fly("breve", "Kyoto", [35.02107, 135.75385], "Osaka", KIX, nov("13", "09:00"), nov("13", "09:40"))]);
+		expect(roads(hop)).toEqual(["Tokyo > Kyoto: treno", "Kyoto > Osaka: treno"]);
+		expect(flownWith(hop, "breve")).toBeNull();
+	});
+
+	it("un giro del mondo torna a casa un mondo più in là, e casa c'è due volte", () => {
+		const la: Coords = [34.05223, -118.24368];
+		const { stops, legs } = tripRoute(
+			[JAPAN[0], dated(stop("Los Angeles", ...la, "aereo"), "08", "12")],
+			[
+				fly("1", "Roma", ROMA, "Tokyo", HANEDA, nov("02", "11:00"), nov("03", "08:00")),
+				fly("2", "Tokyo", HANEDA, "Los Angeles", la, nov("08", "17:00"), nov("08", "10:00")),
+				fly("3", "Los Angeles", la, "Roma", ROMA, nov("12", "15:00"), nov("13", "11:00")),
+			],
+		);
+		expect(stops.map((s) => [s.place, s.n])).toEqual([["Tokyo", 1], ["Los Angeles", 2], ["Roma", null], ["Roma", null]]);
+		expect(stops[0].at).toEqual(tripRoute([TOKYO]).stops[0].at);
+		expect(stops[3].at.x - stops[2].at.x).toBeCloseTo(1, 9);
+		expect(legs.every((leg) => leg.end.x > leg.start.x)).toBe(true);
+		expect(legs.map((leg) => leg.twin)).toEqual([undefined, undefined, undefined]);
+	});
+
+	it("si inquadrano solo le tappe: coi voli è la stessa mappa di prima, anche con una tappa sola", () => {
+		const alone = tripRoute([JAPAN[0]], OUT);
+		for (const [flown, bare] of [[FLOWN, tripRoute(TRIP)], [alone, tripRoute([TOKYO])]]) {
+			expect(fitRoute(stopsOnly(flown), PHONE, INSET)).toEqual(fitRoute(bare, PHONE, INSET));
+			for (const i of bare.stops.keys()) expect(stopCamera(flown, i, PHONE, INSET)).toEqual(stopCamera(bare, i, PHONE, INSET));
+			// Con casa dentro si vedrebbe mezzo mondo.
+			expect(fitRoute(flown, PHONE, INSET).zoom).toBeLessThan(fitRoute(bare, PHONE, INSET).zoom - 1);
+		}
+		// Con un volo in mezzo, e uno scalo lontano, la tappa accanto è ancora quella accanto.
+		const far = [fly("a", "Tokyo", HANEDA, "Seoul", [37.566, 126.9784], nov("08", "08:00"), nov("08", "10:30")), fly("b", "Seoul", [37.566, 126.9784], "Osaka", KIX, nov("08", "12:00"), nov("08", "14:00"))];
+		expect(stopCamera(tripRoute(JAPAN, far), 0, PHONE, INSET)).toEqual(stopCamera(tripRoute(TRIP), 0, PHONE, INSET));
+		// Di soli voli non resta niente da inquadrare, tranne loro.
+		const only = tripRoute([], OUT);
+		expect(stopsOnly(only)).toEqual(only);
+	});
+
+	it("una strada che esce dallo schermo si percorre finché si vede", () => {
+		const camera = fitRoute(stopsOnly(FLOWN), PHONE, INSET);
+		const parts = FLOWN.legs.map((leg) => seenPart(leg, camera, PHONE));
+		expect([parts[0], parts[5]]).toEqual([null, null]);
+		expect([parts[2], parts[3]]).toEqual([[0, 1], [0, 1]]);
+		const [[enters, arrives], [leaves, exits]] = [parts[1]!, parts[4]!];
+		expect([arrives, leaves]).toEqual([1, 0]);
+		// Appena fuori dal bordo, dove del mezzo non si vede più niente.
+		for (const [leg, t] of [[FLOWN.legs[1], enters], [FLOWN.legs[4], exits]] as const) {
+			const { x, y } = toScreen(curveAt(leg, t), camera, PHONE);
+			expect(Math.min(x, PHONE.width - x, y, PHONE.height - y)).toBeCloseTo(-20, 3);
+		}
 	});
 });
 
@@ -298,6 +451,16 @@ describe("la strada di punti", () => {
 		expect(length(0)).toBe(0);
 		expect(length(0.5)).toBeGreaterThan(40);
 		expect(length(0.5)).toBeLessThan(length(1));
+	});
+
+	it("la strada finisce sotto il mezzo che la disegna, anche in una tratta lunga vista da vicino", () => {
+		const [, long] = FLOWN.legs;
+		const near = fitRoute(stopsOnly(FLOWN), PHONE, INSET);
+		const [enters] = seenPart(long, near, PHONE)!;
+		const on = enters + (1 - enters) / 2;
+		const [x, y] = numbers(legPath(long, near, PHONE, { from: 0, to: 0 }, on)).slice(-2);
+		const rider = toScreen(curveAt(long, on), near, PHONE);
+		expect(Math.hypot(rider.x - x, rider.y - y)).toBeLessThan(0.5);
 	});
 
 	it("da vicino si disegna solo ciò che si vede", () => {
