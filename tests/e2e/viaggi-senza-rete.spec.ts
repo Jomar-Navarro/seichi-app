@@ -30,7 +30,9 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   r10 · `clearOfflineNotes()` tolta da `DeleteAccountFlow`: cade «con l'account», alla fine;
  *   r11 · la stessa chiamata per ogni errore: lo stesso, sul guasto;
  *   r12 · `squeeze` tolto dal pannello: cade «su un telefono basso»;
- *   r13 · `ClearOfflineBookmark` tolto dalla home: cade «senza un viaggio aperto».
+ *   r13 · `ClearOfflineBookmark` tolto dalla home: cade «senza un viaggio aperto»;
+ *   r14 · «Torna alla home» senza `reload`: lo stesso, sul tocco che non ricarica;
+ *   r15 · un importo nella pagina senza rete: cade «da app chiusa», quando si riapre l'app.
  */
 const BOOKMARK = "seichi-offline-bookmark";
 const notesKey = (id: string) => `seichi-offline-notes:${id}`;
@@ -312,8 +314,12 @@ test("senza un viaggio aperto non si annota: la spesa non avrebbe dove finire", 
 	await reopenOffline(page);
 	await expect(page.getByText("Saldi e movimenti tornano con la rete.", { exact: true })).toBeVisible();
 	await expect(note(page)).toHaveCount(0);
+	// Senza rete il tocco ricarica: in sospeso, al ritorno della rete porterebbe via la pagina con ciò che si scrive.
+	const home = page.getByRole("link", { name: "Torna alla home" });
+	await Promise.all([page.waitForEvent("domcontentloaded"), home.click()]);
+	await expect(page.getByRole("heading", { name: "Sei offline" })).toBeVisible();
 	await context.setOffline(false);
-	await page.getByRole("link", { name: "Torna alla home" }).click();
+	await home.click();
 	await expect(page.getByRole("region", { name: "Saldo e flusso" })).toBeVisible();
 });
 
