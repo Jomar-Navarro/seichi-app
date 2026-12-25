@@ -1680,6 +1680,7 @@ export const en: Dictionary = {
 		signOut: "Sign out",
 		signOutServiceDown: "You're still signed in: the service isn't responding. Try again in a few minutes.",
 		signOutOffline: "You're still signed in: signing out needs a connection. Try again when you're back online.",
+		signOutWaiting: "You're not signed out yet: signing out is waiting for the network, and if you close the app you'll stay signed in.",
 		deleteAccount: "Delete your account",
 
 		preferences: {

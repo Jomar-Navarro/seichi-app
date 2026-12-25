@@ -2,9 +2,9 @@
 
 import { useRef, useState, useTransition } from "react";
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { useOffline } from "next/offline";
 import { signOut } from "@/app/(main)/impostazioni/actions";
 import { logClientError } from "@/lib/client-errors";
-import { isNetworkFailure } from "@/lib/network-failure";
 import { useI18n } from "./I18nProvider";
 
 /**
@@ -17,18 +17,24 @@ import { useI18n } from "./I18nProvider";
  *   restituisce per primo (`unstable_rethrow`);
  * - il servizio non risponde: l'action restituisce la frase, e si resta qui con
  *   la sessione aperta;
- * - la rete del dispositivo cade: la richiesta non parte (`isNetworkFailure`);
+ * - la rete del dispositivo cade: l'action non fallisce. Con
+ *   `experimental.useOffline` (next.config.ts) Next aspetta la rete e la
+ *   ripete da sé, e intanto `pending` resta acceso: la frase dice che non si è
+ *   ancora usciti, e che chiudendo l'app si resta dentro;
  * - dopo un deploy l'action non esiste più (#301): `logClientError()` accende
  *   l'avviso di versione nuova, che dice già cosa fare, e qui non si aggiunge
  *   niente;
- * - qualunque altro errore: il servizio non ha risposto come doveva.
+ * - qualunque altro errore (una risposta 500): il servizio non ha risposto come
+ *   doveva.
  *
  * `pending` resta acceso finché l'uscita non è finita, e chi lo riceve spegne il
  * comando. Un secondo tocco nello stesso fotogramma, prima che `pending` arrivi
- * al render, lo ferma `running`.
+ * al render, lo ferma `running`. `message` è la frase da mostrare accanto al
+ * comando, o `null`.
  */
 export function useSignOut() {
 	const { t } = useI18n();
+	const offline = useOffline();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
 	const running = useRef(false);
@@ -45,12 +51,13 @@ export function useSignOut() {
 				unstable_rethrow(e);
 				logClientError("[uscita] signOut:", e);
 				if (unstable_isUnrecognizedActionError(e)) return;
-				setError(isNetworkFailure(e) ? t.settings.signOutOffline : t.settings.signOutServiceDown);
+				setError(t.settings.signOutServiceDown);
 			} finally {
 				running.current = false;
 			}
 		});
 	}
 
-	return { signOut: run, pending, error };
+	const message = error ?? (pending && offline ? t.settings.signOutWaiting : null);
+	return { signOut: run, pending, message };
 }

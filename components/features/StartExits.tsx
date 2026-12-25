@@ -11,7 +11,7 @@ import { useSignOut } from "./useSignOut";
  */
 export default function StartExits() {
 	const { t } = useI18n();
-	const { signOut, pending, error } = useSignOut();
+	const { signOut, pending, message } = useSignOut();
 	return (
 		<div className="mt-2">
 			<div className="flex flex-wrap justify-center gap-x-6">
@@ -20,9 +20,9 @@ export default function StartExits() {
 				</TextAction>
 				<TextAction href="/impostazioni/elimina">{t.settings.deleteAccount}</TextAction>
 			</div>
-			{error && (
+			{message && (
 				<p role="alert" className="mt-2 text-note text-center text-aka-ink">
-					{error}
+					{message}
 				</p>
 			)}
 		</div>

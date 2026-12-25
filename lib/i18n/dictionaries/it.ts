@@ -2707,10 +2707,14 @@ export const it = {
 		/**
 		 * «Esci» non riuscito (#341): la sessione resta, e lo si dice prima di tutto.
 		 * Due cause, due frasi (lezione 8): il servizio che non risponde, e il
-		 * dispositivo senza rete. Valgono per ogni punto da cui si esce.
+		 * dispositivo senza rete. Senza rete un'action non fallisce: Next la ripete
+		 * quando la rete torna (`experimental.useOffline`), e intanto si dice che
+		 * l'uscita aspetta. `signOutOffline` è per l'uscita dal velo del PIN, che
+		 * passa da una `fetch` e la rete caduta la vede subito.
 		 */
 		signOutServiceDown: "Non sei uscito: il servizio non risponde. Riprova fra qualche minuto.",
 		signOutOffline: "Non sei uscito: per uscire serve la connessione. Riprova quando torna la rete.",
+		signOutWaiting: "Non sei ancora uscito: l'uscita aspetta la rete, e se chiudi l'app resti dentro.",
 		deleteAccount: "Elimina il tuo account",
 
 		preferences: {
