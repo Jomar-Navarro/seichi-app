@@ -90,7 +90,9 @@ export function searchPlaces(query: string, locale: Locale, signal: AbortSignal)
 export function countryName(code: string | null, locale: Locale): string | null {
 	if (!code) return null;
 	try {
-		const name = new Intl.DisplayNames([locale], { type: "region", fallback: "none" }).of(code);
+		// Solo per loro il nome corto è quello che si usa: «Hong Kong», non «RAS di Hong Kong».
+		const style = code === "HK" || code === "MO" ? "short" : "long";
+		const name = new Intl.DisplayNames([locale], { type: "region", fallback: "none", style }).of(code);
 		return name ?? null;
 	} catch {
 		return null;

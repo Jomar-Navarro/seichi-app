@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { currencyDecimals } from "./i18n/format";
-import { currencyPlural, formatOriginal, formatRate, isTripCurrency, tripCurrencyOptions, tripDates } from "./trip-money";
+import { currencyName, currencyPlural, formatOriginal, formatRate, isTripCurrency, tripDates } from "./trip-money";
 
 describe("formatOriginal", () => {
 	it("col codice davanti e i decimali della valuta", () => {
@@ -47,20 +47,11 @@ describe("tripDates", () => {
 });
 
 describe("le valute del viaggio", () => {
-	it("lo yuan è nell'elenco col suo nome, ha i centesimi e lo yen no (#307)", () => {
-		const label = (locale: "it" | "en") => tripCurrencyOptions(locale).find((o) => o.value === "CNY")?.label;
-		expect(label("it")).toBe("Yuan cinese · CNY");
-		expect(label("en")).toBe("Chinese Yuan · CNY");
+	it("il nome come titolo di una riga; lo yuan ha i centesimi e lo yen no (#307)", () => {
+		expect(currencyName("CNY", "it")).toBe("Yuan cinese");
+		expect(currencyName("CNY", "en")).toBe("Chinese Yuan");
 		expect(currencyDecimals("CNY")).toBe(2);
 		expect(currencyDecimals("JPY")).toBe(0);
-	});
-
-	it("ognuna ha un nome in entrambe le lingue, e nessuna si ripete", () => {
-		for (const locale of ["it", "en"] as const) {
-			const options = tripCurrencyOptions(locale);
-			expect(new Set(options.map((o) => o.value)).size).toBe(options.length);
-			for (const o of options) expect(o.label, o.value).not.toBe(`${o.value} · ${o.value}`);
-		}
 	});
 
 	it("riconosce le sue e basta", () => {

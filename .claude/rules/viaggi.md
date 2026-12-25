@@ -10,6 +10,7 @@ paths:
   - "components/UI/StepSheet.tsx"
   - "lib/trips.ts"
   - "lib/trip-money.ts"
+  - "lib/currency-*.ts"
   - "lib/today-rate*.ts"
   - "lib/trip-summary.ts"
   - "lib/plan.ts"
@@ -33,7 +34,7 @@ paths:
 # Viaggi
 
 Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-cambio-di-oggi`,
-`fase-viaggi-riepilogo`, `fase-viaggi-budget`, `fase-viaggi-tappe` e `fase-viaggi-movimento`. Il
+`fase-viaggi-riepilogo`, `issue-344-valuta-per-paese`, `fase-viaggi-budget`, `fase-viaggi-tappe` e `fase-viaggi-movimento`. Il
 contratto sui soldi è `docs/progetti/viaggi/modello.md`, le schermate
 `docs/design/schede/viaggi.md`. La mappa delle tappe ha le sue regole in `mappa.md`.
 
@@ -64,7 +65,9 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 5. **La divisione esiste due volte**, in SQL (la fonte) e in `divideExpense()` (l'anteprima):
    si cambiano insieme, e i due file di prove hanno gli stessi casi.
 6. **Una valuta estera si scrive col codice** (`formatOriginal()`), mai col simbolo.
-   Perché: «¥» è lo yen e lo yuan. `TRIP_CURRENCIES` non è `CURRENCIES`.
+   Perché: «¥» è lo yen e lo yuan. `TRIP_CURRENCIES` non è `CURRENCIES`. Si sceglie da
+   `TripCurrencyPicker`, che va anche senza rete: niente import dinamici né richieste. Dall'elenco
+   (`lib/currency-countries.ts`) non se ne tolgono, o una spesa già scritta non si corregge più.
 7. **Chiuso è il conto collegato archiviato**, non una colonna. Si chiude solo con tutte
    le posizioni a zero, e chiuso si legge soltanto.
 

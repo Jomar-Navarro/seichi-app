@@ -68,8 +68,8 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
     ogni altra valuta in gioco: quella del viaggio, quelle già usate, la propria (il volo pagato
     in euro). Il chip toccato e la valuta lasciata si scambiano di posto, così un secondo tocco
     torna indietro.
-  - **«Altra valuta»** apre l'elenco completo, col nome e il codice («Yuan cinese · CNY»): è
-    la strada per uno scalo, e c'è anche in un viaggio nella propria valuta.
+  - **«Altra valuta»** apre «Scegli la valuta» (sotto): è la strada per uno scalo, e c'è
+    anche in un viaggio nella propria valuta.
   - Una valuta estera porta il codice e mai il simbolo, e coi suoi decimali: in yuan c'è il
     tasto della virgola, in yen no.
 - **Secondo passo**, già compilato perché di solito basti «Salva»:
@@ -176,6 +176,12 @@ fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
   (o quanto si è speso, senza budget). Vuoto: una frase e «Nuovo viaggio».
 - **Nuovo viaggio**: dove, date, budget, chi viene (solo un nome, nessun account; io ci sono
   già), valuta. Nessun conto da scegliere.
+- **«Scegli la valuta»** (#344), dal viaggio, da «Altra valuta» e dal cambio di contanti: si
+  cerca per paese, per nome o per sigla. Ogni riga dice la valuta, i paesi dove è la moneta e la
+  sigla; cercando un paese, la riga mostra quello trovato. A campo vuoto «In questo viaggio»
+  e «Tutte». L'altezza non cambia coi risultati.
+  - Una valuta con tre decimali non si può scegliere, e cercandola si legge quale e perché;
+    così la propria nel cambio di contanti.
 - **Sul computer**: voce nella barra laterale; il viaggio prende tutta la larghezza, in due
   colonne: a sinistra i soldi e i promemoria, a destra le spese. Non sta accanto all'elenco
   (D21): la pagina ha molto contenuto, e di viaggi in corso ce n'è quasi sempre uno.

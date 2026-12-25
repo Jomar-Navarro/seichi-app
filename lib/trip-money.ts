@@ -1,3 +1,4 @@
+import { CURRENCY_COUNTRIES } from "@/lib/currency-countries";
 import { currencyDecimals, currencySymbol, formatNumber } from "@/lib/i18n/format";
 import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
 
@@ -8,28 +9,16 @@ import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
  * ognuna è un impegno su tutta l'app. Qui una valuta serve a scrivere quanto c'era sullo
  * scontrino, e Seichi non ne sa nient'altro (due elenchi, deciso il 2026-12-22).
  */
-export const TRIP_CURRENCIES = [
-	"AED", "ALL", "AMD", "ARS", "AUD", "AZN", "BAM", "BRL", "BTN", "CAD", "CHF", "CLP", "CNY",
-	"COP", "CRC", "CUP", "CZK", "DKK", "DOP", "EGP", "EUR", "GBP", "GEL", "GTQ", "HKD", "HUF",
-	"IDR", "ILS", "INR", "ISK", "JMD", "JPY", "KES", "KGS", "KHR", "KRW", "KZT", "LAK", "LKR",
-	"MAD", "MDL", "MKD", "MMK", "MNT", "MOP", "MUR", "MVR", "MXN", "MYR", "MZN", "NAD", "NGN",
-	"NOK", "NPR", "NZD", "PEN", "PHP", "PKR", "PLN", "PYG", "QAR", "RON", "RSD", "SAR", "SCR",
-	"SEK", "SGD", "THB", "TRY", "TWD", "TZS", "UAH", "UGX", "USD", "UYU", "UZS", "VND", "XAF",
-	"XOF", "XPF", "ZAR", "ZMW",
-] as const;
+const TRIP_CURRENCIES = Object.keys(CURRENCY_COUNTRIES);
 
 export function isTripCurrency(value: unknown): value is string {
-	return typeof value === "string" && (TRIP_CURRENCIES as readonly string[]).includes(value);
+	return typeof value === "string" && TRIP_CURRENCIES.includes(value);
 }
 
-/** Le voci del selettore, nella lingua dell'app e in ordine alfabetico: «Yen giapponese · JPY». */
-export function tripCurrencyOptions(locale: Locale): { value: string; label: string }[] {
-	const names = new Intl.DisplayNames(INTL_LOCALE[locale], { type: "currency" });
-	const collator = new Intl.Collator(INTL_LOCALE[locale]);
-	return TRIP_CURRENCIES.map((code) => {
-		const name = names.of(code) ?? code;
-		return { value: code, label: `${name.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale])}${name.slice(1)} · ${code}` };
-	}).sort((a, b) => collator.compare(a.label, b.label));
+/** Il nome della valuta come titolo di una riga: «Yen giapponese». */
+export function currencyName(currency: string, locale: Locale): string {
+	const name = new Intl.DisplayNames(INTL_LOCALE[locale], { type: "currency" }).of(currency) ?? currency;
+	return name.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale]) + name.slice(1);
 }
 
 /**
