@@ -1086,6 +1086,8 @@ export const it = {
 			/** Una valuta con tre decimali: si dice quale, e in quale segnarla. */
 			missing: "{country}: {currency}",
 			missingHint: "Ha tre decimali e Seichi ne scrive due. Segna la spesa in {currency}, per quanto ti è costata.",
+			/** Nel cambio di contanti: lì non c'è una spesa da segnare, ci saranno quelle fatte con quei soldi. */
+			missingCash: "Ha tre decimali e Seichi ne scrive due: questo cambio non si può segnare. Scrivi le spese in {currency}, per quanto ti sono costate.",
 			/** Nel cambio di contanti, chi cerca la valuta dei propri conti. */
 			own: "È la valuta dei tuoi conti: scegli quella che hai ricevuto.",
 		},

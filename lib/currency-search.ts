@@ -62,7 +62,8 @@ function buildBook(locale: Locale, words: CurrencyWords): CurrencyBook {
 
 	const country = (code: string, own: boolean): Country => {
 		const name = countryName(code, locale) ?? code;
-		return { name, own, words: wordsOf([name, short.of(code), words.countries[code]].join(" ")) };
+		// «Bosnia & Herzegovina» per `Intl`, «and» per chi scrive.
+		return { name, own, words: wordsOf([name.replace("&", "and"), short.of(code), words.countries[code]].join(" ")) };
 	};
 	const entries = (table: Record<string, string>): Entry[] =>
 		Object.entries(table)
@@ -118,15 +119,12 @@ function find(entries: readonly Entry[], tokens: readonly string[], matches: Wor
 	const ranked: Entry[][] = [[], [], [], []];
 	for (const entry of entries) {
 		const { countries, words, places } = entry;
-		const found = places.filter((place) => matchesAll(place.words, tokens, matches));
-		const tests = [
-			matchesAll(words, tokens, matches),
-			found.some((place) => place.own),
-			found.length > 0,
-			// «Peso Messico»: una parola del nome e una del paese.
-			places.some((place) => matchesAll([...words, ...place.words], tokens, matches)),
-		];
-		const rank = tests.indexOf(true);
+		const named = matchesAll(words, tokens, matches);
+		const alone = places.filter((place) => matchesAll(place.words, tokens, matches));
+		// «Peso Messico»: una parola del nome e una del paese.
+		const together = places.filter((place) => matchesAll([...words, ...place.words], tokens, matches));
+		const found = named || alone.length > 0 ? alone : together;
+		const rank = [named, alone.some((place) => place.own), alone.length > 0, together.length > 0].indexOf(true);
 		if (rank >= 0) ranked[rank].push({ ...entry, countries: found.length > 0 ? listNames(found) : countries });
 	}
 	return ranked.flat();

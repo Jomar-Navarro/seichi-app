@@ -29,6 +29,7 @@ interface TripCurrencyPickerProps {
 
 export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClose }: TripCurrencyPickerProps) {
 	const { locale, t, currency: home } = useI18n();
+	const words = t.trips.currencies;
 	const titleId = useId();
 	const headingId = useId();
 	const book = currencyBook(locale, CURRENCY_WORDS[locale]);
@@ -40,6 +41,19 @@ export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClos
 	const rows = search?.kind === "rows" ? search.rows : [];
 	const found = offered(rows);
 	const used = offered(currencyRows(book, inPlay));
+	/** La valuta c'è, ma qui non si può scegliere: quale, e perché. */
+	const reason =
+		search === null || found.length > 0
+			? null
+			: rows.length > 0
+				? { title: rows[0].name, hint: words.own }
+				: search.kind === "missing"
+					? {
+							title: fill(words.missing, { country: search.country, currency: search.currency }),
+							hint: fill(without ? words.missingCash : words.missingHint, { currency: currencyPlural(home, locale) }),
+						}
+					: null;
+	const nothing = search !== null && found.length === 0 && !reason && [fill(words.noResults, { query: wanted }), words.noResultsHint];
 
 	// Una ricerca nuova si legge dall'inizio, come nella libreria delle icone.
 	const headerRef = useRef<HTMLDivElement>(null);
@@ -56,7 +70,8 @@ export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClos
 					type="button"
 					aria-pressed={code === selected}
 					onClick={() => {
-						onSelect(code);
+						// Ritoccare quella scelta è uscire: chi apre ricomincia l'importo a ogni valuta nuova.
+						if (code !== selected) onSelect(code);
 						onClose();
 					}}
 					className="w-full min-h-16 px-5 py-2 flex items-center gap-4 text-left text-foreground cursor-pointer hover:bg-selected active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
@@ -87,7 +102,7 @@ export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClos
 			<div ref={headerRef} className="sticky -top-2 lg:-top-6 lg:-mt-6 lg:pt-6 z-10 shrink-0 bg-sheet -mx-5 px-5 lg:-mx-7 lg:px-7 pb-5">
 				<div data-sheet-title="" className="flex items-center gap-1 shrink-0">
 					<h2 id={titleId} className="flex-1 min-w-0 text-section">
-						{t.trips.currencies.title}
+						{words.title}
 					</h2>
 					<button
 						type="button"
@@ -102,7 +117,7 @@ export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClos
 				<div className="pt-2">
 					<Field
 						label={t.icons.search}
-						placeholder={t.trips.currencies.searchPlaceholder}
+						placeholder={words.searchPlaceholder}
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
 						autoComplete="off"
@@ -114,7 +129,11 @@ export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClos
 							query ? (
 								<button
 									type="button"
-									onClick={() => setQuery("")}
+									onClick={(e) => {
+										// Il bottone sparisce con le lettere: il fuoco torna al campo.
+										e.currentTarget.parentElement?.querySelector("input")?.focus();
+										setQuery("");
+									}}
 									aria-label={t.icons.clearSearch}
 									className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-muted cursor-pointer press-small focus-visible:outline-2 focus-visible:outline-foreground"
 								>
@@ -126,8 +145,9 @@ export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClos
 				</div>
 			</div>
 
+			{/* Sempre montata: una regione che nasce col suo testo può non essere letta. */}
 			<p role="status" className="sr-only">
-				{found.length > 0 ? plural(t.trips.currencies.results, found.length, locale) : ""}
+				{found.length > 0 ? plural(words.results, found.length, locale) : reason ? `${reason.title}. ${reason.hint}` : nothing ? nothing.join(". ") : ""}
 			</p>
 
 			{/* L'altezza non cambia coi risultati: il pannello non si accorcia mentre si scrive. */}
@@ -135,39 +155,30 @@ export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClos
 				{search === null ? (
 					used.length > 0 ? (
 						<div className="flex flex-col gap-5">
-							{section("viaggio", t.trips.currencies.inTrip, used)}
-							{section("tutte", t.trips.currencies.all, offered(book.all))}
+							{section("viaggio", words.inTrip, used)}
+							{section("tutte", words.all, offered(book.all))}
 						</div>
 					) : (
 						list(offered(book.all))
 					)
 				) : found.length > 0 ? (
 					list(found)
-				) : rows.length > 0 ? (
-					<Reason title={rows[0].name} hint={t.trips.currencies.own} />
-				) : search.kind === "missing" ? (
-					<Reason
-						title={fill(t.trips.currencies.missing, { country: search.country, currency: search.currency })}
-						hint={fill(t.trips.currencies.missingHint, { currency: currencyPlural(home, locale) })}
-					/>
-				) : (
-					<div role="status" className="text-body text-muted text-center py-8 break-words">
-						<p>{fill(t.trips.currencies.noResults, { query: wanted })}</p>
-						<p>{t.trips.currencies.noResultsHint}</p>
+				) : reason ? (
+					<div className="flex flex-col items-center text-center py-3">
+						<p className="text-body font-medium">{reason.title}</p>
+						<p className="mt-1 max-w-75 text-note text-muted text-balance">{reason.hint}</p>
 					</div>
+				) : (
+					nothing && (
+						<div className="text-body text-muted text-center py-8 break-words">
+							{nothing.map((line) => (
+								<p key={line}>{line}</p>
+							))}
+						</div>
+					)
 				)}
 			</div>
 		</BottomSheetShell>
-	);
-}
-
-/** La valuta c'è, ma qui non si può scegliere: quale, e perché. */
-function Reason({ title, hint }: { title: string; hint: string }) {
-	return (
-		<div role="status" className="flex flex-col items-center text-center py-3">
-			<p className="text-body font-medium">{title}</p>
-			<p className="mt-1 max-w-75 text-note text-muted text-balance">{hint}</p>
-		</div>
 	);
 }
 

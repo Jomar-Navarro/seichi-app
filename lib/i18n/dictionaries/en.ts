@@ -715,6 +715,7 @@ export const en: Dictionary = {
 			noResultsHint: "Try the country's name.",
 			missing: "{country}: {currency}",
 			missingHint: "It has three decimals and Seichi writes two. Record the expense in {currency}, for what it cost you.",
+			missingCash: "It has three decimals and Seichi writes two: this exchange can't be recorded. Record the expenses in {currency}, for what they cost you.",
 			own: "It's the currency of your accounts: choose the one you received.",
 		},
 

@@ -112,6 +112,20 @@ describe("trovare una valuta", () => {
 		expect(currencyRows(book("it"), ["USD"])[0].countries).toBe("Stati Uniti");
 	});
 
+	it("col nome e il paese insieme, la riga dice quel paese", () => {
+		expect(find("dollaro ecuador")).toMatchObject({ kind: "rows", rows: [{ code: "USD", countries: "Ecuador" }] });
+		expect(find("euro francia")).toMatchObject({ kind: "rows", rows: [{ code: "EUR", countries: "Francia" }] });
+	});
+
+	it("i nomi come si scrivono: la «and» inglese, e quelli che in italiano hanno due forme", () => {
+		for (const [query, code] of [["bosnia and herzegovina", "BAM"], ["trinidad and tobago", "TTD"], ["united states of america", "USD"]]) {
+			expect(find(query, "en"), query).toMatchObject({ kind: "rows", rows: [{ code }] });
+		}
+		for (const [query, code] of [["malesia", "MYR"], ["capoverde", "CVE"], ["tailandia", "THB"], ["santa lucia", "XCD"], ["trinidad e tobago", "TTD"]]) {
+			expect(find(query), query).toMatchObject({ kind: "rows", rows: [{ code }] });
+		}
+	});
+
 	it("prima le parole intere, poi chi comincia così", () => {
 		expect(codes("niger")).toEqual(["XOF", "NGN"]);
 	});
