@@ -18,6 +18,7 @@ import {
 	leavesToday,
 	leavingDay,
 	minutesBetween,
+	missedFlights,
 	missesConnection,
 	orderFlights,
 	proposeFlight,
@@ -80,7 +81,11 @@ const FLIGHTS = [AY1762, AY73, AY68, AY1763];
 
 /* L'esempio del cambio di data: per sola ora di partenza l'ultimo finirebbe primo. */
 const NORTH = flight("north", "Sapporo", "Tokyo", at("16", "18:00"), at("16", "19:40"));
-const EAST = flight("east", "Tokyo", "Honolulu", at("16", "22:00"), at("16", "10:00"));
+const EAST = {
+	...flight("east", "Tokyo", "Honolulu", at("16", "22:00"), at("16", "10:00")),
+	from: end("Tokyo", [35.55, 139.78]),
+	to: end("Honolulu", [21.32, -157.92]),
+};
 const ON = flight("on", "Honolulu", "Los Angeles", at("16", "13:00"), at("16", "20:00"));
 
 const ids = (flights: readonly TripFlight[]) => flights.map((f) => f.id);
@@ -140,7 +145,7 @@ describe("l'ordine", () => {
 	});
 
 	it("chi parte da lì prima del suo arrivo sta dopo di lui: è una coincidenza persa", () => {
-		const early = flight("early", "Honolulu", "Hilo", at("16", "08:00"), at("16", "09:00"));
+		const early = { ...flight("early", "Honolulu", "Hilo", at("16", "08:00"), at("16", "09:00")), to: end("Hilo", [19.72, -155.05]) };
 		expect(ids(orderFlights([EAST, early]))).toEqual(["east", "early"]);
 		expect(missesConnection(EAST, early)).toBe(true);
 		// Il primo volo ritarda di mezza giornata, e ora parte dopo quello che doveva continuarlo.
@@ -156,6 +161,34 @@ describe("l'ordine", () => {
 		expect(ids(orderFlights([back, out]))).toEqual(["out", "back"]);
 		const days = flight("days", "Parigi", "Roma", at("09", "10:00"), at("09", "12:00"));
 		expect(ids(orderFlights([days, out]))).toEqual(["out", "days"]);
+	});
+
+	it("tornare da un'altra città non è una coincidenza persa: quando si riparte si è già atterrati", () => {
+		const out = flight("out", "Tokyo", "Sapporo", at("08", "18:00"), at("08", "19:40"));
+		const back = flight("back", "Hakodate", "Tokyo", at("09", "10:00"), at("09", "11:30"));
+		expect(ids(orderFlights([back, out]))).toEqual(["out", "back"]);
+		// Lo stesso in giornata, e con un altro volo quella sera che dal primo non continua.
+		const day9 = { ...out, departs_at: at("09", "07:00"), arrives_at: at("09", "08:40") };
+		const evening = { ...back, id: "evening", departs_at: at("09", "18:00"), arrives_at: at("09", "19:30") };
+		const other = flight("other", "Aomori", "Tokyo", at("09", "18:30"), at("09", "20:00"));
+		expect(ids(orderFlights([other, evening, day9]))).toEqual(["out", "evening", "other"]);
+	});
+
+	it("il primo di tre ritarda oltre la partenza del terzo: resta il primo", () => {
+		const chain = [
+			flight("a", "Roma", "Milano", at("02", "14:00"), at("02", "15:10")),
+			flight("b", "Milano", "Parigi", at("02", "10:00"), at("02", "11:30")),
+			flight("c", "Parigi", "Londra", at("02", "13:00"), at("02", "14:20")),
+		];
+		expect(ids(orderFlights(chain))).toEqual(["a", "b", "c"]);
+		// Perso il secondo, è perso anche chi lo continua; il volo di giorni dopo no.
+		const home = flight("home", "Londra", "Roma", at("06", "10:00"), at("06", "13:30"));
+		expect(ids([...missedFlights([], [...chain, home])])).toEqual(["b", "c"]);
+	});
+
+	it("il ritorno in ritardo si confronta col volo di quel giorno, non con quello dell'andata", () => {
+		const late = { ...AY68, departs_at: at("16", "20:00"), arrives_at: at("17", "02:30") };
+		expect(ids(orderFlights([AY1762, AY73, AY1763, late]))).toEqual(["AY1762", "AY73", "AY68", "AY1763"]);
 	});
 });
 
@@ -310,6 +343,16 @@ describe("dove si è adesso", () => {
 		expect(now(stops, [EAST], at("16", "22:00"))).toBe("Honolulu");
 	});
 
+	it("un volo perso non è mai quello in corso", () => {
+		const late = { ...AY1762, departs_at: at("02", "18:00"), arrives_at: at("02", "22:30") };
+		const flights = [late, AY73, AY68, AY1763];
+		// A casa, in volo sul primo, e a terra: il secondo è partito da un'ora e mezza, senza di noi.
+		expect(["12:00", "17:45", "19:00", "22:45"].map((time) => now(STOPS, flights, at("02", time)))).toEqual(["AY1762", "AY1762", "AY1762", null]);
+		// Il volo nuovo preso al suo posto sì.
+		const instead = { ...AY73, id: "instead", departs_at: at("03", "17:30"), arrives_at: at("04", "13:40") };
+		expect(now(STOPS, [...flights, instead], at("03", "08:00"))).toBe("instead");
+	});
+
 	it("in volo davvero, non solo oggi", () => {
 		expect(inFlight(AY73, at("02", "17:29"))).toBe(false);
 		expect(inFlight(AY73, at("02", "17:30"))).toBe(true);
@@ -369,6 +412,12 @@ describe("cosa mostrare nella pagina del viaggio", () => {
 		expect(brief(stops, [tonight, later], at("10", "12:00"))).toEqual(["Nara", "tonight", "Kyoto"]);
 		// Il giorno dopo la gita è passata, e non torna.
 		expect(brief(stops, FLIGHTS, at("11", "12:00"))).toEqual(["Kyoto", "Osaka"]);
+	});
+
+	it("un volo perso resta in vista finché non sarebbe arrivato", () => {
+		const late = { ...AY1762, departs_at: at("02", "18:00"), arrives_at: at("02", "22:30") };
+		expect(brief(STOPS, [late, AY73], at("02", "19:00"))).toEqual(["AY1762", "AY73", "Tokyo"]);
+		expect(brief(STOPS, [late, AY73], at("02", "22:45"))).toEqual(["AY73", "Tokyo"]);
 	});
 
 	it("nessuna tappa: i voli che restano", () => {
