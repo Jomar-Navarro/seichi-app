@@ -54,8 +54,16 @@ const SAME_IN_BOTH = new Set<string>([
 	"settings.preferences.currencyOption",
 	"analytics.report.title",
 	"coach.title",
+	// Le unità di tempo si abbreviano uguali, e l'orario è a 24 ore in tutte e due (#340).
+	"trips.flights.duration.hours",
+	"trips.flights.duration.minutes",
+	"trips.flights.duration.both",
+	"trips.flights.leavesHint",
+	"trips.flights.landsHint",
 	// Solo segnaposto e punteggiatura: «{name}: {value}».
+	// Solo segnaposto e punteggiatura: «{name}: {value}», «{country}: {currency}».
 	"transactions.filterChipLabel",
+	"trips.currencies.missing",
 	"presetCategories.freelance.title",
 	"presetCategories.bonus.title",
 	"presetCategories.streaming.title",
@@ -72,6 +80,8 @@ const SAME_IN_BOTH = new Set<string>([
 	// Formati senza parole.
 	"import.file.recognised",
 	"common.notesCounter",
+	// «Anna → me»: la stessa parola nelle due lingue.
+	"trips.summary.meTo",
 ]);
 
 const IT = leaves(itDict);

@@ -20,7 +20,13 @@ interface CommonProps {
 }
 
 type TextActionProps =
-	| (CommonProps & { href: string; onClick?: undefined; submit?: undefined })
+	| (CommonProps & {
+			href: string;
+			/** Un caricamento vero della pagina, non una navigazione di Next (#309). */
+			reload?: boolean;
+			onClick?: undefined;
+			submit?: undefined;
+	  })
 	/** Il comando di un `<form action>`: funziona anche prima dell'idratazione. */
 	| (CommonProps & { submit: true; href?: undefined; onClick?: undefined })
 	| (CommonProps & {
@@ -38,6 +44,13 @@ export default function TextAction(props: TextActionProps) {
 		size === "body" ? "text-body" : "text-note"
 	} ${className}`;
 
+	if (props.href !== undefined && props.reload) {
+		return (
+			<a href={props.href} className={classes}>
+				{children}
+			</a>
+		);
+	}
 	if (props.href !== undefined) {
 		return (
 			<Link href={props.href} className={classes}>

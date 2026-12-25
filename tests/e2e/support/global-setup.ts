@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { E2E_SENTRY_LOG, E2E_SENTRY_PORT, localSupabase } from "./env";
+import { startFakeRates } from "./rates";
 
 /**
  * Prima di qualunque test, ciò che si può controllare a server già acceso.
@@ -31,7 +32,10 @@ export default async function globalSetup() {
 		throw new Error("Auth non firma con supabase/signing_keys.json: `npx supabase stop --no-backup` e di nuovo `npm run e2e:db`.");
 	}
 
-	return startFakeSentry();
+	const closers = [await startFakeSentry(), await startFakeRates()];
+	return async () => {
+		for (const close of closers) await close();
+	};
 }
 
 /**

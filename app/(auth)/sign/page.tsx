@@ -5,6 +5,7 @@ import LoginForm from "@/components/LoginForm";
 import SignUpForm from "@/components/SignUpForm";
 import AuthShell from "@/components/UI/AuthShell";
 import { useI18n } from "@/components/features/I18nProvider";
+import { ClearOfflineBookmark } from "@/components/features/OfflineBookmark";
 
 /**
  * Accesso e registrazione (30g): due viste della stessa pagina, senza le
@@ -37,6 +38,7 @@ export default function Sign() {
 
 	return (
 		<AuthShell center>
+			<ClearOfflineBookmark />
 			{tab === "signup" ? (
 				<SignUpForm onGoToSignIn={() => setTab("signin")} />
 			) : (

@@ -15,7 +15,7 @@ import { canDrawMap, loadMapGl } from "@/lib/map-gl-loader";
 import { MAP_KINDS, type MapKind, type MapLook } from "@/lib/map-style";
 import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 import { hasPoint, tripRoute, type Inset } from "@/lib/trip-map";
-import { currentStop, directionsFrom, type TripStop } from "@/lib/trip-stops";
+import { directionsFrom, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
@@ -162,14 +162,15 @@ function insetOf(frame: HTMLElement, wide: boolean): Inset {
  */
 export default function TripMap({
 	trip,
-	day,
+	today,
 	map,
 	covered = false,
 	still = false,
 	onOpenStop,
 }: {
 	trip: Trip;
-	day: string;
+	/** L'id della tappa dove si è (`stopNow()`), lo stesso dell'elenco. */
+	today: string | null;
 	map: TripMapState;
 	covered?: boolean;
 	still?: boolean;
@@ -188,8 +189,6 @@ export default function TripMap({
 	const [stops, setStops] = useState(trip.stops);
 	if (!covered && stops !== trip.stops) setStops(trip.stops);
 	const route = useMemo(() => tripRoute(stops), [stops]);
-	const now = trip.closed ? -1 : currentStop(stops, day);
-	const today = now < 0 ? null : stops[now].id;
 	const chosen = stops.findIndex((stop) => stop.id === map.chosen && hasPoint(stop));
 	const picked = chosen < 0 ? null : stops[chosen].id;
 
@@ -320,7 +319,7 @@ export default function TripMap({
 				onClick={() => onOpenStop?.(stops[chosen])}
 				className="w-full min-h-11 flex items-center gap-3.5 text-left cursor-pointer active:opacity-70 rounded-inner focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
 			>
-				<StopNumber n={chosen + 1} today={chosen === now} />
+				<StopNumber n={chosen + 1} today={picked === today} />
 				<span className="flex-1 min-w-0">
 					<span className="block text-section break-words">{stops[chosen].place}</span>
 					<span className="block text-note text-muted truncate">{[dates(stops[chosen]), stops[chosen].lodging].filter(Boolean).join(" · ")}</span>

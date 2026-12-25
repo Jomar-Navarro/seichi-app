@@ -40,10 +40,12 @@ Una pagina sola, dall'alto in basso:
 - **Il vetro** (D12): «Puoi ancora spendere», la cifra, la barra con speso e budget, e quanto
   al giorno. Senza budget «Hai speso» e «Decidi quanto spendere».
 - **Contanti** e **Con il gruppo**, una riga l'uno. La prima dice quanti ne restano e segna un
-  cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare»). Da soli non c'è.
+  cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare») e in fondo ha «Manda il
+  riepilogo». Da soli non c'è.
 - **Aggiungi spesa**, l'unico bottone pieno.
-- **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Senza
-  tappe una riga, «Aggiungi le tappe».
+- **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Coi voli (#340)
+  sotto il titolo c'è il conto, «3 tappe · 4 voli · 2 scali», e fra le righe i voli da prendere. Senza
+  tappe né voli una riga, «Aggiungi tappe e voli». **Nei giorni di volo sale subito sotto il vetro.**
 - **Le tue spese**: una colonna per giorno, con la linea di quanto si può spendere al giorno;
   sotto, le categorie su una scala sola, e il limite come tacca. Se non c'è un'altra
   cifra con cui confrontarla la barra non c'è: sarebbe sempre piena. Toccare una categoria apre il
@@ -67,8 +69,8 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
     ogni altra valuta in gioco: quella del viaggio, quelle già usate, la propria (il volo pagato
     in euro). Il chip toccato e la valuta lasciata si scambiano di posto, così un secondo tocco
     torna indietro.
-  - **«Altra valuta»** apre l'elenco completo, col nome e il codice («Yuan cinese · CNY»): è
-    la strada per uno scalo, e c'è anche in un viaggio nella propria valuta.
+  - **«Altra valuta»** apre «Scegli la valuta» (sotto): è la strada per uno scalo, e c'è
+    anche in un viaggio nella propria valuta.
   - Una valuta estera porta il codice e mai il simbolo, e coi suoi decimali: in yuan c'è il
     tasto della virgola, in yen no.
 - **Secondo passo**, già compilato perché di solito basti «Salva»:
@@ -82,6 +84,10 @@ Un pannello, come il movimento (30d), con lo stesso tastierino.
 - **Gli euro proposti dicono da dove vengono**, in testo secondario: «dai tuoi
   contanti», «come l'ultima spesa», «cambio di oggi». Senza niente da proporre, il
   campo degli euro è vuoto e lo si compila.
+- **Il cambio di oggi** (#308) arriva da un servizio, quindi può tardare: intanto il suo posto
+  resta vuoto e non si dice che manca, e quando arriva niente si sposta. Sotto il campo degli
+  euro una frase invita a correggerlo, e a chi ha pagato con la carta dice che lei può usarne
+  uno un po' diverso.
 
 Chi ha pagato e per chi sono due file di chip coi nomi (la **A**, scelta il
 2026-12-22). Scartata la **B**, una riga per persona con un segno per «ha pagato» e
@@ -116,6 +122,35 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 «Da ricordare» e «Regali da portare». Si scrive e si preme Invio, uno dopo l'altro; toccando
 una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato.
 
+### Il riepilogo per il gruppo (#308)
+
+Gli altri non usano Seichi. Dal pannello «Con il gruppo» un tocco manda in chat un testo
+semplice: nome e date, speso in tutto, la parte di ognuno e quanto ha pagato, i rimborsi già
+fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
+
+- **Chi scrive ha il suo nome**, quello del profilo, e sta in fondo: in una chat «tu» è chi
+  legge. Senza un nome, o se un altro del gruppo ha lo stesso, è «Io».
+- **Dove non si può condividere** il bottone è «Copia il riepilogo», già prima del tocco.
+  L'esito prende il posto della frase sotto. Chiudere il foglio del telefono non è un errore.
+- **A viaggio chiuso c'è ancora**: è quando serve di più.
+
+### Una spesa senza rete (#309)
+
+Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si può solo annotare.
+
+- **«Sei offline»** è composta come il benvenuto, con «Annota una spesa» in fondo e sotto «Torna alla
+  home». Senza un viaggio aperto il bottone non c'è.
+- **Il pannello** ha un passo solo: la cifra col tastierino, le due valute (del viaggio e propria) con
+  «Altra valuta», che trova la valuta dal paese anche lì, e la nota. Il sottotitolo dice «Resta solo
+  su questo telefono». Su un telefono basso i tasti si stringono fino a 44, e il bottone resta in vista.
+- **Dopo**, la pagina dice «1 spesa annotata», e nient'altro: si apre senza PIN.
+- **Tornata la rete** la pagina del viaggio ha in cima «1 spesa da confermare». Una apre «Nuova spesa»
+  dal secondo passo, già compilata, con «annotata oggi alle 13:42»; più d'una passano dall'elenco «Da
+  confermare». Con «Indietro» o eliminandola si torna all'elenco, salvata si torna al viaggio.
+  «Elimina annotazione» sta sotto «Salva spesa».
+- **Se la rete cade con l'app aperta**, un avviso in cima lo dice, spiega che ciò che si salva aspetta
+  e si perde chiudendo, e porta allo stesso pannello.
+
 ### Le tappe (#319)
 
 - **L'elenco**, in ordine di data: il numero, il posto, le date, dove si dorme, quante notti;
@@ -129,7 +164,30 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
   arriva, le note, e «Registra la spesa dell'alloggio», che apre la spesa con nome e data già
   scritti. «Modifica» la rende da scrivere.
 - **Una tappa nuova** ha le date già proposte, e una frase che dice da dove vengono.
-- **Vuoto**: «Dove si va?», e «Aggiungi la prima tappa».
+- **Vuoto**: «Dove si va?», «Aggiungi la prima tappa» e, sotto, «Aggiungi un volo».
+
+### I voli e gli scali (#340)
+
+> Mockup approvato da Jomar il 2026-12-24, con una sua correzione: nei giorni di volo prima il
+> budget, poi le tappe.
+
+- **Nell'elenco delle tappe**, nella stessa strada: un aereo al posto del numero, «Roma → Helsinki», il
+  giorno, gli orari e il numero. Fra due voli un cerchietto e «Scalo di 2 h 35 min». Le tappe restano
+  numerate da 1: un volo non sposta i numeri.
+- **Il conto**, sotto il titolo: «3 tappe · 4 voli · 2 scali». Ciò che non c'è non si conta.
+- **Nella pagina del viaggio** si vedono i voli da prendere fino alla prossima tappa; un volo atterrato
+  se ne va. Quello di adesso è pieno e dice «Oggi», poi «In volo» e a destra «arriva 13:40». Lo decide
+  l'ora del telefono.
+- **Nei giorni di volo** la sezione sale subito sotto il vetro, prima di promemoria, contanti e
+  «Aggiungi spesa»: in aeroporto si cercano orario e numero. Gli altri giorni resta al suo posto.
+  L'intestazione conta i giorni che mancano al primo volo, e quel giorno dice «Si parte oggi».
+- **Un volo** è un pannello che si legge: le due ore, grandi, coi posti e i giorni; lo scalo prima e quello
+  dopo, che portano all'altro volo; «Stato del volo», che cerca il numero su Google; le note.
+- **Un volo nuovo**: da dove, quando e a che ora, dove, l'arrivo, numero e note. A campo vuoto si scelgono
+  i posti del viaggio. Il giorno d'arrivo si propone scritta l'ora; sotto la partenza si legge lo scalo, o
+  che il volo parte prima che arrivi l'altro.
+- **«Salva e aggiungi il volo dopo»** c'è finché non si è arrivati a una tappa o a casa: una coincidenza
+  si scrive di fila, nello stesso pannello.
 
 ### La mappa (#320)
 
@@ -159,6 +217,12 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
   (o quanto si è speso, senza budget). Vuoto: una frase e «Nuovo viaggio».
 - **Nuovo viaggio**: dove, date, budget, chi viene (solo un nome, nessun account; io ci sono
   già), valuta. Nessun conto da scegliere.
+- **«Scegli la valuta»** (#344), dal viaggio, da «Altra valuta» e dal cambio di contanti: si
+  cerca per paese, per nome o per sigla. Ogni riga dice la valuta, i paesi dove è la moneta e la
+  sigla; cercando un paese, la riga mostra quello trovato. A campo vuoto «In questo viaggio»
+  e «Tutte». L'altezza non cambia coi risultati.
+  - Una valuta con tre decimali non si può scegliere, e cercandola si legge quale e perché;
+    così la propria nel cambio di contanti.
 - **Sul computer**: voce nella barra laterale; il viaggio prende tutta la larghezza, in due
   colonne: a sinistra i soldi e i promemoria, a destra le spese. Non sta accanto all'elenco
   (D21): la pagina ha molto contenuto, e di viaggi in corso ce n'è quasi sempre uno.
@@ -172,6 +236,7 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
 - **Salvataggio lento o fallito**: il pannello resta aperto con tutto ciò che è
   stato scritto, e lo dice.
 - **Viaggio chiuso**: si legge, non si scrive; «Riapri» in fondo.
+- **Senza rete**: si annota (§ 3), e l'app non finge di aver salvato.
 
 ## 6. Parole
 
@@ -185,7 +250,9 @@ una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo pos
 | speso in tutto | spese | «Spese» nell'app è la mia parte |
 | importi diversi | quote personalizzate | dice che cosa si scrive |
 | siete pari | saldato | si legge senza sapere di contabilità |
+| annotata, da confermare | bozza, in sospeso | dice che non è ancora una spesa, e cosa resta da fare |
 | Spese (la mia parte) | spese totali | regola del glossario |
+| volo, scalo | tratta, connessione, stopover | è la parola del biglietto; uno scalo non è una tappa |
 
 L'inglese nasce insieme all'italiano. I nomi dei partecipanti entrano in frasi
 senza articolo né accordo («Pagato da Anna»).

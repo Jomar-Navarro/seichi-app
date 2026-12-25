@@ -1,8 +1,8 @@
 "use client";
 
-import { Coins, Gift, ListChecks, Lock, LockOpen, Plus, Trash2, Users } from "lucide-react";
+import { Coins, Gift, ListChecks, Lock, LockOpen, NotebookPen, Plus, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { setTripClosed } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import Button from "@/components/UI/Button";
@@ -21,6 +21,8 @@ import { myPart } from "@/lib/plan";
 import { capitalize, fill, formatDate, formatMoney, plural, relativeDayLabel } from "@/lib/i18n/format";
 import { ArrowLeftRightIcon, BanknoteIcon } from "@/lib/seichi-icons";
 import { daysBetweenISO } from "@/lib/dates";
+import { removeOfflineNotes, type OfflineNote } from "@/lib/offline-notes";
+import { dayOf, isFlightDay, leavesToday, leavingDay } from "@/lib/trip-flights";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
 import { formatOriginal, formatRate } from "@/lib/trip-money";
 import {
@@ -41,6 +43,7 @@ import TripDelete from "./TripDelete";
 import TripExpenseSheet from "./TripExpenseSheet";
 import TripGroupSheet from "./TripGroupSheet";
 import TripLimitSheet from "./TripLimitSheet";
+import TripNotedSheet from "./TripNotedSheet";
 import { usePersonName, useTripDates } from "./TripPieces";
 import TripRefundSheet from "./TripRefundSheet";
 import TripSheet from "./TripSheet";
@@ -48,11 +51,15 @@ import TripSpending from "./TripSpending";
 import TripStopsSection from "./TripStopsSection";
 import TripTasks from "./TripTasks";
 import TripTaskSheet from "./TripTaskSheet";
-import { useClientToday } from "./useClientNow";
+import { useClientClock, useClientToday } from "./useClientNow";
+import { useOfflineNotes } from "./useOfflineNotes";
 
 type Panel =
 	| { kind: "trip"; budget?: boolean }
 	| { kind: "expense"; expense: TripExpense | null }
+	| { kind: "toConfirm" }
+	/** L'annotazione intera: tolta dal telefono appena è salva, il pannello resta fino alla spunta. */
+	| { kind: "note"; note: OfflineNote; fromList: boolean }
 	| { kind: "refund"; refund: TripExpense | Payment }
 	| { kind: "cash"; exchange: TripExpense | null }
 	| { kind: "group" }
@@ -84,12 +91,26 @@ function initialPanel(trip: Trip, param: string | undefined): Panel | null {
 
 /**
  * Un viaggio (#305, #312, scheda `viaggi.md` § 2): quanto posso ancora spendere, i contanti,
- * il gruppo, dove si dorme stasera (#319), le spese, i promemoria.
+ * il gruppo, dove si dorme stasera (#319), le spese, i promemoria. In cima, le spese annotate
+ * senza rete che aspettano di essere salvate (#309).
  *
  * ⚠️ Nessun numero nasce qui: la mia posizione è il saldo del conto collegato, lo speso e la
  * posizione degli altri vengono da `trip_positions`, il resto da `lib/plan.ts`.
  */
-export default function TripDetailClient({ trip, openExpense, serverToday }: { trip: Trip; openExpense?: string; serverToday: string }) {
+export default function TripDetailClient({
+	trip,
+	account,
+	myName,
+	openExpense,
+	serverToday,
+}: {
+	trip: Trip;
+	/** L'id di chi è entrato: le annotazioni sul telefono sono le sue. */
+	account: string;
+	myName: string | null;
+	openExpense?: string;
+	serverToday: string;
+}) {
 	const { t, locale, currency } = useI18n();
 	const router = useRouter();
 	const today = useClientToday();
@@ -103,6 +124,20 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 	const [showAll, setShowAll] = useState(false);
 	const sheetRef = useRef<HTMLDivElement>(null);
 	useInkDrop(trip.expenses, sheetRef);
+
+	/*
+	 * Un'annotazione ha già l'id della sua spesa. Se la risposta del server si è persa la spesa è
+	 * qui, e l'annotazione se ne va da sola: riproposta, sembrerebbe ancora da salvare (#309).
+	 */
+	const noted = useOfflineNotes(account);
+	const isSaved = (note: OfflineNote) => trip.expenses.some((e) => e.id === note.id);
+	const notes = noted.filter((note) => !isSaved(note));
+	const savedNotes = noted.filter(isSaved).map((note) => note.id).join(",");
+	useEffect(() => {
+		if (savedNotes) removeOfflineNotes(account, savedNotes.split(","));
+	}, [account, savedNotes]);
+	// L'elenco rimasto vuoto si chiude: l'ultima l'ha eliminata chi lo guarda, o un'altra scheda.
+	if (panel?.kind === "toConfirm" && notes.length === 0) setPanel(null);
 
 	const money = (value: number) => formatMoney(value, { locale, currency, decimals: 2 });
 	const payments = settleUp(trip.people.map((p) => ({ id: p.person_id, balance: p.balance })));
@@ -118,8 +153,19 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 	 * telefono. Finché il browser non dice il suo giorno vale quello del server: sbaglia solo
 	 * intorno a mezzanotte, e la pagina non si riordina a ogni apertura.
 	 */
-	const day = today ?? serverToday;
+	const clock = useClientClock() ?? `${serverToday}T00:00`;
+	const day = dayOf(clock);
 	const before = !trip.closed && day < trip.start_date;
+	/** Nei giorni di volo le tappe salgono: in aeroporto si cercano loro (#340). */
+	const flying = !trip.closed && isFlightDay(trip.flights, day);
+	/** Si parte da casa col primo volo, che può essere il giorno prima del viaggio. */
+	const leaving = leavingDay(trip.start_date, trip.flights);
+	const when =
+		!trip.closed && day < leaving
+			? plural(t.trips.daysLeft, daysBetweenISO(day, leaving), locale)
+			: !trip.closed && leavesToday(trip.start_date, trip.flights, clock)
+				? t.trips.flights.leavingToday
+				: dates(trip);
 	const remindersOf = (kind: TripTask["kind"]) => trip.tasks.filter((task) => task.kind === kind);
 
 	/** ⚠️ `?spesa=` si toglie alla chiusura, o ricaricando il pannello tornerebbe (#222). */
@@ -130,10 +176,11 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 		router.replace(window.location.pathname, { scroll: false });
 	}
 
-	async function settle(payment: Payment) {
+	/** Da un pannello a un altro. */
+	async function swapPanel(next: Panel) {
 		setPanel(null);
 		await beforeNextPanel();
-		setPanel({ kind: "refund", refund: payment });
+		setPanel(next);
 	}
 
 	async function setClosed(closed: boolean) {
@@ -240,6 +287,18 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 
 	return (
 		<>
+			{/* Sul telefono a 12 dalla cima, come gli avvisi di `PwaStatus`, e il titolo 20 sotto. */}
+			{!trip.closed && notes.length > 0 && (
+				<StoneGroup className="-mt-5 mb-5 lg:mt-0 lg:mb-6">
+					<CommandRow
+						icon={<NotebookPen size={22} strokeWidth={1.5} />}
+						label={plural(t.trips.offline.toConfirm, notes.length, locale)}
+						subtitle={plural(t.trips.offline.toConfirmHint, notes.length, locale)}
+						trailing="page"
+						onClick={() => setPanel(notes.length === 1 ? { kind: "note", note: notes[0], fromList: false } : { kind: "toConfirm" })}
+					/>
+				</StoneGroup>
+			)}
 			<PageHeader
 				title={trip.name}
 				wrap
@@ -254,7 +313,7 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 			/>
 			<p className="mt-1 text-note text-muted">
 				{[
-					before ? plural(t.trips.daysLeft, daysBetweenISO(day, trip.start_date), locale) : dates(trip),
+					when,
 					...(alone ? [] : [trip.people.map((p) => name(p.person_id)).join(", ")]),
 				].join(" · ")}
 			</p>
@@ -269,7 +328,12 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 				<div className="flex flex-col gap-8">
 					<div className="flex flex-col gap-3">
 						<TripBudgetCard trip={trip} onSetBudget={() => setPanel({ kind: "trip", budget: true })} />
-						{before && tasks("my-5 flex lg:hidden")}
+						{(flying || before) && (
+							<div className={`my-5 flex flex-col gap-8 ${flying ? "" : "lg:hidden"}`}>
+								{flying && <TripStopsSection trip={trip} clock={clock} />}
+								{before && tasks("flex lg:hidden")}
+							</div>
+						)}
 						{(cashRow || !alone) && (
 							<StoneGroup>
 								{cash.length === 0 && cashRow && (
@@ -319,7 +383,7 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 							</>
 						)}
 					</div>
-					<TripStopsSection trip={trip} day={day} />
+					{!flying && <TripStopsSection trip={trip} clock={clock} />}
 					{tasks("hidden lg:flex")}
 				</div>
 
@@ -438,9 +502,30 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 
 			{hydrated && panel?.kind === "trip" && <TripSheet trip={trip} focusBudget={panel.budget} onClose={closePanel} />}
 			{hydrated && panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={panel.expense} onClose={closePanel} />}
+			{hydrated && panel?.kind === "toConfirm" && (
+				<TripNotedSheet notes={notes} onPick={(note) => void swapPanel({ kind: "note", note, fromList: true })} onClose={closePanel} />
+			)}
+			{hydrated && panel?.kind === "note" && (
+				<TripExpenseSheet
+					trip={trip}
+					expense={null}
+					draft={{
+						notes: panel.note.notes,
+						date: panel.note.at,
+						noted: {
+							id: panel.note.id,
+							amount: panel.note.amount,
+							currency: panel.note.currency,
+							forget: () => removeOfflineNotes(account, [panel.note.id]),
+							toList: panel.fromList ? () => void swapPanel({ kind: "toConfirm" }) : undefined,
+						},
+					}}
+					onClose={closePanel}
+				/>
+			)}
 			{hydrated && panel?.kind === "cash" && <TripCashSheet trip={trip} exchange={panel.exchange} onClose={closePanel} />}
 			{hydrated && panel?.kind === "refund" && <TripRefundSheet trip={trip} refund={panel.refund} onClose={closePanel} />}
-			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} onSettle={(p) => void settle(p)} onClose={closePanel} />}
+			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} myName={myName} onSettle={(p) => void swapPanel({ kind: "refund", refund: p })} onClose={closePanel} />}
 			{hydrated && panel?.kind === "limit" && <TripLimitSheet trip={trip} categoryId={panel.categoryId} onClose={closePanel} />}
 			{hydrated && panel?.kind === "task" && <TripTaskSheet tripId={trip.id} task={panel.task} onClose={closePanel} />}
 		</>

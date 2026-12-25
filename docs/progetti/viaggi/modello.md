@@ -83,7 +83,7 @@ viaggio, per conto e valuta, e non si memorizza.
 
 1. i contanti rimasti, se si paga da un conto che ne ha in quella valuta;
 2. il cambio dell'ultima spesa nella stessa valuta, dallo stesso conto;
-3. il cambio di riferimento del giorno (sotto-issue dedicata);
+3. il cambio di riferimento di oggi, chiesto a un servizio solo se mancano i primi due (#308);
 4. niente: si chiede, e si può rispondere col cambio o con gli euro.
 
 È sempre una proposta: gli euro si correggono a mano, per esempio con l'addebito
@@ -271,7 +271,7 @@ Non toccano conti, posizioni né budget. Le cose da fare sono i **promemoria** d
 (`20261127_trip_tasks.sql`): da ricordare, con una data facoltativa, oppure regali, con la
 persona. Le tappe sono della #319 (`20261128_trip_stops.sql`), il mezzo della #326
 (`20261129_trip_stop_mode.sql`), il punto sulla mappa della #320
-(`20261130_trip_stop_point.sql`).
+(`20261130_trip_stop_point.sql`), i voli della #340 (`20261201_trip_flights.sql`).
 
 ```sql
 trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
@@ -280,6 +280,12 @@ trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
                arrival varchar(120) null, notes varchar(1000) null, created_at,
                latitude numeric(7,5) null, longitude numeric(8,5) null,  -- insieme o nessuno
                country varchar(2) null  -- la sigla del paese del punto
+
+trip_flights   id, user_id, trip_id, created_at,
+               from_place varchar(80), from_latitude, from_longitude, from_country,  -- come trip_stops
+               to_place varchar(80), to_latitude, to_longitude, to_country,
+               departs_at timestamp, arrives_at timestamp,  -- senza fuso: le ore del posto
+               flight_number varchar(10) null, notes varchar(1000) null
 
 trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
                title varchar(120), person varchar(50) null, due_date date null,
@@ -294,5 +300,8 @@ trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
 - **Il punto** (#320) lo sceglie chi scrive la tappa, dai posti trovati. NULL = non è sulla mappa, e
   la migration non prova a indovinare quelli delle tappe che ci sono già: un nome da solo non dice
   quale. Mezzo punto lo rifiutano un `check` e `isStorablePoint()`.
+- **Un volo** (#340) non è legato a una tappa: il suo posto lo dicono le date. **Lo scalo** non si
+  scrive: sono due voli di seguito dallo stesso posto, a meno di 24 ore. L'arrivo può venire prima
+  della partenza, sull'orologio: un `check` rifiuta solo ciò che nessun fuso spiega.
 - «Registra la spesa» compila il pannello e basta. Tappa e spesa non si legano: due
   righe collegate chiederebbero cosa succede all'una quando si elimina l'altra.

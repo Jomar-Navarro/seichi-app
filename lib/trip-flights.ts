@@ -68,10 +68,14 @@ export function samePlace(a: Place, b: FlightEnd): boolean {
 	return plainName(a.place) === plainName(b.place);
 }
 
+/** Oltre le 24 ore non è uno scalo: è una sosta, e si scrive come tappa. */
+const LAYOVER_LIMIT = 24 * 60;
+
 /**
  * Per ora di partenza, a parità com'erano. Poi il cambio di data: un volo che sull'orologio
  * arriva prima di partire si porta dietro chi riparte da lì dopo il suo arrivo, anche se
- * l'ora di quella partenza viene prima della sua.
+ * l'ora di quella partenza viene prima della sua. E infine i ritardi: un volo spostato dopo la
+ * partenza di quello che lo continua resta prima di lui, o la coincidenza persa non si vedrebbe.
  */
 export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
 	const ordered = [...flights].sort((a, b) => (a.departs_at < b.departs_at ? -1 : a.departs_at > b.departs_at ? 1 : 0));
@@ -89,33 +93,50 @@ export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
 			anchor = next;
 		}
 	}
+	for (let i = 1; i < ordered.length; i++) {
+		const [next, late] = [ordered[i - 1], ordered[i]];
+		const missed = minutesBetween(next.departs_at, late.arrives_at);
+		// Un'andata e ritorno atterra anche lei da dove è partita, ma il primo arriva dove parte il secondo.
+		if (samePlace(late.to, next.from) && !samePlace(next.to, late.from) && missed > 0 && missed < LAYOVER_LIMIT) {
+			ordered.splice(i - 1, 2, late, next);
+		}
+	}
 	return ordered;
 }
 
-const firstDay = (f: TripFlight) => (f.arrives_at < f.departs_at ? dayOf(f.arrives_at) : dayOf(f.departs_at));
-const lastDay = (f: TripFlight) => (f.arrives_at < f.departs_at ? dayOf(f.departs_at) : dayOf(f.arrives_at));
+/**
+ * Da quando a quando un volo è in corso, sull'orologio. Passando il cambio di data l'arrivo viene
+ * prima della partenza, e in mezzo non si sa se si deve ancora partire o si è già arrivati: vale
+ * come in corso, che è vero in tutti e due i casi.
+ */
+const begins = (f: TripFlight) => (f.arrives_at < f.departs_at ? f.arrives_at : f.departs_at);
+const ends = (f: TripFlight) => (f.arrives_at < f.departs_at ? f.departs_at : f.arrives_at);
+const firstDay = (f: TripFlight) => dayOf(begins(f));
+const lastDay = (f: TripFlight) => dayOf(ends(f));
 
 /**
  * I voli fra le tappe: `[0]` prima della prima, `[k]` fra la `k-1` e la `k`, l'ultimo dopo
  * l'ultima. Un volo va dopo l'ultima tappa cominciata prima del suo giorno, o cominciata quel
- * giorno nel posto da cui parte. Le tappe arrivano già in ordine (`loadTrip`). E mai prima del
- * volo che lo precede: chi il giorno stesso riparte dal posto dove si è appena arrivati resta
- * dopo di lui.
+ * giorno nel posto da cui parte; e dopo la gita di quel giorno, se parte dal pomeriggio. Le tappe
+ * arrivano già in ordine (`loadTrip`). E mai prima del volo che lo precede: chi il giorno stesso
+ * riparte dal posto dove si è appena arrivati resta dopo di lui.
  */
 export function flightsByGap(stops: readonly TripStop[], flights: readonly TripFlight[]): TripFlight[][] {
 	const gaps = Array.from({ length: stops.length + 1 }, (): TripFlight[] => []);
 	let gap = 0;
 	for (const flight of orderFlights(flights)) {
 		const day = firstDay(flight);
-		const before = stops.findLastIndex((s) => s.start_date < day || (s.start_date === day && samePlace(s, flight.from)));
+		const outingFirst = timeOf(flight.departs_at) >= "12:00";
+		const before = stops.findLastIndex(
+			(s) =>
+				s.start_date < day ||
+				(s.start_date === day && (samePlace(s, flight.from) || (outingFirst && s.end_date === day && !samePlace(s, flight.to)))),
+		);
 		gap = Math.max(gap, before + 1);
 		gaps[gap].push(flight);
 	}
 	return gaps;
 }
-
-/** Oltre le 24 ore non è uno scalo: è una sosta, e si scrive come tappa. */
-const LAYOVER_LIMIT = 24 * 60;
 
 /** I minuti di scalo fra `a` e `b`, o `null` se non è uno scalo. */
 export function layover(a: TripFlight, b: TripFlight): number | null {
@@ -141,37 +162,108 @@ export function tripCount(
 	return { stops: stops.length, flights: flights.length, layovers };
 }
 
-export type BriefItem = { kind: "stop"; index: number } | { kind: "flight"; flight: TripFlight };
+export type RoadItem = { kind: "stop"; index: number } | { kind: "flight"; flight: TripFlight };
+
+const stopItem = (index: number): RoadItem => ({ kind: "stop", index });
+const flightItem = (flight: TripFlight): RoadItem => ({ kind: "flight", flight });
+
+/** Tutta la strada, nell'ordine in cui la si fa: le tappe, e i voli fra l'una e l'altra. */
+export function roadOf(stops: readonly TripStop[], flights: readonly TripFlight[]): RoadItem[] {
+	return flightsByGap(stops, flights).flatMap((gap, i) => [...gap.map(flightItem), ...(i < stops.length ? [stopItem(i)] : [])]);
+}
+
+/** Il volo appena prima di questo e quello appena dopo, senza una tappa in mezzo. */
+export function flightsAround(stops: readonly TripStop[], flights: readonly TripFlight[], id: string): { before: TripFlight | null; after: TripFlight | null } {
+	const gap = flightsByGap(stops, flights).find((others) => others.some((f) => f.id === id)) ?? [];
+	const at = gap.findIndex((f) => f.id === id);
+	return { before: gap[at - 1] ?? null, after: gap[at + 1] ?? null };
+}
+
+/** È in volo, con l'orologio di chi guarda. */
+export function inFlight(flight: TripFlight, clock: string): boolean {
+	return flight.departs_at <= clock && clock < flight.arrives_at;
+}
 
 /**
- * Cosa mostrare nella pagina del viaggio: le tappe di `stopsInBrief()`, i voli di oggi e quelli
- * non finiti subito dopo la tappa in corso (o, senza, prima della prossima).
+ * Dove si è adesso, con l'orologio del telefono («2026-11-02T10:35»): il volo in corso; durante uno
+ * scalo quello che riparte; la tappa, finché non parte il volo dopo. Da casa, il giorno della
+ * partenza, è il primo volo. `null` quando non si sa: prima, dopo, o fra due tappe.
  */
-export function tripBrief(stops: readonly TripStop[], flights: readonly TripFlight[], today: string | null): BriefItem[] {
-	let picks = stopsInBrief(stops, today);
-	const stopItem = (index: number): BriefItem => ({ kind: "stop", index });
-	const flightItem = (flight: TripFlight): BriefItem => ({ kind: "flight", flight });
-	// Finché il browser non dice il suo giorno, nessun volo è «di oggi» né «non finito».
-	if (today === null) return picks.map(stopItem);
+export function whereNow(stops: readonly TripStop[], flights: readonly TripFlight[], clock: string | null): RoadItem | null {
+	if (clock === null) return null;
+	const today = dayOf(clock);
+	const road = flightsByGap(stops, flights).flatMap((gap, i) => gap.map((flight) => ({ flight, gap: i })));
+	const now = road.findLast(({ flight }) => begins(flight) <= clock && clock < ends(flight));
+	if (now) return flightItem(now.flight);
 
-	const gaps = flightsByGap(stops, flights);
-	const ofToday = new Set(gaps.flat().filter((f) => firstDay(f) <= today && today <= lastDay(f)));
-	const now = currentStop(stops, today);
+	const last = road.findLast(({ flight }) => ends(flight) <= clock);
+	const next = road.find(({ flight }) => clock < begins(flight));
+	if (last && next && last.gap === next.gap && layover(last.flight, next.flight) !== null) return flightItem(next.flight);
 
-	// In gita la città dove si dorme viene dopo la gita: si tiene quell'ordine, coi soli voli di oggi davanti.
-	if (now >= 0 && picks.length > 1 && stops[picks[1]].start_date <= today) {
-		return [...[...ofToday].map(flightItem), ...picks.map(stopItem)];
+	// Fra l'ultimo volo atterrato e il prossimo: non si è ancora in una tappa a cui si deve volare.
+	const from = last?.gap ?? 0;
+	const here = currentStop(stops.slice(from, next?.gap), today);
+	if (here >= 0) return stopItem(from + here);
+	// O si è tornati dove si era: andata e ritorno in giornata, senza scriverci una tappa.
+	const back = last ? stops.findLastIndex((s) => s.start_date <= today && today <= s.end_date && samePlace(s, last.flight.to)) : -1;
+	if (back >= 0) return stopItem(back);
+	return next && firstDay(next.flight) === today ? flightItem(next.flight) : null;
+}
+
+/** L'id della tappa dove si è: in volo, e in un viaggio chiuso, non si è in nessuna. */
+export function stopNow({ closed, stops, flights }: { closed: boolean; stops: readonly TripStop[]; flights: readonly TripFlight[] }, clock: string): string | null {
+	const here = closed ? null : whereNow(stops, flights, clock);
+	return here?.kind === "stop" ? stops[here.index].id : null;
+}
+
+/**
+ * Cosa mostrare nella pagina del viaggio: dove si è, i voli da prendere fino alla prossima tappa, e
+ * lei. Un volo atterrato non c'è più. Senza voli è `stopsInBrief()`.
+ */
+export function tripBrief(stops: readonly TripStop[], flights: readonly TripFlight[], clock: string | null): RoadItem[] {
+	// Finché il browser non dice la sua ora non si sa quali voli restano.
+	if (clock === null || flights.length === 0) return stopsInBrief(stops, clock && dayOf(clock)).map(stopItem);
+	const today = dayOf(clock);
+	const all = flightsByGap(stops, flights);
+	const left = all.map((gap) => gap.filter((f) => clock < ends(f)));
+	/** Dal posto `i`: i voli che restano, e la prima tappa non finita. */
+	const onwards = (i: number): RoadItem[] => {
+		const stop = stops.findIndex((s, j) => j >= i && s.end_date >= today);
+		const taken = left.slice(i, stop < 0 ? undefined : stop + 1).flat().map(flightItem);
+		return stop < 0 ? taken : [...taken, stopItem(stop)];
+	};
+
+	const here = whereNow(stops, flights, clock);
+	if (here?.kind === "stop") {
+		const { start_date, end_date } = stops[here.index];
+		// In gita, dopo viene la città in cui si dorme: i voli dei giorni dopo partono da lei.
+		const tonight = start_date === end_date ? stops.findLastIndex((s) => s.start_date <= today && today < s.end_date) : -1;
+		if (tonight < 0) return [here, ...onwards(here.index + 1)];
+		return [here, ...left[here.index + 1].filter((f) => firstDay(f) === today).map(flightItem), stopItem(tonight)];
 	}
+	if (here) return onwards(all.findIndex((gap) => gap.includes(here.flight)));
 
-	const next = stops.findIndex((s) => s.start_date > today);
-	const ahead = now >= 0 ? now + 1 : next >= 0 ? next : stops.length;
-	const shown = new Set([...ofToday, ...gaps[ahead].filter((f) => dayOf(f.arrives_at) >= today)]);
-	if (now < 0 && shown.size > 0) picks = next >= 0 ? [next] : [];
+	const ahead = onwards(Math.max(0, all.findLastIndex((gap) => gap.some((f) => ends(f) <= clock))));
+	// Tutto finito: le ultime due tappe, o gli ultimi due voli se di tappe non ce ne sono.
+	if (ahead.length === 0) return (stops.length > 0 ? stops.map((_, i) => stopItem(i)) : all.flat().map(flightItem)).slice(-2);
+	// Una tappa sola, senza voli prima: anche la successiva, come quando voli non ce ne sono.
+	return ahead[0].kind === "stop" ? [ahead[0], ...onwards(ahead[0].index + 1)] : ahead;
+}
 
-	return gaps.flatMap((gap, i) => [
-		...gap.filter((f) => shown.has(f)).map(flightItem),
-		...(picks.includes(i) ? [stopItem(i)] : []),
-	]);
+/** Oggi si vola: è il giorno in cui voli e tappe si cercano per primi. */
+export function isFlightDay(flights: readonly TripFlight[], day: string): boolean {
+	return flights.some((f) => firstDay(f) <= day && day <= lastDay(f));
+}
+
+/** Il giorno in cui si parte da casa: quello del primo volo, se viene prima del viaggio. */
+export function leavingDay(startDate: string, flights: readonly TripFlight[]): string {
+	return flights.reduce((day, f) => (firstDay(f) < day ? firstDay(f) : day), startDate);
+}
+
+/** Oggi si parte da casa, finché di quel giorno resta un volo da prendere o da finire. */
+export function leavesToday(startDate: string, flights: readonly TripFlight[], clock: string): boolean {
+	const today = dayOf(clock);
+	return today === leavingDay(startDate, flights) && flights.some((f) => firstDay(f) === today && clock < ends(f));
 }
 
 export interface ProposedFlight {
@@ -201,6 +293,9 @@ export function proposeFlight(stops: readonly TripStop[], flights: readonly Trip
 	return { from: null, day: null, why: null };
 }
 
+/** La stessa scelta: stesso nome e stesso posto. Kyoto e Osaka sono vicine, ma sono due scelte. */
+export const sameChoice = (a: FlightEnd, b: FlightEnd): boolean => plainName(a.place) === plainName(b.place) && samePlace(a, b);
+
 /**
  * I posti già scritti in questo viaggio, una volta sola, nel suo ordine: le scelte rapide.
  * Di due voci dello stesso posto resta quella col punto, dove stava la prima.
@@ -208,7 +303,7 @@ export function proposeFlight(stops: readonly TripStop[], flights: readonly Trip
 export function flightPlaces(stops: readonly TripStop[], flights: readonly TripFlight[]): FlightEnd[] {
 	const places: FlightEnd[] = [];
 	const add = (end: FlightEnd) => {
-		const i = places.findIndex((p) => samePlace(p, end));
+		const i = places.findIndex((p) => sameChoice(p, end));
 		if (i < 0) places.push(endOf(end));
 		else if (places[i].latitude === null && end.latitude !== null) places[i] = endOf(end);
 	};
@@ -220,6 +315,17 @@ export function flightPlaces(stops: readonly TripStop[], flights: readonly TripF
 		if (i < stops.length) add(stops[i]);
 	});
 	return places;
+}
+
+/**
+ * Dove può andare un volo che parte da qui, per le scelte rapide. Ripartendo da una tappa, dopo dei
+ * voli, si torna: prima gli scali e casa, all'indietro. Se no, nell'ordine del viaggio.
+ */
+export function landingPlaces(stops: readonly TripStop[], flights: readonly TripFlight[], from: FlightEnd): FlightEnd[] {
+	const others = flightPlaces(stops, flights).filter((place) => !sameChoice(place, from));
+	const isStop = (place: FlightEnd) => stops.some((stop) => samePlace(stop, place));
+	if (!isStop(from)) return others;
+	return [...others.filter((place) => !isStop(place)).reverse(), ...others.filter(isStop)];
 }
 
 /** Sotto questa durata stimata il giorno è sbagliato: copre i fusi che non seguono la longitudine. */
@@ -280,12 +386,19 @@ function isClock(at: string): boolean {
 const EARLIEST_ARRIVAL = -26 * 60;
 const LATEST_ARRIVAL = 46 * 60;
 
+/**
+ * Perché queste ore non si possono salvare. Un arrivo prima della partenza è normale passando il
+ * cambio di data: è sbagliato solo quando nessun fuso lo spiega.
+ */
+export function flightTimesError({ departs_at, arrives_at }: Pick<TripFlight, "departs_at" | "arrives_at">): "early" | "late" | null {
+	const minutes = minutesBetween(departs_at, arrives_at);
+	return minutes < EARLIEST_ARRIVAL ? "early" : minutes > LATEST_ARRIVAL ? "late" : null;
+}
+
 /** Le ore e i punti che `trip_flights` accetta. Le lunghezze le controlla l'action. */
 export function isStorableFlight(flight: Pick<TripFlight, "from" | "to" | "departs_at" | "arrives_at">): boolean {
 	const { from, to, departs_at, arrives_at } = flight;
-	if (!isClock(departs_at) || !isClock(arrives_at)) return false;
-	const minutes = minutesBetween(departs_at, arrives_at);
-	return minutes >= EARLIEST_ARRIVAL && minutes <= LATEST_ARRIVAL && isStorablePoint(from) && isStorablePoint(to);
+	return isClock(departs_at) && isClock(arrives_at) && flightTimesError(flight) === null && isStorablePoint(from) && isStorablePoint(to);
 }
 
 /** Le colonne di `trip_flights` che l'app legge. */

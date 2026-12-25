@@ -1,6 +1,8 @@
-import AuthShell from "@/components/UI/AuthShell";
-import AuthStatus from "@/components/UI/AuthStatus";
-import Button from "@/components/UI/Button";
+import AuthShell, { Spacer } from "@/components/UI/AuthShell";
+import Announcer from "@/components/UI/Announcer";
+import Enso from "@/components/UI/Enso";
+import { SheetLayers } from "@/components/UI/SheetLayer";
+import { OfflineActions, OfflineLead } from "@/components/features/OfflinePageParts";
 import { getI18n } from "@/lib/i18n/server";
 
 /**
@@ -17,24 +19,37 @@ import { getI18n } from "@/lib/i18n/server";
  * l'intera fase esiste per evitare.
  *
  * Dalla 30g prende l'ensō e il fondo con gli aloni delle pagine dove l'app si
- * presenta (scheda §9), senza il colore dell'errore: una frase e un comando.
- * Il segno è un SVG nell'HTML, quindi si precacha con la pagina.
+ * presenta (scheda §9), senza il colore dell'errore. Il segno è un SVG
+ * nell'HTML, quindi si precacha con la pagina. Dalla #309 è composta come il
+ * benvenuto, con «Annota una spesa» in fondo, sotto il pollice.
  *
- * Server component: il comando è un <Link> di Next, che emette un <a> vero
- * anche prima di qualunque idratazione — «torna alla home» funziona anche se
- * il JS della pagina non dovesse mai caricarsi, che è precisamente lo
- * scenario peggiore per cui questa pagina esiste.
+ * ⚠️ Il service worker la serve per QUALUNQUE indirizzo, di solito `/`: niente
+ * qui dentro deve leggere l'indirizzo. «Torna alla home» è un `<a>` vero
+ * nell'HTML, che funziona anche se il JavaScript non parte.
+ *
+ * ⚠️ Lo strato dei pannelli e la regione degli annunci stanno nel layout di
+ * `(main)`, che qui non c'è: se li porta lei. I due fondi sono la pagina e ciò
+ * che le resta dietro quando arretra sotto il pannello (`sheet-motion.ts`).
  */
 export default async function OfflinePage() {
 	const { t } = await getI18n();
 
 	return (
-		<AuthShell center>
-			<AuthStatus title={t.pwa.offlineTitle} description={t.pwa.offlineDescription}>
-				<Button variant="secondary" href="/" className="w-full">
-					{t.pwa.offlineBack}
-				</Button>
-			</AuthStatus>
-		</AuthShell>
+		<div className="flex-1 flex flex-col" style={{ background: "var(--background-under)" }}>
+			<div data-recede="page" className="flex-1 flex flex-col" style={{ background: "var(--background)" }}>
+				<AuthShell center>
+					<Spacer />
+					<div className="flex flex-col items-center text-center">
+						<Enso size={72} decorative />
+						<h1 className="mt-6 text-title">{t.pwa.offlineTitle}</h1>
+						<OfflineLead />
+					</div>
+					<Spacer />
+					<OfflineActions />
+				</AuthShell>
+			</div>
+			<SheetLayers />
+			<Announcer />
+		</div>
 	);
 }

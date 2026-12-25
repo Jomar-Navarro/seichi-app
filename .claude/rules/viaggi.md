@@ -1,13 +1,18 @@
 ---
 paths:
   - "app/(main)/viaggi/**"
+  - "app/api/cambio/**"
   - "components/features/Trip*.tsx"
   - "components/features/Trips*.tsx"
   - "components/features/*Trips.tsx"
   - "components/features/useOpenMovement.ts"
+  - "components/features/useTodayRate.ts"
   - "components/UI/StepSheet.tsx"
   - "lib/trips.ts"
   - "lib/trip-money.ts"
+  - "lib/currency-*.ts"
+  - "lib/today-rate*.ts"
+  - "lib/trip-summary.ts"
   - "lib/plan.ts"
   - "lib/trip-stops.ts"
   - "lib/stops-motion.ts"
@@ -23,14 +28,16 @@ paths:
   - "supabase/tests/promemoria.test.sql"
   - "supabase/tests/tappe.test.sql"
   - "tests/e2e/viaggi*.spec.ts"
+  - "tests/e2e/support/rates.ts"
 ---
 
 # Viaggi
 
-Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-budget`,
-`fase-viaggi-tappe` e `fase-viaggi-movimento`. Il contratto sui soldi è
+Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-cambio-di-oggi`,
+`fase-viaggi-riepilogo`, `issue-344-valuta-per-paese`, `fase-viaggi-budget`, `fase-viaggi-tappe`,
+`fase-viaggi-movimento` e `fase-viaggi-senza-rete`. Il contratto sui soldi è
 `docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`. La mappa delle
-tappe ha le sue regole in `mappa.md`.
+tappe ha le sue regole in `mappa.md`, i voli in `voli.md`, le spese annotate senza rete in `pwa.md`.
 
 ## Le parole
 
@@ -59,7 +66,9 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 5. **La divisione esiste due volte**, in SQL (la fonte) e in `divideExpense()` (l'anteprima):
    si cambiano insieme, e i due file di prove hanno gli stessi casi.
 6. **Una valuta estera si scrive col codice** (`formatOriginal()`), mai col simbolo.
-   Perché: «¥» è lo yen e lo yuan. `TRIP_CURRENCIES` non è `CURRENCIES`.
+   Perché: «¥» è lo yen e lo yuan. `TRIP_CURRENCIES` non è `CURRENCIES`. Si sceglie da
+   `TripCurrencyPicker`, che va anche senza rete: niente import dinamici né richieste. Dall'elenco
+   (`lib/currency-countries.ts`) non se ne tolgono, o una spesa già scritta non si corregge più.
 7. **Chiuso è il conto collegato archiviato**, non una colonna. Si chiude solo con tutte
    le posizioni a zero, e chiuso si legge soltanto.
 
@@ -72,6 +81,12 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 10. **La valuta proposta e quelle a un tocco vengono da `currenciesInPlay()`**, mai da un
     rimborso, e «l'ultima» da `lastEntry()`. Perché: un rimborso è nella mia valuta ovunque, e un
     albergo col giorno del check-in resterebbe il primo fino ad allora.
+11. **Il cambio di oggi è l'ultimo gradino di `proposeAmount()`**: si chiede solo se non c'è un
+    contante né una voce col suo prezzo, non si salva, e ciò che si scrive a mano vince anche se
+    arriva dopo. Perché: è un cambio di riferimento, non ciò che si è pagato.
+12. ⚠️ **Al servizio dei cambi vanno due valute dei nostri elenchi e un giorno, dal server**: mai un
+    importo, il viaggio, l'indirizzo di chi chiede. Una richiesta diversa entra in
+    `viaggi-cambio.spec.ts`, che la legge intera, e nell'inventario dei dati (#135).
 
 ## Il budget
 
@@ -89,7 +104,7 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 1. **Il numero di una tappa è la sua posizione** nell'ordine di `loadTrip` (inizio, fine,
    creazione). Mai una colonna, mai un `sort` in una schermata. Perché: le date sono l'unica
    verità, e spostarne una deve bastare.
-2. **La tappa di oggi la dice `currentStop()`**: il giorno in cui si parte vale già quella
+2. **La tappa di oggi la dice `currentStop()`**, e coi voli `whereNow()` (`voli.md`): il giorno in cui si parte vale già quella
    d'arrivo, e una gita in giornata vince sulla città. Perché: le date si toccano, e due tappe
    risponderebbero entrambe «oggi».
 3. **Una data fuori dal viaggio si segnala, non si rifiuta** (`outsideTrip()`), né nel modulo né
@@ -134,3 +149,8 @@ sta in un pannello o in fondo.
    non solo nascosto. Perché: una divisione rimasta sotto bloccava «Salva» in silenzio.
 6. **Ciò che si scrive di getto e il server rifiuta resta a schermo, tutto**, con «Riprova» e
    gli stessi id (`TripTasks`).
+7. **Il riepilogo per il gruppo (`tripSummary()`) lo legge chi non ha Seichi**: mai «Tu», mai
+   l'indirizzo email. Una voce nuova che muove le posizioni si elenca anche lì. Perché: parte e
+   pagato da soli non spiegano più «Per pareggiare».
+8. **Un tocco, una sola richiesta al telefono** (`navigator.share()` o gli appunti), e nessun
+   `await` prima. Perché: la prima consuma il permesso del tocco, e Safari rifiuta la seconda.

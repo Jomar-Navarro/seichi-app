@@ -233,12 +233,13 @@ export const it = {
 	 *  di installazione iOS (Safari non emette mai `beforeinstallprompt`). */
 	pwa: {
 		offlineTitle: "Sei offline",
-		offlineDescription:
-			"Nessun dato viene mostrato finché non torni in rete: niente numeri vecchi spacciati per attuali.",
+		offlineDescription: "Saldi e movimenti tornano con la rete.",
+		/** Al posto della frase sopra, con un viaggio aperto e ancora niente di annotato (#309). */
+		offlineInvite: "Saldi e movimenti tornano con la rete. Intanto puoi annotare una spesa e confermarla dopo.",
 		offlineBack: "Torna alla home",
-		/** Banner in-sessione (rete caduta durante l'uso, non un'apertura a
-		 *  freddo): `experimental.useOffline`, non il service worker. */
-		offlineRetrying: "Sei offline — riprova da solo appena torni in rete",
+		/** Sotto «Sei offline», quando la rete cade con l'app aperta. Ciò che è in attesa
+		 *  vive nella memoria della pagina (`experimental.useOffline`): chiusa l'app, si perde. */
+		offlineWaiting: "Quello che salvi aspetta la rete, e si perde se chiudi l'app.",
 		updateAvailable: "È disponibile una nuova versione di Seichi",
 		updateNeeded: "Ricarica per continuare. Ciò che non hai salvato andrà riscritto.",
 		updateReload: "Ricarica",
@@ -974,6 +975,7 @@ export const it = {
 			likeThis: "al cambio di questa spesa",
 			likeCash: "dai tuoi contanti",
 			likeExchange: "come l'ultimo cambio",
+			likeToday: "cambio di oggi",
 			cashShort: "più dei contanti segnati",
 			cashLeft: "Restano {amount}.",
 			cashAfter: "Dopo ti restano {amount}.",
@@ -1003,6 +1005,9 @@ export const it = {
 			homeHintExchange: "Dall'ultimo cambio di contanti. Se è diverso, correggilo.",
 			homeHintCash: "Dai contanti rimasti. Se è diverso, correggilo.",
 			homeHintThis: "Dal cambio di questa spesa. Se è diverso, correggilo.",
+			/** Il secondo solo se ho pagato io con la carta: è lei che può applicarne un altro (#308). */
+			homeHintToday: "Dal cambio di riferimento di oggi. Se è diverso, correggilo.",
+			homeHintTodayCard: "Dal cambio di riferimento di oggi. La tua carta può usarne uno un po' diverso: correggilo con l'addebito.",
 			/** Ho pagato io; ha pagato un altro. `homeNext` segue l'una o l'altra. */
 			homeCharged: "Quanto ti è stato addebitato.",
 			homeWorth: "A quanto corrisponde.",
@@ -1010,6 +1015,31 @@ export const it = {
 			save: "Salva spesa",
 			saveChanges: "Salva modifiche",
 			delete: "Elimina spesa",
+		},
+
+		/** Le spese annotate senza rete (#309). «Annotata» non è «salvata»: resta sul telefono finché non la si conferma. */
+		offline: {
+			title: "Annota una spesa",
+			subtitle: "Resta solo su questo telefono",
+			save: "Annota",
+			announce: "Spesa annotata su questo telefono.",
+			refused: "Non è annotata: il telefono non l'ha salvata, forse non ha più spazio. Scrivila altrove.",
+			/** Nella pagina senza rete, che si apre senza PIN: quante, e nient'altro. */
+			noted: { one: "{n} spesa annotata", other: "{n} spese annotate" },
+			notedHint: "Da confermare quando torni in rete",
+			/** In cima al viaggio, tornata la rete. */
+			toConfirm: { one: "{n} spesa da confermare", other: "{n} spese da confermare" },
+			toConfirmHint: { one: "Annotata senza rete su questo telefono", other: "Annotate senza rete su questo telefono" },
+			/** L'elenco, quando sono più di una. */
+			listTitle: "Da confermare",
+			listSubtitle: { one: "Annotata senza rete", other: "Annotate senza rete" },
+			listHint: "Tocca una spesa per controllarla e salvarla.",
+			listFoot: { one: "Finché non la salvi resta solo su questo telefono.", other: "Finché non le salvi restano solo su questo telefono." },
+			noNote: "Senza nota",
+			/** Sotto «Nuova spesa». `{day}` è «oggi», «ieri» o «sabato 12 novembre». */
+			notedAt: "{trip} · annotata {day} alle {time}",
+			delete: "Elimina annotazione",
+			deleted: "Annotazione eliminata.",
 		},
 
 		refundForm: {
@@ -1020,6 +1050,31 @@ export const it = {
 			hint: "Un rimborso non è una spesa: la tua parte è già nelle Spese.",
 			save: "Salva rimborso",
 			delete: "Elimina rimborso",
+		},
+
+		/**
+		 * Il riepilogo da mandare al gruppo (#308). Da `since` in giù sono le parole del
+		 * messaggio: le legge in chat chi non usa Seichi, e un «tu» lì sarebbe chi legge.
+		 */
+		summary: {
+			send: "Manda il riepilogo",
+			/** Dove il browser non sa condividere: il bottone copia, e l'etichetta lo dice. */
+			copy: "Copia il riepilogo",
+			hint: "Un messaggio di testo, per chi non usa Seichi.",
+			copied: "Riepilogo copiato: incollalo nella chat del gruppo.",
+			/** Da qui in poi il bottone copia. */
+			notSent: "La condivisione non è riuscita: puoi copiare il riepilogo.",
+			failed: "Non è stato possibile copiare il riepilogo: il browser non lo permette.",
+			/** Dopo il nome del viaggio e una virgola, quando il ritorno non si sa. */
+			since: "dal {date}",
+			shares: "La parte di ognuno",
+			person: "{name} {share}, ha pagato {paid}",
+			/** Chi scrive, se nel profilo non ha un nome: qui, e in «Io → Anna» o «Anna → me». */
+			me: "Io {share}, ho pagato {paid}",
+			meFrom: "Io",
+			meTo: "me",
+			refunds: "Rimborsi già fatti",
+			even: "Siamo pari.",
 		},
 
 		/** I contanti cambiati (#306): il cambio non si chiede, risulta dai due importi. */
@@ -1043,6 +1098,24 @@ export const it = {
 			costSpent: "Il loro costo è già tutto nelle spese",
 			/** Una riga fra le voci del viaggio. */
 			entry: "Soldi cambiati",
+		},
+
+		/** «Scegli la valuta» (#344). «Cerca» e «Svuota la ricerca» sono quelli di `icons`. */
+		currencies: {
+			title: "Scegli la valuta",
+			searchPlaceholder: "Paese o valuta",
+			inTrip: "In questo viaggio",
+			all: "Tutte",
+			results: { one: "{n} valuta trovata", other: "{n} valute trovate" },
+			noResults: "Nessuna valuta per «{query}»",
+			noResultsHint: "Prova col nome del paese.",
+			/** Una valuta con tre decimali: si dice quale, e in quale segnarla. */
+			missing: "{country}: {currency}",
+			missingHint: "Ha tre decimali e Seichi ne scrive due. Scrivi le spese in {currency}, per quanto ti sono costate.",
+			/** Nel cambio di contanti: lì non c'è una spesa da segnare, ci saranno quelle fatte con quei soldi. */
+			missingCash: "Ha tre decimali e Seichi ne scrive due: questo cambio non si può segnare. Scrivi le spese in {currency}, per quanto ti sono costate.",
+			/** Nel cambio di contanti, chi cerca la valuta dei propri conti. */
+			own: "È la valuta dei tuoi conti: scegli quella che hai ricevuto.",
 		},
 
 		/** Il vetro (#312): quanto resta di ciò che ho deciso di spendere. */
@@ -1134,10 +1207,10 @@ export const it = {
 			today: "Oggi",
 			next: "Poi",
 			noLodging: "Alloggio da decidere",
-			start: "Aggiungi le tappe",
+			start: "Aggiungi tappe e voli",
 			startHint: "Dove vai, da quando a quando",
 			emptyTitle: "Dove si va?",
-			emptyDescription: "Scrivi i posti e i giorni: li ritrovi in ordine, e sulla mappa.",
+			emptyDescription: "Scrivi i posti, i giorni e i voli: li ritrovi in ordine, e i posti sulla mappa.",
 			addFirst: "Aggiungi la prima tappa",
 			add: "Aggiungi una tappa",
 			none: "Nessuna tappa.",
@@ -1239,6 +1312,70 @@ export const it = {
 			deleted: "Tappa eliminata.",
 		},
 
+		/** I voli (#340), con le ore del biglietto. Gli scali non si scrivono: si ricavano da due voli. */
+		flights: {
+			/** «3 tappe · 4 voli · 2 scali»: ciò che non c'è non si conta (`countLabel()`). */
+			count: {
+				stops: { one: "{n} tappa", other: "{n} tappe" },
+				flights: { one: "{n} volo", other: "{n} voli" },
+				layovers: { one: "{n} scalo", other: "{n} scali" },
+			},
+			/** Al posto di «Vedi tutte e 3», quando non ci sono solo tappe. */
+			seeAll: "Vedi tutto",
+			leavingToday: "Si parte oggi",
+			/** Al posto di «Oggi», dal decollo all'atterraggio; a destra l'ora in cui si arriva. */
+			flying: "In volo",
+			landing: "arriva {time}",
+			at: "alle {time}",
+			/** Un volo che atterra un altro giorno. ⚠️ Due forme: «del 3», ma «dell'8» e «dell'11» (`flightTimes()`). */
+			otherDay: "{times} del {date}",
+			otherDayElided: "{times} dell'{date}",
+			duration: { hours: "{h} h", minutes: "{m} min", both: "{h} h {m} min" },
+			layover: "Scalo di {time}",
+			/** Nel pannello di un volo: lo scalo dopo, e quello prima. */
+			layoverNext: "Poi {number} per {place}, alle {time}",
+			layoverNextPlain: "Poi si parte per {place}, alle {time}",
+			layoverBefore: "Prima, scalo di {time}",
+			layoverBeforeHint: "Si arriva da {place} alle {time}",
+			misses: "Parte prima che arrivi l'altro volo",
+			missesNext: "Il volo dopo parte prima che questo arrivi",
+			/** Nella pagina del viaggio, dove la frase intera non ci sta. */
+			missed: "Coincidenza persa",
+			before: { one: "Parte {n} giorno prima del viaggio", other: "Parte {n} giorni prima del viaggio" },
+			after: { one: "Arriva {n} giorno dopo il viaggio", other: "Arriva {n} giorni dopo il viaggio" },
+			status: "Stato del volo",
+			statusHint: "Cerca {number} su Google",
+			add: "Aggiungi un volo",
+			newTitle: "Nuovo volo",
+			editTitle: "Modifica volo",
+			from: "Da",
+			to: "A",
+			leaves: "Parte il",
+			lands: "Arriva il",
+			time: "alle",
+			/** I nomi dei due campi dell'ora per lo screen reader: a schermo tutti e due dicono «alle». */
+			leavesAt: "Parte alle",
+			landsAt: "Arriva alle",
+			leavesHint: "10:50",
+			landsHint: "17:20",
+			timeInvalid: "Scrivi l'ora così: 10:50",
+			/** Le scelte sotto un campo vuoto, prima di cercare. */
+			known: "I posti di questo viaggio",
+			/** Sotto la partenza di un volo nuovo: da dove viene ciò che c'è già scritto. */
+			proposedReturn: "Proposti: {place} e il suo ultimo giorno.",
+			proposedNext: "Proposti: {place} e il giorno in cui ci arrivi.",
+			localTimes: "Le ore sono quelle del posto, come sul biglietto.",
+			tooEarly: "L'arrivo viene prima della partenza: controlla il giorno.",
+			tooLate: "L'arrivo è troppo dopo la partenza: controlla il giorno.",
+			number: "Numero del volo",
+			save: "Salva volo",
+			saveAndNext: "Salva e aggiungi il volo dopo",
+			delete: "Elimina volo",
+			deleteHint: "Le tappe e le spese restano",
+			saved: "Volo salvato.",
+			deleted: "Volo eliminato.",
+		},
+
 		/** Con cosa si è pagato (#312): il conto c'è già, e si vede solo per cambiarlo. */
 		pay: {
 			how: "Con cosa hai pagato",
@@ -1276,6 +1413,8 @@ export const it = {
 			datesOrder: "Il ritorno viene prima della partenza",
 			closed: "Questo viaggio è chiuso: riaprilo per cambiarlo.",
 			notEven: "Non siete ancora pari: segna prima i rimborsi.",
+			/** Un'annotazione già confermata da un altro viaggio aperto (#309). */
+			savedElsewhere: "È già salvata in un altro viaggio: qui puoi eliminare l'annotazione.",
 			personHasExpenses: "Chi ha già delle spese nel viaggio non si può togliere.",
 			/** Un movimento qualunque sul conto collegato. */
 			accountLocked: "Questo conto appartiene a un viaggio: si muove solo dalle spese del viaggio.",

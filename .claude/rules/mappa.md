@@ -21,8 +21,8 @@ e i momenti sono in `docs/design/schede/viaggi-movimento.md` § 4 e 5, il resto 
 1. **`maplibre-gl` lo importa solo `lib/map-gl.ts`, e quel file si carica solo con `loadMapGl()`.**
    Perché: un `import` normale porta 255 KB in ogni pagina. Numeri, strada e movimento sono nostri
    (`trip-map-stage.ts`): niente `Marker`, `Popup` né `flyTo()`.
-2. ⚠️ **Verso i servizi escono solo i riquadri della zona e il testo di «Dove»**: mai il nome del
-   viaggio, le date, le persone, l'alloggio, un importo. Una richiesta nuova entra nello scenario
+2. ⚠️ **Verso i servizi escono solo i riquadri della zona e il testo di «Dove»**, o di «Da» e «A» in un
+   volo: mai il nome del viaggio, le date, gli orari, le persone, l'alloggio, un importo. Una richiesta nuova entra nello scenario
    «che cosa esce» e nell'inventario dei dati (#135).
 3. **Il punto lo sceglie chi scrive la tappa**, e cambiare il testo lo toglie. Mai cercarlo da un nome
    già salvato. Perché: due città hanno lo stesso nome.

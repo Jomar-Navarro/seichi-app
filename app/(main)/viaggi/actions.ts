@@ -7,6 +7,7 @@ import { isISODate } from "@/lib/dates";
 import { genericError } from "@/lib/errors";
 import { fill } from "@/lib/i18n/format";
 import { isStorableNotes, NOTES_MAX, notesLength } from "@/lib/notes";
+import { cleanFlightNumber, FLIGHT_NUMBER_MAX, isStorableFlight, type TripFlight } from "@/lib/trip-flights";
 import { isTripCurrency } from "@/lib/trip-money";
 import { isStorablePoint, STOP_MODES, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
 import { TASK_PERSON_MAX, TASK_TITLE_MAX, type TripTask } from "@/lib/trips";
@@ -157,7 +158,19 @@ export async function saveTripExpense(input: TripExpenseInput): Promise<Result> 
 		p_category_id: input.categoryId,
 		p_notes: input.notes,
 	});
-	return error ? { error: tripError("viaggio: spesa", error, t) } : done();
+	if (!error) return done();
+	// Un'annotazione senza rete la propone ogni viaggio aperto (#309): se è già salva in un altro, il
+	// rifiuto è giusto ma va detto perché.
+	if (error.code === "22023") {
+		const elsewhere = await supabase
+			.from("trip_expenses")
+			.select("id")
+			.eq("id", input.id)
+			.neq("trip_id", input.tripId)
+			.maybeSingle();
+		if (elsewhere.data) return { error: t.trips.errors.savedElsewhere };
+	}
+	return { error: tripError("viaggio: spesa", error, t) };
 }
 
 export async function deleteTripExpense(id: string): Promise<Result> {
@@ -288,6 +301,50 @@ export async function saveTripStop(input: TripStopInput): Promise<Result> {
 		country: input.country,
 	});
 	return error ? { error: tripError("viaggio: tappa", error, t) } : done();
+}
+
+export type TripFlightInput = TripFlight & { tripId: string };
+
+/** Un volo del viaggio (#340), con le ore del biglietto. Come le tappe: lo protegge la RLS, e a viaggio chiuso un trigger. */
+export async function saveTripFlight(input: TripFlightInput): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const from = input.from.place.trim();
+	const to = input.to.place.trim();
+	const flightNumber = cleanFlightNumber(input.flight_number ?? "");
+	const notes = input.notes?.trim() || null;
+	if ([from, to].some((place) => !place || notesLength(place) > STOP_PLACE_MAX)) {
+		return { error: fill(t.trips.stops.placeInvalid, { max: STOP_PLACE_MAX }) };
+	}
+	if (flightNumber !== null && notesLength(flightNumber) > FLIGHT_NUMBER_MAX) return { error: fill(t.trips.stops.tooLong, { max: FLIGHT_NUMBER_MAX }) };
+	if (notes !== null && notesLength(notes) > STOP_NOTES_MAX) return { error: fill(t.trips.stops.tooLong, { max: STOP_NOTES_MAX }) };
+	if (!isStorableFlight(input)) return { error: t.trips.errors.saveFailed };
+
+	const { error } = await supabase.from("trip_flights").upsert({
+		id: input.id,
+		user_id: user.id,
+		trip_id: input.tripId,
+		from_place: from,
+		from_latitude: input.from.latitude,
+		from_longitude: input.from.longitude,
+		from_country: input.from.country,
+		to_place: to,
+		to_latitude: input.to.latitude,
+		to_longitude: input.to.longitude,
+		to_country: input.to.country,
+		departs_at: input.departs_at,
+		arrives_at: input.arrives_at,
+		flight_number: flightNumber,
+		notes,
+	});
+	return error ? { error: tripError("viaggio: volo", error, t) } : done();
+}
+
+export async function deleteTripFlight(id: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.from("trip_flights").delete().eq("user_id", user.id).eq("id", id);
+	return error ? { error: tripError("viaggio: volo, eliminazione", error, t) } : done();
 }
 
 export async function deleteTripStop(id: string): Promise<Result> {
