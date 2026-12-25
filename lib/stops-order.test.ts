@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { moveStop, stopBlocks, stopMoves } from "./stops-order";
+import { moveItem } from "./reorder";
+import { orderStops, stopBlocks, stopMoves } from "./stops-order";
 import { nightsOf } from "./trip-stops";
 
 /* «Tokyo 3-8»: i giorni di novembre 2026, nel viaggio inventato di sempre. */
@@ -11,6 +12,8 @@ const stop = (text: string) => {
 const trip = (text: string) => text.split(", ").map(stop);
 const read = (stops: { id: string; start_date: string; end_date: string }[]) =>
 	stops.map((s) => `${s.id} ${Number(s.start_date.slice(8))}-${Number(s.end_date.slice(8))}`).join(", ");
+const inOrder = (stops: ReturnType<typeof trip>) => stopBlocks(stops).map((_, i) => i);
+const moveStop = <T extends ReturnType<typeof stop>>(stops: T[], from: number, to: number) => orderStops(stops, moveItem(inOrder(stops), from, to));
 const move = (text: string, from: number, to: number) => read(moveStop(trip(text), from, to));
 
 describe("quali tappe si spostano insieme", () => {
@@ -120,8 +123,12 @@ describe("che cosa si salva", () => {
 		]);
 	});
 
-	it("niente, se si torna com'era", () => {
-		const before = trip("Tokyo 3-8, Kyoto 8-13, Osaka 13-16");
-		expect(stopMoves(before, moveStop(moveStop(before, 2, 1), 1, 2))).toEqual([]);
+	it("niente, se si torna com'era, anche con due tappe accavallate", () => {
+		for (const text of ["Tokyo 3-8, Kyoto 8-13, Osaka 13-16", "Tokyo 3-8, Kyoto 7-12, Osaka 12-13"]) {
+			const before = trip(text);
+			const there = moveItem(inOrder(before), 2, 1);
+			expect(stopMoves(before, orderStops(before, there))).not.toEqual([]);
+			expect(stopMoves(before, orderStops(before, moveItem(there, 1, 2)))).toEqual([]);
+		}
 	});
 });

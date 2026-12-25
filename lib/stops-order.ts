@@ -1,5 +1,4 @@
 import { addDaysISO, daysBetweenISO } from "@/lib/dates";
-import { moveItem } from "@/lib/reorder";
 import { nightsOf, type TripStop } from "@/lib/trip-stops";
 
 /**
@@ -26,12 +25,18 @@ export function stopBlocks<T extends Dated>(stops: readonly T[]): T[][] {
 	return blocks;
 }
 
-/** Mette il blocco `from` al posto `to`, e ridà a tutte i loro giorni. Si comincia quando si cominciava. */
-export function moveStop<T extends Dated>(stops: readonly T[], from: number, to: number): T[] {
-	const hosts = stopBlocks(stops).map((block) => block[0]);
+/**
+ * Le tappe coi loro blocchi in quest'ordine (`[0, 2, 1]`), e i giorni che ne vengono. Si comincia
+ * quando si cominciava. Si parte sempre dalle tappe com'erano: rimettendone una al suo posto tornano
+ * tutte com'erano, accavallate comprese.
+ */
+export function orderStops<T extends Dated>(stops: readonly T[], order: readonly number[]): T[] {
+	const blocks = stopBlocks(stops);
+	const hosts = blocks.map((block) => block[0]);
 	const moved: T[] = [];
 	let previous: Dated | null = null;
-	for (const [i, block] of moveItem(stopBlocks(stops), from, to).entries()) {
+	for (const [i, from] of order.entries()) {
+		const block = blocks[from];
 		const [host] = block;
 		let start = hosts[0].start_date;
 		if (previous) {
