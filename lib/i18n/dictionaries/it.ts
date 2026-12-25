@@ -2704,6 +2704,13 @@ export const it = {
 		/** La didascalia in fondo alla pagina: non è una riga, non si tocca (v2 §2). */
 		version: "Seichi · versione {version}",
 		signOut: "Esci",
+		/**
+		 * «Esci» non riuscito (#341): la sessione resta, e lo si dice prima di tutto.
+		 * Due cause, due frasi (lezione 8): il servizio che non risponde, e il
+		 * dispositivo senza rete. Valgono per ogni punto da cui si esce.
+		 */
+		signOutServiceDown: "Non sei uscito: il servizio non risponde. Riprova fra qualche minuto.",
+		signOutOffline: "Non sei uscito: per uscire serve la connessione. Riprova quando torna la rete.",
 		deleteAccount: "Elimina il tuo account",
 
 		preferences: {

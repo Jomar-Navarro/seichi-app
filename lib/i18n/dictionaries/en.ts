@@ -1678,6 +1678,8 @@ export const en: Dictionary = {
 		providers: { google: "Google", facebook: "Facebook" },
 		version: "Seichi · version {version}",
 		signOut: "Sign out",
+		signOutServiceDown: "You're still signed in: the service isn't responding. Try again in a few minutes.",
+		signOutOffline: "You're still signed in: signing out needs a connection. Try again when you're back online.",
 		deleteAccount: "Delete your account",
 
 		preferences: {

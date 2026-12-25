@@ -1,4 +1,5 @@
 import { cameFromServer, fromConsoleArgs } from "@/lib/error-report";
+import { isNetworkFailureMessage } from "@/lib/network-failure";
 import { noteUnrecognizedAction } from "@/lib/new-version";
 
 /**
@@ -30,15 +31,12 @@ const seen = new Set<string>();
  * error`), non che Seichi ha un difetto. Visto nell'end-to-end della #160:
  * con tre scenari in parallelo, la home abbandonata a metà caricamento ne
  * mandava uno o due a ogni giro. Un server davvero giù lo dicono i suoi log e
- * healthchecks, non il browser. Restano nella console.
- * I messaggi sono quelli dei tre motori: Chromium, Firefox, WebKit.
+ * healthchecks, non il browser. Restano nella console. Quali sono, lo dice
+ * `network-failure.ts`.
  */
-const NETWORK_FAILURE =
-	/TypeError: (network error|Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed|The network connection was lost\.?)$/i;
-
 export function sendClientReport(report: { scope: string; message: string; code?: string; stack?: string }): void {
 	if (typeof window === "undefined") return;
-	if (NETWORK_FAILURE.test(report.message)) return;
+	if (isNetworkFailureMessage(report.message)) return;
 	const key = `${report.scope}|${report.message}`;
 	if (sent >= MAX_PER_PAGE || seen.has(key)) return;
 	sent++;

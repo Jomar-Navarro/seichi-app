@@ -1,12 +1,11 @@
 import { Globe, Landmark, LayoutGrid } from "lucide-react";
-import { signOut } from "@/app/(main)/impostazioni/actions";
 import AuthShell, { AuthHeading, Spacer } from "@/components/UI/AuthShell";
 import Button from "@/components/UI/Button";
 import CommandRow from "@/components/UI/CommandRow";
 import OnboardingProgress from "@/components/UI/OnboardingProgress";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { StoneGroup } from "@/components/UI/Surface";
-import TextAction from "@/components/UI/TextAction";
+import StartExits from "@/components/features/StartExits";
 import { fill } from "@/lib/i18n/format";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -64,12 +63,7 @@ export default async function StartPage() {
 
 			<Spacer />
 			<Button href="/preference">{s.cta}</Button>
-			<div className="mt-2 flex flex-wrap justify-center gap-x-6">
-				<form action={signOut}>
-					<TextAction submit>{t.settings.signOut}</TextAction>
-				</form>
-				<TextAction href="/impostazioni/elimina">{t.settings.deleteAccount}</TextAction>
-			</div>
+			<StartExits />
 		</AuthShell>
 	);
 }
