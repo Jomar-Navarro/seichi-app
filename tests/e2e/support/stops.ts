@@ -43,6 +43,14 @@ export const seedFlight = (a: TestAccount, tripId: string, from: string, to: str
 	return a.rest("POST", "trip_flights", { user_id: a.id, trip_id: tripId, ...end("from", from), ...end("to", to), departs_at, arrives_at, flight_number });
 };
 
+/** Andata e ritorno con lo stesso scalo: quattro voli, e due posti che non sono tappe. I giorni sono quelli in cui si parte. */
+export async function seedRoundTrip(a: TestAccount, tripId: string, out: number, back: number) {
+	await seedFlight(a, tripId, "Roma", "Helsinki", `${day(out)}T10:35`, `${day(out)}T14:55`, "AY1762");
+	await seedFlight(a, tripId, "Helsinki", "Tokyo", `${day(out)}T17:30`, `${day(out - 1)}T13:40`, "AY73");
+	await seedFlight(a, tripId, "Osaka", "Helsinki", `${day(back)}T10:50`, `${day(back)}T17:20`, "AY68");
+	await seedFlight(a, tripId, "Helsinki", "Roma", `${day(back)}T19:10`, `${day(back)}T21:40`, "AY1763");
+}
+
 /** Il giorno, dal calendario del campo: si va avanti fino al suo mese. */
 export async function pickDay(scope: Locator, label: string, iso: string) {
 	await scope.getByText(label, { exact: true }).locator("..").getByRole("button").first().click();

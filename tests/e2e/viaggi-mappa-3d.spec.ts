@@ -3,7 +3,7 @@ import type { TestAccount } from "./support/accounts";
 import { expect as patient, login, open, test } from "./support/fixtures";
 import { SOFTWARE_WEBGL, type MapServers } from "./support/maps";
 import { seedBasic } from "./support/seed";
-import { POINT, seedStop, seedStopsTrip } from "./support/stops";
+import { POINT, seedRoundTrip, seedStop, seedStopsTrip } from "./support/stops";
 
 /**
  * La mappa delle tappe in 3D (#320): che cosa si accende col comando, il mezzo che fa la strada, l'arrivo
@@ -34,7 +34,8 @@ import { POINT, seedStop, seedStopsTrip } from "./support/stops";
  * t18 nel giro la strada si disegna senza mezzo → «Mostra tutte»;
  * t19 premuto durante il giro, il comando riparte dal mondo → «Mostra tutte»;
  * t20 il secondo colpo di un doppio clic salta il giro → «Mostra tutte»;
- * t21 la colonna dei bottoni tondi non si conta (`data-map-column` tolto) → «Steso».
+ * t21 la colonna dei bottoni tondi non si conta (`data-map-column` tolto) → «Steso»;
+ * t22 coi voli dal mondo si scende su tutto il viaggio → «Coi voli il giro parte da casa».
  */
 test.use({ timezoneId: "UTC", reducedMotion: "no-preference", launchOptions: SOFTWARE_WEBGL });
 // Il 3D disegnato dal processore tiene la pagina occupata per secondi a ogni fotogramma: con i tempi
@@ -154,10 +155,11 @@ const FAR: Stops = [
 	["New York", -3, -8, { arrival_mode: "aereo", ...NEW_YORK }],
 ];
 
-async function openStops(page: Page, account: TestAccount, stops: Stops = JAPAN) {
+async function openStops(page: Page, account: TestAccount, stops: Stops = JAPAN, flights = false) {
 	const s = await seedBasic(account);
 	const id = await seedStopsTrip(account, s.accounts.principale, 2, -11);
 	for (const [place, from, to, rest] of stops) await seedStop(account, id, place, from, to, rest);
+	if (flights) await seedRoundTrip(account, id, 3, -10);
 	await login(page, account);
 	await open(page, `/viaggi/${id}/tappe`);
 	await expect(page.locator("[data-trip-map]")).toHaveAttribute("data-trip-map", "ready", { timeout: 20_000 });
@@ -319,6 +321,43 @@ test("«Mostra tutte»: dal mondo al viaggio, poi ogni tratta col suo mezzo, e p
 	await expect(page.locator('[data-map-stop] [data-map-part=label]:not([data-side="none"])').first()).toBeVisible();
 	// L'orizzonte, che si vedeva già scendendo: un riquadro suo, non un ritaglio di quello del mondo.
 	await expect.poll(between).toContain("/3/7/2");
+});
+
+test("Coi voli il giro parte da casa: dal mondo si scende sul primo volo, e alla fine si vede il viaggio", async ({ page, account }) => {
+	await installClock(page);
+	await openStops(page, account, JAPAN, true);
+	await expand(page);
+	await rise(page);
+	const dot = (place: string) => page.locator("[data-map-dot]").filter({ hasText: place });
+	const showAll = page.getByRole("button", { name: "Mostra tutte le tappe" });
+	const plane = page.locator("canvas[data-map-traveler=aereo]");
+	const before = await pins(page, ["Tokyo", "Kyoto", "Osaka"]);
+	for (const place of ["Roma", "Helsinki"]) await expect(dot(place)).not.toBeInViewport();
+
+	await freeze(page);
+	await showAll.click();
+	await departed(page);
+	// Alla fine della discesa dal mondo c'è già il primo volo, senza passare da tutto il viaggio.
+	await advance(page, 4000);
+	for (const place of ["Roma", "Helsinki"]) {
+		await expect(dot(place)).not.toHaveAttribute("data-behind");
+		await expect(dot(place)).toBeInViewport();
+	}
+	// Mezzo secondo fermi, e a metà strada: i nomi dei suoi due posti, e il Giappone è altrove.
+	await advance(page, 200 + 500 + 1000);
+	await expect(plane).toHaveCount(1);
+	for (const place of ["Roma", "Helsinki"]) await expect(dot(place).locator("[data-map-part=label]")).toBeInViewport();
+	for (const place of ["Tokyo", "Kyoto", "Osaka"]) await expect(button(page, place).locator("[data-map-part=label]")).toBeHidden();
+
+	// Saltato il giro, si guarda il viaggio com'era prima: casa e lo scalo restano fuori.
+	await advance(page, 1000);
+	await showAll.click();
+	await expect(traveler(page)).toHaveCount(0);
+	await advance(page, 3000);
+	await still(page);
+	await expect.poll(async () => farthest(await pins(page, ["Tokyo", "Kyoto", "Osaka"]), before)).toBeLessThan(2);
+	for (const place of ["Roma", "Helsinki"]) await expect(dot(place)).not.toBeInViewport();
+	await release(page);
 });
 
 test.describe("su un telefono steso", () => {
