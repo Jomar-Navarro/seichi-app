@@ -92,6 +92,8 @@ const TILT_MS = 1000;
 /** Quanto si inclina dove l'ha portata un dito. */
 const TILT_FREE = 50;
 const NAME_IN_MS = 240;
+/** A che punto dello spostamento la mappa è quasi arrivata, e i nomi trovano posto. */
+const NAMES_AT = 0.6;
 /** Dove si guarda che un nome non copra la strada, e quanto spazio le si lascia da ogni parte. */
 const ROAD_SAMPLES = Array.from({ length: 25 }, (_, i) => i / 24);
 const ROAD_ROOM = 10;
@@ -112,9 +114,11 @@ const easeTravel = bezier(EASE_TRAVEL);
 /** Quanta parte di una tratta si vede: da dove a dove, in `t`. */
 type Part = readonly [from: number, to: number];
 const WHOLE: Part = [0, 1];
+/** Che pezzo di viaggio sembra: chi entra dal bordo è già a metà, chi ne esce non va oltre. */
+const lookOf = ([from, to]: Part): Part => [from > 0 ? 0.5 : 0, to < 1 ? 0.5 : 1];
 /** Il passo di un mezzo per la parte che si vede: chi esce non frena sul bordo, e chi entra non ci parte da fermo. */
-function easeSeen([from, to]: Part): (t: number) => number {
-	const [a, b] = [from > 0 ? 0.5 : 0, to < 1 ? 0.5 : 1];
+function easeSeen(part: Part): (t: number) => number {
+	const [a, b] = lookOf(part);
 	if (a === b) return (t) => t;
 	const [start, end] = [easeTravel(a), easeTravel(b)];
 	return (t) => (easeTravel(a + (b - a) * t) - start) / (end - start);
@@ -649,7 +653,13 @@ export class TripMapStage {
 			return [drawing];
 		});
 		const beats = this.beats(drawings);
+		let named = false;
 		this.run(Math.max(opens, start), (elapsed) => {
+			// Il giro dura, e i posti di un volo scelto adesso un nome non l'hanno ancora.
+			if (!named && elapsed >= (moved ? NAMES_AT * opens : 0)) {
+				named = true;
+				this.nameFrom(target, null);
+			}
 			beats(elapsed);
 			this.draw(drawings, elapsed);
 			this.show(moved ? move.camera(elapsed) : target);
@@ -1019,7 +1029,7 @@ export class TripMapStage {
 		};
 		this.moved = place;
 		return {
-			/** `t` è il punto della curva, `done` quanta strada ha fatto: tornando indietro sono opposti. */
+			/** `t` è il punto della curva, `done` quanta strada sembra aver fatto: tornando indietro sono opposti. */
 			at: (t: number, done: number, backwards = false) => {
 				on = t;
 				const turn = headingAt(leg, t, backwards);
@@ -1035,12 +1045,14 @@ export class TripMapStage {
 
 	/** Le strade che si disegnano, a questo istante; con `ride` il mezzo è in punta. */
 	private draw(drawings: readonly Drawing[], elapsed: number) {
-		let riding: { leg: number; t: number } | null = null;
-		for (const { leg, part: [from, to], start, ms, ease, ride } of drawings) {
+		let riding: { leg: number; t: number; done: number } | null = null;
+		for (const { leg, part, start, ms, ease, ride } of drawings) {
 			const time = Math.min(1, Math.max(0, (elapsed - start) / ms));
-			const t = from + (to - from) * ease(time);
+			const [[from, to], [a, b]] = [part, lookOf(part)];
+			const x = ease(time);
+			const t = from + (to - from) * x;
 			this.drawn[leg] = time <= 0 ? 0 : time >= 1 ? 1 : t;
-			if (ride && time > 0 && time < 1) riding = { leg, t };
+			if (ride && time > 0 && time < 1) riding = { leg, t, done: a + (b - a) * x };
 		}
 		if (this.rider && this.rider.leg !== riding?.leg) {
 			this.rider.remove();
@@ -1048,7 +1060,7 @@ export class TripMapStage {
 		}
 		if (!riding) return;
 		this.rider ??= { leg: riding.leg, ...this.mover(this.route.legs[riding.leg], 0.92) };
-		this.rider.at(riding.t, riding.t);
+		this.rider.at(riding.t, riding.done);
 	}
 
 	private rider: ({ leg: number } & ReturnType<TripMapStage["mover"]>) | null = null;
@@ -1094,12 +1106,13 @@ export class TripMapStage {
 	}
 
 	/** I nomi per lo sguardo a cui si sta arrivando: tutti, o i due capi di una tratta. */
-	private nameFrom(from: Eye, leg: Leg | null) {
+	private nameFrom(from: View, leg: Leg | null) {
 		const { size } = this;
 		const { stops } = this.route;
 		const seen = (i: number): Seen => {
-			const at = see(stops[i].at, this.rise(stops[i].at, from.over), from, size);
-			return { ...at, x: at.x + stops[i].fan };
+			const { at, fan } = stops[i];
+			const spot = isEye(from) ? see(at, this.rise(at, from.over), from, size) : { ...toScreen(at, from, size), visible: true };
+			return { ...spot, x: spot.x + fan };
 		};
 		const order = leg ? [leg.from, leg.to].map((i) => nameHolder(stops, i)).filter((i) => i >= 0) : this.order();
 		const sides = this.sides(order, seen, this.over(), leg ? this.shy(leg, from) : [this.roads(from)]);
@@ -1127,7 +1140,7 @@ export class TripMapStage {
 	}
 
 	/** Dove i nomi dei capi di una tratta stanno solo se non c'è altro posto: contro il bordo, e per ultima la sua strada, dove passa il mezzo. */
-	private shy(leg: Leg, from: Eye): LabelBox[][] {
+	private shy(leg: Leg, from: View): LabelBox[][] {
 		const { width, height } = this.size;
 		const all = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
 		const rim = [{ ...all, right: RIM }, { ...all, left: width - RIM }, { ...all, bottom: RIM }, { ...all, top: height - RIM }];
