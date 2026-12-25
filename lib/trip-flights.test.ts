@@ -7,16 +7,20 @@ import {
 	flightFromRow,
 	flightOutsideTrip,
 	flightPlaces,
+	flightsAround,
 	flightsByGap,
+	flightTimesError,
 	inFlight,
 	isFlightDay,
 	isStorableFlight,
+	landingPlaces,
 	layover,
 	leavingDay,
 	minutesBetween,
 	missesConnection,
 	orderFlights,
 	proposeFlight,
+	roadOf,
 	samePlace,
 	timeOf,
 	tripBrief,
@@ -427,6 +431,14 @@ describe("i posti già scritti", () => {
 		const other = { ...home, id: "other", from: end("Haneda", [35.55, 139.78]), departs_at: at("10", "10:00"), arrives_at: at("10", "20:00") };
 		expect(flightPlaces([], [home, other])).toEqual([point, end("Roma")]);
 	});
+
+	it("dove può andare un volo: ripartendo da una tappa prima gli scali e casa, all'indietro", () => {
+		const from = (place: string, flights = [AY1762, AY73]) => landingPlaces(STOPS, flights, end(place)).map((p) => p.place);
+		expect(from("Osaka")).toEqual(["Helsinki", "Roma", "Tokyo", "Kyoto"]);
+		expect(from("Helsinki")).toEqual(["Roma", "Tokyo", "Kyoto", "Osaka"]);
+		expect(from("Roma", [])).toEqual(["Tokyo", "Kyoto", "Osaka"]);
+		expect(from("")).toEqual(["Roma", "Helsinki", "Tokyo", "Kyoto", "Osaka"]);
+	});
 });
 
 describe("il giorno dell'arrivo", () => {
@@ -565,5 +577,41 @@ describe("dalla riga del database", () => {
 				notes: null,
 			}),
 		).toEqual({ ...AY1762, from: { place: "Roma", latitude: 41.80028, longitude: 12.23889, country: "IT" } });
+	});
+});
+
+describe("roadOf e flightsAround", () => {
+	const names = (items: RoadItem[]) => items.map((item) => (item.kind === "stop" ? STOPS[item.index].place : item.flight.id));
+
+	it("la strada intera, nell'ordine in cui la si fa", () => {
+		expect(names(roadOf(STOPS, FLIGHTS))).toEqual(["AY1762", "AY73", "Tokyo", "Kyoto", "Osaka", "AY68", "AY1763"]);
+		expect(names(roadOf(STOPS, []))).toEqual(["Tokyo", "Kyoto", "Osaka"]);
+		expect(names(roadOf([], [AY1763, AY68]))).toEqual(["AY68", "AY1763"]);
+	});
+
+	it("il volo prima e quello dopo, mai oltre una tappa", () => {
+		const around = (id: string) => {
+			const { before, after } = flightsAround(STOPS, FLIGHTS, id);
+			return [before?.id ?? null, after?.id ?? null];
+		};
+		expect(around("AY1762")).toEqual([null, "AY73"]);
+		expect(around("AY73")).toEqual(["AY1762", null]);
+		expect(around("AY68")).toEqual([null, "AY1763"]);
+		expect(around("un altro")).toEqual([null, null]);
+	});
+});
+
+describe("flightTimesError", () => {
+	const error = (departs_at: string, arrives_at: string) => flightTimesError({ departs_at, arrives_at });
+
+	it("arrivare prima di partire è normale col cambio di data, due giorni prima no", () => {
+		expect(error(at("16", "17:00"), at("16", "10:00"))).toBeNull();
+		expect(error(at("16", "17:00"), at("15", "15:00"))).toBeNull();
+		expect(error(at("16", "17:00"), at("15", "14:59"))).toBe("early");
+	});
+
+	it("troppo dopo", () => {
+		expect(error(at("02", "10:00"), at("04", "08:00"))).toBeNull();
+		expect(error(at("02", "10:00"), at("04", "08:01"))).toBe("late");
 	});
 });

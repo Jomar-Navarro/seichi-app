@@ -158,6 +158,18 @@ export type RoadItem = { kind: "stop"; index: number } | { kind: "flight"; fligh
 const stopItem = (index: number): RoadItem => ({ kind: "stop", index });
 const flightItem = (flight: TripFlight): RoadItem => ({ kind: "flight", flight });
 
+/** Tutta la strada, nell'ordine in cui la si fa: le tappe, e i voli fra l'una e l'altra. */
+export function roadOf(stops: readonly TripStop[], flights: readonly TripFlight[]): RoadItem[] {
+	return flightsByGap(stops, flights).flatMap((gap, i) => [...gap.map(flightItem), ...(i < stops.length ? [stopItem(i)] : [])]);
+}
+
+/** Il volo appena prima di questo e quello appena dopo, senza una tappa in mezzo. */
+export function flightsAround(stops: readonly TripStop[], flights: readonly TripFlight[], id: string): { before: TripFlight | null; after: TripFlight | null } {
+	const gap = flightsByGap(stops, flights).find((others) => others.some((f) => f.id === id)) ?? [];
+	const at = gap.findIndex((f) => f.id === id);
+	return { before: gap[at - 1] ?? null, after: gap[at + 1] ?? null };
+}
+
 /** È in volo, con l'orologio di chi guarda. */
 export function inFlight(flight: TripFlight, clock: string): boolean {
 	return flight.departs_at <= clock && clock < flight.arrives_at;
@@ -187,6 +199,12 @@ export function whereNow(stops: readonly TripStop[], flights: readonly TripFligh
 	const back = last ? stops.findLastIndex((s) => s.start_date <= today && today <= s.end_date && samePlace(s, last.flight.to)) : -1;
 	if (back >= 0) return stopItem(back);
 	return next && firstDay(next.flight) === today ? flightItem(next.flight) : null;
+}
+
+/** L'id della tappa dove si è: in volo, e in un viaggio chiuso, non si è in nessuna. */
+export function stopNow({ closed, stops, flights }: { closed: boolean; stops: readonly TripStop[]; flights: readonly TripFlight[] }, clock: string): string | null {
+	const here = closed ? null : whereNow(stops, flights, clock);
+	return here?.kind === "stop" ? stops[here.index].id : null;
 }
 
 /**
@@ -280,6 +298,17 @@ export function flightPlaces(stops: readonly TripStop[], flights: readonly TripF
 	return places;
 }
 
+/**
+ * Dove può andare un volo che parte da qui, per le scelte rapide. Ripartendo da una tappa, dopo dei
+ * voli, si torna: prima gli scali e casa, all'indietro. Se no, nell'ordine del viaggio.
+ */
+export function landingPlaces(stops: readonly TripStop[], flights: readonly TripFlight[], from: FlightEnd): FlightEnd[] {
+	const others = flightPlaces(stops, flights).filter((place) => !samePlace(place, from));
+	const isStop = (place: FlightEnd) => stops.some((stop) => samePlace(stop, place));
+	if (!isStop(from)) return others;
+	return [...others.filter((place) => !isStop(place)).reverse(), ...others.filter(isStop)];
+}
+
 /** Sotto questa durata stimata il giorno è sbagliato: copre i fusi che non seguono la longitudine. */
 const ARRIVAL_SLACK = 150;
 
@@ -338,12 +367,19 @@ function isClock(at: string): boolean {
 const EARLIEST_ARRIVAL = -26 * 60;
 const LATEST_ARRIVAL = 46 * 60;
 
+/**
+ * Perché queste ore non si possono salvare. Un arrivo prima della partenza è normale passando il
+ * cambio di data: è sbagliato solo quando nessun fuso lo spiega.
+ */
+export function flightTimesError({ departs_at, arrives_at }: Pick<TripFlight, "departs_at" | "arrives_at">): "early" | "late" | null {
+	const minutes = minutesBetween(departs_at, arrives_at);
+	return minutes < EARLIEST_ARRIVAL ? "early" : minutes > LATEST_ARRIVAL ? "late" : null;
+}
+
 /** Le ore e i punti che `trip_flights` accetta. Le lunghezze le controlla l'action. */
 export function isStorableFlight(flight: Pick<TripFlight, "from" | "to" | "departs_at" | "arrives_at">): boolean {
 	const { from, to, departs_at, arrives_at } = flight;
-	if (!isClock(departs_at) || !isClock(arrives_at)) return false;
-	const minutes = minutesBetween(departs_at, arrives_at);
-	return minutes >= EARLIEST_ARRIVAL && minutes <= LATEST_ARRIVAL && isStorablePoint(from) && isStorablePoint(to);
+	return isClock(departs_at) && isClock(arrives_at) && flightTimesError(flight) === null && isStorablePoint(from) && isStorablePoint(to);
 }
 
 /** Le colonne di `trip_flights` che l'app legge. */
