@@ -1,7 +1,7 @@
 import { CURRENCY_COUNTRIES, THREE_DECIMAL_COUNTRIES } from "@/lib/currency-countries";
 import { INTL_LOCALE, type Locale } from "@/lib/i18n/config";
 import { countryName } from "@/lib/places";
-import { currencyPlural } from "@/lib/trip-money";
+import { currencyName, currencyPlural } from "@/lib/trip-money";
 import { matchesAll, startsWith, wordsOf, type WordMatch } from "@/lib/word-search";
 
 /**
@@ -33,6 +33,8 @@ interface Country {
 }
 
 interface Entry extends CurrencyRow {
+	/** Il nome come sta dentro una frase: senza la maiuscola aggiunta a `name`. */
+	said: string;
 	words: string[];
 	places: Country[];
 }
@@ -73,7 +75,8 @@ function buildBook(locale: Locale, words: CurrencyWords): CurrencyBook {
 				const name = names.of(code) ?? code;
 				return {
 					code,
-					name: name.charAt(0).toLocaleUpperCase(intl) + name.slice(1),
+					name: currencyName(code, locale),
+					said: name,
 					countries: listNames(places.filter((place) => place.own)),
 					words: wordsOf([code, name, currencyPlural(code, locale), words.currencies[code]].join(" ")),
 					places,
@@ -107,13 +110,14 @@ export function searchCurrencies(book: CurrencyBook, query: string): CurrencySea
 	const rows = found.filter((row, i) => found.findIndex((other) => other.code === row.code) === i);
 	if (rows.length > 0) return { kind: "rows", rows };
 	const [missing] = find(book.missing, tokens, startsWith);
-	return missing ? { kind: "missing", country: missing.countries, currency: missing.name } : { kind: "none" };
+	return missing ? { kind: "missing", country: missing.countries, currency: missing.said } : { kind: "none" };
 }
 
 /** Il nome della valuta (o la sigla), poi il paese di cui è la moneta, poi chi la usa soltanto. */
-function find(entries: readonly Entry[], tokens: readonly string[], matches: WordMatch): CurrencyRow[] {
-	const ranked: CurrencyRow[][] = [[], [], [], []];
-	for (const { code, name, countries, words, places } of entries) {
+function find(entries: readonly Entry[], tokens: readonly string[], matches: WordMatch): Entry[] {
+	const ranked: Entry[][] = [[], [], [], []];
+	for (const entry of entries) {
+		const { countries, words, places } = entry;
 		const found = places.filter((place) => matchesAll(place.words, tokens, matches));
 		const tests = [
 			matchesAll(words, tokens, matches),
@@ -123,7 +127,7 @@ function find(entries: readonly Entry[], tokens: readonly string[], matches: Wor
 			places.some((place) => matchesAll([...words, ...place.words], tokens, matches)),
 		];
 		const rank = tests.indexOf(true);
-		if (rank >= 0) ranked[rank].push({ code, name, countries: found.length > 0 ? listNames(found) : countries });
+		if (rank >= 0) ranked[rank].push({ ...entry, countries: found.length > 0 ? listNames(found) : countries });
 	}
 	return ranked.flat();
 }

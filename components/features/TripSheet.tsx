@@ -10,7 +10,6 @@ import Chip from "@/components/UI/Chip";
 import CommandRow from "@/components/UI/CommandRow";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
-import SelectField from "@/components/UI/SelectField";
 import { StoneGroup } from "@/components/UI/Surface";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { amountErrorMessage, amountInputMode, formatAmountInput, parseAmountInput } from "@/lib/amount";
@@ -18,10 +17,11 @@ import { logClientError } from "@/lib/client-errors";
 import { todayLocalISO } from "@/lib/dates";
 import { currencySymbol, fill, formatMoney, plural } from "@/lib/i18n/format";
 import { allowance, tripLength } from "@/lib/plan";
-import { isTripCurrency, tripCurrencyOptions } from "@/lib/trip-money";
-import type { Trip } from "@/lib/trips";
+import { isTripCurrency } from "@/lib/trip-money";
+import { currenciesInPlay, type Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
+import { CurrencyField } from "./TripCurrencyPicker";
 import TripDelete from "./TripDelete";
 import { TripPanel } from "./TripPieces";
 
@@ -249,7 +249,12 @@ export default function TripSheet({ trip, onClose, focusBudget = false }: TripSh
 					)}
 				</div>
 
-				<SelectField label={t.trips.form.currency} options={tripCurrencyOptions(locale)} selected={currency} onChange={setCurrency} />
+				<CurrencyField
+					label={t.trips.form.currency}
+					value={currency}
+					inPlay={trip ? currenciesInPlay(trip.expenses, trip.currency, home, todayLocalISO()) : []}
+					onChange={setCurrency}
+				/>
 			</div>
 
 			{confirming && trip ? (

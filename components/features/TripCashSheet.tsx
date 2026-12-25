@@ -3,15 +3,15 @@
 import { useState } from "react";
 import { deleteTripExpense, saveTripExpense } from "@/app/(main)/viaggi/actions";
 import Field from "@/components/UI/Field";
-import SelectField from "@/components/UI/SelectField";
 import StepSheet, { StepBody, useSteps } from "@/components/UI/StepSheet";
 import { amountErrorMessage, amountInputMode, formatAmountInput, parseAmountInput } from "@/lib/amount";
-import { dbInstant, sameDayInstant } from "@/lib/dates";
+import { dbInstant, sameDayInstant, todayLocalISO } from "@/lib/dates";
 import { currencySymbol } from "@/lib/i18n/format";
-import { formatRate, tripCurrencyOptions } from "@/lib/trip-money";
-import type { Trip, TripExpense } from "@/lib/trips";
+import { formatRate } from "@/lib/trip-money";
+import { currenciesInPlay, type Trip, type TripExpense } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
+import { CurrencyField } from "./TripCurrencyPicker";
 import { TripDateField } from "./TripExpenseSheet";
 import { TripAccountLine, useTripPay } from "./TripPay";
 import { EntryFooter } from "./TripPieces";
@@ -108,10 +108,11 @@ export default function TripCashSheet({ trip, exchange, onClose }: TripCashSheet
 								/>
 								<TripAccountLine pay={to} />
 							</div>
-							<SelectField
+							<CurrencyField
 								label={t.trips.cash.currency}
-								options={tripCurrencyOptions(locale).filter((o) => o.value !== home)}
-								selected={currency}
+								value={currency}
+								inPlay={currenciesInPlay(trip.expenses, trip.currency, home, todayLocalISO())}
+								without={home}
 								onChange={setCurrency}
 							/>
 							{amount !== null && original !== null && currency !== "" && (

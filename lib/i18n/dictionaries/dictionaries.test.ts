@@ -54,8 +54,9 @@ const SAME_IN_BOTH = new Set<string>([
 	"settings.preferences.currencyOption",
 	"analytics.report.title",
 	"coach.title",
-	// Solo segnaposto e punteggiatura: «{name}: {value}».
+	// Solo segnaposto e punteggiatura: «{name}: {value}», «{country}: {currency}».
 	"transactions.filterChipLabel",
+	"trips.currencies.missing",
 	"presetCategories.freelance.title",
 	"presetCategories.bonus.title",
 	"presetCategories.streaming.title",

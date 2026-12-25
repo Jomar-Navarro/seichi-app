@@ -7,7 +7,6 @@ import { AmountKeypad, AmountSummary, AmountTyped, QuickAmounts } from "@/compon
 import Button from "@/components/UI/Button";
 import { CheckMark } from "@/components/UI/Checkbox";
 import Chip, { ChipRow } from "@/components/UI/Chip";
-import ChoiceMenu from "@/components/UI/ChoiceMenu";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
 import NotesCounter from "@/components/UI/NotesCounter";
@@ -21,7 +20,7 @@ import { buildCategoryOptions } from "@/lib/category-options";
 import { dbInstant, sameDayInstant, todayLocalISO } from "@/lib/dates";
 import { currencyDecimals, currencySymbol, fill, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { limitNotesInput } from "@/lib/notes";
-import { currencyPlural, formatOriginal, tripCurrencyOptions } from "@/lib/trip-money";
+import { currencyPlural, formatOriginal } from "@/lib/trip-money";
 import {
 	cashFor,
 	cashLeft,
@@ -36,6 +35,7 @@ import {
 } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
+import { TripCurrencyPicker } from "./TripCurrencyPicker";
 import { TripPayField, useTripPay } from "./TripPay";
 import { EntryFooter, usePersonName } from "./TripPieces";
 
@@ -87,8 +87,8 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 		return expense ? pickCurrency(inPlay, expense.currency) : inPlay;
 	});
 	const currency = currencies[0];
-	/** Il chip che ha aperto l'elenco di tutte le valute, o `null` da chiuso. */
-	const [currencyMenu, setCurrencyMenu] = useState<HTMLElement | null>(null);
+	/** Il pannello di tutte le valute. */
+	const [pickingCurrency, setPickingCurrency] = useState(false);
 	const [amount, setAmount] = useState(() => (expense ? formatAmountInput(expense.original_amount, locale) : ""));
 	const [payerId, setPayerId] = useState(expense?.payer_id ?? me);
 	const pay = useTripPay(trip, expense?.account_id ?? null, "last");
@@ -189,8 +189,6 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 	const valid = original !== null && shares !== null && people.length > 0 && (!mine || pay.confirmed);
 
 	const onKey = (key: string) => {
-		// Con l'elenco delle valute aperto la tastiera fisica non scrive nell'importo dietro.
-		if (currencyMenu) return;
 		setAmount((prev) => applyAmountKey(prev, key, locale, currency));
 		// Un altro importo non ha più l'addebito di prima.
 		setWritten(null);
@@ -304,28 +302,20 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 											</Chip>
 										))}
 										<Chip
-											aria-haspopup="listbox"
-											aria-expanded={currencyMenu !== null}
-											onClick={(e) => {
-												const chip = e.currentTarget;
-												setCurrencyMenu((open) => (open ? null : chip));
-											}}
+											aria-haspopup="dialog"
+											aria-expanded={pickingCurrency}
+											onClick={() => setPickingCurrency(true)}
 											trailing={<ChevronDown size={16} strokeWidth={1.75} aria-hidden />}
 										>
 											{t.trips.expense.otherCurrency}
 										</Chip>
 									</ChipRow>
-									{currencyMenu && (
-										<ChoiceMenu
-											anchor={currencyMenu}
-											label={t.trips.expense.otherCurrency}
-											options={tripCurrencyOptions(locale)}
+									{pickingCurrency && (
+										<TripCurrencyPicker
+											inPlay={currencies}
 											selected={currency}
 											onSelect={switchCurrency}
-											onClose={(refocus) => {
-												setCurrencyMenu(null);
-												if (refocus) currencyMenu.focus();
-											}}
+											onClose={() => setPickingCurrency(false)}
 										/>
 									)}
 								</div>

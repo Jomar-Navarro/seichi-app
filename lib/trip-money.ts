@@ -15,14 +15,10 @@ export function isTripCurrency(value: unknown): value is string {
 	return typeof value === "string" && TRIP_CURRENCIES.includes(value);
 }
 
-/** Le voci del selettore, nella lingua dell'app e in ordine alfabetico: «Yen giapponese · JPY». */
-export function tripCurrencyOptions(locale: Locale): { value: string; label: string }[] {
-	const names = new Intl.DisplayNames(INTL_LOCALE[locale], { type: "currency" });
-	const collator = new Intl.Collator(INTL_LOCALE[locale]);
-	return TRIP_CURRENCIES.map((code) => {
-		const name = names.of(code) ?? code;
-		return { value: code, label: `${name.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale])}${name.slice(1)} · ${code}` };
-	}).sort((a, b) => collator.compare(a.label, b.label));
+/** Il nome della valuta come titolo di una riga: «Yen giapponese». */
+export function currencyName(currency: string, locale: Locale): string {
+	const name = new Intl.DisplayNames(INTL_LOCALE[locale], { type: "currency" }).of(currency) ?? currency;
+	return name.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale]) + name.slice(1);
 }
 
 /**

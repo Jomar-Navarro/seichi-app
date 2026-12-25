@@ -107,8 +107,8 @@ describe("trovare una valuta", () => {
 	});
 
 	it("la riga dice il paese cercato, e senza una ricerca di paese quelli di cui è la moneta", () => {
-		expect(find("finl")).toEqual({ kind: "rows", rows: [{ code: "EUR", name: "Euro", countries: "Finlandia" }] });
-		expect(find("ecuador")).toEqual({ kind: "rows", rows: [{ code: "USD", name: "Dollaro statunitense", countries: "Ecuador" }] });
+		expect(find("finl")).toMatchObject({ kind: "rows", rows: [{ code: "EUR", name: "Euro", countries: "Finlandia" }] });
+		expect(find("ecuador")).toMatchObject({ kind: "rows", rows: [{ code: "USD", name: "Dollaro statunitense", countries: "Ecuador" }] });
 		expect(currencyRows(book("it"), ["USD"])[0].countries).toBe("Stati Uniti");
 	});
 
@@ -122,12 +122,14 @@ describe("trovare una valuta", () => {
 
 	it("vuole l'inizio di una parola", () => {
 		// «oman» sta dentro «Romania».
-		expect(find("oman")).toEqual({ kind: "missing", country: "Oman", currency: "Rial omanita" });
+		expect(find("oman")).toEqual({ kind: "missing", country: "Oman", currency: "rial omanita" });
 	});
 
 	it("una valuta con tre decimali si trova per dirlo, dal paese, dal nome e dalla sigla", () => {
-		const tunisia = { kind: "missing", country: "Tunisia", currency: "Dinaro tunisino" };
+		// Il nome sta dentro una frase: la maiuscola è quella di `Intl`, nessuna aggiunta.
+		const tunisia = { kind: "missing", country: "Tunisia", currency: "dinaro tunisino" };
 		for (const query of ["tunisia", "Dinaro tunisino", "dinari tunisini", "TND"]) expect(find(query), query).toEqual(tunisia);
+		expect(find("tunisia", "en")).toEqual({ kind: "missing", country: "Tunisia", currency: "Tunisian Dinar" });
 		expect(find("jordan", "en")).toMatchObject({ kind: "missing", country: "Jordan" });
 		// Con altri dinari trovati, quelli si mostrano.
 		expect(codes("dinaro")).toEqual(expect.arrayContaining(["DZD", "RSD"]));
