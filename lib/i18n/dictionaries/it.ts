@@ -1331,6 +1331,8 @@ export const it = {
 			datesOrder: "Il ritorno viene prima della partenza",
 			closed: "Questo viaggio è chiuso: riaprilo per cambiarlo.",
 			notEven: "Non siete ancora pari: segna prima i rimborsi.",
+			/** Un'annotazione già confermata da un altro viaggio aperto (#309). */
+			savedElsewhere: "È già salvata in un altro viaggio: qui puoi eliminare l'annotazione.",
 			personHasExpenses: "Chi ha già delle spese nel viaggio non si può togliere.",
 			/** Un movimento qualunque sul conto collegato. */
 			accountLocked: "Questo conto appartiene a un viaggio: si muove solo dalle spese del viaggio.",

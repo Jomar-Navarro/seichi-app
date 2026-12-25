@@ -33,7 +33,8 @@ Background Sync, quindi niente può partire da solo ad app chiusa.
   toglie a ogni uscita.
 - **Senza un viaggio aperto non si annota**: la spesa non avrebbe dove finire.
 - **L'annotazione non dice di quale viaggio è.** Con due aperti la propongono entrambi, e si sceglie aprendo quello
-  giusto. Se il viaggio si chiude prima di confermarla resta sul telefono, e torna riaprendolo o con un altro.
+  giusto. Se uno l'ha già salvata e la risposta si è persa, l'altro lo dice (`savedElsewhere`) e lascia solo
+  eliminare l'annotazione. Se il viaggio si chiude prima di confermarla resta sul telefono, e torna riaprendolo o con un altro.
 - **L'ora è quella del telefono, senza fuso**: la colazione annotata in Giappone e confermata a casa resta di quel
   giorno.
 - **La riga sta solo nella pagina del viaggio**, com'è nelle tavole approvate.

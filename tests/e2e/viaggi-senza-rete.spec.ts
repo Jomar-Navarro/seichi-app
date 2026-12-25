@@ -32,7 +32,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   r12 · `squeeze` tolto dal pannello: cade «su un telefono basso»;
  *   r13 · `ClearOfflineBookmark` tolto dalla home: cade «senza un viaggio aperto»;
  *   r14 · «Torna alla home» senza `reload`: lo stesso, sul tocco che non ricarica;
- *   r15 · un importo nella pagina senza rete: cade «da app chiusa», quando si riapre l'app.
+ *   r15 · un importo nella pagina senza rete: cade «da app chiusa», quando si riapre l'app;
+ *   r16 · `saveTripExpense()` senza `savedElsewhere`: cade «già salva in un altro viaggio».
  */
 const BOOKMARK = "seichi-offline-bookmark";
 const notesKey = (id: string) => `seichi-offline-notes:${id}`;
@@ -202,6 +203,28 @@ test("una conferma interrotta: rifiutata l'annotazione resta, già salva non si 
 	await expect.poll(() => stored(page, notesKey(account.id))).toBeNull();
 	await expect(toConfirm(page)).toHaveCount(0);
 	expect((await saved(account, dinner)).map((r) => r.id)).toEqual([jotted.id]);
+});
+
+test("già salva in un altro viaggio aperto lo si dice, e qui si toglie solo l'annotazione", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const first = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	const second = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	await login(page, account);
+	// La conferma nel primo viaggio è riuscita, ma la risposta si è persa.
+	await jot(page, account.id, [{ ...ramen(await dayOf(page)), id: first.expense }]);
+	await open(page, `/viaggi/${second.trip}`);
+	await toConfirm(page).click();
+	const expense = sheet(page, "Nuova spesa");
+	await expense.getByRole("button", { name: "Salva spesa" }).click();
+	await expect(expense.getByRole("alert")).toHaveText("È già salvata in un altro viaggio: qui puoi eliminare l'annotazione.");
+
+	const remove = expense.getByRole("button", { name: "Elimina annotazione" });
+	await remove.click();
+	await remove.click();
+	await expect(expense).toHaveCount(0);
+	expect(await stored(page, notesKey(account.id))).toBeNull();
+	const rows = await account.rest<{ trip_id: string; notes: string }[]>("GET", `trip_expenses?id=eq.${first.expense}&select=trip_id,notes`);
+	expect(rows, "la spesa del primo viaggio è intatta").toEqual([{ trip_id: first.trip, notes: "Cena di gruppo" }]);
 });
 
 test("un altro account sullo stesso telefono non le vede, e chi le ha scritte le ritrova", async ({ page, context, account }) => {

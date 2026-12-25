@@ -932,6 +932,7 @@ export const en: Dictionary = {
 			datesOrder: "The return is before the departure",
 			closed: "This trip is closed: reopen it to change it.",
 			notEven: "You are not even yet: record the repayments first.",
+			savedElsewhere: "It is already saved in another trip: you can delete the noted expense here.",
 			personHasExpenses: "Someone with expenses in the trip cannot be removed.",
 			accountLocked: "This account belongs to a trip: only the trip's expenses can move it.",
 			movementLocked: "This transaction is part of a trip: change it from the trip expense.",
