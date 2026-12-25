@@ -7,6 +7,7 @@ import { decimalSeparator, parseAmountInput } from "@/lib/amount";
 import { isDuplicatePress, type LastPress } from "@/lib/duplicate-press";
 import { currencyDecimals, splitAmount } from "@/lib/i18n/format";
 import { playAmountMotion, type AmountLayout } from "./amount-motion";
+import { isTyping } from "./useShortcuts";
 
 /**
  * La cifra e il tastierino della 30d, usati dal movimento e dalla spesa di un viaggio
@@ -30,25 +31,28 @@ const AMOUNT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "sep", "0", "�
 export function AmountKeypad({
 	currency,
 	onKey,
+	squeeze = false,
 }: {
 	currency: string;
 	/** Un riferimento stabile: lo ascolta anche la tastiera fisica, da un effetto. */
 	onKey: (key: string) => void;
+	/** Su un telefono basso i tasti cedono da 64 fino a 44: dove sopra c'è un campo in più, lo zero finirebbe sotto il bottone (#309). */
+	squeeze?: boolean;
 }) {
 	const { t, locale } = useI18n();
 
 	/*
 	 * La tastiera FISICA scrive l'importo quanto il tastierino (28d), ma solo
 	 * mentre il tastierino è montato: nei dettagli ci sono campi di testo veri, e un
-	 * ascoltatore sempre acceso ruberebbe le cifre scritte lì. Su `window`: il
-	 * passo non ha un `<input>` con cui entrare in conflitto. Quello di un pannello
-	 * aperto sopra sì, e lì il tastierino è inerte: i tasti sono di chi sta sopra (#344).
+	 * ascoltatore sempre acceso ruberebbe le cifre scritte lì. Dove un campo sta accanto al
+	 * tastierino, la nota di una spesa senza rete (#309), le cifre scritte lì sono sue. Sotto un
+	 * pannello aperto sopra il tastierino è inerte: i tasti sono di chi sta sopra (#344).
 	 */
 	const padRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		function handlePhysicalKey(e: KeyboardEvent) {
 			// Le scorciatoie del browser (Ctrl/Cmd/Alt+cifra) passano.
-			if (e.ctrlKey || e.metaKey || e.altKey) return;
+			if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return;
 			if (padRef.current?.closest("[inert]")) return;
 			if (e.key >= "0" && e.key <= "9") {
 				e.preventDefault();
@@ -93,7 +97,7 @@ export function AmountKeypad({
 			del doppio tocco, che era il motivo per scrivere al primo
 			contatto.
 		*/
-		<div ref={padRef} className="grid grid-cols-3 gap-1 pb-2 shrink-0">
+		<div ref={padRef} className={`grid grid-cols-3 gap-1 pb-2 ${squeeze ? "grid-rows-4 basis-69 min-h-49 shrink" : "shrink-0"}`}>
 			{AMOUNT_KEYS.map((key, i) =>
 				// Una valuta senza decimali (lo yen) non ha un separatore
 				// (#171): una casella vuota, così lo zero resta sotto l'8.
@@ -105,7 +109,7 @@ export function AmountKeypad({
 						type="button"
 						onClick={(e) => handleClick(e, key)}
 						aria-label={key === "⌫" ? t.transactions.form.deleteDigit : undefined}
-						className="h-16 flex items-center justify-center rounded-inner text-title font-normal text-foreground tabular-nums touch-manipulation cursor-pointer select-none active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+						className={`${squeeze ? "" : "h-16"} flex items-center justify-center rounded-inner text-title font-normal text-foreground tabular-nums touch-manipulation cursor-pointer select-none active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground`}
 					>
 						{key === "⌫" ? (
 							<Delete size={26} strokeWidth={1.5} aria-hidden />

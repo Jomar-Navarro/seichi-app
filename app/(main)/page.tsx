@@ -10,11 +10,13 @@ import CoachBubble from "@/components/features/CoachBubble";
 import AccountSelector from "@/components/features/AccountSelector";
 import { getDashboardTotals, getTransactions } from "./action";
 import { getAccounts } from "./conti/actions";
+import OpenTripsBookmark from "./viaggi/OpenTripsBookmark";
 import { getGoals } from "./risparmi/actions";
 import RecentTransaction from "@/components/features/RecentTransaction";
 import DashboardRefresher from "@/components/features/DashboardRefresher";
 import ViewedAccount from "@/components/features/ViewedAccount";
 import HomeSkeleton from "@/components/features/HomeSkeleton";
+import { ClearOfflineBookmark } from "@/components/features/OfflineBookmark";
 import ProfileMenu from "@/components/features/ProfileMenu";
 import NotificationBell from "@/components/features/NotificationBell";
 import { getUnreadCount } from "@/app/(main)/notification-actions";
@@ -381,6 +383,8 @@ async function DashboardContent({
 				/>
 			</div>
 			<DashboardRefresher />
+			{/* Annotare senza rete (#309). Se i conti non si sono letti non si sa dei viaggi, e il segnalibro resta com'è. */}
+			{openTrips.length > 0 ? <OpenTripsBookmark /> : !("error" in accountsResult) && <ClearOfflineBookmark />}
 		</div>
 	);
 }

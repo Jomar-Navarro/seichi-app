@@ -6,6 +6,7 @@ import LoadError from "@/components/UI/LoadError";
 import PageHeader from "@/components/UI/PageHeader";
 import { getDictionary } from "@/lib/i18n/server";
 import { EXPENSE_PARAM } from "@/lib/trips";
+import OpenTripsBookmark from "./OpenTripsBookmark";
 import { TRIP_COLUMN, TRIP_PAGE } from "./page-frame";
 import { loadTrips, tripOfExpense } from "./trips-data";
 
@@ -32,6 +33,7 @@ export default async function ViaggiPage({ searchParams }: { searchParams: Promi
 					<ViaggiContent />
 				</Suspense>
 			</div>
+			<OpenTripsBookmark />
 		</div>
 	);
 }

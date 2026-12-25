@@ -1,0 +1,216 @@
+import { isUuid } from "./accounts";
+import { isStorableAmount } from "./amount";
+import { daysBetweenISO, isISODate, toLocalISODate } from "./dates";
+import { isCurrency, type Currency, type Locale } from "./i18n/config";
+import { formatDate, relativeDayLabel } from "./i18n/format";
+import { isStorableNotes } from "./notes";
+import { isTripCurrency } from "./trip-money";
+
+/**
+ * Le spese annotate senza rete (#309).
+ *
+ * Safari non ha Background Sync, quindi niente parte da solo: l'annotazione resta in
+ * `localStorage`, su quel telefono, finché la si conferma nel pannello della spesa.
+ *
+ * ⚠️ Stanno in chiaro, come il PIN (`lib/app-lock.ts`): chi le mostra decide quanto. La pagina
+ * senza rete si apre senza PIN, e ne dice solo il numero.
+ */
+
+export interface OfflineNote {
+	/** ⚠️ È l'id della spesa che nascerà: `save_trip_expense()` riscrive la stessa riga, e una conferma ripetuta non ne fa due. */
+	id: string;
+	/** Nella valuta scritta: il cambio si dice alla conferma. */
+	amount: number;
+	currency: string;
+	/** Vuota se non c'è. */
+	notes: string;
+	/** Quando, da `noteTime()`. */
+	at: string;
+}
+
+/**
+ * Chi può annotare, e in quali valute: la pagina senza rete non ha una sessione a cui
+ * chiederlo. C'è solo se l'account ha un viaggio aperto, perché l'annotazione deve avere dove
+ * finire.
+ */
+export interface OfflineBookmark {
+	account: string;
+	/** La valuta del viaggio aperto. */
+	trip: string;
+	/** La valuta del profilo. */
+	home: Currency;
+}
+
+/**
+ * `YYYY-MM-DDTHH:MM:SS`, l'ora che segna il telefono, senza fuso: la colazione annotata in
+ * Giappone e confermata a casa resta di quel giorno. `new Date()` la rilegge come ora locale.
+ */
+export function noteTime(d: Date): string {
+	return `${toLocalISODate(d)}T${d.toTimeString().slice(0, 8)}`;
+}
+
+/** Quando è stata annotata, da leggere: «oggi», «ieri» o «sabato 12 novembre», e l'ora. */
+export function noteWhen(at: string, today: string, locale: Locale): { day: string; time: string } {
+	const date = new Date(at);
+	const daysAgo = daysBetweenISO(at.slice(0, 10), today);
+	return {
+		day:
+			daysAgo === 0 || daysAgo === 1
+				? relativeDayLabel(-daysAgo, locale)
+				: formatDate(date, locale, { weekday: "long", day: "numeric", month: "long" }),
+		time: formatDate(date, locale, { hour: "numeric", minute: "2-digit" }),
+	};
+}
+
+/* ------------------------------------------------------------- funzioni pure --- */
+
+function entries(raw: string | null): unknown[] {
+	try {
+		const list: unknown = JSON.parse(raw ?? "[]");
+		return Array.isArray(list) ? list : [];
+	} catch {
+		return [];
+	}
+}
+
+const idOf = (entry: unknown) => (entry as { id?: unknown } | null)?.id;
+
+function isNote(entry: unknown): entry is OfflineNote {
+	if (typeof entry !== "object" || entry === null) return false;
+	const { id, amount, currency, notes, at } = entry as Record<string, unknown>;
+	return (
+		typeof id === "string" &&
+		isUuid(id) &&
+		// ⚠️ Prima la valuta: `isStorableAmount()` ne chiede i decimali a `Intl`, che su un codice inventato solleva.
+		isTripCurrency(currency) &&
+		isStorableAmount(amount, currency) &&
+		typeof notes === "string" &&
+		isStorableNotes(notes) &&
+		typeof at === "string" &&
+		isISODate(at.slice(0, 10)) &&
+		/^T([01]\d|2[0-3])(:[0-5]\d){2}$/.test(at.slice(10))
+	);
+}
+
+/** Le annotazioni di un archivio, dalla più recente: ciò che è rovinato o di forma sconosciuta si salta. */
+export function parseNotes(raw: string | null): OfflineNote[] {
+	return entries(raw).filter(isNote);
+}
+
+/**
+ * L'archivio con un'annotazione in più, in cima. Lo stesso `id` non ne fa due. Una voce che
+ * non si sa leggere resta dov'è: una scheda rimasta alla versione vecchia non butta ciò che ha
+ * scritto una più nuova.
+ */
+export function withNote(raw: string | null, note: OfflineNote): string {
+	return JSON.stringify([note, ...entries(raw).filter((entry) => idOf(entry) !== note.id)]);
+}
+
+/** L'archivio senza quelle annotazioni; `null` se non resta niente. */
+export function withoutNotes(raw: string | null, ids: readonly string[]): string | null {
+	const left = entries(raw).filter((entry) => !ids.includes(idOf(entry) as string));
+	return left.length > 0 ? JSON.stringify(left) : null;
+}
+
+export function parseBookmark(raw: string | null): OfflineBookmark | null {
+	try {
+		const { account, trip, home } = (JSON.parse(raw ?? "null") ?? {}) as Record<string, unknown>;
+		return typeof account === "string" && isUuid(account) && isTripCurrency(trip) && isCurrency(home)
+			? { account, trip, home }
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+/** Quanto basta di un viaggio aperto a scegliere la valuta del segnalibro. */
+export interface OpenTrip {
+	currency: string;
+	start_date: string;
+}
+
+/** La valuta del viaggio in cui si è: quello partito per ultimo o, se devono ancora partire tutti, il primo. */
+export function currentTripCurrency(trips: readonly OpenTrip[], today: string): string | null {
+	const byStart = [...trips].sort((a, b) => a.start_date.localeCompare(b.start_date));
+	return (byStart.findLast((trip) => trip.start_date <= today) ?? byStart[0])?.currency ?? null;
+}
+
+/* -------------------------------------------------------------- solo client --- */
+
+/** Una chiave per account: chi entra dopo sullo stesso telefono non le vede, e ognuno ritrova le sue. */
+const NOTES_KEY = "seichi-offline-notes:";
+const BOOKMARK_KEY = "seichi-offline-bookmark";
+
+const listeners = new Set<() => void>();
+
+/** Per `useSyncExternalStore`: `storage` avvisa le altre schede, `listeners` questa. */
+export function subscribeOffline(listener: () => void): () => void {
+	listeners.add(listener);
+	window.addEventListener("storage", listener);
+	return () => {
+		listeners.delete(listener);
+		window.removeEventListener("storage", listener);
+	};
+}
+
+/** `localStorage` può lanciare, in navigazione privata o a spazio finito: in lettura è un archivio vuoto. */
+function read(key: string): string | null {
+	try {
+		return localStorage.getItem(key);
+	} catch {
+		return null;
+	}
+}
+
+/** `false` se il telefono non l'ha scritto: chi chiama lo deve dire. */
+function write(key: string, value: string | null): boolean {
+	try {
+		if (value === null) localStorage.removeItem(key);
+		else localStorage.setItem(key, value);
+	} catch {
+		return false;
+	}
+	listeners.forEach((listener) => listener());
+	return true;
+}
+
+/** Un valore letto e il testo da cui viene: `useSyncExternalStore` vuole lo stesso oggetto finché il testo non cambia. */
+function remembered<T>(parse: (raw: string | null) => T): (key: string) => T {
+	let last: { key: string; raw: string | null; value: T } | null = null;
+	return (key) => {
+		const raw = read(key);
+		if (last?.key !== key || last.raw !== raw) last = { key, raw, value: parse(raw) };
+		return last.value;
+	};
+}
+
+const readNotes = remembered(parseNotes);
+const readBookmark = remembered(parseBookmark);
+
+export function getOfflineNotes(account: string): readonly OfflineNote[] {
+	return readNotes(NOTES_KEY + account);
+}
+
+export function addOfflineNote(account: string, note: OfflineNote): boolean {
+	const key = NOTES_KEY + account;
+	return write(key, withNote(read(key), note));
+}
+
+export function removeOfflineNotes(account: string, ids: readonly string[]): boolean {
+	const key = NOTES_KEY + account;
+	return write(key, withoutNotes(read(key), ids));
+}
+
+/** Con l'account si cancellano le sue annotazioni, anche quelle che non si sanno leggere. */
+export function clearOfflineNotes(account: string): void {
+	write(NOTES_KEY + account, null);
+}
+
+export function getOfflineBookmark(): OfflineBookmark | null {
+	return readBookmark(BOOKMARK_KEY);
+}
+
+export function setOfflineBookmark(bookmark: OfflineBookmark | null): void {
+	const raw = bookmark && JSON.stringify(bookmark);
+	if (raw !== read(BOOKMARK_KEY)) write(BOOKMARK_KEY, raw);
+}

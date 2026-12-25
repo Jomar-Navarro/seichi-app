@@ -233,12 +233,13 @@ export const it = {
 	 *  di installazione iOS (Safari non emette mai `beforeinstallprompt`). */
 	pwa: {
 		offlineTitle: "Sei offline",
-		offlineDescription:
-			"Nessun dato viene mostrato finché non torni in rete: niente numeri vecchi spacciati per attuali.",
+		offlineDescription: "Saldi e movimenti tornano con la rete.",
+		/** Al posto della frase sopra, con un viaggio aperto e ancora niente di annotato (#309). */
+		offlineInvite: "Saldi e movimenti tornano con la rete. Intanto puoi annotare una spesa e confermarla dopo.",
 		offlineBack: "Torna alla home",
-		/** Banner in-sessione (rete caduta durante l'uso, non un'apertura a
-		 *  freddo): `experimental.useOffline`, non il service worker. */
-		offlineRetrying: "Sei offline — riprova da solo appena torni in rete",
+		/** Sotto «Sei offline», quando la rete cade con l'app aperta. Ciò che è in attesa
+		 *  vive nella memoria della pagina (`experimental.useOffline`): chiusa l'app, si perde. */
+		offlineWaiting: "Quello che salvi aspetta la rete, e si perde se chiudi l'app.",
 		updateAvailable: "È disponibile una nuova versione di Seichi",
 		updateNeeded: "Ricarica per continuare. Ciò che non hai salvato andrà riscritto.",
 		updateReload: "Ricarica",
@@ -1016,6 +1017,31 @@ export const it = {
 			delete: "Elimina spesa",
 		},
 
+		/** Le spese annotate senza rete (#309). «Annotata» non è «salvata»: resta sul telefono finché non la si conferma. */
+		offline: {
+			title: "Annota una spesa",
+			subtitle: "Resta solo su questo telefono",
+			save: "Annota",
+			announce: "Spesa annotata su questo telefono.",
+			refused: "Non è annotata: il telefono non l'ha salvata, forse non ha più spazio. Scrivila altrove.",
+			/** Nella pagina senza rete, che si apre senza PIN: quante, e nient'altro. */
+			noted: { one: "{n} spesa annotata", other: "{n} spese annotate" },
+			notedHint: "Da confermare quando torni in rete",
+			/** In cima al viaggio, tornata la rete. */
+			toConfirm: { one: "{n} spesa da confermare", other: "{n} spese da confermare" },
+			toConfirmHint: { one: "Annotata senza rete su questo telefono", other: "Annotate senza rete su questo telefono" },
+			/** L'elenco, quando sono più di una. */
+			listTitle: "Da confermare",
+			listSubtitle: { one: "Annotata senza rete", other: "Annotate senza rete" },
+			listHint: "Tocca una spesa per controllarla e salvarla.",
+			listFoot: { one: "Finché non la salvi resta solo su questo telefono.", other: "Finché non le salvi restano solo su questo telefono." },
+			noNote: "Senza nota",
+			/** Sotto «Nuova spesa». `{day}` è «oggi», «ieri» o «sabato 12 novembre». */
+			notedAt: "{trip} · annotata {day} alle {time}",
+			delete: "Elimina annotazione",
+			deleted: "Annotazione eliminata.",
+		},
+
 		refundForm: {
 			newTitle: "Rimborso",
 			editTitle: "Modifica rimborso",
@@ -1323,6 +1349,8 @@ export const it = {
 			datesOrder: "Il ritorno viene prima della partenza",
 			closed: "Questo viaggio è chiuso: riaprilo per cambiarlo.",
 			notEven: "Non siete ancora pari: segna prima i rimborsi.",
+			/** Un'annotazione già confermata da un altro viaggio aperto (#309). */
+			savedElsewhere: "È già salvata in un altro viaggio: qui puoi eliminare l'annotazione.",
 			personHasExpenses: "Chi ha già delle spese nel viaggio non si può togliere.",
 			/** Un movimento qualunque sul conto collegato. */
 			accountLocked: "Questo conto appartiene a un viaggio: si muove solo dalle spese del viaggio.",
