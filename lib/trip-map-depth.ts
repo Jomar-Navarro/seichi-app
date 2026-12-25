@@ -742,18 +742,22 @@ export function roadDots(place: (t: number) => Point | null, size: Size, holes: 
 	const spans = [{ from: 0, to: 1, a: place(0), b: place(1), level: 0 }];
 	for (let i = 0; i < spans.length && i < DOT_CALLS; i++) {
 		const { from, to, a, b, level } = spans[i];
+		const sure = level < DOT_SURE;
+		const apart = a && b ? Math.hypot(b.x - a.x, b.y - a.y) / 2 : null;
+		// ⚡ Dove un puntino non può esserci non si chiede nemmeno dove cade: è ciò che costa. Fuori dallo schermo
+		// ci vuole mezza lunghezza di margine: la strada curva, e fra due capi fuori può rientrare.
+		if (!sure && (from >= drawn || (apart !== null && (apart < DOT_HALF || offScreen(a!, b!, DOT_MARGIN + apart))))) continue;
 		const t = (from + to) / 2;
 		const p = place(t);
 		const seenEnd = a ?? b;
 		// Lo spazio è la distanza dai capi che si vedono.
-		const half = a && b ? Math.hypot(b.x - a.x, b.y - a.y) / 2 : p && seenEnd ? Math.hypot(p.x - seenEnd.x, p.y - seenEnd.y) : Infinity;
+		const half = apart ?? (p && seenEnd ? Math.hypot(p.x - seenEnd.x, p.y - seenEnd.y) : Infinity);
 		const grown = clamp((half - DOT_HALF) / DOT_GROW, 0, 1);
 		if (p && grown > 0 && t <= drawn && !offScreen(p, p, DOT_MARGIN) && !holes.some((hole) => Math.hypot(hole.x - p.x, hole.y - p.y) < hole.radius)) {
 			dots.push({ x: p.x, y: p.y, size: grown });
 		}
-		// Margine di mezza lunghezza: la strada curva, e fra due capi fuori può rientrare.
-		const room = a && b ? half >= DOT_HALF && !offScreen(a, b, DOT_MARGIN + half) : level < DOT_EDGE;
-		if (level < DOT_SURE || (room && level < DOT_DEEPEST && from < drawn)) {
+		// Dove è tutto nascosto un bordo non c'è: cercandolo, un volo dietro il globo costava più di tutto il resto.
+		if (sure || (level < DOT_DEEPEST && (apart !== null || (level < DOT_EDGE && (a || b || p))))) {
 			spans.push({ from, to: t, a, b: p, level: level + 1 }, { from: t, to, a: p, b, level: level + 1 });
 		}
 	}

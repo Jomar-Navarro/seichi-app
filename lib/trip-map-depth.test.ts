@@ -819,6 +819,16 @@ describe("la strada a puntini", () => {
 		const dots = roadDots(long.place, size, []);
 		expect(dots.length).toBeGreaterThan(20);
 		expect(long.calls()).toBeLessThan(1000);
+		// Dove si vede tutta si chiede solo di chi diventa un puntino, e dei capi.
+		const plain = road({ x: 40, y: 400 }, { x: 360, y: 400 });
+		expect(roadDots(plain.place, size, []).length).toBeGreaterThanOrEqual(plain.calls() - 2);
+		// Una dietro il globo si riconosce subito, e di una nascosta per metà si cerca solo il bordo.
+		const behind = road({ x: 40, y: 400 }, { x: 360, y: 400 }, () => false);
+		roadDots(behind.place, size, []);
+		expect(behind.calls()).toBeLessThan(40);
+		const half = road({ x: 40, y: 400 }, { x: 360, y: 400 }, (t) => t < 0.3);
+		expect(roadDots(half.place, size, []).length).toBeGreaterThan(5);
+		expect(half.calls()).toBeLessThan(90);
 		// Anche dove niente si può scartare c'è un tetto.
 		const tangle = road({ x: 0, y: 0 }, { x: 0, y: 0 }, () => false);
 		let calls = 0;
