@@ -28,6 +28,8 @@ export interface OfflineNote {
 	at: string;
 	/** Fuori dal viaggio: diventa un movimento. Chi non lo dice è di un viaggio: prima della #351 lo erano tutte. */
 	outside?: true;
+	/** L'id del viaggio in cui è stata annotata. Non lo dicono quelle scritte prima della #351. */
+	trip?: string;
 }
 
 /** Quanto basta di un viaggio aperto a scegliere quello in cui si è. */
@@ -87,7 +89,7 @@ const idOf = (entry: unknown) => (entry as { id?: unknown } | null)?.id;
 
 function isNote(entry: unknown): entry is OfflineNote {
 	if (typeof entry !== "object" || entry === null) return false;
-	const { id, amount, currency, notes, at, outside } = entry as Record<string, unknown>;
+	const { id, amount, currency, notes, at, outside, trip } = entry as Record<string, unknown>;
 	return (
 		typeof id === "string" &&
 		isUuid(id) &&
@@ -99,7 +101,8 @@ function isNote(entry: unknown): entry is OfflineNote {
 		typeof at === "string" &&
 		isISODate(at.slice(0, 10)) &&
 		/^T([01]\d|2[0-3])(:[0-5]\d){2}$/.test(at.slice(10)) &&
-		(outside === undefined || outside === true)
+		(outside === undefined || outside === true) &&
+		(trip === undefined || (typeof trip === "string" && isUuid(trip)))
 	);
 }
 
@@ -154,6 +157,18 @@ export function currentTrip(trips: readonly OpenTrip[], today: string): OpenTrip
 /** Se in quel giorno si è in viaggio: prima di partire, e dopo il ritorno, una spesa di solito ne è fuori. */
 export function isUnderWay(trip: OpenTrip, today: string): boolean {
 	return trip.start_date <= today && (trip.end_date === null || today <= trip.end_date);
+}
+
+/**
+ * Il viaggio aperto in cui si conferma un'annotazione, dalla home; `null` se diventa un movimento: è fuori dal
+ * viaggio, o il suo intanto si è chiuso. Una che non dice quale va in quello in cui si è.
+ *
+ * ⚠️ Non basta che ce ne sia uno aperto: la spesa di un viaggio chiuso finirebbe nei conti di un altro.
+ */
+export function noteTrip(note: OfflineNote, open: readonly string[], current: string | undefined): string | null {
+	if (note.outside) return null;
+	if (note.trip) return open.includes(note.trip) ? note.trip : null;
+	return open.find((id) => id === current) ?? open[0] ?? null;
 }
 
 /* -------------------------------------------------------------- solo client --- */

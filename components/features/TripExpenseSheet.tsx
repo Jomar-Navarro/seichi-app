@@ -276,6 +276,7 @@ export default function TripExpenseSheet({ trip, expense, draft, onClose }: Trip
 			categoryId: categoryId || null,
 			notes: notes.trim() || null,
 			newCashId: mine ? pay.newCashId : null,
+			noted: noted !== undefined,
 		});
 		// ⚠️ Dal telefono si toglie solo dopo il sì del server, e subito: a pannello chiuso l'app può non esserci più.
 		if (!result.error) noted?.forget();

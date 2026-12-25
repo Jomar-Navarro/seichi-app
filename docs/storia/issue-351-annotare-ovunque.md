@@ -23,14 +23,21 @@ telefono. Jomar ha chiesto la riga in home e la stessa cosa per le spese di tutt
   cassa costerebbe a tutte le altre.
 - **La spesa di un viaggio nel frattempo chiuso si salva come movimento**, invece di restare sul telefono finché
   il viaggio non si riapre. Era scritta in yen: l'importo in euro si chiede, e resta scritto quanto c'era.
-- **Con più viaggi aperti** la home apre quello in corso, lo stesso di cui il pannello senza rete usa la valuta.
+- **L'annotazione ora dice di quale viaggio è** (`trip`), e la home la porta lì. Quelle di prima non lo dicono, e
+  vanno in quello in corso. La pagina di ogni viaggio aperto continua a proporle tutte: se senza rete ne è stato
+  scelto uno per un altro, si apre quello giusto.
 
 ### Trappole
 
 - **`saveTransaction()` non prendeva un id.** Ora con l'id dell'annotazione fa un `upsert`: una risposta persa e una
   seconda conferma riscrivono la stessa riga. Quella di un altro utente la rifiuta la RLS.
 - **La home legge gli ultimi cinque movimenti**, e tanto basta a togliere dal telefono l'annotazione la cui
-  risposta si è persa. Se il movimento è più indietro la si ripropone, e salvarla di nuovo non ne fa due.
+  risposta si è persa. Se il movimento è più indietro la si ripropone, e salvarla di nuovo riscrive lo stesso.
+- **Lo stesso id non basta fra un viaggio e i movimenti**: il movimento di una spesa di viaggio ha un id suo. Salvata
+  nel viaggio con la risposta persa, e riproposta a viaggio chiuso, la spesa si sarebbe contata due volte; e così
+  al contrario. Chi conferma guarda prima dall'altra parte, lo dice, e lascia solo eliminare l'annotazione.
+- **«In corso» non è «partito per ultimo»**: un fine settimana finito e mai chiuso vinceva sul viaggio lungo in
+  cui si era (`currentTrip()`).
 - **Dalla home il viaggio si apre con `?spesa=<id dell'annotazione>`.** Il server non la conosce, perché sta solo sul
   telefono: la pagina la cerca dopo l'idratazione.
 - **Il selettore spingeva lo zero sotto il bottone** su un telefono alto 667. Sotto i 740 px l'etichetta «Nota» passa
@@ -40,6 +47,6 @@ telefono. Jomar ha chiesto la riga in home e la stessa cosa per le spese di tutt
 
 ### Collaudo
 
-- `lib/offline-notes.test.ts`: il segnalibro vecchio, le date del viaggio, le annotazioni dentro e fuori.
+- `lib/offline-notes.test.ts`: il segnalibro vecchio, le date del viaggio, dove si conferma ogni annotazione.
 - `tests/e2e/senza-rete.spec.ts` e `viaggi-senza-rete.spec.ts`; ciò che hanno in comune sta in `support/offline.ts`.
   Le controprove sono in testa ai file.

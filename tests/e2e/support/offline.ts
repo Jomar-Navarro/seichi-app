@@ -32,7 +32,7 @@ export async function reopenOffline(page: Page) {
 	await expect(page.getByRole("heading", { name: "Sei offline" })).toBeVisible();
 }
 
-export type Note = { id: string; amount: number; currency: string; notes: string; at: string; outside?: true };
+export type Note = { id: string; amount: number; currency: string; notes: string; at: string; outside?: true; trip?: string };
 
 /** Annotazioni già sul telefono, nella forma di `lib/offline-notes.ts`. */
 export async function jot(page: Page, account: string, notes: Note[]) {

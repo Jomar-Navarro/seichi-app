@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import type { TestAccount } from "./support/accounts";
 import { choose, field } from "./support/app";
 import { expect, open, test } from "./support/fixtures";
@@ -22,7 +23,10 @@ import { insertMovements, seedBasic, seedTrip, todayNoon } from "./support/seed"
  *        sull'annotazione che il server ha rifiutato;
  *   h10 · `saved={[]}` in home: lo stesso, sull'annotazione riproposta;
  *   h11 · `insert` al posto di `upsert`: lo stesso, sulla conferma ripetuta;
- *   h12 · `foreign` sempre `null`: cade «di un viaggio chiuso», sull'importo.
+ *   h12 · `foreign` sempre `null`: cade «di un viaggio chiuso», sull'importo;
+ *   h13 · `noteTrip()` che guarda solo se un viaggio è aperto: cade «con un altro viaggio aperto»;
+ *   h14 · `saveTransaction()` senza `savedInTrip`: cade «già salva dall'altra parte», sul primo avviso;
+ *   h15 · `saveTripExpense()` senza `savedAsMovement`: lo stesso, sul secondo.
  */
 type Row = { id: string; type: string; amount: number; notes: string | null; date: string };
 const movements = async (account: TestAccount, filter = "") =>
@@ -248,6 +252,51 @@ test("la spesa di un viaggio chiuso si può ancora salvare: in un'altra valuta s
 	await save.click();
 	await expect(movement).toHaveCount(0);
 	expect(await movements(account)).toEqual([expect.objectContaining({ id: left.id, type: "spesa", amount: 7.06, notes: "Ramen" })]);
+});
+
+test("con un altro viaggio aperto, quella di un viaggio chiuso resta un movimento", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	await enterOnPhone(page, account);
+	const today = await dayOf(page);
+	await jot(page, account.id, [{ ...ramen(today), trip: randomUUID() }, ramen(today)]);
+	await open(page, "/");
+	await toConfirm(page).click();
+	const list = sheet(page, "Da confermare");
+	await expect(list.getByRole("region", { name: "Nel viaggio" }).getByRole("button")).toHaveCount(1);
+	await list.getByRole("region", { name: "Fuori dal viaggio" }).getByRole("button", { name: /^Ramen/ }).click();
+	await expect(sheet(page, "Nuovo movimento").getByText(/^Annotata in JPY 1200/)).toBeVisible();
+	await expect(page).toHaveURL(/\/$/);
+});
+
+test("già salva dall'altra parte lo si dice, e non se ne fanno due", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const { trip, expense } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(2));
+	await enterOnPhone(page, account);
+	const today = await dayOf(page);
+	// Le due conferme sono riuscite con la risposta persa, e la home non mostra più ciò che ne è nato.
+	const [old] = await insertMovements(account, [{ type: "spesa", amount: 12.5, account_id: s.accounts.principale, date: todayNoon(2) }]);
+	await insertMovements(account, Array.from({ length: 5 }, () => ({ type: "spesa", amount: 1, account_id: s.accounts.revolut, date: todayNoon() })));
+	const before = await movements(account);
+
+	// Salvata nel viaggio, che intanto si è chiuso.
+	await jot(page, account.id, [{ ...market(today), outside: undefined, id: expense, trip: randomUUID() }]);
+	await open(page, "/");
+	await toConfirm(page).click();
+	const movement = sheet(page, "Nuovo movimento");
+	await movement.getByRole("button", { name: "Salva movimento" }).click();
+	await expect(movement.getByRole("alert")).toHaveText("È già salvata in un viaggio: qui puoi eliminare l'annotazione.");
+	expect(await movements(account)).toEqual(before);
+
+	// Salvata fra i movimenti, e il suo viaggio si è riaperto.
+	await jot(page, account.id, [{ ...ramen(today), id: old.id, trip }]);
+	await open(page, "/");
+	await toConfirm(page).click();
+	const spent = sheet(page, "Nuova spesa");
+	await spent.getByRole("button", { name: "Salva spesa" }).click();
+	await expect(spent.getByRole("alert")).toHaveText("È già salvata fra i movimenti: qui puoi eliminare l'annotazione.");
+	expect(await account.rest("GET", `trip_expenses?trip_id=eq.${trip}&select=id`)).toEqual([{ id: expense }]);
+	expect(await jotted(page, account), "si toglie solo se lo si chiede").toHaveLength(1);
 });
 
 test("la rete cade con la home aperta, senza viaggi: si annota sul posto", async ({ page, context, account }) => {

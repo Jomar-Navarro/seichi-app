@@ -7,7 +7,7 @@ import CommandRow from "@/components/UI/CommandRow";
 import { StoneGroup } from "@/components/UI/Surface";
 import { beforeNextPanel, whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { plural } from "@/lib/i18n/format";
-import { removeOfflineNotes, type OfflineNote } from "@/lib/offline-notes";
+import { noteTrip, removeOfflineNotes, type OfflineNote } from "@/lib/offline-notes";
 import { newTripExpenseHref } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
@@ -43,16 +43,12 @@ export default function HomeNoted({
 	// L'ultima è stata eliminata: l'elenco vuoto si chiude.
 	if (listed && notes.length === 0) setListed(false);
 
-	/** Senza un viaggio aperto una sua spesa diventa un movimento: non ha più dove finire. */
-	const ofTrip = (note: OfflineNote) => !note.outside && trips.length > 0;
+	const tripOf = (note: OfflineNote) => noteTrip(note, trips, current);
 
-	function openTrip(note: OfflineNote) {
-		const trip = trips.find((id) => id === current) ?? trips[0];
-		router.push(newTripExpenseHref(trip, note.id));
-	}
-
-	function openMovement(note: OfflineNote, toList?: () => void) {
-		openNotedMovement({ note, forget: () => removeOfflineNotes(account, [note.id]), toList });
+	function confirm(note: OfflineNote, toList?: () => void) {
+		const trip = tripOf(note);
+		if (trip) router.push(newTripExpenseHref(trip, note.id));
+		else openNotedMovement({ note, forget: () => removeOfflineNotes(account, [note.id]), toList });
 	}
 
 	async function backToList() {
@@ -63,13 +59,8 @@ export default function HomeNoted({
 
 	async function pick(note: OfflineNote) {
 		setListed(false);
-		if (ofTrip(note)) {
-			await whenModalEntryGone();
-			openTrip(note);
-		} else {
-			await beforeNextPanel();
-			openMovement(note, () => void backToList());
-		}
+		await (tripOf(note) ? whenModalEntryGone() : beforeNextPanel());
+		confirm(note, () => void backToList());
 	}
 
 	if (notes.length === 0) return null;
@@ -83,11 +74,16 @@ export default function HomeNoted({
 					label={plural(t.trips.offline.toConfirm, notes.length, locale)}
 					subtitle={plural(t.trips.offline.toConfirmHint, notes.length, locale)}
 					trailing="page"
-					onClick={() => (notes.length > 1 ? setListed(true) : ofTrip(first) ? openTrip(first) : openMovement(first))}
+					onClick={() => (notes.length > 1 ? setListed(true) : confirm(first))}
 				/>
 			</StoneGroup>
 			{listed && (
-				<NotedSheet notes={notes} split={trips.length > 0} onPick={(note) => void pick(note)} onClose={() => setListed(false)} />
+				<NotedSheet
+					notes={notes}
+					inTrip={trips.length > 0 ? (note) => tripOf(note) !== null : undefined}
+					onPick={(note) => void pick(note)}
+					onClose={() => setListed(false)}
+				/>
 			)}
 		</div>
 	);

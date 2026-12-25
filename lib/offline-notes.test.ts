@@ -7,6 +7,7 @@ import {
 	getOfflineNotes,
 	isUnderWay,
 	noteTime,
+	noteTrip,
 	noteWhen,
 	parseBookmark,
 	parseNotes,
@@ -165,6 +166,19 @@ describe("il segnalibro (#309)", () => {
 	])("si è in viaggio dal primo all'ultimo giorno compresi: %s", (today, expected) => {
 		expect(isUnderWay(trip(), today)).toBe(expected);
 		expect(isUnderWay(trip({ end_date: null }), today), "senza un ritorno, da quando si parte").toBe(today >= "2026-11-03");
+	});
+});
+
+describe("dove si conferma un'annotazione (#351)", () => {
+	it.each([
+		["del viaggio aperto in cui è nata", { trip: B }, [A, B], A, B],
+		["di un viaggio chiuso, con un altro aperto", { trip: B }, [A], A, null],
+		["fuori dal viaggio", { outside: true as const }, [A], A, null],
+		["di prima, che non dice quale: quello in cui si è", {}, [A, B], B, B],
+		["di prima, e quello in cui si era si è chiuso", {}, [A], B, A],
+		["di prima, e non ce n'è più di aperti", {}, [], B, null],
+	])("%s", (_, over, open, current, expected) => {
+		expect(noteTrip(note(over), open, current)).toBe(expected);
 	});
 });
 

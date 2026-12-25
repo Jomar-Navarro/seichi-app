@@ -160,6 +160,13 @@ export async function saveTransaction(
 	 * scritta, cercandola per campi che non la identificano: due movimenti
 	 * identici lo stesso giorno sono indistinguibili.
 	 */
+	if (id !== null) {
+		// ⚠️ Già salvata in un viaggio, che intanto si è chiuso: il movimento di là ha un id suo, e questo sarebbe un doppione.
+		const inTrip = await supabase.from("trip_expenses").select("id").eq("id", id).maybeSingle();
+		if (inTrip.error) return { error: genericError("movimenti: annotazione", inTrip.error, t) };
+		if (inTrip.data) return { error: t.trips.errors.savedInTrip };
+	}
+
 	const values = {
 		user_id: user.id,
 		amount: importo,

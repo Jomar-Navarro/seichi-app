@@ -63,7 +63,7 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 	async function save() {
 		if (value === null || stage !== "idle") return;
 		// ⚠️ Mai «annotata» se non lo è: il telefono può rifiutare, e il pannello resta aperto con ciò che si è scritto.
-		const note = { id, amount: value, currency, notes: notes.trim(), at: noteTime(new Date()), ...(inTrip ? {} : { outside: true as const }) };
+		const note = { id, amount: value, currency, notes: notes.trim(), at: noteTime(new Date()), ...(trip && inTrip ? { trip: trip.id } : { outside: true as const }) };
 		if (!addOfflineNote(bookmark.account, note)) {
 			setRefused(true);
 			return;

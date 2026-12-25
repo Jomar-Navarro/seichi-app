@@ -120,5 +120,9 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
    Perché: con `next/link` un tocco resta in sospeso e al ritorno della rete porta via la pagina.
 5. **Che la rete manchi lo dicono Next o il browser** (`useOffline() || !navigator.onLine`). Perché:
    Next la dà per tornata se una sua prova non fallisce in 200 ms.
-6. **`outside` dice «fuori dal viaggio»; senza, l'annotazione è di un viaggio.** Fuori c'è solo la
-   valuta dei conti, e in un'altra l'importo si chiede alla conferma. Perché: Seichi non converte.
+6. **`outside` dice «fuori dal viaggio»; senza, l'annotazione è di un viaggio** (`trip`), e diventa un
+   movimento solo se quello si è chiuso (`noteTrip()`). In un'altra valuta l'importo si chiede alla
+   conferma. Perché: Seichi non converte.
+7. ⚠️ **Chi conferma controlla che l'altra parte non l'abbia già salvata** (`savedInTrip`,
+   `savedAsMovement`). Perché: il movimento di una spesa di viaggio ha un id suo, e l'id
+   dell'annotazione da solo non ferma il doppione.

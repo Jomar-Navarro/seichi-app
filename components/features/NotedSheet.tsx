@@ -16,13 +16,13 @@ import { TripPanel } from "./TripPieces";
  */
 export default function NotedSheet({
 	notes,
-	split = false,
+	inTrip,
 	onPick,
 	onClose,
 }: {
 	notes: readonly OfflineNote[];
-	/** Divise fra nel viaggio e fuori: in home, con un viaggio aperto. */
-	split?: boolean;
+	/** Se c'è, le divide fra nel viaggio e fuori: in home, con un viaggio aperto. */
+	inTrip?: (note: OfflineNote) => boolean;
 	onPick: (note: OfflineNote) => void;
 	onClose: () => void;
 }) {
@@ -30,10 +30,10 @@ export default function NotedSheet({
 	// Il pannello si monta solo nel browser: l'oggi è quello di chi legge.
 	const today = todayLocalISO();
 	const headingId = useId();
-	const groups = split
+	const groups = inTrip
 		? [
-				{ heading: t.trips.offline.inTrip, rows: notes.filter((note) => !note.outside) },
-				{ heading: t.trips.offline.outsideTrip, rows: notes.filter((note) => note.outside) },
+				{ heading: t.trips.offline.inTrip, rows: notes.filter(inTrip) },
+				{ heading: t.trips.offline.outsideTrip, rows: notes.filter((note) => !inTrip(note)) },
 			].filter((group) => group.rows.length > 0)
 		: [{ heading: null, rows: notes }];
 	const rowOf = (note: OfflineNote) => {
