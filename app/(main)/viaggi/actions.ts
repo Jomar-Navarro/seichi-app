@@ -7,6 +7,7 @@ import { isISODate } from "@/lib/dates";
 import { genericError } from "@/lib/errors";
 import { fill } from "@/lib/i18n/format";
 import { isStorableNotes, NOTES_MAX, notesLength } from "@/lib/notes";
+import type { StopMove } from "@/lib/stops-order";
 import { cleanFlightNumber, FLIGHT_NUMBER_MAX, isStorableFlight, type TripFlight } from "@/lib/trip-flights";
 import { isTripCurrency } from "@/lib/trip-money";
 import { isStorablePoint, STOP_MODES, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
@@ -25,6 +26,7 @@ type T = Awaited<ReturnType<typeof requireUser>>["t"];
 
 /** Il rifiuto di una delle funzioni dei viaggi, in una frase. */
 function tripError(scope: string, error: { code?: string; message: string }, t: T): string {
+	if (error.code === "SR409") return t.trips.errors.stopsChanged;
 	if (error.code === "SR410") return t.trips.errors.closed;
 	if (error.code === "SR411") return t.trips.errors.notEven;
 	if (error.code === "SR412") return t.trips.errors.accountLocked;
@@ -262,6 +264,14 @@ export async function deleteTripTask(id: string): Promise<Result> {
 	return error ? { error: tripError("viaggio: promemoria, eliminazione", error, t) } : done();
 }
 
+/** L'ordine di un elenco di promemoria, trascinandone uno (#345): gli id, dal primo all'ultimo. */
+export async function orderTripTasks(ids: string[]): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.rpc("order_trip_tasks", { p_ids: ids });
+	return error ? { error: tripError("viaggio: promemoria, ordine", error, t) } : done();
+}
+
 export type TripStopInput = TripStop & { tripId: string };
 
 /**
@@ -301,6 +311,19 @@ export async function saveTripStop(input: TripStopInput): Promise<Result> {
 		country: input.country,
 	});
 	return error ? { error: tripError("viaggio: tappa", error, t) } : done();
+}
+
+/** I giorni nuovi delle tappe riordinate (#345), tutti insieme o nessuno. */
+export async function moveTripStops(moves: StopMove[]): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.rpc("move_trip_stops", {
+		p_stops: moves.map(({ id, start_date, end_date, was_start, was_end }) => ({ id, start_date, end_date, was_start, was_end })),
+	});
+	if (!error) return done();
+	// Cambiate intanto altrove: dietro il pannello la pagina mostra quelle vere, e riaprendolo si riparte da lì.
+	if (error.code === "SR409") done();
+	return { error: tripError("viaggio: tappe, ordine", error, t) };
 }
 
 export type TripFlightInput = TripFlight & { tripId: string };
