@@ -23,6 +23,7 @@ import {
 	missesConnection,
 	orderFlights,
 	proposeFlight,
+	sameChoice,
 	samePlace,
 	timeOf,
 	type ProposedFlight,
@@ -140,7 +141,7 @@ export default function TripFlightForm({
 					value={from}
 					onChange={setFrom}
 					error={fromError}
-					known={flightPlaces(stops, others).filter((place) => !samePlace(place, fields.to))}
+					known={flightPlaces(stops, others).filter((place) => !sameChoice(place, fields.to))}
 				/>
 				<div className="flex flex-col gap-2">
 					<div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-3">

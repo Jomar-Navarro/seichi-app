@@ -277,6 +277,9 @@ export function proposeFlight(stops: readonly TripStop[], flights: readonly Trip
 	return { from: null, day: null, why: null };
 }
 
+/** La stessa scelta: stesso nome e stesso posto. Kyoto e Osaka sono vicine, ma sono due scelte. */
+export const sameChoice = (a: FlightEnd, b: FlightEnd): boolean => plainName(a.place) === plainName(b.place) && samePlace(a, b);
+
 /**
  * I posti già scritti in questo viaggio, una volta sola, nel suo ordine: le scelte rapide.
  * Di due voci dello stesso posto resta quella col punto, dove stava la prima.
@@ -284,7 +287,7 @@ export function proposeFlight(stops: readonly TripStop[], flights: readonly Trip
 export function flightPlaces(stops: readonly TripStop[], flights: readonly TripFlight[]): FlightEnd[] {
 	const places: FlightEnd[] = [];
 	const add = (end: FlightEnd) => {
-		const i = places.findIndex((p) => samePlace(p, end));
+		const i = places.findIndex((p) => sameChoice(p, end));
 		if (i < 0) places.push(endOf(end));
 		else if (places[i].latitude === null && end.latitude !== null) places[i] = endOf(end);
 	};
@@ -303,7 +306,7 @@ export function flightPlaces(stops: readonly TripStop[], flights: readonly TripF
  * voli, si torna: prima gli scali e casa, all'indietro. Se no, nell'ordine del viaggio.
  */
 export function landingPlaces(stops: readonly TripStop[], flights: readonly TripFlight[], from: FlightEnd): FlightEnd[] {
-	const others = flightPlaces(stops, flights).filter((place) => !samePlace(place, from));
+	const others = flightPlaces(stops, flights).filter((place) => !sameChoice(place, from));
 	const isStop = (place: FlightEnd) => stops.some((stop) => samePlace(stop, place));
 	if (!isStop(from)) return others;
 	return [...others.filter((place) => !isStop(place)).reverse(), ...others.filter(isStop)];

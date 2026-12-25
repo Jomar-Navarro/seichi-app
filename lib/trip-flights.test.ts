@@ -428,8 +428,15 @@ describe("i posti già scritti", () => {
 		// Senza punti resta la prima com'è scritta.
 		expect(flightPlaces([TOKYO], [{ ...home, from: end("TOKYO") }])[0]).toEqual(end("Tokyo"));
 		// E quella col punto non la scalza un altro punto.
-		const other = { ...home, id: "other", from: end("Haneda", [35.55, 139.78]), departs_at: at("10", "10:00"), arrives_at: at("10", "20:00") };
+		const other = { ...home, id: "other", from: end("Tokyo", [35.55, 139.78]), departs_at: at("10", "10:00"), arrives_at: at("10", "20:00") };
 		expect(flightPlaces([], [home, other])).toEqual([point, end("Roma")]);
+	});
+
+	it("due città vicine restano due scelte: da Osaka si può scegliere Kyoto", () => {
+		const kyoto = { ...KYOTO, latitude: 35.02, longitude: 135.75 };
+		const osaka = { ...OSAKA, latitude: 34.69, longitude: 135.5 };
+		expect(flightPlaces([kyoto, osaka], []).map((p) => p.place)).toEqual(["Kyoto", "Osaka"]);
+		expect(landingPlaces([kyoto, osaka], [], end("Osaka", [34.69, 135.5])).map((p) => p.place)).toEqual(["Kyoto"]);
 	});
 
 	it("dove può andare un volo: ripartendo da una tappa prima gli scali e casa, all'indietro", () => {
