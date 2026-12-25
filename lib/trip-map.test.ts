@@ -175,6 +175,22 @@ describe("i voli sulla mappa", () => {
 		expect(flownWith(again, "dopo lo scalo")!.stops.map((i) => again.stops[i].n)).toEqual([1, 4, null, null]);
 	});
 
+	it("fra due numeri nello stesso posto un volo parte da quello dove si è, e arriva su quello dove si va", () => {
+		const sapporo: Coords = [43.0621, 141.3544];
+		const { stops, legs } = tripRoute(
+			[JAPAN[0], dated(stop("Sapporo", ...sapporo), "08", "11"), dated({ ...TOKYO, id: "ancora" }, "11", "14")],
+			[fly("su", "Tokyo", HANEDA, "Sapporo", sapporo, nov("08", "09:00"), nov("08", "10:35")), fly("giù", "Sapporo", sapporo, "Tokyo", HANEDA, nov("11", "09:00"), nov("11", "10:40"))],
+		);
+		expect(legs.map(({ from, to }) => [stops[from].n, stops[to].n])).toEqual([[1, 2], [2, 3]]);
+	});
+
+	it("chi arriva da oltre il cambio di data non sposta la prima tappa: da un mondo più in là ci sta casa", () => {
+		const { stops, legs } = tripRoute([JAPAN[0]], [fly("andata", "Honolulu", [21.32, -157.92], "Tokyo", HANEDA, nov("02", "13:00"), nov("03", "17:00"))]);
+		expect(stops[0].at).toEqual(tripRoute([TOKYO]).stops[0].at);
+		expect(stops[1].at.x).toBeGreaterThan(1);
+		expect(legs[0].start.x - legs[0].end.x).toBeCloseTo(0.173, 3);
+	});
+
 	it("un capo senza punto si cerca per nome; se non si trova, la strada che lo salta non sa con che mezzo", () => {
 		const bare = tripRoute(JAPAN, [OUT[0], { ...OUT[1], from: { ...OUT[1].from, latitude: null, longitude: null }, to: { ...OUT[1].to, latitude: null, longitude: null } }]);
 		expect(roads(bare).slice(0, 2)).toEqual(["Roma > Helsinki: aereo", "Helsinki > Tokyo: aereo"]);

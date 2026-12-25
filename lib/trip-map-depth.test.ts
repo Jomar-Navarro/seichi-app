@@ -232,7 +232,8 @@ describe("tutto il viaggio e le tappe", () => {
 	});
 
 	it("coi voli una tappa si guarda come prima, e i monti sono alti uguali: anche se la tappa è una sola", () => {
-		for (const [flown, bare] of [[FLOWN, TRIPS.giappone], [withFlights([TOKYO, "03", "16"]), TRIPS.sola]]) {
+		const sapporo = stop("Sapporo", 43.0621, 141.3544, "treno");
+		for (const [flown, bare] of [[FLOWN, TRIPS.giappone], [withFlights([TOKYO, "03", "16"]), TRIPS.sola], [withFlights([TOKYO, "03", "08"], [sapporo, "08", "16"]), trip(TOKYO, sapporo)]]) {
 			expect(reliefOf(flown)).toBe(reliefOf(bare));
 			for (const { size, inset } of SCREENS) for (const i of bare.stops.keys()) expect(stopEye(flown, i, size, inset)).toEqual(stopEye(bare, i, size, inset));
 		}

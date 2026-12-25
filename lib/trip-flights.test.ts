@@ -8,6 +8,7 @@ import {
 	flightOutsideTrip,
 	flightPlaces,
 	flightsAround,
+	hereNow,
 	flightsByGap,
 	flightTimesError,
 	inFlight,
@@ -307,6 +308,12 @@ describe("dove si è adesso", () => {
 		[at("16", "21:40"), null, "a casa, anche se l'ultima tappa finisce oggi"],
 	])("%s → %s: %s", (clock, expected) => {
 		expect(now(STOPS, FLIGHTS, clock)).toBe(expected);
+	});
+
+	it("per la mappa e l'elenco è l'id della tappa o del volo, e a viaggio chiuso nessuno", () => {
+		const trip = { closed: false, stops: STOPS, flights: FLIGHTS };
+		expect(["02T12:00", "05T12:00", "20T12:00"].map((clock) => hereNow(trip, day(clock)))).toEqual(["AY1762", "Tokyo", null]);
+		expect(hereNow({ ...trip, closed: true }, at("05", "12:00"))).toBeNull();
 	});
 
 	it("lo scalo che passa la notte, e quello in cui si esce a vedere la città", () => {
