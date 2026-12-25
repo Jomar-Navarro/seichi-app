@@ -3,6 +3,7 @@ import { isUuid } from "@/lib/accounts";
 import { requireUser } from "@/lib/auth";
 import { genericError } from "@/lib/errors";
 import { readAll } from "@/lib/read-all";
+import type { OpenTrip } from "@/lib/offline-notes";
 import { flightFromRow, orderFlights } from "@/lib/trip-flights";
 import type { Trip, TripExpense, TripSummary } from "@/lib/trips";
 
@@ -164,6 +165,23 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 		},
 	};
 });
+
+/** I viaggi aperti, per il segnalibro delle spese senza rete (#309). `null` se non si è potuto saperlo: non è «nessuno». */
+export async function loadOpenTrips(): Promise<OpenTrip[] | null> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return null;
+	const { data, error } = await supabase
+		.from("accounts")
+		.select("trips!accounts_trip_owner_fkey(currency, start_date)")
+		.eq("user_id", user.id)
+		.eq("archived", false)
+		.not("trip_id", "is", null);
+	if (error) {
+		genericError("viaggi: aperti", error, t);
+		return null;
+	}
+	return data.flatMap((account) => account.trips ?? []);
+}
 
 /** Di quale viaggio è una voce, o `null` se non c'è (o non è tua, o la lettura è fallita). */
 export async function tripOfExpense(expenseId: string): Promise<string | null> {

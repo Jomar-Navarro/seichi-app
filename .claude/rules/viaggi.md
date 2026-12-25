@@ -34,9 +34,10 @@ paths:
 # Viaggi
 
 Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-cambio-di-oggi`,
-`fase-viaggi-riepilogo`, `issue-344-valuta-per-paese`, `fase-viaggi-budget`, `fase-viaggi-tappe` e `fase-viaggi-movimento`. Il
-contratto sui soldi è `docs/progetti/viaggi/modello.md`, le schermate
-`docs/design/schede/viaggi.md`. La mappa delle tappe ha le sue regole in `mappa.md`, i voli in `voli.md`.
+`fase-viaggi-riepilogo`, `issue-344-valuta-per-paese`, `fase-viaggi-budget`, `fase-viaggi-tappe`,
+`fase-viaggi-movimento` e `fase-viaggi-senza-rete`. Il contratto sui soldi è
+`docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`. La mappa delle
+tappe ha le sue regole in `mappa.md`, i voli in `voli.md`, le spese annotate senza rete in `pwa.md`.
 
 ## Le parole
 

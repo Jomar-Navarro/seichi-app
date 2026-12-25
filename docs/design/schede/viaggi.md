@@ -134,6 +134,23 @@ fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
   L'esito prende il posto della frase sotto. Chiudere il foglio del telefono non è un errore.
 - **A viaggio chiuso c'è ancora**: è quando serve di più.
 
+### Una spesa senza rete (#309)
+
+Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si può solo annotare.
+
+- **«Sei offline»** è composta come il benvenuto, con «Annota una spesa» in fondo e sotto «Torna alla
+  home». Senza un viaggio aperto il bottone non c'è.
+- **Il pannello** ha un passo solo: la cifra col tastierino, le due valute (del viaggio e propria) con
+  «Altra valuta», che trova la valuta dal paese anche lì, e la nota. Il sottotitolo dice «Resta solo
+  su questo telefono». Su un telefono basso i tasti si stringono fino a 44, e il bottone resta in vista.
+- **Dopo**, la pagina dice «1 spesa annotata», e nient'altro: si apre senza PIN.
+- **Tornata la rete** la pagina del viaggio ha in cima «1 spesa da confermare». Una apre «Nuova spesa»
+  dal secondo passo, già compilata, con «annotata oggi alle 13:42»; più d'una passano dall'elenco «Da
+  confermare». Con «Indietro» o eliminandola si torna all'elenco, salvata si torna al viaggio.
+  «Elimina annotazione» sta sotto «Salva spesa».
+- **Se la rete cade con l'app aperta**, un avviso in cima lo dice, spiega che ciò che si salva aspetta
+  e si perde chiudendo, e porta allo stesso pannello.
+
 ### Le tappe (#319)
 
 - **L'elenco**, in ordine di data: il numero, il posto, le date, dove si dorme, quante notti;
@@ -219,6 +236,7 @@ fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
 - **Salvataggio lento o fallito**: il pannello resta aperto con tutto ciò che è
   stato scritto, e lo dice.
 - **Viaggio chiuso**: si legge, non si scrive; «Riapri» in fondo.
+- **Senza rete**: si annota (§ 3), e l'app non finge di aver salvato.
 
 ## 6. Parole
 
@@ -232,6 +250,7 @@ fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
 | speso in tutto | spese | «Spese» nell'app è la mia parte |
 | importi diversi | quote personalizzate | dice che cosa si scrive |
 | siete pari | saldato | si legge senza sapere di contabilità |
+| annotata, da confermare | bozza, in sospeso | dice che non è ancora una spesa, e cosa resta da fare |
 | Spese (la mia parte) | spese totali | regola del glossario |
 | volo, scalo | tratta, connessione, stopover | è la parola del biglietto; uno scalo non è una tappa |
 

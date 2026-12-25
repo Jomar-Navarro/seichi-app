@@ -125,10 +125,10 @@ export const en: Dictionary = {
 
 	pwa: {
 		offlineTitle: "You're offline",
-		offlineDescription:
-			"Nothing is shown until you're back online: no old numbers passed off as current.",
+		offlineDescription: "Balances and transactions come back with the connection.",
+		offlineInvite: "Balances and transactions come back with the connection. Meanwhile you can note an expense and confirm it later.",
 		offlineBack: "Back to home",
-		offlineRetrying: "You're offline — retries on its own once you reconnect",
+		offlineWaiting: "What you save waits for the connection, and is lost if you close the app.",
 		updateAvailable: "A new version of Seichi is available",
 		updateNeeded: "Reload to continue. Anything you haven't saved will need retyping.",
 		updateReload: "Reload",
@@ -659,6 +659,26 @@ export const en: Dictionary = {
 			delete: "Delete expense",
 		},
 
+		offline: {
+			title: "Note an expense",
+			subtitle: "Stays on this phone only",
+			save: "Note it",
+			announce: "Expense noted on this phone.",
+			refused: "Not noted: the phone didn't save it, it may be out of space. Write it down elsewhere.",
+			noted: { one: "{n} expense noted", other: "{n} expenses noted" },
+			notedHint: "To confirm once you're back online",
+			toConfirm: { one: "{n} expense to confirm", other: "{n} expenses to confirm" },
+			toConfirmHint: { one: "Noted offline on this phone", other: "Noted offline on this phone" },
+			listTitle: "To confirm",
+			listSubtitle: { one: "Noted offline", other: "Noted offline" },
+			listHint: "Tap an expense to check it and save it.",
+			listFoot: { one: "Until you save it, it stays on this phone only.", other: "Until you save them, they stay on this phone only." },
+			noNote: "No note",
+			notedAt: "{trip} · noted {day} at {time}",
+			delete: "Delete noted expense",
+			deleted: "Noted expense deleted.",
+		},
+
 		refundForm: {
 			newTitle: "Repayment",
 			editTitle: "Edit repayment",
@@ -714,7 +734,7 @@ export const en: Dictionary = {
 			noResults: "No currency for “{query}”",
 			noResultsHint: "Try the country's name.",
 			missing: "{country}: {currency}",
-			missingHint: "It has three decimals and Seichi writes two. Record the expense in {currency}, for what it cost you.",
+			missingHint: "It has three decimals and Seichi writes two. Record the expenses in {currency}, for what they cost you.",
 			missingCash: "It has three decimals and Seichi writes two: this exchange can't be recorded. Record the expenses in {currency}, for what they cost you.",
 			own: "It's the currency of your accounts: choose the one you received.",
 		},
@@ -980,6 +1000,7 @@ export const en: Dictionary = {
 			datesOrder: "The return is before the departure",
 			closed: "This trip is closed: reopen it to change it.",
 			notEven: "You are not even yet: record the repayments first.",
+			savedElsewhere: "It is already saved in another trip: you can delete the noted expense here.",
 			personHasExpenses: "Someone with expenses in the trip cannot be removed.",
 			accountLocked: "This account belongs to a trip: only the trip's expenses can move it.",
 			movementLocked: "This transaction is part of a trip: change it from the trip expense.",

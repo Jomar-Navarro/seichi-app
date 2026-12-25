@@ -84,7 +84,11 @@ interface EntryFooterProps {
 	remove: () => Promise<{ error?: string }>;
 	/** Con `deleteHint` eliminare è una riga sotto «Salva», che dice cosa resta (#319). */
 	labels: { save: string; delete: string; deleteHint?: string; saved: string; deleted: string };
+	/** Eliminare sta sotto «Salva» con le parole intere: ciò che se ne va non è ancora una spesa (#309). */
+	deleteBelow?: boolean;
 	onClose: () => void;
+	/** Dopo aver eliminato, se non si chiude soltanto: di nuovo all'elenco (#309). */
+	onDeleted?: () => void;
 	/** Dentro un `TripPanel`: il fondo scorre con i campi invece di restare fermo. */
 	inline?: boolean;
 	/** Salva e, invece di chiudere, passa alla voce dopo (il secondo volo di una coincidenza, #340). */
@@ -96,7 +100,18 @@ interface EntryFooterProps {
  * stesso posto, e il rifiuto del server accanto al bottone. Un salvataggio fallito lascia
  * aperto il pannello con tutto ciò che si è scritto.
  */
-export function EntryFooter({ editing, valid, save, remove, labels, onClose, inline = false, next }: EntryFooterProps) {
+export function EntryFooter({
+	editing,
+	valid,
+	save,
+	remove,
+	labels,
+	deleteBelow = false,
+	onClose,
+	onDeleted = onClose,
+	inline = false,
+	next,
+}: EntryFooterProps) {
 	const { t } = useI18n();
 	const notifyTransactionSaved = useUIStore((s) => s.notifyTransactionSaved);
 	const [stage, setStage] = useState<SaveStage>("idle");
@@ -150,7 +165,7 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, inl
 			}
 			notifyTransactionSaved();
 			announce(labels.deleted);
-			if (mounted.current) onClose();
+			if (mounted.current) onDeleted();
 		} catch (e) {
 			logClientError("[viaggio] elimina:", e);
 			setError(t.trips.errors.deleteFailed);
@@ -158,6 +173,17 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, inl
 			setDeleting(false);
 		}
 	}
+
+	const askDelete = (label: string, place: string) => (
+		<button
+			type="button"
+			onClick={() => setConfirming(true)}
+			disabled={stage !== "idle"}
+			className={`${place} px-3 rounded-full text-body font-medium text-aka-ink cursor-pointer disabled:opacity-50 active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground`}
+		>
+			{label}
+		</button>
+	);
 
 	const content = (
 		<>
@@ -177,16 +203,7 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, inl
 				</ConfirmActions>
 			) : (
 				<div className="flex items-center gap-3">
-					{editing && !labels.deleteHint && (
-						<button
-							type="button"
-							onClick={() => setConfirming(true)}
-							disabled={stage !== "idle"}
-							className="h-13 lg:h-11 px-3 -ml-3 rounded-full text-body font-medium text-aka-ink cursor-pointer disabled:opacity-50 active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
-						>
-							{t.common.delete}
-						</button>
-					)}
+					{editing && !labels.deleteHint && !deleteBelow && askDelete(t.common.delete, "h-13 lg:h-11 -ml-3")}
 					<SaveButton
 						stage={onward ? "idle" : stage}
 						label={labels.save}
@@ -208,6 +225,7 @@ export function EntryFooter({ editing, valid, save, remove, labels, onClose, inl
 					className="w-full"
 				/>
 			)}
+			{editing && deleteBelow && !confirming && askDelete(labels.delete, "self-center min-h-11 -mt-1")}
 			{editing && labels.deleteHint && !confirming && (
 				<div className="mt-3 shrink-0">
 					<StoneGroup>

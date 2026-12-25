@@ -14,8 +14,8 @@ import { SHEET_LAYER_ATTR } from "./sheet-motion";
  * componenti come prima. Lo strato sta dentro il contenuto che il velo del PIN
  * rende `inert`, quindi un pannello aperto resta coperto e muto sotto il velo.
  *
- * Fuori dal layout di `(main)` lo strato non c'è, e il pannello resta dove è
- * scritto, come prima.
+ * Fuori dal layout di `(main)` e dalla pagina senza rete (#309) lo strato non
+ * c'è, e il pannello resta dove è scritto, come prima.
  */
 
 const subscribe = () => () => {};
@@ -41,7 +41,7 @@ export function useHydrated(): boolean {
 const isTrue = () => true;
 const isFalse = () => false;
 
-/** Lo strato, e dopo di lui il posto delle copie che escono: nel layout di `(main)`. */
+/** Lo strato, e dopo di lui il posto delle copie che escono: nel layout di `(main)` e nella pagina senza rete. */
 export function SheetLayers() {
 	return (
 		<>

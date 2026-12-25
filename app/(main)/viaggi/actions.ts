@@ -158,7 +158,19 @@ export async function saveTripExpense(input: TripExpenseInput): Promise<Result> 
 		p_category_id: input.categoryId,
 		p_notes: input.notes,
 	});
-	return error ? { error: tripError("viaggio: spesa", error, t) } : done();
+	if (!error) return done();
+	// Un'annotazione senza rete la propone ogni viaggio aperto (#309): se è già salva in un altro, il
+	// rifiuto è giusto ma va detto perché.
+	if (error.code === "22023") {
+		const elsewhere = await supabase
+			.from("trip_expenses")
+			.select("id")
+			.eq("id", input.id)
+			.neq("trip_id", input.tripId)
+			.maybeSingle();
+		if (elsewhere.data) return { error: t.trips.errors.savedElsewhere };
+	}
+	return { error: tripError("viaggio: spesa", error, t) };
 }
 
 export async function deleteTripExpense(id: string): Promise<Result> {

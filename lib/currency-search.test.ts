@@ -149,6 +149,21 @@ describe("trovare una valuta", () => {
 		expect(codes("dinaro")).toEqual(expect.arrayContaining(["DZD", "RSD"]));
 	});
 
+	it("le parole intorno a un nome contano solo se con loro si trova", () => {
+		expect(codes("isole maldive")).toEqual(["MVR"]);
+		expect(codes("isole figi")).toEqual(["FJD"]);
+		expect(codes("repubblica di san marino")).toEqual(["EUR"]);
+		expect(codes("the uk", "en")).toEqual(codes("uk", "en"));
+		expect(codes("the united states", "en")[0]).toBe("USD");
+		expect(codes("the netherlands", "en")).toContain("EUR");
+		expect(codes("the seychelles", "en")).toEqual(["SCR"]);
+		// Qui la parola è nel nome: non si scarta, o ci sarebbero tutte le altre.
+		expect(codes("repubblica ceca")).toEqual(["CZK"]);
+		expect(codes("isole cook")).toEqual(["NZD"]);
+		// Una valuta che non si può scegliere si dice lo stesso.
+		expect(find("repubblica di tunisia")).toMatchObject({ kind: "missing", country: "Tunisia" });
+	});
+
 	it("vuota, di soli segni o senza risposta, non trova niente", () => {
 		for (const query of ["", "  ", "!?", "xyzzy"]) expect(find(query), query).toEqual({ kind: "none" });
 	});

@@ -2,6 +2,7 @@ import AuthShell, { Spacer } from "@/components/UI/AuthShell";
 import Button from "@/components/UI/Button";
 import Enso from "@/components/UI/Enso";
 import PromptLink from "@/components/UI/PromptLink";
+import { ClearOfflineBookmark } from "@/components/features/OfflineBookmark";
 import { getI18n } from "@/lib/i18n/server";
 
 /**
@@ -17,6 +18,7 @@ export default async function WelcomePage() {
 
 	return (
 		<AuthShell center>
+			<ClearOfflineBookmark />
 			<Spacer />
 			<div className="flex flex-col items-center text-center">
 				<Enso size={72} decorative />

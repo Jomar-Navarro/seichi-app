@@ -18,6 +18,7 @@ export default async function EliminaAccountPage() {
 				className="mb-5.5"
 			/>
 			<DeleteAccountFlow
+				userId={account.userId}
 				email={account.email}
 				hasPasswordIdentity={account.hasPasswordIdentity}
 			/>

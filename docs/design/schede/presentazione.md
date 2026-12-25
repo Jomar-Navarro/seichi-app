@@ -356,8 +356,9 @@ righe affiancate non ci stanno; il bottone resta fisso in fondo, largo 400.
 ## 9. Cosa resta fuori
 
 - **Offline** (`~offline`) e **splash**: una frase e il marchio. Prendono
-  l'ensō e il fondo di §2 senza tavole proprie; lo splash si genera dalle
-  icone (`scripts/`), che cambiano insieme al marchio.
+  l'ensō e il fondo di §2; lo splash si genera dalle icone (`scripts/`), che
+  cambiano insieme al marchio. Dalla #309 la prima offre «Annota una spesa»
+  (`viaggi.md` § 3).
 - **L'icona della PWA** (`app/icon.tsx`, `apple-icon.tsx`): passa
   dal germoglio all'ensō (D7). Si disegna con il segno di §2, in un riquadro
   pieno della carta (l'icona di un'app è l'unico posto dove il riquadro è
