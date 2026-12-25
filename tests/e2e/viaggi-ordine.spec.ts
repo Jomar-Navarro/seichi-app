@@ -20,7 +20,7 @@ import { day, seedFlight, seedStop, seedStopsTrip } from "./support/stops";
  *   o5 · `SR409` senza rivalidare la pagina: cade lo stesso, sull'altro dispositivo;
  *   o6 · `announce()` tolto da «Riordina»: cade «con le frecce»;
  *   o7 · le maniglie anche a viaggio chiuso: cade «chiuso»;
- *   o8 · `touch-none` tolto da `SortGrip`: cade «col dito»;
+ *   o8 · `touch-none` tolto da `SortGrip`: cade «col dito», sulla pagina che scorre;
  *   o9 · `settle()` senza lo scivolo del foglio: cade «dove la si lascia»;
  *   o10 · `scrollOn()` che si ferma all'ultimo posto: cade «col dito», sulla barra.
  */
@@ -244,12 +244,13 @@ test("col dito la pagina non scorre, e vicino al bordo scorre da sola", async ({
 	const cdp = await page.context().newCDPSession(page);
 	const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number, y?: number) =>
 		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined || y === undefined ? [] : [{ x, y }] });
-	const box = (await grip(page, "Cosa 02").boundingBox())!;
+	const box = (await grip(page, "Cosa 10").boundingBox())!;
 	const x = box.x + box.width / 2;
 	const y = box.y + box.height / 2;
 	const scrolled = () => page.evaluate(() => window.scrollY);
 	await touch("touchStart", x, y);
-	for (let i = 1; i <= 6; i++) await touch("touchMove", x, y + i * 40);
+	// Verso l'alto: col dito che scende la pagina, che è già in cima, starebbe ferma comunque.
+	for (let i = 1; i <= 6; i++) await touch("touchMove", x, y - i * 40);
 	expect(await scrolled(), "trascinare non è scorrere").toBe(0);
 	// Fermo vicino al fondo, l'elenco va avanti finché la sua fine non è sopra la barra.
 	await touch("touchMove", x, 860);
@@ -261,8 +262,8 @@ test("col dito la pagina non scorre, e vicino al bordo scorre da sola", async ({
 		})
 		.toBeLessThan(bar.y);
 	await touch("touchEnd");
-	await expectOrder(page, [...titles.filter((title) => title !== "Cosa 02"), "Cosa 02"]);
-	const moved = (await grip(page, "Cosa 02").boundingBox())!;
+	await expectOrder(page, [...titles.filter((title) => title !== "Cosa 10"), "Cosa 10"]);
+	const moved = (await grip(page, "Cosa 10").boundingBox())!;
 	expect(moved.y + moved.height, "e la riga si vede").toBeLessThan(bar.y);
 });
 
