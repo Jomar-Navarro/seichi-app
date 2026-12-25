@@ -77,6 +77,7 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 							)}
 							<CurrencyChips
 								currencies={currencies}
+								home={bookmark.home}
 								onSwitch={(next) => {
 									setAmount((prev) => carryAmount(prev, locale, next));
 									setCurrencies((prev) => pickCurrency(prev, next));

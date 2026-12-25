@@ -34,7 +34,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   r14 · «Torna alla home» senza `reload`: lo stesso, sul tocco che non ricarica;
  *   r15 · un importo nella pagina senza rete: cade «da app chiusa», quando si riapre l'app;
  *   r16 · `saveTripExpense()` senza `savedElsewhere`: cade «già salva in un altro viaggio»;
- *   r17 · `AmountKeypad` senza `closest("[inert]")`: cade «in uno scalo».
+ *   r17 · `AmountKeypad` senza `closest("[inert]")`: cade «in uno scalo»;
+ *   r18 · `OfflineNoteSheet` senza `home` ai chip: cade «la pagina senza rete parla della valuta dei conti».
  */
 const BOOKMARK = "seichi-offline-bookmark";
 const notesKey = (id: string) => `seichi-offline-notes:${id}`;
@@ -338,6 +339,25 @@ test("in uno scalo la valuta si trova dal paese anche senza rete, e la ricerca n
 	await expect(panel).toHaveCount(0);
 	const [jotted] = JSON.parse((await stored(page, notesKey(account.id)))!) as Note[];
 	expect([jotted.currency, jotted.amount], "la cifra di prima resta, e si continua da lì").toEqual(["CNY", 36]);
+});
+
+test("la pagina senza rete parla della valuta dei conti, non di quella di quando è stata scaricata", async ({ page, account }) => {
+	await enter(page, account);
+	// La pagina è stata scaricata in euro; i conti adesso sono in franchi.
+	await page.evaluate((key) => {
+		const bookmark = JSON.parse(localStorage.getItem(key)!);
+		localStorage.setItem(key, JSON.stringify({ ...bookmark, home: "CHF" }));
+	}, BOOKMARK);
+	await reopenOffline(page);
+	await note(page).click();
+	const panel = sheet(page, "Annota una spesa");
+	await expect(panel.getByRole("button", { name: "Scrivi in franchi svizzeri" })).toBeVisible();
+	await panel.getByRole("button", { name: "Altra valuta" }).click();
+	const currencies = sheet(page, "Scegli la valuta");
+	await currencies.getByLabel("Cerca", { exact: true }).fill("tunisia");
+	await expect(
+		currencies.getByText("Ha tre decimali e Seichi ne scrive due. Scrivi le spese in franchi svizzeri, per quanto ti sono costate.", { exact: true }),
+	).toBeVisible();
 });
 
 test("su un telefono basso il tastierino si vede tutto", async ({ page, account }) => {

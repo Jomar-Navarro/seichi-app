@@ -14,10 +14,13 @@ import { TripCurrencyPicker } from "./TripCurrencyPicker";
  */
 export default function CurrencyChips({
 	currencies,
+	home,
 	onSwitch,
 }: {
 	/** Davanti c'è quella in cui si scrive, che è già la cifra: i chip sono delle altre. */
 	currencies: readonly string[];
+	/** La valuta dei propri conti, dove `useI18n()` non la sa: la pagina senza rete. */
+	home?: string;
 	onSwitch: (currency: string) => void;
 }) {
 	const { t, locale } = useI18n();
@@ -44,7 +47,13 @@ export default function CurrencyChips({
 				</Chip>
 			</ChipRow>
 			{picking && (
-				<TripCurrencyPicker inPlay={currencies} selected={currencies[0]} onSelect={onSwitch} onClose={() => setPicking(false)} />
+				<TripCurrencyPicker
+					inPlay={currencies}
+					selected={currencies[0]}
+					home={home}
+					onSelect={onSwitch}
+					onClose={() => setPicking(false)}
+				/>
 			)}
 		</>
 	);

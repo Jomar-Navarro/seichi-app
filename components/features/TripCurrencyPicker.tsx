@@ -23,12 +23,14 @@ interface TripCurrencyPickerProps {
 	selected: string;
 	/** La valuta dei propri conti, dove non si può scegliere: chi la cerca legge perché. */
 	without?: string;
+	/** La valuta dei propri conti, dove `useI18n()` non la sa: la pagina senza rete (#309). */
+	home?: string;
 	onSelect: (code: string) => void;
 	onClose: () => void;
 }
 
-export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClose }: TripCurrencyPickerProps) {
-	const { locale, t, currency: home } = useI18n();
+export function TripCurrencyPicker({ inPlay, selected, without, home, onSelect, onClose }: TripCurrencyPickerProps) {
+	const { locale, t, currency } = useI18n();
 	const words = t.trips.currencies;
 	const titleId = useId();
 	const headingId = useId();
@@ -50,7 +52,7 @@ export function TripCurrencyPicker({ inPlay, selected, without, onSelect, onClos
 				: search.kind === "missing"
 					? {
 							title: fill(words.missing, { country: search.country, currency: search.currency }),
-							hint: fill(without ? words.missingCash : words.missingHint, { currency: currencyPlural(home, locale) }),
+							hint: fill(without ? words.missingCash : words.missingHint, { currency: currencyPlural(home ?? currency, locale) }),
 						}
 					: null;
 	const nothing = search !== null && found.length === 0 && !reason && [fill(words.noResults, { query: wanted }), words.noResultsHint];
