@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type MouseEventHandler, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import ChoiceMenu from "./ChoiceMenu";
 import LoadError from "./LoadError";
@@ -44,6 +44,50 @@ interface SelectFieldProps {
 	hint?: string;
 }
 
+interface SelectTriggerProps {
+	label: string;
+	/** Ciò che la casella dice: la scelta, o la frase al suo posto. */
+	value: string;
+	icon?: ReactNode;
+	/** La casella non ha una scelta da mostrare. */
+	muted?: boolean;
+	disabled?: boolean;
+	onClick: MouseEventHandler<HTMLButtonElement>;
+	/** `dialog` per chi apre un pannello invece della tendina. */
+	"aria-haspopup": "listbox" | "dialog";
+	"aria-expanded": boolean;
+	"aria-describedby"?: string;
+}
+
+/** L'etichetta e la casella con la freccia. Il contenitore è di chi la usa. */
+export function SelectTrigger({ label, value, icon, muted = false, ...button }: SelectTriggerProps) {
+	const labelId = useId();
+	return (
+		<>
+			<span id={labelId} className="text-note font-medium text-foreground">
+				{label}
+			</span>
+			<button
+				type="button"
+				// «Categoria: Alimentari», come i chip della 30c.
+				aria-labelledby={`${labelId} ${labelId}-value`}
+				{...button}
+				className="field-ring flex items-center gap-3 h-13 px-4 rounded-inner bg-field text-body text-left text-foreground enabled:cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+			>
+				{icon && (
+					<span aria-hidden className="shrink-0 flex">
+						{icon}
+					</span>
+				)}
+				<span id={`${labelId}-value`} className={`flex-1 min-w-0 truncate ${muted ? "text-muted" : ""}`}>
+					{value}
+				</span>
+				<ChevronDown size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted" />
+			</button>
+		</>
+	);
+}
+
 export default function SelectField({ label, options, selected, onChange, load, hint }: SelectFieldProps) {
 	const { t } = useI18n();
 	// Il comando che ha aperto la tendina, o `null` da chiusa: come in
@@ -51,7 +95,6 @@ export default function SelectField({ label, options, selected, onChange, load, 
 	// durante il render.
 	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 	const open = anchor !== null;
-	const labelId = useId();
 	const hintId = useId();
 	const current = options.find((o) => o.value === selected);
 	const waiting = load?.status === "loading";
@@ -67,36 +110,20 @@ export default function SelectField({ label, options, selected, onChange, load, 
 
 	return (
 		<div className="flex flex-col gap-2">
-			<span id={labelId} className="text-note font-medium text-foreground">
-				{label}
-			</span>
-			<button
-				type="button"
+			<SelectTrigger
+				label={label}
+				value={shown}
+				icon={waiting || failed ? undefined : current?.icon}
+				muted={!current || waiting || failed}
 				aria-haspopup="listbox"
 				aria-expanded={open}
-				// «Categoria: Alimentari», come i chip della 30c.
-				aria-labelledby={`${labelId} ${labelId}-value`}
 				aria-describedby={hint ? hintId : undefined}
 				disabled={waiting || failed}
 				onClick={(e) => {
 					const trigger = e.currentTarget;
 					setAnchor((a) => (a ? null : trigger));
 				}}
-				className="field-ring flex items-center gap-3 h-13 px-4 rounded-inner bg-field text-body text-left text-foreground enabled:cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-			>
-				{current?.icon && !waiting && !failed && (
-					<span aria-hidden className="shrink-0 flex">
-						{current.icon}
-					</span>
-				)}
-				<span
-					id={`${labelId}-value`}
-					className={`flex-1 min-w-0 truncate ${current && !waiting && !failed ? "" : "text-muted"}`}
-				>
-					{shown}
-				</span>
-				<ChevronDown size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted" />
-			</button>
+			/>
 			{hint && (
 				<p id={hintId} className="text-note text-muted">
 					{hint}
