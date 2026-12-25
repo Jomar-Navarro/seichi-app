@@ -13,8 +13,8 @@ paths:
 
 # I voli di un viaggio
 
-Storia: `docs/storia/fase-viaggi-voli`. Le tappe e il resto del viaggio sono in `viaggi.md`, le schermate
-in `docs/design/schede/viaggi.md`.
+Storia: `docs/storia/fase-viaggi-voli`. Le tappe e il resto del viaggio sono in `viaggi.md`, i voli sulla
+mappa in `mappa.md`, le schermate in `docs/design/schede/viaggi.md`.
 
 1. **Un volo non è legato a una tappa e non ha una posizione**: dove sta fra le tappe lo dicono le date
    (`flightsByGap()`, `roadOf()`). Mai un `stop_id`, mai un `sort` in una schermata. Perché: spostare o
@@ -26,9 +26,8 @@ in `docs/design/schede/viaggi.md`.
    `new Date(stringa)`. Due ore si sottraggono solo se sono dello stesso posto: la durata di un volo non
    si mostra, perché senza i fusi sarebbe falsa.
 4. **Dove si è adesso lo dice `whereNow()`**, con l'ora del telefono (`useClientClock()`), e le schermate lo
-   chiedono solo a lei: l'elenco, la pagina del viaggio e la mappa (`stopNow()`) devono dire lo stesso.
-   `currentStop()` da sola non sa che si è ancora in aeroporto.
-   Su un volo perso non si è mai.
+   chiedono solo a lei: l'elenco, la pagina del viaggio e la mappa (`hereNow()`) devono dire lo stesso.
+   `currentStop()` da sola non sa che si è ancora in aeroporto. Su un volo perso non si è mai.
 5. **Un arrivo prima della partenza non è un errore**: passando il cambio di data succede. Lo è solo
    quando nessun fuso lo spiega (`flightTimesError()`, gli stessi limiti del database).
 6. **Il giorno di arrivo si propone quando si è scritta l'ora** (`arrivalDay()`), e si vede nel campo prima

@@ -14,16 +14,16 @@ paths:
 
 # La mappa delle tappe
 
-Storia: `docs/storia/fase-viaggi-mappa`, `fase-viaggi-mappa-3d` e `fase-viaggi-mappa-giro`. Le misure
-e i momenti sono in `docs/design/schede/viaggi-movimento.md` § 4 e 5, il resto dei viaggi in
-`viaggi.md`.
+Storia: `docs/storia/fase-viaggi-mappa`, `fase-viaggi-mappa-3d`, `fase-viaggi-mappa-giro`, e per i voli
+la seconda metà di `fase-viaggi-voli`. Le misure e i momenti sono in
+`docs/design/schede/viaggi-movimento.md` § 4 e 5, il resto dei viaggi in `viaggi.md`.
 
 1. **`maplibre-gl` lo importa solo `lib/map-gl.ts`, e quel file si carica solo con `loadMapGl()`.**
    Perché: un `import` normale porta 255 KB in ogni pagina. Numeri, strada e movimento sono nostri
    (`trip-map-stage.ts`): niente `Marker`, `Popup` né `flyTo()`.
 2. ⚠️ **Verso i servizi escono solo i riquadri della zona e il testo di «Dove»**, o di «Da» e «A» in un
-   volo: mai il nome del viaggio, le date, gli orari, le persone, l'alloggio, un importo. Una richiesta nuova entra nello scenario
-   «che cosa esce» e nell'inventario dei dati (#135).
+   volo: mai il nome del viaggio, le date, gli orari, le persone, l'alloggio, un importo. Una richiesta
+   nuova entra nello scenario «che cosa esce» e nell'inventario dei dati (#135).
 3. **Il punto lo sceglie chi scrive la tappa**, e cambiare il testo lo toglie. Mai cercarlo da un nome
    già salvato. Perché: due città hanno lo stesso nome.
 4. **Ciò che la mappa mostra sta anche nell'elenco**, e senza mappa la pagina non perde niente. Un
@@ -40,6 +40,12 @@ e i momenti sono in `docs/design/schede/viaggi-movimento.md` § 4 e 5, il resto 
 9. **La scena e lo schermo intero tagliano con `overflow-clip`**, mai `overflow-hidden`, che per il
    browser scorre ancora. Perché: portando in vista un numero lontano, da tastiera o con un lettore di
    schermo, tutta la schermata scivolava via coi suoi comandi.
+10. **Si inquadrano le tappe, mai i voli** (`stopsOnly()`): le loro strade escono dal bordo verso casa.
+    Perché: con Roma nell'inquadratura il Giappone è tre puntini. Fa eccezione un volo scelto sul computer,
+    che si guarda da solo (`flownWith()`): chi resta nascosto (`sees()`) non toglie posto ai nomi degli altri.
+11. **Un posto dei voli che non è una tappa ha `n: null` e sta dopo le tappe** in `Route.stops`: un
+    cerchietto col nome, che non si tocca. Chi lavora per indice o cerca la tappa accanto lo salta. Perché:
+    se no accanto a Osaka c'è l'aeroporto di casa, e da vicino la mappa guarda mezzo mondo.
 
 ## Il 3D
 
@@ -47,9 +53,10 @@ e i momenti sono in `docs/design/schede/viaggi-movimento.md` § 4 e 5, il resto 
    (`mapStyle(…, relief)`), mai in `MapLook` né con `setTerrain()`. Perché: `setStyle()` toglie ciò
    che lo stile non dice, e a ogni cambio di tema i monti sparivano.
 2. **Spento non scarica niente; acceso, si scarica il meno che si può.** Terreno e ombre hanno la stessa
-   sorgente, lontano i riquadri sono larghi (`FAR_DETAIL`), e scendendo dal globo non si chiedono quelli
-   di passaggio (`passing()`), tranne le foto, che pesano poco e si vedrebbero sfocate. Perché:
-   all'estero si paga coi dati del telefono, e così pesa la metà. Il tipo «Rilievo» tiene la sua
+   sorgente, lontano i riquadri sono larghi (`FAR_DETAIL`), e quando un movimento guarda il mondo da
+   lontano non si chiedono quelli di passaggio (`passing()`, e nel giro `Tour.passes`), tranne le foto, che
+   pesano poco e si vedrebbero sfocate. Perché: all'estero si paga coi dati del telefono, e così pesa la
+   metà; una risalita sola verso un volo erano sei megabyte. Il tipo «Rilievo» tiene la sua
    sorgente, o le ombre sparirebbero accendendo. `zoomLevelsToOverscale` resta `undefined`, o i ritagli
    della discesa prendono il posto dei riquadri veri.
 3. **Dove cade un punto a terra lo dice la libreria** (`project()`), che conosce i monti. `see()`
@@ -68,7 +75,10 @@ e i momenti sono in `docs/design/schede/viaggi-movimento.md` § 4 e 5, il resto 
    piane e niente file da scaricare. Un mezzo senza modello tiene il disco della mappa piatta.
 8. **Dove un mezzo parte si vedono i due capi della tratta, e niente gli sta davanti**: `wholeEye()`
    conta anche quanto gira lo sguardo (`sway`), e un nome va sulla strada solo se non ha altro posto
-   (`shy`). Perché: nel viaggio intero due tappe vicine sono due puntini, e il nome copriva il mezzo
-   che usciva dal numero.
+   (`shy`; da fermi vale per tutte le strade, `roads()`). Perché: nel viaggio intero due tappe vicine sono
+   due puntini, e il nome copriva il mezzo che usciva dal numero.
 9. **In una vista le foto del satellite sono di una raccolta sola** (`photoLevel()`). Perché: fino al
    livello 6 il mare è blu, dal 7 quasi nero, e inclinata la mappa ne chiede di tutti e due.
+10. **Dove un puntino non può esserci non si chiede dove cade** (`roadDots()`): fuori dallo schermo, dietro
+    il globo, fra due già vicini. Perché: ogni domanda è un conto della libreria sui monti, a ogni
+    fotogramma, e coi voli dietro il globo il 3D andava a metà velocità.

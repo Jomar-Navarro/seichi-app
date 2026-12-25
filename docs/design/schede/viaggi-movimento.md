@@ -116,7 +116,13 @@ proposto qui):
   chiude sull'arrivo, dal 76%. Vale anche tornando indietro.
 - **Fra due tappe lontane** nessun mezzo: la mappa vola, 620-760 E, e l'anello scivola.
 - **Tutto l'itinerario**: il mezzo disegna la strada una tappa alla volta, 560-900 a tratta e 1300
-  in aereo, con 90 di pausa; ogni numero risponde quando lo raggiunge.
+  in aereo, con 90 di pausa; ogni numero risponde quando lo raggiunge. Se la mappa si deve spostare, i nomi
+  arrivano al 60% dello spostamento, prima dei mezzi.
+- **Coi voli** (#340) la mappa resta sulle tappe: il primo aereo entra dal bordo, l'ultimo esce. Di una strada
+  si percorre solo la parte che si vede, 560-900, e una tutta fuori dallo schermo non prende tempo. Al bordo
+  l'aereo è già grande: piccolo sembrerebbe appena decollato.
+- **Un volo scelto** (computer): la mappa va sul suo viaggio, 620 E, e l'aereo fa la strada da lui in poi, 1300
+  a tratta, passando dallo scalo.
 - **La tratta in aereo** è un arco più curvo delle altre: 0,42 della distanza, contro 0,16.
 - **Un tocco a metà** ferma tutto e riparte da dove si trova la mappa; ciò che accompagna il volo
   (l'anello, un numero che batte) arriva subito alla fine. Il secondo colpo di un doppio clic non conta.
@@ -130,15 +136,18 @@ Spento all'apertura, ogni volta (D30).
 
 - **Accendendolo** la mappa si alza da dove si trova, 1000; spegnendolo si stende, 1000.
 - **Dal mondo al viaggio, una tratta alla volta**, toccando «Mostra tutte le tappe»:
-  1. il globo sta fermo 500, gira e si avvicina, 3600; il viaggio intero si guarda per 500;
+  1. il globo sta fermo 500, gira e si avvicina, 3600; il viaggio intero si guarda per 500. Se si parte da
+     casa in aereo si scende invece sul primo volo, e il viaggio intero si vede solo alla fine;
   2. la mappa va su ogni tratta, 800-1700 secondo quanto è lontana, e il suo mezzo la percorre: 2200,
      2600 in aereo. La strada si disegna dietro di lui;
   3. si torna al viaggio intero, 1400.
 
   Di ogni tratta si vedono sempre i due capi, coi loro nomi e nessun altro: riempiono lo schermo anche
   se nel viaggio intero sono due puntini. Lo sguardo gira di 12° in tutto, e il nord resta in alto. Con
-  tante tratte si accelera, per restare nei 15 secondi, fino a 0,6 dei tempi. **Richiesto durante il
-  giro, si salta al viaggio intero.**
+  tante tratte si accelera, per restare nei 15 secondi, fino a 0,6 dei tempi. Fra un volo e una strada in
+  città la mappa ci mette quanto serve a non correre, anche più di 1700. **Richiesto durante il giro, si salta
+  al viaggio intero.**
+- **Un volo scelto** (computer) è lo stesso giro con le sole sue tratte, dallo sguardo in cui si è: niente globo.
 - **In treno**: la mappa si avvicina, 1000 (1500 se deve andare lontano o girarsi molto), e segue un
   trenino di tre carrozze che escono dal numero e ci rientrano, 4200. All'arrivo si raddrizza un po', 900.
 - **In aereo**: un aereo di carta si alza, vira e atterra, 3600. L'ombra resta a terra, legata a lui
