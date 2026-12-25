@@ -165,9 +165,10 @@ function classNameLiterals(src) {
 			} else if (c === "`") {
 				template();
 				prec = "x";
-			} else if (c === "/" && "(,=:[!&|?{};+-*%~^".includes(prec)) {
+			} else if (c === "/" && "(,=:[!&|?{};+-*%~^".includes(prec) && !(prec === "}" && src[i + 1] === ">")) {
 				// Niente `<` e `>` fra i precedenti: `</b>` è un tag JSX che
-				// chiude, non una regex.
+				// chiude, non una regex. Nemmeno `/>` dopo una graffa: in
+				// `a={<B c={d} />}` si mangerebbe quella che chiude `a`.
 				regex();
 				prec = "x";
 			} else if (/[A-Za-z_$]/.test(c)) {
