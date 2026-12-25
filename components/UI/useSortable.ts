@@ -140,15 +140,20 @@ export function useSortable(
 		setOver({ order, from, to });
 	}
 
-	/** Vicino a un bordo, e andando verso di lui, l'elenco scorre di una riga alla volta. */
+	/**
+	 * Vicino a un bordo, e andando verso di lui, l'elenco scorre di una riga alla volta finché si vede
+	 * dove finisce: fermarsi appena la riga ha l'ultimo posto lo lasciava dietro la barra in basso.
+	 */
 	function scrollOn() {
 		const now = drag.current;
 		const scroller = now && scrollerOf(now.list);
 		if (!now || !scroller) return;
 		const page = scroller === document.scrollingElement;
 		const { top, bottom } = page ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
+		const [high, low] = [top + EDGE_PX, bottom - EDGE_PX];
+		const ends = now.list.getBoundingClientRect();
 		const moved = fingerIn(now) - now.grabbed;
-		const way = moved < 0 && now.to > 0 && now.y < top + EDGE_PX ? -1 : moved > 0 && now.to < now.rows.length - 1 && now.y > bottom - EDGE_PX ? 1 : 0;
+		const way = moved < 0 && now.y < high && ends.top < high ? -1 : moved > 0 && now.y > low && ends.bottom > low ? 1 : 0;
 		if (way !== 0) scroller.scrollBy({ top: way * now.heights[now.from], behavior: scrollBehavior() });
 	}
 
