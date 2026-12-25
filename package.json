@@ -58,7 +58,8 @@
   "overrides": {
     "browserslist": "^4.28.8",
     "@serwist/turbopack": {
-      "zod": "^4.6.6"
+      "zod": "^4.6.6",
+      "semver": "^7.8.6"
     }
   },
   "allowScripts": {
