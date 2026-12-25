@@ -1,8 +1,8 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { choose, doubleTap } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic } from "./support/seed";
-import { day, seedStop as stop, seedStopsTrip as trip } from "./support/stops";
+import { day, pickDay, seedStop as stop, seedStopsTrip as trip } from "./support/stops";
 
 /**
  * Le tappe di un viaggio (#319): dove si è oggi, le date proposte, ciò che esce dal viaggio,
@@ -29,24 +29,12 @@ const sheet = (page: Page, name: string) => page.getByRole("dialog", { name, exa
 const rows = (page: Page) => page.locator("ol > li > button");
 const brief = (page: Page) => page.getByRole("region", { name: "Tappe" });
 
-/** Il giorno, dal calendario del campo: si va avanti fino al suo mese. */
-async function pickDay(scope: Locator, label: string, iso: string) {
-	await scope.getByText(label, { exact: true }).locator("..").getByRole("button").first().click();
-	const date = new Date(`${iso}T12:00:00Z`);
-	const month = scope.getByText(date.toLocaleDateString("it-IT", { month: "long", year: "numeric" }), { exact: true });
-	for (let i = 0; i < 3 && !(await month.isVisible()); i++) await scope.getByRole("button", { name: "Mese successivo" }).click();
-	await expect(month).toBeVisible();
-	await scope.getByRole("button", { name: String(date.getUTCDate()), exact: true }).click();
-	// La copia che si chiude ha ancora il suo mese, e `getByText` la troverebbe.
-	await expect(month).toHaveCount(0);
-}
-
 test("dal viaggio alle tappe: le date sono già proposte, e si vede dove si è e dove si va dopo", async ({ page, account }) => {
 	const s = await seedBasic(account);
 	const id = await trip(account, s.accounts.principale, 2, -11);
 	await login(page, account);
 	await open(page, `/viaggi/${id}`);
-	await page.getByRole("link", { name: /^Aggiungi le tappe/ }).click();
+	await page.getByRole("link", { name: /^Aggiungi tappe e voli/ }).click();
 	await expect(page.getByRole("heading", { name: "Dove si va?" })).toBeVisible();
 
 	await page.getByRole("button", { name: "Aggiungi la prima tappa" }).click();
