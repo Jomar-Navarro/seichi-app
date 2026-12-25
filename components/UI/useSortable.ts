@@ -65,6 +65,11 @@ function seenAt(list: HTMLElement): Map<string, number> {
 /** Dov'è il dito nell'elenco. Scorrendo l'elenco si muove e il dito no: la riga resta sotto di lui. */
 const fingerIn = ({ list, y }: Drag) => (y - list.getBoundingClientRect().top) / appZoom(list);
 
+/** Chi scivola ancora si ferma: sopra un'animazione `translate` non si vede, e la misura seguente la conterebbe. */
+function halt(list: HTMLElement) {
+	for (const row of rowsOf(list)) for (const slide of row.getAnimations()) slide.cancel();
+}
+
 /** Ciò che scorre attorno all'elenco: il foglio, o la pagina. */
 function scrollerOf(list: HTMLElement): Element | null {
 	for (let el = list.parentElement; el && el !== document.body; el = el.parentElement) {
@@ -163,6 +168,7 @@ export function useSortable(
 		const panelTop = () => (panel?.getBoundingClientRect().top ?? 0) / appZoom(root);
 		const top = panelTop();
 		const before = seenAt(root);
+		halt(root);
 		const held = drag.current;
 		drag.current = null;
 		flushSync(change);
@@ -200,6 +206,7 @@ export function useSortable(
 			onPointerDown(e) {
 				const root = list.current;
 				if (!root || drag.current || e.button !== 0) return;
+				halt(root);
 				const rows = rowsOf(root);
 				const tops = rows.map((row) => row.offsetTop);
 				const end = new AbortController();
