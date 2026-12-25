@@ -43,8 +43,7 @@ export interface OfflineBookmark {
 
 /**
  * `YYYY-MM-DDTHH:MM:SS`, l'ora che segna il telefono, senza fuso: la colazione annotata in
- * Giappone e confermata a casa resta di quel giorno e di quell'ora. `new Date()` la rilegge
- * come ora locale.
+ * Giappone e confermata a casa resta di quel giorno. `new Date()` la rilegge come ora locale.
  */
 export function noteTime(d: Date): string {
 	return `${toLocalISODate(d)}T${d.toTimeString().slice(0, 8)}`;
@@ -99,9 +98,9 @@ export function parseNotes(raw: string | null): OfflineNote[] {
 }
 
 /**
- * L'archivio con un'annotazione in più, in cima. Lo stesso `id` non ne fa due. Ciò che non si
- * sa leggere resta dov'è: una scheda rimasta alla versione vecchia non butta ciò che ha scritto
- * una più nuova.
+ * L'archivio con un'annotazione in più, in cima. Lo stesso `id` non ne fa due. Una voce che
+ * non si sa leggere resta dov'è: una scheda rimasta alla versione vecchia non butta ciò che ha
+ * scritto una più nuova.
  */
 export function withNote(raw: string | null, note: OfflineNote): string {
 	return JSON.stringify([note, ...entries(raw).filter((entry) => idOf(entry) !== note.id)]);

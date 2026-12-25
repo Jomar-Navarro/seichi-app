@@ -55,8 +55,11 @@ Background Sync, quindi niente può partire da solo ad app chiusa.
 - **La valuta del profilo viene dal segnalibro**: quella della pagina è di quando il worker l'ha scaricata.
 - **La action che elimina l'account risponde con un rimando, che nel browser arriva come errore.** Lo riconosce
   `unstable_rethrow()`: a un guasto le annotazioni restano.
-- **Una forma che non si sa leggere si salta ma non si butta**: una scheda rimasta alla versione vecchia non
+- **Una voce che non si sa leggere si salta ma non si butta**: una scheda rimasta alla versione vecchia non
   cancella ciò che ha scritto una più nuova.
+- **Un «Salva» premuto senza rete resta in attesa anche a pannello chiuso.** Eliminando intanto l'annotazione, al
+  ritorno della rete la spesa entra lo stesso nel viaggio, e si toglie da lì. L'avviso lo dice: «Quello che salvi
+  aspetta la rete».
 
 ### Collaudo
 

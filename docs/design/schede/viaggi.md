@@ -145,7 +145,8 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
 - **Dopo**, la pagina dice «1 spesa annotata», e nient'altro: si apre senza PIN.
 - **Tornata la rete** la pagina del viaggio ha in cima «1 spesa da confermare». Una apre «Nuova spesa»
   dal secondo passo, già compilata, con «annotata oggi alle 13:42»; più d'una passano dall'elenco «Da
-  confermare», e di ognuna si torna lì. «Elimina annotazione» sta sotto «Salva spesa».
+  confermare». Con «Indietro» o eliminandola si torna all'elenco, salvata si torna al viaggio.
+  «Elimina annotazione» sta sotto «Salva spesa».
 - **Se la rete cade con l'app aperta**, un avviso in cima lo dice, spiega che ciò che si salva aspetta
   e si perde chiudendo, e porta allo stesso pannello.
 
