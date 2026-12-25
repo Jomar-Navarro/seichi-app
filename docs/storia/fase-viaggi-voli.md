@@ -40,7 +40,8 @@ diceva la prima tappa, dove si dorme il giorno dopo.
 ### Trovato lavorandoci
 
 - **Il cambio di data.** Un volo che attraversa il Pacifico arriva, sull'orologio, prima di partire. Per
-  sola ora di partenza il volo dopo finiva prima di lui, e il database lo rifiutava come sbagliato.
+  sola ora di partenza il volo dopo finiva prima di lui, e un «l'arrivo viene dopo la partenza» nel
+  database lo avrebbe rifiutato.
 - **«Lo stesso posto» sono due domande.** Haneda e Narita sono 60 km ma fanno uno scalo, quindi la
   distanza vale fino a 100. Guardando l'app coi posti veri, però, fra le scelte rapide mancava Kyoto: a 43
   km da Osaka contava come lei. Le prove non lo vedevano, perché usavano nomi senza punto.

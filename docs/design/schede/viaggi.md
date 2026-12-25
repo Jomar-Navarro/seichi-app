@@ -151,7 +151,7 @@ fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
 
 ### I voli e gli scali (#340)
 
-> Mockup approvato da Jomar il 2026-12-25, con una sua correzione: nei giorni di volo prima il
+> Mockup approvato da Jomar il 2026-12-24, con una sua correzione: nei giorni di volo prima il
 > budget, poi le tappe.
 
 - **Nell'elenco delle tappe**, nella stessa strada: un aereo al posto del numero, «Roma → Helsinki», il
