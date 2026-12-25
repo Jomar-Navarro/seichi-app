@@ -948,6 +948,78 @@ export type Database = {
 					}
 				];
 			};
+			"trip_flights": {
+				Row: {
+					"arrives_at": string;
+					"created_at": string;
+					"departs_at": string;
+					"flight_number": string | null;
+					"from_country": string | null;
+					"from_latitude": number | null;
+					"from_longitude": number | null;
+					"from_place": string;
+					"id": string;
+					"notes": string | null;
+					"to_country": string | null;
+					"to_latitude": number | null;
+					"to_longitude": number | null;
+					"to_place": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"arrives_at": string;
+					"created_at"?: string;
+					"departs_at": string;
+					"flight_number"?: string | null;
+					"from_country"?: string | null;
+					"from_latitude"?: number | null;
+					"from_longitude"?: number | null;
+					"from_place": string;
+					"id"?: string;
+					"notes"?: string | null;
+					"to_country"?: string | null;
+					"to_latitude"?: number | null;
+					"to_longitude"?: number | null;
+					"to_place": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				Update: {
+					"arrives_at"?: string;
+					"created_at"?: string;
+					"departs_at"?: string;
+					"flight_number"?: string | null;
+					"from_country"?: string | null;
+					"from_latitude"?: number | null;
+					"from_longitude"?: number | null;
+					"from_place"?: string;
+					"id"?: string;
+					"notes"?: string | null;
+					"to_country"?: string | null;
+					"to_latitude"?: number | null;
+					"to_longitude"?: number | null;
+					"to_place"?: string;
+					"trip_id"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_flights_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
 			"trip_people": {
 				Row: {
 					"created_at": string;
@@ -1141,6 +1213,7 @@ export type Database = {
 					"id": string;
 					"kind": string;
 					"person": string | null;
+					"position": number | null;
 					"title": string;
 					"trip_id": string;
 					"user_id": string;
@@ -1153,6 +1226,7 @@ export type Database = {
 					"id"?: string;
 					"kind": string;
 					"person"?: string | null;
+					"position"?: number | null;
 					"title": string;
 					"trip_id": string;
 					"user_id": string;
@@ -1164,6 +1238,7 @@ export type Database = {
 					"id"?: string;
 					"kind"?: string;
 					"person"?: string | null;
+					"position"?: number | null;
 					"title"?: string;
 					"trip_id"?: string;
 					"user_id"?: string;
@@ -1426,6 +1501,19 @@ export type Database = {
 					"inserted": number;
 					"submitted": number;
 				}[];
+			};
+			"move_trip_stops": {
+				Args: {
+					"p_stops": Json;
+					"p_trip_id": string;
+				};
+				Returns: undefined;
+			};
+			"order_trip_tasks": {
+				Args: {
+					"p_ids": (string)[];
+				};
+				Returns: undefined;
 			};
 			"run_daily_jobs": {
 				Args: Record<PropertyKey, never>;

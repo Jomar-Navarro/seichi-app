@@ -1,4 +1,5 @@
 import { addDaysISO } from "@/lib/dates";
+import { dayOf, flightsByGap, layover, roadOf, whereNow, type TripFlight } from "@/lib/trip-flights";
 import { currentStop, type StopMode, type TripStop } from "@/lib/trip-stops";
 
 /**
@@ -7,20 +8,32 @@ import { currentStop, type StopMode, type TripStop } from "@/lib/trip-stops";
  * `components/UI/stops-motion.ts`.
  */
 
-/** Ciò che di una tappa si vede cambiare, oltre al suo posto. */
+/** Ciò che di una riga si vede cambiare, oltre al suo posto: una tappa, o un volo (#340). */
 export interface StopMark {
 	id: string;
+	/** Il numero della tappa. Un volo non ne ha. */
+	n: number | null;
 	dates: string;
-	/** Da dove si arriva e come; vuota per la prima, che non ha strada. */
+	/** Da dove si arriva e come, o quanto dura lo scalo; vuota per la prima, che non ha strada. */
 	road: string;
 }
 
-export function markStops(stops: readonly TripStop[]): StopMark[] {
-	return stops.map((stop, i) => ({
-		id: stop.id,
-		dates: `${stop.start_date}/${stop.end_date}`,
-		road: i === 0 ? "" : JSON.stringify([stops[i - 1].id, stop.arrival_mode, stop.arrival]),
-	}));
+export function markStops(stops: readonly TripStop[], flights: readonly TripFlight[] = []): StopMark[] {
+	const road = roadOf(stops, flights);
+	const idOf = (i: number) => {
+		const item = road[i];
+		return item.kind === "stop" ? stops[item.index].id : item.flight.id;
+	};
+	return road.map((item, i) => {
+		const before = road[i - 1];
+		if (item.kind === "stop") {
+			const { id, start_date, end_date, arrival_mode, arrival } = stops[item.index];
+			return { id, n: item.index + 1, dates: `${start_date}/${end_date}`, road: before ? JSON.stringify([idOf(i - 1), arrival_mode, arrival]) : "" };
+		}
+		const { id, departs_at, arrives_at, flight_number } = item.flight;
+		const wait = before?.kind === "flight" ? layover(before.flight, item.flight) : null;
+		return { id, n: null, dates: `${departs_at}/${arrives_at}/${flight_number}`, road: before ? JSON.stringify([idOf(i - 1), wait]) : "" };
+	});
 }
 
 export interface StopsChange {
@@ -36,20 +49,20 @@ export interface StopsChange {
  * muove niente, come una riga eliminata nelle altre liste (`useInkDrop`).
  */
 export function stopsChange(before: readonly StopMark[], after: readonly StopMark[]): StopsChange | null {
-	const was = new Map(before.map((mark, i) => [mark.id, { ...mark, n: i + 1 }]));
+	const was = new Map(before.map((mark) => [mark.id, mark]));
 	if (before.some((mark) => !after.some((m) => m.id === mark.id))) return null;
 
 	const added = new Set<string>();
 	const renumbered = new Map<string, { from: number; to: number }>();
 	const rerouted = new Set<string>();
 	const redated = new Set<string>();
-	for (const [i, mark] of after.entries()) {
+	for (const mark of after) {
 		const old = was.get(mark.id);
 		if (!old) {
 			added.add(mark.id);
 			continue;
 		}
-		if (old.n !== i + 1) renumbered.set(mark.id, { from: old.n, to: i + 1 });
+		if (old.n !== null && mark.n !== null && old.n !== mark.n) renumbered.set(mark.id, { from: old.n, to: mark.n });
 		if (old.dates !== mark.dates) redated.add(mark.id);
 		if (old.road !== mark.road && mark.road !== "") rerouted.add(mark.id);
 	}
@@ -69,11 +82,13 @@ export interface CityChange {
 /**
  * Oggi si arriva in una tappa da un'altra? Solo il primo giorno, e mai per la prima tappa. Si parte
  * da dove si era ieri, che dopo una gita non è la tappa scritta sopra; se ieri non si era da nessuna
- * parte, da quella.
+ * parte, da quella. Se in mezzo c'è un volo no: la strada la racconta la sua riga.
  */
-export function cityChange(stops: readonly TripStop[], today: string): CityChange | null {
-	const now = currentStop(stops, today);
-	if (now < 1 || stops[now].start_date !== today) return null;
+export function cityChange(stops: readonly TripStop[], flights: readonly TripFlight[], clock: string): CityChange | null {
+	const today = dayOf(clock);
+	const here = whereNow(stops, flights, clock);
+	const now = here?.kind === "stop" ? here.index : -1;
+	if (now < 1 || stops[now].start_date !== today || flightsByGap(stops, flights)[now].length > 0) return null;
 	const yesterday = currentStop(stops, addDaysISO(today, -1));
 	return { from: stops[yesterday >= 0 ? yesterday : now - 1].id, to: stops[now].id, mode: stops[now].arrival_mode };
 }

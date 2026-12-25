@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { enterStops, leaveStops, playStopsChange, stopTops, watchSystemBack, type Scene } from "@/components/UI/stops-motion";
+import { toLocalClock } from "@/lib/dates";
 import { INK_DROP_TTL_MS } from "@/lib/ink-drop";
 import { cityChange, markStops, stopsChange, type StopMark } from "@/lib/stops-motion";
 import type { Trip } from "@/lib/trips";
@@ -15,9 +16,9 @@ export function useStopsEntry(root: RefObject<HTMLElement | null>, trip: Trip) {
 
 	// Una volta sola, appena il browser dice che giorno è: una tappa scritta dopo ha il suo movimento.
 	useLayoutEffect(() => {
-		const { id, closed, stops } = atOpening.current;
+		const { id, closed, stops, flights } = atOpening.current;
 		if (!root.current || today === null) return;
-		return enterStops(root.current, id, closed ? null : cityChange(stops, today), today);
+		return enterStops(root.current, id, closed ? null : cityChange(stops, flights, toLocalClock(new Date())), today);
 	}, [root, today]);
 }
 
@@ -39,7 +40,7 @@ export function useStopsExit(root: RefObject<HTMLElement | null>, tripId: string
  * movimento comincia quando il foglio scende.
  */
 export function useStopsChange(root: RefObject<HTMLElement | null>, trip: Trip, covered: boolean) {
-	const marks = useMemo(() => markStops(trip.stops), [trip.stops]);
+	const marks = useMemo(() => markStops(trip.stops, trip.flights), [trip.stops, trip.flights]);
 	const seen = useRef<{ marks: StopMark[]; tops: ReadonlyMap<string, number> } | null>(null);
 	const wasCovered = useRef(false);
 	const running = useRef<Scene | null>(null);

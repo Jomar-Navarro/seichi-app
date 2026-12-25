@@ -41,6 +41,11 @@ export function todayLocalISO(): string {
 	return toLocalISODate(new Date());
 }
 
+/** Una `Date` come `YYYY-MM-DDTHH:MM` locale, la forma delle ore scritte su un biglietto. */
+export function toLocalClock(d: Date): string {
+	return d.toLocaleString("sv-SE").slice(0, 16).replace(" ", "T");
+}
+
 /**
  * `YYYY-MM-DD` con un mese e un giorno che esistono.
  *

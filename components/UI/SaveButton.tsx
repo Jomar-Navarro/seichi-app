@@ -42,6 +42,8 @@ interface SaveButtonProps {
 	onClick: () => void;
 	/** Spento davvero (modulo non valido): solo a riposo, mai mentre salva. */
 	disabled?: boolean;
+	/** `secondary` per il secondo modo di salvare (#340): uno solo è pieno. */
+	variant?: "primary" | "secondary";
 	className?: string;
 }
 
@@ -51,6 +53,7 @@ export default function SaveButton({
 	savingLabel,
 	onClick,
 	disabled = false,
+	variant,
 	className = "",
 }: SaveButtonProps) {
 	const labelRef = useRef<HTMLSpanElement>(null);
@@ -132,6 +135,7 @@ export default function SaveButton({
 
 	return (
 		<Button
+			variant={variant}
 			onClick={busy ? undefined : onClick}
 			/*
 			 * Con `disabled` vero il bottone si schiarisce (`disabled:opacity-50`):

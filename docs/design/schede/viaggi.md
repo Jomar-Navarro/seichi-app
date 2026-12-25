@@ -43,8 +43,9 @@ Una pagina sola, dall'alto in basso:
   cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare») e in fondo ha «Manda il
   riepilogo». Da soli non c'è.
 - **Aggiungi spesa**, l'unico bottone pieno.
-- **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Senza
-  tappe una riga, «Aggiungi le tappe».
+- **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Coi voli (#340)
+  sotto il titolo c'è il conto, «3 tappe · 4 voli · 2 scali», e fra le righe i voli da prendere. Senza
+  tappe né voli una riga, «Aggiungi tappe e voli». **Nei giorni di volo sale subito sotto il vetro.**
 - **Le tue spese**: una colonna per giorno, con la linea di quanto si può spendere al giorno;
   sotto, le categorie su una scala sola, e il limite come tacca. Se non c'è un'altra
   cifra con cui confrontarla la barra non c'è: sarebbe sempre piena. Toccare una categoria apre il
@@ -119,7 +120,8 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 ### I promemoria (#312)
 
 «Da ricordare» e «Regali da portare». Si scrive e si preme Invio, uno dopo l'altro; toccando
-una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato.
+una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato. Si mettono in
+ordine trascinandoli (più sotto, «Riordinare»), e uno nuovo va in fondo.
 
 ### Il riepilogo per il gruppo (#308)
 
@@ -171,7 +173,44 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
   arriva, le note, e «Registra la spesa dell'alloggio», che apre la spesa con nome e data già
   scritti. «Modifica» la rende da scrivere.
 - **Una tappa nuova** ha le date già proposte, e una frase che dice da dove vengono.
-- **Vuoto**: «Dove si va?», e «Aggiungi la prima tappa».
+- **Vuoto**: «Dove si va?», «Aggiungi la prima tappa» e, sotto, «Aggiungi un volo».
+
+### I voli e gli scali (#340)
+
+> Mockup approvato da Jomar il 2026-12-24, con una sua correzione: nei giorni di volo prima il
+> budget, poi le tappe.
+
+- **Nell'elenco delle tappe**, nella stessa strada: un aereo al posto del numero, «Roma → Helsinki», il
+  giorno, gli orari e il numero. Fra due voli un cerchietto e «Scalo di 2 h 35 min». Le tappe restano
+  numerate da 1: un volo non sposta i numeri.
+- **Il conto**, sotto il titolo: «3 tappe · 4 voli · 2 scali». Ciò che non c'è non si conta.
+- **Nella pagina del viaggio** si vedono i voli da prendere fino alla prossima tappa; un volo atterrato
+  se ne va. Quello di adesso è pieno e dice «Oggi», poi «In volo» e a destra «arriva 13:40». Lo decide
+  l'ora del telefono.
+- **Nei giorni di volo** la sezione sale subito sotto il vetro, prima di promemoria, contanti e
+  «Aggiungi spesa»: in aeroporto si cercano orario e numero. Gli altri giorni resta al suo posto.
+  L'intestazione conta i giorni che mancano al primo volo, e quel giorno dice «Si parte oggi».
+- **Un volo** è un pannello che si legge: le due ore, grandi, coi posti e i giorni; lo scalo prima e quello
+  dopo, che portano all'altro volo; «Stato del volo», che cerca il numero su Google; le note.
+- **Un volo nuovo**: da dove, quando e a che ora, dove, l'arrivo, numero e note. A campo vuoto si scelgono
+  i posti del viaggio. Il giorno d'arrivo si propone scritta l'ora; sotto la partenza si legge lo scalo, o
+  che il volo parte prima che arrivi l'altro.
+- **«Salva e aggiungi il volo dopo»** c'è finché non si è arrivati a una tappa o a casa: una coincidenza
+  si scrive di fila, nello stesso pannello.
+
+### Riordinare (#345)
+
+> Mockup approvato da Jomar il 2026-12-24.
+
+- **«Riordina»**, in cima alla pagina Tappe, apre l'elenco delle sole tappe: il numero, il posto, i giorni, le
+  notti e la maniglia. Una gita sta sotto la sua città e va con lei. Con una tappa sola il bottone non c'è.
+- **Mentre si trascina** i numeri e i giorni sono già quelli nuovi, e accanto si legge com'erano: «era 13–16
+  nov». Ogni tappa tiene le sue notti, e i giorni liberi restano dove sono.
+- **Lasciandola** compare sotto l'elenco ciò che può non valere più: «Per Osaka e Kyoto controlla l'alloggio e
+  come ci arrivi. I voli non si spostano.» «Salva l'ordine» le scrive tutte insieme, o nessuna.
+- **Le cose da ricordare e i regali** si trascinano nella lista dove stanno, e l'ordine si salva al rilascio.
+- **Con la tastiera** si fa con le frecce, sulla maniglia. A viaggio chiuso, o con una riga sola, la maniglia
+  non c'è.
 
 ### La mappa (#320)
 
@@ -236,6 +275,7 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
 | siete pari | saldato | si legge senza sapere di contabilità |
 | annotata, da confermare | bozza, in sospeso | dice che non è ancora una spesa, e cosa resta da fare |
 | Spese (la mia parte) | spese totali | regola del glossario |
+| volo, scalo | tratta, connessione, stopover | è la parola del biglietto; uno scalo non è una tappa |
 
 L'inglese nasce insieme all'italiano. I nomi dei partecipanti entrano in frasi
 senza articolo né accordo («Pagato da Anna»).

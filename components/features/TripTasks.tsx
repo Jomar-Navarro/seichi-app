@@ -1,24 +1,31 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { startTransition, useId, useOptimistic, useState, type FormEvent } from "react";
-import { saveTripTask, setTripTaskDone } from "@/app/(main)/viaggi/actions";
+import { startTransition, useId, useOptimistic, useState, type FormEvent, type ReactNode } from "react";
+import { orderTripTasks, saveTripTask, setTripTaskDone } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import { CheckMark } from "@/components/UI/Checkbox";
 import SectionTitle from "@/components/UI/SectionTitle";
+import { SortGrip, SortRow } from "@/components/UI/SortRow";
 import TextAction from "@/components/UI/TextAction";
 import { StoneGroup } from "@/components/UI/Surface";
+import { useSortable } from "@/components/UI/useSortable";
 import { logClientError } from "@/lib/client-errors";
 import { fill, formatDate } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
+import { moveItem } from "@/lib/reorder";
 import { TASK_TITLE_MAX, type Trip, type TripTask } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
 
-type Change = { kind: "done"; id: string; done: boolean } | { kind: "add"; task: TripTask };
+type Change = { kind: "done"; id: string; done: boolean } | { kind: "add"; task: TripTask } | { kind: "order"; ids: string[] };
 
 function apply(tasks: TripTask[], change: Change): TripTask[] {
 	if (change.kind === "add") return tasks.some((task) => task.id === change.task.id) ? tasks : [...tasks, change.task];
+	if (change.kind === "order") {
+		const { ids } = change;
+		return [...ids.flatMap((id) => tasks.filter((task) => task.id === id)), ...tasks.filter((task) => !ids.includes(task.id))];
+	}
 	return tasks.map((task) => (task.id === change.id ? { ...task, done: change.done } : task));
 }
 
@@ -27,7 +34,8 @@ function apply(tasks: TripTask[], change: Change): TripTask[] {
  * scrivendo e premendo Invio, uno dopo l'altro, senza aprire un pannello: la lista di ciò che
  * va in valigia si scrive di getto. La data e la persona si aggiungono toccando la riga.
  *
- * La spunta è subito a schermo e il server arriva dopo; se rifiuta, torna com'era e lo dice.
+ * La spunta e l'ordine (#345) sono subito a schermo e il server arriva dopo; se rifiuta, tornano
+ * com'erano e lo dice.
  */
 export default function TripTasks({ trip, onEdit, className = "" }: { trip: Trip; onEdit: (task: TripTask) => void; className?: string }) {
 	const [tasks, change] = useOptimistic(trip.tasks, apply);
@@ -78,6 +86,25 @@ function TaskList({
 		});
 	}
 
+	const { list, grip } = useSortable(
+		tasks.map((task) => task.id),
+		(from, to) => {
+			const ids = moveItem(tasks, from, to).map((task) => task.id);
+			setError(null);
+			announce(fill(t.common.moved, { name: tasks[from].title, n: to + 1, total: tasks.length }));
+			startTransition(async () => {
+				change({ kind: "order", ids });
+				try {
+					const result = await orderTripTasks(ids);
+					if (result.error) startTransition(() => setError(result.error ?? null));
+				} catch (e) {
+					logClientError("[viaggio] ordine dei promemoria:", e);
+					startTransition(() => setError(t.trips.errors.saveFailed));
+				}
+			});
+		},
+	);
+
 	function add(e: FormEvent) {
 		e.preventDefault();
 		const title = text.trim();
@@ -119,37 +146,48 @@ function TaskList({
 		failed.forEach(send);
 	}
 
-	const row = (task: TripTask) => <TaskRow key={task.id} task={task} readOnly={trip.closed} onToggle={() => toggle(task)} onEdit={() => onEdit(task)} />;
+	const row = (task: TripTask, i: number) => (
+		<TaskRow
+			key={task.id}
+			task={task}
+			readOnly={trip.closed}
+			grip={tasks.length > 1 && <SortGrip name={task.title} {...grip(i)} className="mr-2" />}
+			onToggle={() => toggle(task)}
+			onEdit={() => onEdit(task)}
+		/>
+	);
 
 	return (
 		<section aria-labelledby={titleId}>
 			<SectionTitle id={titleId}>{gift ? t.trips.tasks.gifts : t.trips.tasks.remember}</SectionTitle>
-			<StoneGroup>
-				{/* Una cosa fatta resta al suo posto: un tocco sbagliato si corregge lì. */}
-				{tasks.map(row)}
-				{!trip.closed && (
-					<form key="add" onSubmit={add} className="flex items-center gap-3.5 min-h-14 pl-5 pr-3">
-						<Plus size={22} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
-						<input
-							value={text}
-							onChange={(e) => setText(e.target.value)}
-							aria-label={gift ? t.trips.tasks.addGift : t.trips.tasks.addRemember}
-							placeholder={gift ? t.trips.tasks.addGift : t.trips.tasks.addRemember}
-							enterKeyHint="done"
-							autoComplete="off"
-							className="flex-1 min-w-0 h-11 bg-transparent text-body text-foreground placeholder:text-muted outline-none"
-						/>
-						{text.trim() !== "" && (
-							<button
-								type="submit"
-								className="shrink-0 h-11 px-2 rounded-inner text-note font-medium text-foreground cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
-							>
-								{t.trips.tasks.add}
-							</button>
-						)}
-					</form>
-				)}
-			</StoneGroup>
+			<div ref={list}>
+				<StoneGroup>
+					{/* Una cosa fatta resta al suo posto: un tocco sbagliato si corregge lì. */}
+					{tasks.map(row)}
+					{!trip.closed && (
+						<form key="add" onSubmit={add} className="flex items-center gap-3.5 min-h-14 pl-5 pr-3">
+							<Plus size={22} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
+							<input
+								value={text}
+								onChange={(e) => setText(e.target.value)}
+								aria-label={gift ? t.trips.tasks.addGift : t.trips.tasks.addRemember}
+								placeholder={gift ? t.trips.tasks.addGift : t.trips.tasks.addRemember}
+								enterKeyHint="done"
+								autoComplete="off"
+								className="flex-1 min-w-0 h-11 bg-transparent text-body text-foreground placeholder:text-muted outline-none"
+							/>
+							{text.trim() !== "" && (
+								<button
+									type="submit"
+									className="shrink-0 h-11 px-2 rounded-inner text-note font-medium text-foreground cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
+								>
+									{t.trips.tasks.add}
+								</button>
+							)}
+						</form>
+					)}
+				</StoneGroup>
+			</div>
 			{error && (
 				<p role="alert" className="mt-3 text-note text-aka-ink">
 					{error}
@@ -167,8 +205,20 @@ function TaskList({
 	);
 }
 
-/** Una riga: il cerchio spunta, il testo apre il pannello. */
-function TaskRow({ task, readOnly, onToggle, onEdit }: { task: TripTask; readOnly: boolean; onToggle: () => void; onEdit: () => void }) {
+/** Una riga: il cerchio spunta, il testo apre il pannello, la maniglia la sposta. */
+function TaskRow({
+	task,
+	readOnly,
+	grip,
+	onToggle,
+	onEdit,
+}: {
+	task: TripTask;
+	readOnly: boolean;
+	grip: ReactNode;
+	onToggle: () => void;
+	onEdit: () => void;
+}) {
 	const { t, locale } = useI18n();
 	const note = task.person
 		? fill(t.trips.tasks.forPerson, { name: task.person })
@@ -190,7 +240,7 @@ function TaskRow({ task, readOnly, onToggle, onEdit }: { task: TripTask; readOnl
 		);
 	}
 	return (
-		<div className="flex items-stretch min-h-14">
+		<SortRow id={task.id} className="flex items-stretch min-h-14">
 			<button
 				type="button"
 				role="checkbox"
@@ -204,10 +254,11 @@ function TaskRow({ task, readOnly, onToggle, onEdit }: { task: TripTask; readOnl
 			<button
 				type="button"
 				onClick={onEdit}
-				className="flex-1 min-w-0 flex flex-col justify-center pr-5 py-2 text-left cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+				className="flex-1 min-w-0 flex flex-col justify-center pr-3 py-2 text-left cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
 			>
 				{text}
 			</button>
-		</div>
+			{grip}
+		</SortRow>
 	);
 }

@@ -77,13 +77,14 @@ export function TripPanel({
 
 interface EntryFooterProps {
 	/** La voce esiste: si può eliminare. */
-	editing: boolean;
+	editing?: boolean;
 	/** Tutto ciò che serve c'è, e torna. */
 	valid: boolean;
 	save: () => Promise<{ error?: string }>;
-	remove: () => Promise<{ error?: string }>;
+	/** Manca dove si salva soltanto: l'ordine delle tappe (#345). */
+	remove?: () => Promise<{ error?: string }>;
 	/** Con `deleteHint` eliminare è una riga sotto «Salva», che dice cosa resta (#319). */
-	labels: { save: string; delete: string; deleteHint?: string; saved: string; deleted: string };
+	labels: { save: string; delete?: string; deleteHint?: string; saved: string; deleted?: string };
 	/** Eliminare sta sotto «Salva» con le parole intere: ciò che se ne va non è ancora una spesa (#309). */
 	deleteBelow?: boolean;
 	onClose: () => void;
@@ -91,6 +92,8 @@ interface EntryFooterProps {
 	onDeleted?: () => void;
 	/** Dentro un `TripPanel`: il fondo scorre con i campi invece di restare fermo. */
 	inline?: boolean;
+	/** Salva e, invece di chiudere, passa alla voce dopo (il secondo volo di una coincidenza, #340). */
+	next?: { label: string; onSaved: () => void };
 }
 
 /**
@@ -99,7 +102,7 @@ interface EntryFooterProps {
  * aperto il pannello con tutto ciò che si è scritto.
  */
 export function EntryFooter({
-	editing,
+	editing = false,
 	valid,
 	save,
 	remove,
@@ -108,10 +111,14 @@ export function EntryFooter({
 	onClose,
 	onDeleted = onClose,
 	inline = false,
+	next,
 }: EntryFooterProps) {
 	const { t } = useI18n();
+	const { delete: deleteLabel = t.common.delete } = labels;
 	const notifyTransactionSaved = useUIStore((s) => s.notifyTransactionSaved);
 	const [stage, setStage] = useState<SaveStage>("idle");
+	/** Quale dei due bottoni sta salvando: il cerchio gira in quello toccato. */
+	const [onward, setOnward] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const [confirming, setConfirming] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -123,8 +130,9 @@ export function EntryFooter({
 		};
 	}, []);
 
-	async function handleSave() {
+	async function handleSave(then: () => void) {
 		if (!valid || stage !== "idle") return;
+		setOnward(then !== onClose);
 		setStage("saving");
 		setError(null);
 		try {
@@ -140,7 +148,7 @@ export function EntryFooter({
 			setStage("done");
 			// La spunta si vede, poi il foglio scende (29c).
 			await new Promise<void>((resolve) => setTimeout(resolve, SAVE_CHECK_MS));
-			if (mounted.current) onClose();
+			if (mounted.current) then();
 		} catch (e) {
 			logClientError("[viaggio] salva:", e);
 			setError(t.trips.errors.saveFailed);
@@ -149,6 +157,7 @@ export function EntryFooter({
 	}
 
 	async function handleDelete() {
+		if (!remove) return;
 		setDeleting(true);
 		setError(null);
 		try {
@@ -158,7 +167,7 @@ export function EntryFooter({
 				return;
 			}
 			notifyTransactionSaved();
-			announce(labels.deleted);
+			if (labels.deleted) announce(labels.deleted);
 			if (mounted.current) onDeleted();
 		} catch (e) {
 			logClientError("[viaggio] elimina:", e);
@@ -192,29 +201,40 @@ export function EntryFooter({
 						{t.common.cancel}
 					</Button>
 					<Button variant="danger" onClick={handleDelete} disabled={deleting} className="flex-1 whitespace-nowrap">
-						{deleting ? t.common.deleting : labels.delete}
+						{deleting ? t.common.deleting : deleteLabel}
 					</Button>
 				</ConfirmActions>
 			) : (
 				<div className="flex items-center gap-3">
 					{editing && !labels.deleteHint && !deleteBelow && askDelete(t.common.delete, "h-13 lg:h-11 -ml-3")}
 					<SaveButton
-						stage={stage}
+						stage={onward ? "idle" : stage}
 						label={labels.save}
 						savingLabel={t.common.saving}
-						onClick={handleSave}
-						disabled={!valid}
+						onClick={() => void handleSave(onClose)}
+						disabled={!valid || (onward && stage !== "idle")}
 						className="flex-1"
 					/>
 				</div>
 			)}
-			{editing && deleteBelow && !confirming && askDelete(labels.delete, "self-center min-h-11 -mt-1")}
+			{next && !confirming && (
+				<SaveButton
+					stage={onward ? stage : "idle"}
+					label={next.label}
+					savingLabel={t.common.saving}
+					onClick={() => void handleSave(next.onSaved)}
+					disabled={!valid || (!onward && stage !== "idle")}
+					variant="secondary"
+					className="w-full"
+				/>
+			)}
+			{editing && deleteBelow && !confirming && askDelete(deleteLabel, "self-center min-h-11 -mt-1")}
 			{editing && labels.deleteHint && !confirming && (
 				<div className="mt-3 shrink-0">
 					<StoneGroup>
 						<CommandRow
 							icon={<Trash2 size={22} strokeWidth={1.5} />}
-							label={labels.delete}
+							label={deleteLabel}
 							subtitle={labels.deleteHint}
 							trailing="none"
 							tone="danger"

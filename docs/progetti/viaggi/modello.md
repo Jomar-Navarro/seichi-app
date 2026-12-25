@@ -271,7 +271,8 @@ Non toccano conti, posizioni né budget. Le cose da fare sono i **promemoria** d
 (`20261127_trip_tasks.sql`): da ricordare, con una data facoltativa, oppure regali, con la
 persona. Le tappe sono della #319 (`20261128_trip_stops.sql`), il mezzo della #326
 (`20261129_trip_stop_mode.sql`), il punto sulla mappa della #320
-(`20261130_trip_stop_point.sql`).
+(`20261130_trip_stop_point.sql`), i voli della #340 (`20261201_trip_flights.sql`), l'ordine scelto
+trascinando della #345 (`20261202_trip_order.sql`).
 
 ```sql
 trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
@@ -281,12 +282,20 @@ trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
                latitude numeric(7,5) null, longitude numeric(8,5) null,  -- insieme o nessuno
                country varchar(2) null  -- la sigla del paese del punto
 
+trip_flights   id, user_id, trip_id, created_at,
+               from_place varchar(80), from_latitude, from_longitude, from_country,  -- come trip_stops
+               to_place varchar(80), to_latitude, to_longitude, to_country,
+               departs_at timestamp, arrives_at timestamp,  -- senza fuso: le ore del posto
+               flight_number varchar(10) null, notes varchar(1000) null
+
 trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
                title varchar(120), person varchar(50) null, due_date date null,
-               done boolean, created_at
+               done boolean, created_at,
+               position integer null  -- mai messo in ordine: sta in fondo
 ```
 
-- L'ordine delle tappe è quello delle date: nessuna `position` da tenere allineata.
+- L'ordine delle tappe è quello delle date: nessuna `position` da tenere allineata. **Riordinarle** (#345)
+  vuol dire scrivere giorni nuovi, tutti insieme: ognuna tiene le sue notti, e i giorni liberi restano dov'erano.
 - Una data fuori dal viaggio si segnala e non si vieta: un volo parte il giorno
   prima.
 - **Il mezzo** (`arrival_mode`, #326) ha un `check`; NULL = non detto, mai un default. Il testo libero
@@ -294,5 +303,8 @@ trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
 - **Il punto** (#320) lo sceglie chi scrive la tappa, dai posti trovati. NULL = non è sulla mappa, e
   la migration non prova a indovinare quelli delle tappe che ci sono già: un nome da solo non dice
   quale. Mezzo punto lo rifiutano un `check` e `isStorablePoint()`.
+- **Un volo** (#340) non è legato a una tappa: il suo posto lo dicono le date. **Lo scalo** non si
+  scrive: sono due voli di seguito dallo stesso posto, a meno di 24 ore. L'arrivo può venire prima
+  della partenza, sull'orologio: un `check` rifiuta solo ciò che nessun fuso spiega.
 - «Registra la spesa» compila il pannello e basta. Tappa e spesa non si legano: due
   righe collegate chiederebbero cosa succede all'una quando si elimina l'altra.

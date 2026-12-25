@@ -61,6 +61,9 @@ export const it = {
 		deleting: "Elimino…",
 		loading: "Caricamento…",
 		retry: "Riprova",
+		/** La maniglia di una riga che si trascina, e dove è finita (#345): li legge lo screen reader. */
+		move: "Sposta {name}",
+		moved: "{name}: {n} di {total}.",
 		/**
 		 * Un campo il cui valore non si è potuto leggere (#150). Neutro rispetto al
 		 * genere di proposito: lo stesso campo può essere un conto o una categoria,
@@ -1218,10 +1221,10 @@ export const it = {
 			today: "Oggi",
 			next: "Poi",
 			noLodging: "Alloggio da decidere",
-			start: "Aggiungi le tappe",
+			start: "Aggiungi tappe e voli",
 			startHint: "Dove vai, da quando a quando",
 			emptyTitle: "Dove si va?",
-			emptyDescription: "Scrivi i posti e i giorni: li ritrovi in ordine, e sulla mappa.",
+			emptyDescription: "Scrivi i posti, i giorni e i voli: li ritrovi in ordine, e i posti sulla mappa.",
 			addFirst: "Aggiungi la prima tappa",
 			add: "Aggiungi una tappa",
 			none: "Nessuna tappa.",
@@ -1230,6 +1233,19 @@ export const it = {
 			dayTrip: "in giornata",
 			/** L'ultimo giorno in una tappa, quando non se ne dorme un'altra. */
 			leaving: "si parte oggi",
+			/** Riordinarle trascinando (#345). */
+			order: {
+				open: "Riordina",
+				title: "Riordina le tappe",
+				hint: "Le notti restano, i giorni si spostano",
+				/** Accanto ai giorni nuovi: «era 13–16 nov». */
+				was: "era {dates}",
+				/** Sotto l'elenco: ciò che di una tappa può non valere più. */
+				check: "Per {places} controlla l'alloggio e come ci arrivi.",
+				flightsStay: "I voli non si spostano.",
+				save: "Salva l'ordine",
+				saved: "Ordine delle tappe salvato.",
+			},
 			before: { one: "Comincia {n} giorno prima del viaggio", other: "Comincia {n} giorni prima del viaggio" },
 			after: { one: "Finisce {n} giorno dopo il viaggio", other: "Finisce {n} giorni dopo il viaggio" },
 			newTitle: "Nuova tappa",
@@ -1323,6 +1339,70 @@ export const it = {
 			deleted: "Tappa eliminata.",
 		},
 
+		/** I voli (#340), con le ore del biglietto. Gli scali non si scrivono: si ricavano da due voli. */
+		flights: {
+			/** «3 tappe · 4 voli · 2 scali»: ciò che non c'è non si conta (`countLabel()`). */
+			count: {
+				stops: { one: "{n} tappa", other: "{n} tappe" },
+				flights: { one: "{n} volo", other: "{n} voli" },
+				layovers: { one: "{n} scalo", other: "{n} scali" },
+			},
+			/** Al posto di «Vedi tutte e 3», quando non ci sono solo tappe. */
+			seeAll: "Vedi tutto",
+			leavingToday: "Si parte oggi",
+			/** Al posto di «Oggi», dal decollo all'atterraggio; a destra l'ora in cui si arriva. */
+			flying: "In volo",
+			landing: "arriva {time}",
+			at: "alle {time}",
+			/** Un volo che atterra un altro giorno. ⚠️ Due forme: «del 3», ma «dell'8» e «dell'11» (`flightTimes()`). */
+			otherDay: "{times} del {date}",
+			otherDayElided: "{times} dell'{date}",
+			duration: { hours: "{h} h", minutes: "{m} min", both: "{h} h {m} min" },
+			layover: "Scalo di {time}",
+			/** Nel pannello di un volo: lo scalo dopo, e quello prima. */
+			layoverNext: "Poi {number} per {place}, alle {time}",
+			layoverNextPlain: "Poi si parte per {place}, alle {time}",
+			layoverBefore: "Prima, scalo di {time}",
+			layoverBeforeHint: "Si arriva da {place} alle {time}",
+			misses: "Parte prima che arrivi l'altro volo",
+			missesNext: "Il volo dopo parte prima che questo arrivi",
+			/** Nella pagina del viaggio, dove la frase intera non ci sta. */
+			missed: "Coincidenza persa",
+			before: { one: "Parte {n} giorno prima del viaggio", other: "Parte {n} giorni prima del viaggio" },
+			after: { one: "Arriva {n} giorno dopo il viaggio", other: "Arriva {n} giorni dopo il viaggio" },
+			status: "Stato del volo",
+			statusHint: "Cerca {number} su Google",
+			add: "Aggiungi un volo",
+			newTitle: "Nuovo volo",
+			editTitle: "Modifica volo",
+			from: "Da",
+			to: "A",
+			leaves: "Parte il",
+			lands: "Arriva il",
+			time: "alle",
+			/** I nomi dei due campi dell'ora per lo screen reader: a schermo tutti e due dicono «alle». */
+			leavesAt: "Parte alle",
+			landsAt: "Arriva alle",
+			leavesHint: "10:50",
+			landsHint: "17:20",
+			timeInvalid: "Scrivi l'ora così: 10:50",
+			/** Le scelte sotto un campo vuoto, prima di cercare. */
+			known: "I posti di questo viaggio",
+			/** Sotto la partenza di un volo nuovo: da dove viene ciò che c'è già scritto. */
+			proposedReturn: "Proposti: {place} e il suo ultimo giorno.",
+			proposedNext: "Proposti: {place} e il giorno in cui ci arrivi.",
+			localTimes: "Le ore sono quelle del posto, come sul biglietto.",
+			tooEarly: "L'arrivo viene prima della partenza: controlla il giorno.",
+			tooLate: "L'arrivo è troppo dopo la partenza: controlla il giorno.",
+			number: "Numero del volo",
+			save: "Salva volo",
+			saveAndNext: "Salva e aggiungi il volo dopo",
+			delete: "Elimina volo",
+			deleteHint: "Le tappe e le spese restano",
+			saved: "Volo salvato.",
+			deleted: "Volo eliminato.",
+		},
+
 		/** Con cosa si è pagato (#312): il conto c'è già, e si vede solo per cambiarlo. */
 		pay: {
 			how: "Con cosa hai pagato",
@@ -1359,6 +1439,8 @@ export const it = {
 			nameRequired: "Scrivi un nome, al massimo 50 caratteri",
 			datesOrder: "Il ritorno viene prima della partenza",
 			closed: "Questo viaggio è chiuso: riaprilo per cambiarlo.",
+			/** Riordinando: un altro dispositivo ne ha spostata o tolta una. */
+			stopsChanged: "Nel frattempo le tappe sono cambiate. Chiudi e riapri «Riordina» per vederle.",
 			notEven: "Non siete ancora pari: segna prima i rimborsi.",
 			/** Un'annotazione già confermata da un altro viaggio aperto (#309). */
 			savedElsewhere: "È già salvata in un altro viaggio: qui puoi eliminare l'annotazione.",
@@ -3014,6 +3096,7 @@ export const it = {
 						"data/budget_plan_rows.json — le cifre di ogni piano: side «soldi» è quanto si vuole spendere, «voci» è il limite di una categoria, al giorno se per_day è vero.",
 					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali da portare.",
 					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, note, e il punto sulla mappa col suo paese, per quelle scelte dalla ricerca.",
+					trip_flights: "data/trip_flights.json — i voli di ogni viaggio: da dove a dove, quando si parte e quando si arriva (ore del posto, come sul biglietto), numero, note, e i punti sulla mappa col loro paese, per quelli scelti dalla ricerca.",
 				},
 				notesHeading: "Come leggere i numeri",
 				notes: {

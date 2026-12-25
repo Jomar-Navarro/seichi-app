@@ -55,15 +55,18 @@ const DIVIDER_INSET = { icon: "ml-14", text: "ml-5", number: "ml-15.5", full: ""
  * Il gruppo mette da sé un divisore fra un figlio e l'altro: chi lo usa mette
  * solo le righe. I figli vuoti (`false`, `null`) non contano, così una riga
  * condizionale non lascia un divisore orfano.
+ *
+ * Mentre una riga si sposta (#345, `useSortable`) il gruppo non ritaglia, perché lei
+ * esce di qualche punto, e i divisori su cui passano le righe spariscono.
  */
 export function StoneGroup({ children, divider = "icon", className = "" }: StoneGroupProps) {
 	const rows = Children.toArray(children);
 
 	return (
-		<div className={`surface-stone rounded-card overflow-hidden ${className}`}>
+		<div className={`surface-stone rounded-card overflow-hidden in-data-sorting:overflow-visible ${className}`}>
 			{rows.map((row, i) => (
 				<Fragment key={isValidElement(row) && row.key != null ? row.key : i}>
-					{i > 0 && <div aria-hidden className={`h-px bg-line ${DIVIDER_INSET[divider]}`} />}
+					{i > 0 && <div aria-hidden className={`h-px bg-line transition-opacity data-crossed:opacity-0 ${DIVIDER_INSET[divider]}`} />}
 					{row}
 				</Fragment>
 			))}

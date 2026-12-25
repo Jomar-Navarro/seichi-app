@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { genericError } from "@/lib/errors";
 import { readAll } from "@/lib/read-all";
 import type { OpenTrip } from "@/lib/offline-notes";
+import { flightFromRow, orderFlights } from "@/lib/trip-flights";
 import type { Trip, TripExpense, TripSummary } from "@/lib/trips";
 
 /**
@@ -66,7 +67,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 	// Un id scritto male nell'indirizzo è un viaggio che non c'è, non un guasto del database.
 	if (!isUuid(id)) return { data: null };
 
-	const [trip, account, people, expenses, plan, tasks, stops] = await Promise.all([
+	const [trip, account, people, expenses, plan, tasks, stops, flights] = await Promise.all([
 		supabase
 			.from("trips")
 			.select("id, name, start_date, end_date, currency, pay_account_id")
@@ -109,6 +110,8 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 			.select("id, kind, title, person, due_date, done")
 			.eq("user_id", user.id)
 			.eq("trip_id", id)
+			// Chi non è mai stato messo in ordine sta in fondo, da quello scritto prima (#345).
+			.order("position", { nullsFirst: false })
 			.order("created_at")
 			.order("id"),
 		// L'ordine è il numero della tappa: con le stesse date conta chi è stata scritta prima.
@@ -121,6 +124,17 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 			.order("end_date")
 			.order("created_at")
 			.order("id"),
+		// A parità di partenza conta chi è stato scritto prima: `orderFlights` la tiene.
+		supabase
+			.from("trip_flights")
+			.select(
+				"id, from_place, from_latitude, from_longitude, from_country, to_place, to_latitude, to_longitude, to_country, departs_at, arrives_at, flight_number, notes",
+			)
+			.eq("user_id", user.id)
+			.eq("trip_id", id)
+			.order("departs_at")
+			.order("created_at")
+			.order("id"),
 	]);
 	const failed =
 		trip.error ??
@@ -129,7 +143,8 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 		(expenses.error ? { message: expenses.error } : null) ??
 		plan.error ??
 		tasks.error ??
-		stops.error;
+		stops.error ??
+		flights.error;
 	if (failed) return { error: genericError("viaggio", failed, t) };
 	if (!trip.data || !account.data) return { data: null };
 
@@ -148,6 +163,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 			),
 			tasks: tasks.data ?? [],
 			stops: stops.data ?? [],
+			flights: orderFlights((flights.data ?? []).map(flightFromRow)),
 		},
 	};
 });

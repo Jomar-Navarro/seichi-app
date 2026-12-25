@@ -98,6 +98,19 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 			start_date: todayNoon(3).slice(0, 10),
 			end_date: todayNoon().slice(0, 10),
 		});
+		// E un volo (#340): le ore sono quelle del biglietto, senza fuso.
+		await account.rest("POST", "trip_flights", {
+			user_id: account.id,
+			trip_id: trip,
+			from_place: "Roma",
+			from_latitude: 41.80028,
+			from_longitude: 12.23889,
+			from_country: "IT",
+			to_place: "Helsinki",
+			departs_at: "2026-11-02T10:35",
+			arrives_at: "2026-11-02T14:55",
+			flight_number: "AY1762",
+		});
 
 		await login(page, account);
 		await open(page, "/impostazioni/esporta");
@@ -125,7 +138,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 				"manifest.json",
 				"movimenti.csv",
 				`ricevute/${receiptDate}_${kept.id}.png`,
-				...["profile", "accounts", "categories", "transactions", "recurring_rules", "budgets", "notifications", "imports", "attachments", "trips", "trip_people", "trip_expenses", "trip_shares", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops"].map(
+				...["profile", "accounts", "categories", "transactions", "recurring_rules", "budgets", "notifications", "imports", "attachments", "trips", "trip_people", "trip_expenses", "trip_shares", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops", "trip_flights"].map(
 					(t) => `data/${t}.json`,
 				),
 			].sort(),
@@ -133,7 +146,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 		expect(Buffer.compare(byName.get(`ricevute/${receiptDate}_${kept.id}.png`)!, PNG_1X1)).toBe(0);
 
 		// Ogni tabella: le righe del database, una per una, senza `user_id`.
-		for (const table of ["accounts", "categories", "transactions", "budgets", "attachments", "trips", "trip_people", "trip_expenses", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops"]) {
+		for (const table of ["accounts", "categories", "transactions", "budgets", "attachments", "trips", "trip_people", "trip_expenses", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops", "trip_flights"]) {
 			const db = await account.rest<{ id: string }[]>("GET", `${table}?select=id&order=id`);
 			const rows = json<Record<string, unknown>[]>(`data/${table}.json`);
 			expect(rows.map((r) => r.id).sort(), table).toEqual(db.map((r) => r.id).sort());
@@ -141,6 +154,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 			expect(rows.length, table).toBeGreaterThan(0);
 		}
 		expect(json<Record<string, unknown>[]>("data/trip_stops.json").map((r) => [r.arrival_mode, r.latitude, r.longitude, r.country])).toEqual([["treno", 35.02107, 135.75385, "JP"]]);
+		expect(json<Record<string, unknown>[]>("data/trip_flights.json").map((r) => [r.flight_number, r.departs_at, r.arrives_at, r.from_latitude, r.from_country, r.to_latitude])).toEqual([["AY1762", "2026-11-02T10:35:00", "2026-11-02T14:55:00", 41.80028, "IT", null]]);
 		const profile = json<{ email: string; currency: string; sign_in_methods: string[] }>("data/profile.json");
 		expect(profile).toMatchObject({ email: account.email, currency: "EUR", sign_in_methods: ["email"] });
 

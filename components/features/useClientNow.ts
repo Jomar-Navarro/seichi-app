@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { todayLocalISO } from "@/lib/dates";
+import { toLocalClock, todayLocalISO } from "@/lib/dates";
 
 /*
  * L'ora e il giorno del BROWSER, per ciò che la home scrive in base al
@@ -22,6 +22,17 @@ const noSubscribe = () => () => {};
 /** `YYYY-MM-DD` del browser; `null` sul server. */
 export function useClientToday(): string | null {
 	return useSyncExternalStore(noSubscribe, todayLocalISO, () => null);
+}
+
+/** Quando l'app torna davanti: fra due occhiate al telefono si atterra. */
+function onReturn(notify: () => void) {
+	document.addEventListener("visibilitychange", notify);
+	return () => document.removeEventListener("visibilitychange", notify);
+}
+
+/** `YYYY-MM-DDTHH:MM` del browser, da confrontare con le ore dei voli; `null` sul server. */
+export function useClientClock(): string | null {
+	return useSyncExternalStore(onReturn, () => toLocalClock(new Date()), () => null);
 }
 
 /** L'ora del browser, da 0 a 23; `null` sul server. */

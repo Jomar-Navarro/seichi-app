@@ -810,6 +810,12 @@ body {
 	box-shadow: inset 0 0 0 1px var(--ring-selected);
 }
 
+/* Una riga alzata per spostarla (#345): il fondo di una scelta, ma pieno, perché sotto passano le altre. */
+@utility surface-lifted {
+	background: linear-gradient(var(--selected), var(--selected)), var(--sheet);
+	box-shadow: var(--shadow-float);
+}
+
 /*
  * L'anello di un campo. Lo stato riscrive l'anello intero, non aggiunge un
  * bordo (v2 §8): il fuoco lo porta all'inchiostro principale, l'errore
@@ -879,6 +885,16 @@ body {
 /* La strada con il mezzo in mezzo (#326): 24 px senza punti, dove sta la sua icona. */
 @utility stop-path-gap {
 	mask: linear-gradient(#000 calc(50% - 12px), transparent 0, transparent calc(50% + 12px), #000 0);
+}
+
+/* Con il cerchietto di uno scalo (#340), più piccolo di un mezzo. */
+@utility stop-path-dot {
+	mask: linear-gradient(#000 calc(50% - 8px), transparent 0, transparent calc(50% + 8px), #000 0);
+}
+
+/* La stessa fila di punti, sdraiata: da una città all'altra nel pannello di un volo. */
+@utility stop-path-x {
+	background: radial-gradient(circle, var(--line-strong) 1.25px, transparent 1.6px) left center / 7px 4px repeat-x;
 }
 
 @utility btn-primary {

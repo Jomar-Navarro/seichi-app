@@ -15,7 +15,7 @@ paths:
   - "lib/trip-summary.ts"
   - "lib/plan.ts"
   - "lib/trip-stops.ts"
-  - "lib/stops-motion.ts"
+  - "lib/stops-*.ts"
   - "components/UI/stops-motion.ts"
   - "components/features/useStopsMotion.ts"
   - "components/UI/traveler.ts"
@@ -23,10 +23,12 @@ paths:
   - "supabase/migrations/*budget_plans*.sql"
   - "supabase/migrations/*trip_tasks*.sql"
   - "supabase/migrations/*trip_stop*.sql"
+  - "supabase/migrations/*trip_order*.sql"
   - "supabase/tests/viaggi.test.sql"
   - "supabase/tests/piani.test.sql"
   - "supabase/tests/promemoria.test.sql"
   - "supabase/tests/tappe.test.sql"
+  - "supabase/tests/ordine.test.sql"
   - "tests/e2e/viaggi*.spec.ts"
   - "tests/e2e/support/rates.ts"
 ---
@@ -35,9 +37,9 @@ paths:
 
 Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-cambio-di-oggi`,
 `fase-viaggi-riepilogo`, `issue-344-valuta-per-paese`, `fase-viaggi-budget`, `fase-viaggi-tappe`,
-`fase-viaggi-movimento` e `fase-viaggi-senza-rete`. Il contratto sui soldi è
+`fase-viaggi-movimento`, `fase-viaggi-ordine` e `fase-viaggi-senza-rete`. Il contratto sui soldi è
 `docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`. La mappa delle
-tappe ha le sue regole in `mappa.md`, le spese annotate senza rete in `pwa.md`.
+tappe ha le sue regole in `mappa.md`, i voli in `voli.md`, le spese annotate senza rete in `pwa.md`.
 
 ## Le parole
 
@@ -104,7 +106,7 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 1. **Il numero di una tappa è la sua posizione** nell'ordine di `loadTrip` (inizio, fine,
    creazione). Mai una colonna, mai un `sort` in una schermata. Perché: le date sono l'unica
    verità, e spostarne una deve bastare.
-2. **La tappa di oggi la dice `currentStop()`**: il giorno in cui si parte vale già quella
+2. **La tappa di oggi la dice `currentStop()`**, e coi voli `whereNow()` (`voli.md`): il giorno in cui si parte vale già quella
    d'arrivo, e una gita in giornata vince sulla città. Perché: le date si toccano, e due tappe
    risponderebbero entrambe «oggi».
 3. **Una data fuori dal viaggio si segnala, non si rifiuta** (`outsideTrip()`), né nel modulo né
@@ -119,6 +121,9 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
    e uno senza nome compare di colpo. Dal viaggio all'elenco volano gli elementi veri, non le copie di
    `journey-motion.ts`: lo scheletro ha già le tappe (`tripPreview`).
 7. **Il mezzo non si ricava dal testo**: NULL vuol dire «non detto».
+8. **Riordinarle è cambiarne i giorni** (`orderStops()`): ognuna tiene le sue notti, una gita va con la
+   sua città, e si scrive tutto o niente (`move_trip_stops()`). Perché: a metà, due tappe avrebbero
+   gli stessi giorni.
 
 ## Il resto dell'app
 
