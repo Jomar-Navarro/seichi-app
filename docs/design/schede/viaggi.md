@@ -120,7 +120,8 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 ### I promemoria (#312)
 
 «Da ricordare» e «Regali da portare». Si scrive e si preme Invio, uno dopo l'altro; toccando
-una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato.
+una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato. Si mettono in
+ordine trascinandoli (più sotto, «Riordinare»), e uno nuovo va in fondo.
 
 ### Il riepilogo per il gruppo (#308)
 
@@ -188,6 +189,20 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
   che il volo parte prima che arrivi l'altro.
 - **«Salva e aggiungi il volo dopo»** c'è finché non si è arrivati a una tappa o a casa: una coincidenza
   si scrive di fila, nello stesso pannello.
+
+### Riordinare (#345)
+
+> Mockup approvato da Jomar il 2026-12-24.
+
+- **«Riordina»**, in cima alla pagina Tappe, apre l'elenco delle sole tappe: il numero, il posto, i giorni, le
+  notti e la maniglia. Una gita sta sotto la sua città e va con lei. Con una tappa sola il bottone non c'è.
+- **Mentre si trascina** i numeri e i giorni sono già quelli nuovi, e accanto si legge com'erano: «era 13–16
+  nov». Ogni tappa tiene le sue notti, e i giorni liberi restano dove sono.
+- **Lasciandola** compare sotto l'elenco ciò che può non valere più: «Per Osaka e Kyoto controlla l'alloggio e
+  come ci arrivi. I voli non si spostano.» «Salva l'ordine» le scrive tutte insieme, o nessuna.
+- **Le cose da ricordare e i regali** si trascinano nella lista dove stanno, e l'ordine si salva al rilascio.
+- **Con la tastiera** si fa con le frecce, sulla maniglia. A viaggio chiuso, o con una riga sola, la maniglia
+  non c'è.
 
 ### La mappa (#320)
 

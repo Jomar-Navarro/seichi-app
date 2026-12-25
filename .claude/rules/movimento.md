@@ -5,8 +5,8 @@ paths:
   - "lib/spring.ts"
   - "lib/motion.ts"
   - "lib/sheet-gesture.ts"
-  - "components/UI/sheet-motion.ts"
   - "components/UI/useSheetMotion.ts"
+  - "components/UI/useSortable.ts"
   - "components/UI/*-motion.ts"
   - "components/UI/trip-map-*.ts"
   - "components/UI/useRollingDigits.ts"
@@ -24,10 +24,7 @@ paths:
 
 # Movimento
 
-Storia: `docs/storia/issue-153-movimento-ridotto`, `fase-29a-risposta-al-tocco`,
-`fase-29b-il-foglio`, `fase-29c-il-movimento-nuovo`,
-`fase-29d-dalla-riga-al-dettaglio`, `fase-29e-le-tendine-e-analisi`,
-`fase-29f-i-momenti-rari`.
+Storia: la riga «movimento, animazioni» di `docs/storia/README.md`.
 Il progetto è `docs/design/schede/movimento.md`, con le misure e i momenti; D27 e
 D28 nella v2. Per le tappe e la mappa dei viaggi, `viaggi-movimento.md` (D29, D30).
 
@@ -175,3 +172,9 @@ D28 nella v2. Per le tappe e la mappa dei viaggi, `viaggi-movimento.md` (D29, D3
 32. **Il tema si allarga con la View Transition API, in pixel della finestra**
     (senza lo zoom di `app-zoom`), solo per un gesto che cambia il tema
     risolto (`theme-motion.ts`).
+
+## Una lista da riordinare (#345)
+
+33. **Usa `useSortable`, `SortRow` e `SortGrip`**: l'ordine cambia al rilascio, e
+    durante il gesto niente compare accanto all'elenco. Perché: un foglio che
+    cresce lo sposta sotto il dito.
