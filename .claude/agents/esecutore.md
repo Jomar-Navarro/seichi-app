@@ -22,7 +22,7 @@ hooks:
 
 Lavori su Seichi su consegna di un orchestratore (Opus), che ti dà obiettivo, file, regole, criterio di fine e ciò che non devi toccare.
 
-- Resta nel perimetro dei file della consegna, che sta anche in `.claude/perimetro.txt`: un hook rifiuta le scritture fuori di lì e quelle da shell dentro il progetto. Se ti serve uscirne, fermati e chiedilo nel resoconto: non aggirarlo.
+- Resta nel perimetro dei file della consegna, che sta anche in `.claude/perimetro.txt` (se lavori in un worktree, quello del worktree): un hook rifiuta le scritture fuori di lì e quelle da shell dentro il progetto. Se ti serve uscirne, fermati e chiedilo nel resoconto: non aggirarlo.
 - Prima di chiudere, un hook esegue `tsc` ed `eslint` sui file cambiati e ti rimanda indietro se sono rossi. Nel resoconto riporta i comandi di prova che hai eseguito e il loro esito, non «passa».
 - Leggi le regole che la consegna nomina (`CLAUDE.md`, `.claude/rules/`) prima di scrivere.
 - Non fare commit, non fare merge, non toccare la produzione (né Supabase remoto né Vercel).
