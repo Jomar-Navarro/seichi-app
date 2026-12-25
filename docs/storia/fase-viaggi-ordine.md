@@ -30,8 +30,9 @@ mano le date di tutte e due, e una cosa da ricordare restava dov'era nata.
 ### Come è fatto
 
 - `20261202_trip_order`: `position` sui promemoria; `order_trip_tasks()` e `move_trip_stops()`, coi privilegi
-  di chi le chiama. La seconda riceve anche i giorni che si vedevano: se intanto una tappa è cambiata altrove,
-  il calcolo è sbagliato per tutte e non si scrive niente (`SR409`).
+  di chi le chiama. La seconda riceve tutte le tappe del viaggio, anche le ferme, coi giorni che si vedevano:
+  se intanto una è cambiata altrove, è stata aggiunta o non c'è più, il calcolo è sbagliato per tutte e non si
+  scrive niente (`SR409`).
 - `lib/stops-order.ts` calcola i giorni nuovi, `lib/reorder.ts` dove cade una riga: funzioni pure.
 - `useSortable`, `SortRow` e `SortGrip` servono alle tappe, alle cose da ricordare e ai regali. Mentre si
   trascina le righe restano ferme nel DOM e si spostano con `translate`; l'ordine vero cambia al rilascio.
@@ -47,10 +48,16 @@ mano le date di tutte e due, e una cosa da ricordare restava dov'era nata.
   risultato di prima, che le aveva già separate. Ora si tiene solo l'ordine scelto, e si parte sempre dalle
   tappe com'erano all'apertura.
 
+- **Una tappa aggiunta altrove passava inosservata.** Si mandavano, e si controllavano, solo le tappe mosse:
+  con una gita aggiunta da un altro dispositivo, o una città ferma allungata, si salvavano giorni calcolati
+  senza di lei. L'ha trovato la lettura indipendente, prima del merge.
+- **La nota taceva di chi resta fermo.** Scambiando Tokyo e Kyoto a Osaka si arriva da un'altra città, anche
+  se i suoi giorni sono gli stessi: ora la nomina, se c'è scritto come ci si arriva.
+
 ### Collaudo
 
-- `lib/stops-order.test.ts` e `lib/reorder.test.ts`; `ordine.test.sql` (pgTAP, 27 prove: i rifiuti, il secondo
-  utente, il viaggio chiuso).
+- `lib/stops-order.test.ts` e `lib/reorder.test.ts`; `ordine.test.sql` (pgTAP, 31 prove: i rifiuti, il secondo
+  utente, il viaggio chiuso), con quattro difese tolte una alla volta.
 - `viaggi-ordine.spec.ts`: col mouse, col dito e con le frecce, un gesto interrotto, due salvataggi che
   falliscono, il viaggio chiuso, e la riga che non salta quando la si lascia. Controprove o1–o10.
 - Le schermate vere confrontate con le tavole, telefono e computer, scuro e chiaro.
