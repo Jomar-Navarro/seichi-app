@@ -1134,10 +1134,10 @@ export const it = {
 			today: "Oggi",
 			next: "Poi",
 			noLodging: "Alloggio da decidere",
-			start: "Aggiungi le tappe",
+			start: "Aggiungi tappe e voli",
 			startHint: "Dove vai, da quando a quando",
 			emptyTitle: "Dove si va?",
-			emptyDescription: "Scrivi i posti e i giorni: li ritrovi in ordine, e sulla mappa.",
+			emptyDescription: "Scrivi i posti, i giorni e i voli: li ritrovi in ordine, e i posti sulla mappa.",
 			addFirst: "Aggiungi la prima tappa",
 			add: "Aggiungi una tappa",
 			none: "Nessuna tappa.",
@@ -1237,6 +1237,67 @@ export const it = {
 			datesOrder: "La fine viene prima dell'inizio",
 			saved: "Tappa salvata.",
 			deleted: "Tappa eliminata.",
+		},
+
+		/** I voli (#340), con le ore del biglietto. Gli scali non si scrivono: si ricavano da due voli. */
+		flights: {
+			/** «3 tappe · 4 voli · 2 scali»: ciò che non c'è non si conta (`countLabel()`). */
+			count: {
+				stops: { one: "{n} tappa", other: "{n} tappe" },
+				flights: { one: "{n} volo", other: "{n} voli" },
+				layovers: { one: "{n} scalo", other: "{n} scali" },
+			},
+			/** Al posto di «Vedi tutte e 3», quando non ci sono solo tappe. */
+			seeAll: "Vedi tutto",
+			leavingToday: "Si parte oggi",
+			/** Al posto di «Oggi», dal decollo all'atterraggio; a destra l'ora in cui si arriva. */
+			flying: "In volo",
+			landing: "arriva {time}",
+			at: "alle {time}",
+			/** Un volo che atterra un altro giorno. ⚠️ Due forme: «del 3», ma «dell'8» e «dell'11» (`flightTimes()`). */
+			otherDay: "{times} del {date}",
+			otherDayElided: "{times} dell'{date}",
+			duration: { hours: "{h} h", minutes: "{m} min", both: "{h} h {m} min" },
+			layover: "Scalo di {time}",
+			/** Nel pannello di un volo: lo scalo dopo, e quello prima. */
+			layoverNext: "Poi {number} per {place}, alle {time}",
+			layoverNextPlain: "Poi si parte per {place}, alle {time}",
+			layoverBefore: "Prima, scalo di {time}",
+			layoverBeforeHint: "Si arriva da {place} alle {time}",
+			misses: "Parte prima che arrivi l'altro volo",
+			before: { one: "Parte {n} giorno prima del viaggio", other: "Parte {n} giorni prima del viaggio" },
+			after: { one: "Arriva {n} giorno dopo il viaggio", other: "Arriva {n} giorni dopo il viaggio" },
+			status: "Stato del volo",
+			statusHint: "Cerca {number} su Google",
+			add: "Aggiungi un volo",
+			newTitle: "Nuovo volo",
+			editTitle: "Modifica volo",
+			from: "Da",
+			to: "A",
+			leaves: "Parte il",
+			lands: "Arriva il",
+			time: "alle",
+			/** I nomi dei due campi dell'ora per lo screen reader: a schermo tutti e due dicono «alle». */
+			leavesAt: "Parte alle",
+			landsAt: "Arriva alle",
+			leavesHint: "10:50",
+			landsHint: "17:20",
+			timeInvalid: "Scrivi l'ora così: 10:50",
+			/** Le scelte sotto un campo vuoto, prima di cercare. */
+			known: "I posti di questo viaggio",
+			/** Sotto la partenza di un volo nuovo: da dove viene ciò che c'è già scritto. */
+			proposedReturn: "Proposti: {place} e il suo ultimo giorno.",
+			proposedNext: "Proposti: {place} e il giorno in cui ci arrivi.",
+			localTimes: "Le ore sono quelle del posto, come sul biglietto.",
+			tooEarly: "L'arrivo viene prima della partenza: controlla il giorno.",
+			tooLate: "L'arrivo è troppo dopo la partenza: controlla il giorno.",
+			number: "Numero del volo",
+			save: "Salva volo",
+			saveAndNext: "Salva e aggiungi il volo dopo",
+			delete: "Elimina volo",
+			deleteHint: "Le tappe e le spese restano",
+			saved: "Volo salvato.",
+			deleted: "Volo eliminato.",
 		},
 
 		/** Con cosa si è pagato (#312): il conto c'è già, e si vede solo per cambiarlo. */

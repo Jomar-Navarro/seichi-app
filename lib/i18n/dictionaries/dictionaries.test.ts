@@ -54,6 +54,12 @@ const SAME_IN_BOTH = new Set<string>([
 	"settings.preferences.currencyOption",
 	"analytics.report.title",
 	"coach.title",
+	// Le unità di tempo si abbreviano uguali, e l'orario è a 24 ore in tutte e due (#340).
+	"trips.flights.duration.hours",
+	"trips.flights.duration.minutes",
+	"trips.flights.duration.both",
+	"trips.flights.leavesHint",
+	"trips.flights.landsHint",
 	// Solo segnaposto e punteggiatura: «{name}: {value}».
 	"transactions.filterChipLabel",
 	"presetCategories.freelance.title",
