@@ -1025,6 +1025,8 @@ export const it = {
 			where: "Dove va la spesa",
 			inTrip: "Nel viaggio",
 			outsideTrip: "Fuori dal viaggio",
+			/** Su uno schermo basso, dove l'etichetta «Nota» non si vede. */
+			notePlaceholder: "Nota, per esempio cena",
 			save: "Annota",
 			announce: "Spesa annotata su questo telefono.",
 			refused: "Non è annotata: il telefono non l'ha salvata, forse non ha più spazio. Scrivila altrove.",

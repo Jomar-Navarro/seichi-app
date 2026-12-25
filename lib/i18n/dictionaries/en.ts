@@ -665,6 +665,7 @@ export const en: Dictionary = {
 			where: "Where the expense goes",
 			inTrip: "On the trip",
 			outsideTrip: "Not on the trip",
+			notePlaceholder: "Note, for example dinner",
 			save: "Note it",
 			announce: "Expense noted on this phone.",
 			refused: "Not noted: the phone didn't save it, it may be out of space. Write it down elsewhere.",

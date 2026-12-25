@@ -19,6 +19,9 @@ import { newUuid } from "@/lib/uuid";
 import CurrencyChips from "./CurrencyChips";
 import { useI18n } from "./I18nProvider";
 
+/** Sotto quest'altezza il selettore spingerebbe lo zero sotto il bottone: si stringe ciò che non è un tasto. */
+const LOW_SCREEN = "(max-height: 740px)";
+
 /**
  * «Annota una spesa» (#309, #351, scheda `viaggi.md` § 3): alla cassa e senza rete bastano quanto
  * e una nota. Il resto si dice alla conferma. Con un viaggio aperto si dice anche dove va: fuori
@@ -37,6 +40,8 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 	// Nei giorni del viaggio si paga quasi sempre per lui; prima e dopo, quasi mai.
 	const [inTrip, setInTrip] = useState(() => trip !== null && isUnderWay(trip, todayLocalISO()));
 	const currency = inTrip ? currencies[0] : home;
+	// Letto all'apertura e non seguito: con la tastiera del telefono aperta lo schermo si abbassa, e il campo si sposterebbe sotto il dito.
+	const [low] = useState(() => trip !== null && window.matchMedia(LOW_SCREEN).matches);
 	const [amount, setAmount] = useState("");
 	const [notes, setNotes] = useState("");
 	const [stage, setStage] = useState<SaveStage>("idle");
@@ -77,7 +82,7 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 				<>
 					<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none flex flex-col px-5 lg:px-7">
 						{trip && (
-							<div className="shrink-0 pt-3">
+							<div className={low ? "shrink-0" : "shrink-0 pt-3"}>
 								<SegmentedControl
 									label={t.trips.offline.where}
 									options={[
@@ -93,7 +98,7 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 								/>
 							</div>
 						)}
-						<div className="flex-1 flex flex-col items-center justify-center gap-4">
+						<div className={`flex-1 flex flex-col items-center justify-center ${low ? "gap-1" : "gap-4"}`}>
 							<AmountTyped amount={amount} symbol={currency === home ? currencySymbol(currency, locale) : currency} />
 							{problem && (
 								<p role="alert" className="px-4 text-center text-note text-aka-ink">
@@ -111,10 +116,11 @@ export default function OfflineNoteSheet({ bookmark, onClose }: { bookmark: Offl
 								/>
 							)}
 						</div>
-						<div className="shrink-0 pb-5">
+						<div className={low ? "shrink-0 pb-2" : "shrink-0 pb-5"}>
 							<Field
 								label={t.trips.expense.note}
-								placeholder={t.trips.expense.notePlaceholder}
+								hideLabel={low}
+								placeholder={low ? t.trips.offline.notePlaceholder : t.trips.expense.notePlaceholder}
 								value={notes}
 								onChange={(e) => setNotes(limitNotesInput(notes, e.target.value))}
 								enterKeyHint="done"
