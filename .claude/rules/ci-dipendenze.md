@@ -11,7 +11,7 @@ paths:
 # Dipendenze e CI
 
 Storia: `docs/storia/issue-151-dipendenze`, `issue-152-ci`,
-`issue-155-test-unitari`, `issue-156-e2e`, `issue-332-ci-divisa`.
+`issue-155-test-unitari`, `issue-156-e2e`, `issue-332-ci-divisa`, `issue-354-semver`.
 
 1. **Una dipendenza si aggiunge quando serve.** Si installa una versione uscita
    da qualche giorno, e la fissa il lock. Le maggiori arrivano da Dependabot una
@@ -22,8 +22,11 @@ Storia: `docs/storia/issue-151-dipendenze`, `issue-152-ci`,
    - Le voci dei pacchetti spariti si tolgono a mano.
    - La CI fallisce sulla frase `not yet covered by allowScripts`: il prefisso
      dell'avviso cambia fra le versioni di npm.
-3. **`overrides["@serwist/turbopack"].zod`** forza la patch di `zod` solo nel ramo
-   di Serwist; si toglie quando Serwist la porta da sé (`npm ls zod`). Gli avvisi
+3. **`overrides["@serwist/turbopack"]` forza `zod` e `semver`** alla patch solo nel
+   ramo di Serwist, che li fissa a versioni esatte; ognuno si toglie quando Serwist
+   lo porta da sé (`npm ls zod`, `npm ls semver`). Perché: su una versione esatta né
+   `npm update` né Dependabot possono chiudere l'avviso (#354). Il lock si scrive con
+   npm 11.21.3 o più nuovo, o perde i campi `libc` che Dependabot scrive. Gli avvisi
    moderati di `glob` e `minimatch` sono accettati: arrivano da `@serwist/build`,
    da ESLint 10 e da typescript-eslint, e girano solo in build e nel lint, sui
    nostri file.
