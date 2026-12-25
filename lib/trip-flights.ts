@@ -71,11 +71,16 @@ export function samePlace(a: Place, b: FlightEnd): boolean {
 /** Oltre le 24 ore non è uno scalo: è una sosta, e si scrive come tappa. */
 const LAYOVER_LIMIT = 24 * 60;
 
+/** Di quanto l'orologio di `to` è avanti, stimato dalla longitudine: 15° l'ora, 4 minuti al grado. Senza i due punti, 0. */
+const zoneMinutes = (from: FlightEnd, to: FlightEnd) => (from.longitude !== null && to.longitude !== null ? (to.longitude - from.longitude) * 4 : 0);
+
 /**
  * Per ora di partenza, a parità com'erano. Poi il cambio di data: un volo che sull'orologio
  * arriva prima di partire si porta dietro chi riparte da lì dopo il suo arrivo, anche se
- * l'ora di quella partenza viene prima della sua. E infine i ritardi: un volo spostato dopo la
- * partenza di quello che lo continua resta prima di lui, o la coincidenza persa non si vedrebbe.
+ * l'ora di quella partenza viene prima della sua. E infine i ritardi: chi atterra da dove altri
+ * sono già partiti, e parte prima che quelli arrivino, non può venire dopo di loro. Sta prima, e la
+ * coincidenza persa si vede. Se quelli sono già atterrati resta l'orario: è anche il viaggio che
+ * torna da un'altra città. Senza i punti conta l'orologio, e un volo verso ovest sembra già atterrato.
  */
 export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
 	const ordered = [...flights].sort((a, b) => (a.departs_at < b.departs_at ? -1 : a.departs_at > b.departs_at ? 1 : 0));
@@ -93,12 +98,16 @@ export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
 			anchor = next;
 		}
 	}
-	for (let i = 1; i < ordered.length; i++) {
-		const [next, late] = [ordered[i - 1], ordered[i]];
-		const missed = minutesBetween(next.departs_at, late.arrives_at);
-		// Un'andata e ritorno atterra anche lei da dove è partita, ma il primo arriva dove parte il secondo.
-		if (samePlace(late.to, next.from) && !samePlace(next.to, late.from) && missed > 0 && missed < LAYOVER_LIMIT) {
-			ordered.splice(i - 1, 2, late, next);
+	for (const late of [...ordered]) {
+		const at = ordered.indexOf(late);
+		const next = ordered.findLastIndex((f, i) => i < at && missesConnection(late, f) && minutesBetween(f.departs_at, late.arrives_at) < LAYOVER_LIMIT);
+		// Chi riparte da dove è atterrato il volo di prima è già al suo posto: un giro torna da dove era partito.
+		if (next < 0 || samePlace(ordered[at - 1].to, late.from)) continue;
+		// I voli presi di seguito da lì: a contare è quando atterra l'ultimo.
+		let end = next;
+		while (end + 1 < at && samePlace(ordered[end].to, ordered[end + 1].from)) end++;
+		if (minutesBetween(late.departs_at, ordered[end].arrives_at) > zoneMinutes(late.from, ordered[end].to)) {
+			ordered.splice(next, 0, ...ordered.splice(at, 1));
 		}
 	}
 	return ordered;
@@ -184,15 +193,26 @@ export function inFlight(flight: TripFlight, clock: string): boolean {
 	return flight.departs_at <= clock && clock < flight.arrives_at;
 }
 
+/** Di voli di seguito, quelli che si prendono: non chi parte prima che arrivi l'altro, né chi dopo uno scalo ne continua uno perso. */
+function boarded(gap: readonly TripFlight[]): TripFlight[] {
+	const missed = new Set<TripFlight>();
+	for (let i = 1; i < gap.length; i++) {
+		const [last, flight] = [gap[i - 1], gap[i]];
+		if (missesConnection(last, flight) || (missed.has(last) && layover(last, flight) !== null)) missed.add(flight);
+	}
+	return gap.filter((flight) => !missed.has(flight));
+}
+
 /**
  * Dove si è adesso, con l'orologio del telefono («2026-11-02T10:35»): il volo in corso; durante uno
  * scalo quello che riparte; la tappa, finché non parte il volo dopo. Da casa, il giorno della
- * partenza, è il primo volo. `null` quando non si sa: prima, dopo, o fra due tappe.
+ * partenza, è il primo volo. Un volo perso non conta: non ci si è saliti. `null` quando non si sa:
+ * prima, dopo, o fra due tappe.
  */
 export function whereNow(stops: readonly TripStop[], flights: readonly TripFlight[], clock: string | null): RoadItem | null {
 	if (clock === null) return null;
 	const today = dayOf(clock);
-	const road = flightsByGap(stops, flights).flatMap((gap, i) => gap.map((flight) => ({ flight, gap: i })));
+	const road = flightsByGap(stops, flights).flatMap((gap, i) => boarded(gap).map((flight) => ({ flight, gap: i })));
 	const now = road.findLast(({ flight }) => begins(flight) <= clock && clock < ends(flight));
 	if (now) return flightItem(now.flight);
 
@@ -333,14 +353,13 @@ const ARRIVAL_SLACK = 150;
 
 /**
  * Il giorno da PROPORRE per l'arrivo quando si è scritta solo l'ora: chi scrive lo vede e lo
- * cambia. I fusi si stimano dalla longitudine (15° l'ora, cioè 4 minuti al grado) e si sceglie
- * il giorno in cui la durata stimata sta nelle 24 ore che partono da −150 minuti. Senza tutti
- * e due i punti le ore si leggono sullo stesso orologio.
+ * cambia. I fusi si stimano dalla longitudine (`zoneMinutes`) e si sceglie il giorno in cui la
+ * durata stimata sta nelle 24 ore che partono da −150 minuti. Senza tutti e due i punti le ore si
+ * leggono sullo stesso orologio.
  */
 export function arrivalDay(from: FlightEnd, to: FlightEnd, departs_at: string, time: string): string {
-	const both = from.longitude !== null && to.longitude !== null;
-	const offset = both ? (to.longitude! - from.longitude!) * 4 : 0;
-	const earliest = both ? -ARRIVAL_SLACK : 0;
+	const offset = zoneMinutes(from, to);
+	const earliest = from.longitude !== null && to.longitude !== null ? -ARRIVAL_SLACK : 0;
 	const day = dayOf(departs_at);
 	const shift = [-1, 0, 1, 2].find((k) => {
 		const minutes = minutesBetween(departs_at, `${addDaysISO(day, k)}T${time}`) - offset;
