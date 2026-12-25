@@ -3,6 +3,9 @@
 > Storia del progetto. Le regole che ne discendono stanno in `CLAUDE.md` e in `.claude/rules/`; qui c'è il perché.
 > Date e stati («da fare», «non ancora», «oggi») sono quelli del giorno in cui furono scritti: la verità di adesso è nel codice e nelle regole.
 
+Due decisioni qui sotto sono cambiate: si annota anche senza un viaggio aperto, e la riga sta anche in home
+(`issue-351-annotare-ovunque`).
+
 ### Da dove arriva
 
 Alla cassa, senza rete, Seichi non si apriva: solo «Sei offline». Nessuna pagina coi soldi va in cache

@@ -16,16 +16,17 @@ paths:
   - "lib/offline-notes*.ts"
   - "components/features/Offline*.tsx"
   - "components/features/useOfflineNotes.ts"
-  - "components/features/TripNotedSheet.tsx"
+  - "components/features/NotedSheet.tsx"
+  - "components/features/HomeNoted.tsx"
   - "app/(main)/viaggi/OpenTripsBookmark.tsx"
-  - "tests/e2e/viaggi-senza-rete.spec.ts"
+  - "tests/e2e/*senza-rete.spec.ts"
 ---
 
 # PWA, avvio e splash
 
 Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
 `issue-233-sw-statico`, `issue-260-residui-telefono`, `issue-263-icone`,
-`fase-viaggi-senza-rete`.
+`fase-viaggi-senza-rete`, `issue-351-annotare-ovunque`.
 
 1. **Si usa Serwist, non `next-pwa`.**
    - La registrazione la fa `<SerwistProvider>` (`@serwist/turbopack/react`)
@@ -103,13 +104,14 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
     senza un avviso, e l'icona non arriva alla pagina (#263). L'icona per iOS
     sta in `icons.apple`; `app/favicon.ico` lo aggiunge Next da sé.
 
-## Annotare senza rete (#309)
+## Annotare senza rete (#309, #351)
 
 1. ⚠️ **Di ciò che è annotato `/~offline` dice solo quante spese sono**, mai un importo, una
    valuta o una nota. Perché: si apre senza PIN, e l'archivio (`lib/offline-notes.ts`) è in chiaro.
-2. ⚠️ **Un'annotazione ha già l'id della sua spesa, e si toglie dal telefono solo dopo il sì del
-   server.** Perché: tolta prima, se la rete cade la spesa è persa; con un id nuovo, una
-   conferma ripetuta ne fa due.
+2. ⚠️ **Un'annotazione ha già l'id della sua spesa o del suo movimento, e si toglie dal telefono solo
+   dopo il sì del server.** Perché: tolta prima, se la rete cade la spesa è persa; con un id nuovo,
+   una conferma ripetuta ne fa due. Per questo chi conferma non offre «Ripeti»: una regola quell'id
+   non lo prende.
 3. **Le annotazioni sono di un account** (`seichi-offline-notes:<id>`): restano all'uscita e se ne
    vanno con lui (`DeleteAccountFlow`). Chi può annotare lo dice il segnalibro, che si toglie dove
    finisce ogni uscita. Una via d'uscita nuova monta `ClearOfflineBookmark`.
@@ -118,3 +120,5 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
    Perché: con `next/link` un tocco resta in sospeso e al ritorno della rete porta via la pagina.
 5. **Che la rete manchi lo dicono Next o il browser** (`useOffline() || !navigator.onLine`). Perché:
    Next la dà per tornata se una sua prova non fallisce in 200 ms.
+6. **`outside` dice «fuori dal viaggio»; senza, l'annotazione è di un viaggio.** Fuori c'è solo la
+   valuta dei conti, e in un'altra l'importo si chiede alla conferma. Perché: Seichi non converte.

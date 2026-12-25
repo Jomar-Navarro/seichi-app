@@ -133,20 +133,28 @@ fatti se ce ne sono, e «Per pareggiare» con le frecce, o «Siamo pari.».
   L'esito prende il posto della frase sotto. Chiudere il foglio del telefono non è un errore.
 - **A viaggio chiuso c'è ancora**: è quando serve di più.
 
-### Una spesa senza rete (#309)
+### Una spesa senza rete (#309, #351)
 
 Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si può solo annotare.
 
 - **«Sei offline»** è composta come il benvenuto, con «Annota una spesa» in fondo e sotto «Torna alla
-  home». Senza un viaggio aperto il bottone non c'è.
-- **Il pannello** ha un passo solo: la cifra col tastierino, le due valute (del viaggio e propria) con
-  «Altra valuta», che trova la valuta dal paese anche lì, e la nota. Il sottotitolo dice «Resta solo
-  su questo telefono». Su un telefono basso i tasti si stringono fino a 44, e il bottone resta in vista.
+  home».
+- **Il pannello** ha un passo solo: la cifra col tastierino e la nota. Il sottotitolo dice «Resta solo
+  su questo telefono».
+- **Con un viaggio aperto** in cima si sceglie «Nel viaggio» o «Fuori dal viaggio». Nei giorni del viaggio
+  si parte dal primo, prima e dopo dal secondo. Nel viaggio ci sono le sue valute con «Altra valuta», che
+  trova la valuta dal paese anche lì; fuori, e senza un viaggio aperto, solo quella dei conti.
+- **Su un telefono basso** i tasti si stringono fino a 44 e l'etichetta «Nota» passa nel segnaposto: il
+  bottone resta in vista.
 - **Dopo**, la pagina dice «1 spesa annotata», e nient'altro: si apre senza PIN.
-- **Tornata la rete** la pagina del viaggio ha in cima «1 spesa da confermare». Una apre «Nuova spesa»
-  dal secondo passo, già compilata, con «annotata oggi alle 13:42»; più d'una passano dall'elenco «Da
-  confermare». Con «Indietro» o eliminandola si torna all'elenco, salvata si torna al viaggio.
-  «Elimina annotazione» sta sotto «Salva spesa».
+- **Tornata la rete** la home ha in cima «3 spese da confermare», tutte; la pagina del viaggio solo le
+  sue. Una sola si apre subito, già compilata, con «annotata oggi alle 13:42»; più d'una passano
+  dall'elenco «Da confermare», che in home le divide in «Nel viaggio» e «Fuori dal viaggio». Con
+  «Indietro» o eliminandola si torna all'elenco.
+- **Una spesa del viaggio** si conferma in «Nuova spesa», dal secondo passo. **Una fuori** in «Nuovo
+  movimento», dai dettagli, senza «Ripeti». Annotata in un'altra valuta (il viaggio intanto si è chiuso)
+  l'importo resta da scrivere, e una riga dice quanto c'era. «Elimina annotazione» sta sotto il bottone
+  che salva.
 - **Se la rete cade con l'app aperta**, un avviso in cima lo dice, spiega che ciò che si salva aspetta
   e si perde chiudendo, e porta allo stesso pannello.
 

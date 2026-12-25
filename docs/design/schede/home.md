@@ -40,6 +40,11 @@ pagina, non un contenuto da leggere qui.
   tutta la pagina. Misura dei chip della v2 (§8): 36 di altezza, testo da 14,
   con un pallino del colore del conto quando ne è scelto uno.
 
+### Da confermare (solo se c'è qualcosa in attesa)
+
+- Una riga di pietra: «3 spese da confermare», «Annotate senza rete su questo telefono». Sta sopra
+  tutto, perché quelle spese non sono ancora in nessun totale (#351; `viaggi.md` § 3).
+
 ### Primi passi (solo per chi ha appena iniziato)
 
 Una card con quattro passi: imposta il saldo iniziale del conto, registra il
