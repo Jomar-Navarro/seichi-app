@@ -24,8 +24,9 @@ telefono. Jomar ha chiesto la riga in home e la stessa cosa per le spese di tutt
 - **La spesa di un viaggio nel frattempo chiuso si salva come movimento**, invece di restare sul telefono finché
   il viaggio non si riapre. Era scritta in yen: l'importo in euro si chiede, e resta scritto quanto c'era.
 - **L'annotazione ora dice di quale viaggio è** (`trip`), e la home la porta lì. Quelle di prima non lo dicono, e
-  vanno in quello in corso. La pagina di ogni viaggio aperto continua a proporle tutte: se senza rete ne è stato
-  scelto uno per un altro, si apre quello giusto.
+  vanno in quello in corso. Con due viaggi aperti la propone ancora la pagina di entrambi: se senza rete ne è stato
+  scelto uno per l'altro, si apre quello giusto. Quella di un viaggio chiuso non la propone nessuno, solo la home:
+  finirebbe nei conti di un altro gruppo.
 
 ### Trappole
 

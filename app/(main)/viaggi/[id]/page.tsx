@@ -5,7 +5,7 @@ import { getProfileName } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
 import OpenTripsBookmark from "../OpenTripsBookmark";
 import { TRIP_PAGE } from "../page-frame";
-import { loadTrip } from "../trips-data";
+import { loadOpenTrips, loadTrip } from "../trips-data";
 
 /** Un viaggio (#305). `?spesa=` apre il pannello di una sua voce, o di una spesa nuova. */
 export default async function ViaggioPage({
@@ -16,7 +16,7 @@ export default async function ViaggioPage({
 	searchParams: Promise<{ spesa?: string | string[] }>;
 }) {
 	const [{ id }, { spesa }, { user, t }] = await Promise.all([params, searchParams, requireUser()]);
-	const [result, myName] = await Promise.all([loadTrip(id), getProfileName()]);
+	const [result, myName, open] = await Promise.all([loadTrip(id), getProfileName(), loadOpenTrips()]);
 
 	return (
 		<div className={TRIP_PAGE}>
@@ -26,6 +26,8 @@ export default async function ViaggioPage({
 					key={result.data.id}
 					trip={result.data}
 					account={user.id}
+					// Se non si sa degli altri, qui restano le sue.
+					openTrips={open?.map((trip) => trip.id) ?? [id]}
 					myName={myName}
 					openExpense={typeof spesa === "string" ? spesa : undefined}
 					serverToday={new Date().toISOString().slice(0, 10)}

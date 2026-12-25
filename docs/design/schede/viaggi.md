@@ -147,10 +147,10 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
 - **Su un telefono basso** i tasti si stringono fino a 44 e l'etichetta «Nota» passa nel segnaposto: il
   bottone resta in vista.
 - **Dopo**, la pagina dice «1 spesa annotata», e nient'altro: si apre senza PIN.
-- **Tornata la rete** la home ha in cima «3 spese da confermare», tutte; la pagina del viaggio solo le
-  sue. Una sola si apre subito, già compilata, con «annotata oggi alle 13:42»; più d'una passano
-  dall'elenco «Da confermare», che in home le divide in «Nel viaggio» e «Fuori dal viaggio». Con
-  «Indietro» o eliminandola si torna all'elenco.
+- **Tornata la rete** la home ha in cima «3 spese da confermare», tutte; la pagina del viaggio solo quelle
+  annotate in un viaggio ancora aperto. Una sola si apre subito, già compilata, con «annotata oggi alle
+  13:42»; più d'una passano dall'elenco «Da confermare», che in home le divide in «Nel viaggio» e «Fuori
+  dal viaggio». Con «Indietro» o eliminandola si torna all'elenco.
 - **Una spesa del viaggio** si conferma in «Nuova spesa», dal secondo passo. **Una fuori** in «Nuovo
   movimento», dai dettagli, senza «Ripeti». Annotata in un'altra valuta (il viaggio intanto si è chiuso)
   l'importo resta da scrivere, e una riga dice quanto c'era. «Elimina annotazione» sta sotto il bottone

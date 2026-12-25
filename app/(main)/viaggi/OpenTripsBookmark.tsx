@@ -5,7 +5,7 @@ import { loadOpenTrips } from "./trips-data";
 
 /**
  * Il segnalibro per annotare una spesa senza rete (#309), nelle pagine che sanno dei viaggi:
- * home, elenco e viaggio. Una lettura sua, leggera, che la pagina non aspetta; la home senza
+ * home, elenco e viaggio. Una lettura leggera, che home ed elenco non aspettano; la home senza
  * viaggi aperti lo sa già, e non la fa (#351).
  */
 export default function OpenTripsBookmark() {

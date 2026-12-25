@@ -15,7 +15,7 @@ import { insertMovements, seedBasic, seedTrip, todayNoon } from "./support/seed"
  *   h2 · `saveTransaction()` senza l'id dell'annotazione: lo stesso, sull'id del movimento;
  *   h3 · `&& !noted` tolto da `repeatable`: lo stesso, su «Ripeti»;
  *   h4 · `currency = currencies[0]` in `OfflineNoteSheet`: cade «si dice dove va», sugli euro;
- *   h5 · `TripDetailClient` senza `!note.outside`: lo stesso, sulla riga rimasta nel viaggio;
+ *   h5 · `TripDetailClient` che non toglie quelle annotate fuori: lo stesso, sulla riga rimasta nel viaggio;
  *   h6 · `initialPanel()` senza `asked`: lo stesso, sul pannello che non si apre;
  *   h7 · `isUnderWay()` sempre vera: cade «prima di partire»;
  *   h8 · `toList` non passata a `openNotedMovement()`: cade «dall'elenco»;
@@ -26,7 +26,8 @@ import { insertMovements, seedBasic, seedTrip, todayNoon } from "./support/seed"
  *   h12 · `foreign` sempre `null`: cade «di un viaggio chiuso», sull'importo;
  *   h13 · `noteTrip()` che guarda solo se un viaggio è aperto: cade «con un altro viaggio aperto»;
  *   h14 · `saveTransaction()` senza `savedInTrip`: cade «già salva dall'altra parte», sul primo avviso;
- *   h15 · `saveTripExpense()` senza `savedAsMovement`: lo stesso, sul secondo.
+ *   h15 · `saveTripExpense()` senza `savedAsMovement`: lo stesso, sul secondo;
+ *   h16 · `TripDetailClient` che toglie solo quelle annotate fuori: cade «con un altro viaggio aperto», sull'ultima riga.
  */
 type Row = { id: string; type: string; amount: number; notes: string | null; date: string };
 const movements = async (account: TestAccount, filter = "") =>
@@ -256,7 +257,7 @@ test("la spesa di un viaggio chiuso si può ancora salvare: in un'altra valuta s
 
 test("con un altro viaggio aperto, quella di un viaggio chiuso resta un movimento", async ({ page, account }) => {
 	const s = await seedBasic(account);
-	await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
+	const { trip } = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
 	await enterOnPhone(page, account);
 	const today = await dayOf(page);
 	await jot(page, account.id, [{ ...ramen(today), trip: randomUUID() }, ramen(today)]);
@@ -267,6 +268,9 @@ test("con un altro viaggio aperto, quella di un viaggio chiuso resta un moviment
 	await list.getByRole("region", { name: "Fuori dal viaggio" }).getByRole("button", { name: /^Ramen/ }).click();
 	await expect(sheet(page, "Nuovo movimento").getByText(/^Annotata in JPY 1200/)).toBeVisible();
 	await expect(page).toHaveURL(/\/$/);
+
+	await open(page, `/viaggi/${trip}`);
+	await expect(toConfirm(page), "nei conti di questo non deve finire").toContainText("1 spesa da confermare");
 });
 
 test("già salva dall'altra parte lo si dice, e non se ne fanno due", async ({ page, account }) => {

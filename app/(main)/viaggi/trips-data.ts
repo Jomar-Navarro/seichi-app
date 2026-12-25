@@ -152,8 +152,11 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 	};
 });
 
-/** I viaggi aperti, per il segnalibro delle spese senza rete (#309). `null` se non si è potuto saperlo: non è «nessuno». */
-export async function loadOpenTrips(): Promise<OpenTrip[] | null> {
+/**
+ * I viaggi aperti, per le spese annotate senza rete: il segnalibro (#309) e dove si conferma ognuna (#351). `null` se
+ * non si è potuto saperlo: non è «nessuno».
+ */
+export const loadOpenTrips = cache(async (): Promise<OpenTrip[] | null> => {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return null;
 	const { data, error } = await supabase
@@ -167,7 +170,7 @@ export async function loadOpenTrips(): Promise<OpenTrip[] | null> {
 		return null;
 	}
 	return data.flatMap((account) => account.trips ?? []);
-}
+});
 
 /** Di quale viaggio è una voce, o `null` se non c'è (o non è tua, o la lettura è fallita). */
 export async function tripOfExpense(expenseId: string): Promise<string | null> {

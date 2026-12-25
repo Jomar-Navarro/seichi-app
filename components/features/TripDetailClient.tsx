@@ -21,7 +21,7 @@ import { myPart } from "@/lib/plan";
 import { capitalize, fill, formatDate, formatMoney, plural, relativeDayLabel } from "@/lib/i18n/format";
 import { ArrowLeftRightIcon, BanknoteIcon } from "@/lib/seichi-icons";
 import { daysBetweenISO } from "@/lib/dates";
-import { removeOfflineNotes, type OfflineNote } from "@/lib/offline-notes";
+import { noteTrip, removeOfflineNotes, type OfflineNote } from "@/lib/offline-notes";
 import { DIRECTION_ARROW } from "@/lib/transaction-utils";
 import { formatOriginal, formatRate } from "@/lib/trip-money";
 import {
@@ -101,6 +101,7 @@ function initialPanel(trip: Trip, param: string | undefined): Panel | null {
 export default function TripDetailClient({
 	trip,
 	account,
+	openTrips,
 	myName,
 	openExpense,
 	serverToday,
@@ -108,6 +109,8 @@ export default function TripDetailClient({
 	trip: Trip;
 	/** L'id di chi è entrato: le annotazioni sul telefono sono le sue. */
 	account: string;
+	/** Gli id dei viaggi aperti. */
+	openTrips: string[];
 	myName: string | null;
 	openExpense?: string;
 	serverToday: string;
@@ -126,8 +129,8 @@ export default function TripDetailClient({
 	const sheetRef = useRef<HTMLDivElement>(null);
 	useInkDrop(trip.expenses, sheetRef);
 
-	// Quelle annotate fuori dal viaggio stanno in home (#351).
-	const notes = usePendingNotes(account, trip.expenses.map((e) => e.id)).filter((note) => !note.outside);
+	// Fuori restano quelle che in home diventano un movimento (#351): annotate fuori, o di un viaggio che si è chiuso.
+	const notes = usePendingNotes(account, trip.expenses.map((e) => e.id)).filter((note) => noteTrip(note, openTrips, trip.id) !== null);
 	if (panel?.kind === "asked" && hydrated) {
 		const note = notes.find((n) => n.id === panel.id);
 		setPanel(note ? { kind: "note", note, fromList: false } : null);
