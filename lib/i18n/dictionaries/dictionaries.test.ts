@@ -73,6 +73,8 @@ const SAME_IN_BOTH = new Set<string>([
 	// Formati senza parole.
 	"import.file.recognised",
 	"common.notesCounter",
+	// «Anna → me»: la stessa parola nelle due lingue.
+	"trips.summary.meTo",
 ]);
 
 const IT = leaves(itDict);

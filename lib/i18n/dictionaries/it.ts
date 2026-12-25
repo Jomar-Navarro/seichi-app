@@ -974,6 +974,7 @@ export const it = {
 			likeThis: "al cambio di questa spesa",
 			likeCash: "dai tuoi contanti",
 			likeExchange: "come l'ultimo cambio",
+			likeToday: "cambio di oggi",
 			cashShort: "più dei contanti segnati",
 			cashLeft: "Restano {amount}.",
 			cashAfter: "Dopo ti restano {amount}.",
@@ -1003,6 +1004,9 @@ export const it = {
 			homeHintExchange: "Dall'ultimo cambio di contanti. Se è diverso, correggilo.",
 			homeHintCash: "Dai contanti rimasti. Se è diverso, correggilo.",
 			homeHintThis: "Dal cambio di questa spesa. Se è diverso, correggilo.",
+			/** Il secondo solo se ho pagato io con la carta: è lei che può applicarne un altro (#308). */
+			homeHintToday: "Dal cambio di riferimento di oggi. Se è diverso, correggilo.",
+			homeHintTodayCard: "Dal cambio di riferimento di oggi. La tua carta può usarne uno un po' diverso: correggilo con l'addebito.",
 			/** Ho pagato io; ha pagato un altro. `homeNext` segue l'una o l'altra. */
 			homeCharged: "Quanto ti è stato addebitato.",
 			homeWorth: "A quanto corrisponde.",
@@ -1020,6 +1024,31 @@ export const it = {
 			hint: "Un rimborso non è una spesa: la tua parte è già nelle Spese.",
 			save: "Salva rimborso",
 			delete: "Elimina rimborso",
+		},
+
+		/**
+		 * Il riepilogo da mandare al gruppo (#308). Da `since` in giù sono le parole del
+		 * messaggio: le legge in chat chi non usa Seichi, e un «tu» lì sarebbe chi legge.
+		 */
+		summary: {
+			send: "Manda il riepilogo",
+			/** Dove il browser non sa condividere: il bottone copia, e l'etichetta lo dice. */
+			copy: "Copia il riepilogo",
+			hint: "Un messaggio di testo, per chi non usa Seichi.",
+			copied: "Riepilogo copiato: incollalo nella chat del gruppo.",
+			/** Da qui in poi il bottone copia. */
+			notSent: "La condivisione non è riuscita: puoi copiare il riepilogo.",
+			failed: "Non è stato possibile copiare il riepilogo: il browser non lo permette.",
+			/** Dopo il nome del viaggio e una virgola, quando il ritorno non si sa. */
+			since: "dal {date}",
+			shares: "La parte di ognuno",
+			person: "{name} {share}, ha pagato {paid}",
+			/** Chi scrive, se nel profilo non ha un nome: qui, e in «Io → Anna» o «Anna → me». */
+			me: "Io {share}, ho pagato {paid}",
+			meFrom: "Io",
+			meTo: "me",
+			refunds: "Rimborsi già fatti",
+			even: "Siamo pari.",
 		},
 
 		/** I contanti cambiati (#306): il cambio non si chiede, risulta dai due importi. */

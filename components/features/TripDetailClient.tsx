@@ -89,7 +89,7 @@ function initialPanel(trip: Trip, param: string | undefined): Panel | null {
  * ⚠️ Nessun numero nasce qui: la mia posizione è il saldo del conto collegato, lo speso e la
  * posizione degli altri vengono da `trip_positions`, il resto da `lib/plan.ts`.
  */
-export default function TripDetailClient({ trip, openExpense, serverToday }: { trip: Trip; openExpense?: string; serverToday: string }) {
+export default function TripDetailClient({ trip, myName, openExpense, serverToday }: { trip: Trip; myName: string | null; openExpense?: string; serverToday: string }) {
 	const { t, locale, currency } = useI18n();
 	const router = useRouter();
 	const today = useClientToday();
@@ -440,7 +440,7 @@ export default function TripDetailClient({ trip, openExpense, serverToday }: { t
 			{hydrated && panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={panel.expense} onClose={closePanel} />}
 			{hydrated && panel?.kind === "cash" && <TripCashSheet trip={trip} exchange={panel.exchange} onClose={closePanel} />}
 			{hydrated && panel?.kind === "refund" && <TripRefundSheet trip={trip} refund={panel.refund} onClose={closePanel} />}
-			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} onSettle={(p) => void settle(p)} onClose={closePanel} />}
+			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} myName={myName} onSettle={(p) => void settle(p)} onClose={closePanel} />}
 			{hydrated && panel?.kind === "limit" && <TripLimitSheet trip={trip} categoryId={panel.categoryId} onClose={closePanel} />}
 			{hydrated && panel?.kind === "task" && <TripTaskSheet tripId={trip.id} task={panel.task} onClose={closePanel} />}
 		</>

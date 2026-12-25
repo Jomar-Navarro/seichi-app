@@ -1,6 +1,7 @@
 import TripDetailClient from "@/components/features/TripDetailClient";
 import LoadError from "@/components/UI/LoadError";
 import PageHeader from "@/components/UI/PageHeader";
+import { getProfileName } from "@/lib/account";
 import { getDictionary } from "@/lib/i18n/server";
 import { TRIP_PAGE } from "../page-frame";
 import { loadTrip } from "../trips-data";
@@ -14,7 +15,7 @@ export default async function ViaggioPage({
 	searchParams: Promise<{ spesa?: string | string[] }>;
 }) {
 	const [{ id }, { spesa }, t] = await Promise.all([params, searchParams, getDictionary()]);
-	const result = await loadTrip(id);
+	const [result, myName] = await Promise.all([loadTrip(id), getProfileName()]);
 
 	return (
 		<div className={TRIP_PAGE}>
@@ -23,6 +24,7 @@ export default async function ViaggioPage({
 				<TripDetailClient
 					key={result.data.id}
 					trip={result.data}
+					myName={myName}
 					openExpense={typeof spesa === "string" ? spesa : undefined}
 					serverToday={new Date().toISOString().slice(0, 10)}
 				/>
