@@ -53,7 +53,7 @@ export function orderStops<T extends Dated>(stops: readonly T[], order: readonly
 	return moved;
 }
 
-/** Una tappa che ha cambiato giorni, con quelli che aveva: la forma che vuole `move_trip_stops()`. */
+/** I giorni nuovi di una tappa, con quelli che aveva: la forma che vuole `move_trip_stops()`. */
 export interface StopMove {
 	id: string;
 	start_date: string;
@@ -62,11 +62,30 @@ export interface StopMove {
 	was_end: string;
 }
 
+/**
+ * Tutte le tappe, anche le ferme: se intanto una è cambiata altrove i giorni delle altre sono calcolati
+ * male, e chi salva deve accorgersene.
+ */
 export function stopMoves(before: readonly Dated[], after: readonly Dated[]): StopMove[] {
 	return after.flatMap(({ id, start_date, end_date }) => {
 		const was = before.find((stop) => stop.id === id);
-		// Le notti sono le stesse: se comincia lo stesso giorno, non si è mossa.
-		if (!was || was.start_date === start_date) return [];
-		return [{ id, start_date, end_date, was_start: was.start_date, was_end: was.end_date }];
+		return was ? [{ id, start_date, end_date, was_start: was.start_date, was_end: was.end_date }] : [];
 	});
+}
+
+/** Ha cambiato giorni. Le notti sono le stesse: basta guardare quando comincia. */
+export const hasMoved = (move: StopMove) => move.start_date !== move.was_start;
+
+/**
+ * I posti con qualcosa di scritto che può non valere più: l'alloggio di chi ha cambiato giorni, e come ci si
+ * arriva anche di chi è rimasto fermo, se prima ora c'è un'altra tappa. Un posto in cui si torna sta una volta sola.
+ */
+export function placesToCheck(before: readonly TripStop[], after: readonly TripStop[]): string[] {
+	const comesFrom = (stops: readonly TripStop[], id: string) => stops[stops.findIndex((stop) => stop.id === id) - 1]?.id;
+	const places = after.filter((stop) => {
+		const moved = before.find(({ id }) => id === stop.id)?.start_date !== stop.start_date;
+		const reached = Boolean(stop.arrival_mode || stop.arrival);
+		return moved ? reached || Boolean(stop.lodging) : reached && comesFrom(before, stop.id) !== comesFrom(after, stop.id);
+	});
+	return [...new Set(places.map((stop) => stop.place))];
 }

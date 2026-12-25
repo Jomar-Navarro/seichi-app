@@ -121,20 +121,20 @@ test("un salvataggio che fallisce lascia le tappe com'erano, anche se intanto so
 	expect(await stops(account)).toEqual(["Tokyo 0-5", "Kyoto 5-10", "Nara 7-7", "Osaka 12-15"]);
 	await page.unroute(`**/viaggi/${id}/tappe*`);
 
-	// Da un altro dispositivo Osaka si allunga di un giorno: i calcoli fatti qui non valgono più.
-	await account.rest("PATCH", "trip_stops?place=eq.Osaka", { start_date: day(-21) });
+	// Da un altro dispositivo si aggiunge una gita da Osaka: qui non si vede, e resterebbe nei giorni di prima.
+	await seedStop(account, id, "Kobe", -23, -23);
 	await save.click();
 	await expect(sheet.getByRole("alert")).toHaveText("Nel frattempo le tappe sono cambiate. Chiudi e riapri «Riordina» per vederle.");
-	expect(await stops(account)).toEqual(["Tokyo 0-5", "Kyoto 5-10", "Nara 7-7", "Osaka 11-15"]);
+	expect(await stops(account)).toEqual(["Tokyo 0-5", "Kyoto 5-10", "Nara 7-7", "Osaka 12-15", "Kobe 13-13"]);
 	await sheet.getByRole("button", { name: "Chiudi" }).click();
 	await expect(sheet).toHaveCount(0);
 	await page.getByRole("button", { name: "Riordina", exact: true }).click();
-	await expect(sheet.getByText("4 notti")).toBeVisible();
+	await expect(sheet.getByText("Kobe", { exact: true })).toBeVisible();
 	await carry(page, grip(sheet, "Osaka"), grip(sheet, "Kyoto"));
 	await page.mouse.up();
 	await sheet.getByRole("button", { name: "Salva l'ordine" }).click();
 	await expect(sheet).toHaveCount(0);
-	expect(await stops(account)).toEqual(["Tokyo 0-5", "Osaka 5-9", "Kyoto 10-15", "Nara 12-12"]);
+	expect(await stops(account)).toEqual(["Tokyo 0-5", "Osaka 5-8", "Kobe 6-6", "Kyoto 10-15", "Nara 12-12"]);
 });
 
 test("con le frecce si fa lo stesso, e si sente dove è finita", async ({ page, account }) => {

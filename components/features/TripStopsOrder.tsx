@@ -8,7 +8,7 @@ import { StoneGroup } from "@/components/UI/Surface";
 import { useSortable } from "@/components/UI/useSortable";
 import { fill, listNames } from "@/lib/i18n/format";
 import { moveItem } from "@/lib/reorder";
-import { orderStops, stopBlocks, stopMoves } from "@/lib/stops-order";
+import { hasMoved, orderStops, placesToCheck, stopBlocks, stopMoves } from "@/lib/stops-order";
 import type { TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
@@ -41,10 +41,11 @@ export default function TripStopsOrder({ trip, onClose }: { trip: Trip; onClose:
 	const shown = orderStops(before, over ? moveItem(order, over.from, over.to) : order);
 	const after = orderStops(before, order);
 	const moves = stopMoves(before, after);
-	const toCheck = after.filter((stop) => moves.some((move) => move.id === stop.id) && (stop.lodging || stop.arrival_mode || stop.arrival));
+	const changed = moves.some(hasMoved);
+	const toCheck = placesToCheck(before, after);
 	const notes = [
-		...(toCheck.length > 0 ? [fill(labels.check, { places: listNames(toCheck.map((stop) => stop.place), locale) })] : []),
-		...(moves.length > 0 && trip.flights.length > 0 ? [labels.flightsStay] : []),
+		...(toCheck.length > 0 ? [fill(labels.check, { places: listNames(toCheck, locale) })] : []),
+		...(changed && trip.flights.length > 0 ? [labels.flightsStay] : []),
 	];
 
 	return (
@@ -65,8 +66,8 @@ export default function TripStopsOrder({ trip, onClose }: { trip: Trip; onClose:
 			{notes.length > 0 && <p className="mt-5 text-note text-muted">{notes.join(" ")}</p>}
 			<EntryFooter
 				inline
-				valid={moves.length > 0}
-				save={() => moveTripStops(moves)}
+				valid={changed}
+				save={() => moveTripStops(trip.id, moves)}
 				labels={{ save: labels.save, saved: labels.saved }}
 				onClose={onClose}
 			/>

@@ -73,10 +73,14 @@ grant execute on function public.order_trip_tasks(uuid[]) to authenticated;
 -- ----------------------------------------------------------------------------
 -- 3. move_trip_stops() — i giorni di più tappe insieme
 -- ----------------------------------------------------------------------------
--- Ogni voce: l'id, i giorni nuovi e quelli che si vedevano (`was_start`, `was_end`). I giorni di
--- una tappa si calcolano da quelli delle altre: se intanto una è cambiata, o non c'è più, il
--- calcolo è sbagliato per tutte e non si scrive niente.
-create or replace function public.move_trip_stops(p_stops jsonb)
+-- `p_stops` sono TUTTE le tappe del viaggio, anche le ferme: di ognuna l'id, i giorni nuovi e quelli
+-- che si vedevano (`was_start`, `was_end`). I giorni di una si calcolano da quelli delle altre: se
+-- intanto una è cambiata, è stata aggiunta o non c'è più, il calcolo è sbagliato per tutte e non si
+-- scrive niente.
+--
+-- Una tappa può avere già i giorni nuovi: è lo stesso ordine mandato due volte, perché la prima
+-- risposta si è persa per strada.
+create or replace function public.move_trip_stops(p_trip_id uuid, p_stops jsonb)
 returns void
 language plpgsql
 set search_path = ''
@@ -89,11 +93,13 @@ begin
 	end if;
 	update public.trip_stops s set start_date = n.start_date, end_date = n.end_date
 	from jsonb_to_recordset(p_stops) as n (id uuid, start_date date, end_date date, was_start date, was_end date)
-	where s.id = n.id and s.start_date = n.was_start and s.end_date = n.was_end;
+	where s.id = n.id and s.trip_id = p_trip_id
+		and ((s.start_date = n.was_start and s.end_date = n.was_end) or (s.start_date = n.start_date and s.end_date = n.end_date));
 	get diagnostics v_moved = row_count;
-	if v_moved = 0 or v_moved <> jsonb_array_length(p_stops) then
+	if v_moved = 0 or v_moved <> jsonb_array_length(p_stops)
+		or v_moved <> (select count(*) from public.trip_stops where trip_id = p_trip_id) then
 		raise exception 'le tappe sono cambiate' using errcode = 'SR409';
 	end if;
 end $$;
-revoke all on function public.move_trip_stops(jsonb) from public, anon;
-grant execute on function public.move_trip_stops(jsonb) to authenticated;
+revoke all on function public.move_trip_stops(uuid, jsonb) from public, anon;
+grant execute on function public.move_trip_stops(uuid, jsonb) to authenticated;

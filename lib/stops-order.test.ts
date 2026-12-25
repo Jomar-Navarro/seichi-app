@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { moveItem } from "./reorder";
-import { orderStops, stopBlocks, stopMoves } from "./stops-order";
+import { hasMoved, orderStops, placesToCheck, stopBlocks, stopMoves } from "./stops-order";
+import type { TripStop } from "./trip-stops";
 import { nightsOf } from "./trip-stops";
 
 /* «Tokyo 3-8»: i giorni di novembre 2026, nel viaggio inventato di sempre. */
@@ -115,20 +116,58 @@ describe("spostare una tappa", () => {
 });
 
 describe("che cosa si salva", () => {
-	it("solo chi ha cambiato giorni, con quelli che aveva", () => {
+	it("tutte, coi giorni che avevano: anche chi resta fermo", () => {
 		const before = trip("Tokyo 3-8, Kyoto 8-13, Osaka 13-16");
-		expect(stopMoves(before, moveStop(before, 2, 1))).toEqual([
+		const moves = stopMoves(before, moveStop(before, 2, 1));
+		expect(moves).toEqual([
+			{ id: "Tokyo", start_date: day(3), end_date: day(8), was_start: day(3), was_end: day(8) },
 			{ id: "Osaka", start_date: day(8), end_date: day(11), was_start: day(13), was_end: day(16) },
 			{ id: "Kyoto", start_date: day(11), end_date: day(16), was_start: day(8), was_end: day(13) },
 		]);
+		expect(moves.filter(hasMoved).map((move) => move.id)).toEqual(["Osaka", "Kyoto"]);
 	});
 
-	it("niente, se si torna com'era, anche con due tappe accavallate", () => {
+	it("e nessuna si è mossa, se si torna com'era, anche con due tappe accavallate", () => {
 		for (const text of ["Tokyo 3-8, Kyoto 8-13, Osaka 13-16", "Tokyo 3-8, Kyoto 7-12, Osaka 12-13"]) {
 			const before = trip(text);
 			const there = moveItem(inOrder(before), 2, 1);
-			expect(stopMoves(before, orderStops(before, there))).not.toEqual([]);
-			expect(stopMoves(before, orderStops(before, moveItem(there, 1, 2)))).toEqual([]);
+			expect(stopMoves(before, orderStops(before, there)).some(hasMoved)).toBe(true);
+			expect(stopMoves(before, orderStops(before, moveItem(there, 1, 2))).some(hasMoved)).toBe(false);
 		}
+	});
+});
+
+describe("che cosa può non valere più", () => {
+	const full = (text: string, more: Record<string, Partial<TripStop>>) =>
+		trip(text).map((s): TripStop => ({
+			...s,
+			place: s.id,
+			lodging: null,
+			arrival_mode: null,
+			arrival: null,
+			notes: null,
+			latitude: null,
+			longitude: null,
+			country: null,
+			...more[s.id],
+		}));
+	const check = (stops: TripStop[], from: number, to: number) => placesToCheck(stops, orderStops(stops, moveItem(inOrder(stops), from, to)));
+
+	it("chi ha cambiato giorni e aveva scritto dove si dorme, o come ci si arriva", () => {
+		const stops = full("Tokyo 3-8, Kyoto 8-13, Osaka 13-16", { Tokyo: { lodging: "Appartamento" }, Kyoto: { arrival_mode: "treno" } });
+		expect(check(stops, 2, 1), "Tokyo è ferma, Osaka non ha niente di scritto").toEqual(["Kyoto"]);
+		expect(check(stops, 2, 0), "nell'ordine nuovo").toEqual(["Tokyo", "Kyoto"]);
+	});
+
+	it("anche chi è rimasto fermo, se ora ci si arriva da un'altra tappa", () => {
+		const stops = full("Tokyo 3-8, Kyoto 8-13, Osaka 13-16", { Osaka: { arrival: "Shinkansen, 15 minuti" } });
+		expect(check(stops, 1, 0)).toEqual(["Osaka"]);
+		expect(check(full("Tokyo 3-8, Kyoto 8-13, Osaka 13-16", { Osaka: { lodging: "Hotel" } }), 1, 0), "l'alloggio di chi è fermo vale ancora").toEqual([]);
+	});
+
+	it("un posto in cui si torna una volta sola, e niente se non si sposta niente", () => {
+		const stops = full("Tokyo 3-8, Kyoto 8-13, Osaka 13-15, Ritorno 15-16", { Tokyo: { lodging: "A" }, Ritorno: { place: "Tokyo", lodging: "B" }, Osaka: { lodging: "C" } });
+		expect(check(stops, 3, 0)).toEqual(["Tokyo", "Osaka"]);
+		expect(check(stops, 1, 1)).toEqual([]);
 	});
 });

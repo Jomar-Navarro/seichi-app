@@ -1229,7 +1229,7 @@ export const it = {
 				hint: "Le notti restano, i giorni si spostano",
 				/** Accanto ai giorni nuovi: «era 13–16 nov». */
 				was: "era {dates}",
-				/** Sotto l'elenco: ciò che di una tappa spostata può non valere più. */
+				/** Sotto l'elenco: ciò che di una tappa può non valere più. */
 				check: "Per {places} controlla l'alloggio e come ci arrivi.",
 				flightsStay: "I voli non si spostano.",
 				save: "Salva l'ordine",

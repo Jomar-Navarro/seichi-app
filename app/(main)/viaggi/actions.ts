@@ -313,11 +313,12 @@ export async function saveTripStop(input: TripStopInput): Promise<Result> {
 	return error ? { error: tripError("viaggio: tappa", error, t) } : done();
 }
 
-/** I giorni nuovi delle tappe riordinate (#345), tutti insieme o nessuno. */
-export async function moveTripStops(moves: StopMove[]): Promise<Result> {
+/** I giorni nuovi delle tappe riordinate (#345), tutti insieme o nessuno: `moves` le ha tutte, anche le ferme. */
+export async function moveTripStops(tripId: string, moves: StopMove[]): Promise<Result> {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 	const { error } = await supabase.rpc("move_trip_stops", {
+		p_trip_id: tripId,
 		p_stops: moves.map(({ id, start_date, end_date, was_start, was_end }) => ({ id, start_date, end_date, was_start, was_end })),
 	});
 	if (!error) return done();

@@ -1505,6 +1505,7 @@ export type Database = {
 			"move_trip_stops": {
 				Args: {
 					"p_stops": Json;
+					"p_trip_id": string;
 				};
 				Returns: undefined;
 			};
