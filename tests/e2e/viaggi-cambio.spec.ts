@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import type { TestAccount } from "./support/accounts";
-import { choose } from "./support/app";
+import { choose, chooseCurrency } from "./support/app";
 import { expect, login, open, test } from "./support/fixtures";
 import { ratesAsked } from "./support/rates";
 import { seedBasic, seedTrip, todayNoon } from "./support/seed";
@@ -253,8 +253,7 @@ test("il cambio di una valuta lasciata non finisce in quella a cui si è passati
 	await openExpense(page, trip);
 	const expense = expenseOf(page);
 	await rates.held("THB");
-	await expense.getByRole("button", { name: "Altra valuta" }).click();
-	await page.getByRole("option", { name: "Ringgit malese · MYR" }).click();
+	await chooseCurrency(page, expense.getByRole("button", { name: "Altra valuta" }), "malesia", "Ringgit malese");
 	await rates.held("MYR");
 	// Il primo ad arrivare è quello lasciato, e qui si sta ancora aspettando il ringgit. Che sia arrivato a
 	// schermo non si vede: gli si dà il tempo di sbagliare, e si guarda una volta sola. Riprovando, un
