@@ -54,6 +54,11 @@ describe("scrub — ciò che resta", () => {
 		expect(scrub(m)).toBe(m);
 	});
 
+	it("il nome delle tabelle dei voli (#340)", () => {
+		const m = 'permission denied for table "trip_flights"';
+		expect(scrub(m)).toBe(m);
+	});
+
 	it("le cifre DENTRO un identificatore restano, tra virgolette e fuori", () => {
 		// Il difetto trovato dall'end-to-end: «"e2e_guasto_160"» diventava
 		// «"e<n>e_guasto_<n>"», perché i numeri si toglievano dopo le virgolette.

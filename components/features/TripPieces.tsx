@@ -91,6 +91,8 @@ interface EntryFooterProps {
 	onDeleted?: () => void;
 	/** Dentro un `TripPanel`: il fondo scorre con i campi invece di restare fermo. */
 	inline?: boolean;
+	/** Salva e, invece di chiudere, passa alla voce dopo (il secondo volo di una coincidenza, #340). */
+	next?: { label: string; onSaved: () => void };
 }
 
 /**
@@ -108,10 +110,13 @@ export function EntryFooter({
 	onClose,
 	onDeleted = onClose,
 	inline = false,
+	next,
 }: EntryFooterProps) {
 	const { t } = useI18n();
 	const notifyTransactionSaved = useUIStore((s) => s.notifyTransactionSaved);
 	const [stage, setStage] = useState<SaveStage>("idle");
+	/** Quale dei due bottoni sta salvando: il cerchio gira in quello toccato. */
+	const [onward, setOnward] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const [confirming, setConfirming] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -123,8 +128,9 @@ export function EntryFooter({
 		};
 	}, []);
 
-	async function handleSave() {
+	async function handleSave(then: () => void) {
 		if (!valid || stage !== "idle") return;
+		setOnward(then !== onClose);
 		setStage("saving");
 		setError(null);
 		try {
@@ -140,7 +146,7 @@ export function EntryFooter({
 			setStage("done");
 			// La spunta si vede, poi il foglio scende (29c).
 			await new Promise<void>((resolve) => setTimeout(resolve, SAVE_CHECK_MS));
-			if (mounted.current) onClose();
+			if (mounted.current) then();
 		} catch (e) {
 			logClientError("[viaggio] salva:", e);
 			setError(t.trips.errors.saveFailed);
@@ -199,14 +205,25 @@ export function EntryFooter({
 				<div className="flex items-center gap-3">
 					{editing && !labels.deleteHint && !deleteBelow && askDelete(t.common.delete, "h-13 lg:h-11 -ml-3")}
 					<SaveButton
-						stage={stage}
+						stage={onward ? "idle" : stage}
 						label={labels.save}
 						savingLabel={t.common.saving}
-						onClick={handleSave}
-						disabled={!valid}
+						onClick={() => void handleSave(onClose)}
+						disabled={!valid || (onward && stage !== "idle")}
 						className="flex-1"
 					/>
 				</div>
+			)}
+			{next && !confirming && (
+				<SaveButton
+					stage={onward ? stage : "idle"}
+					label={next.label}
+					savingLabel={t.common.saving}
+					onClick={() => void handleSave(next.onSaved)}
+					disabled={!valid || (!onward && stage !== "idle")}
+					variant="secondary"
+					className="w-full"
+				/>
 			)}
 			{editing && deleteBelow && !confirming && askDelete(labels.delete, "self-center min-h-11 -mt-1")}
 			{editing && labels.deleteHint && !confirming && (

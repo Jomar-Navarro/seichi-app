@@ -58,6 +58,9 @@ Il foglio scende, e 200 dopo:
 3. il pennello chiude il cerchio del numero, 520 D, dopo 480; il testo entra a 620;
 4. la goccia si allarga dal numero, a 820.
 
+**Un volo nuovo** (#340) fa lo stesso, tranne il punto 3: non ha un cerchio da chiudere, e il suo aereo
+sale con le parole. I numeri delle tappe non girano: un volo non li sposta.
+
 ### Dal viaggio alle tappe
 
 I numeri e i nomi delle due tappe già visibili vanno al loro posto, 460 E; il resto prende corpo in

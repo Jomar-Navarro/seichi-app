@@ -74,8 +74,9 @@ interface DatePickerProps {
 	/**
 	 * Con `field`: due date affiancate a 12 di distanza (#312). La casella è mezza, quindi
 	 * perde le icone e l'anno di quest'anno; il calendario resta largo quanto tutte e due.
+	 * `day`: accanto c'è un'ora, in due colonne 1,6 e 1 (#340).
 	 */
-	half?: "left" | "right";
+	half?: "left" | "right" | "day";
 	/** Il giorno da cui si apre il calendario finché non c'è una data; di norma oggi. */
 	openAt?: string;
 }
@@ -200,7 +201,7 @@ export default function DatePicker({
 				<MenuSurface
 					anchor={triggerRef}
 					panelRef={panelRef}
-					className={`absolute top-full z-20 ${half === "left" ? "left-0 w-[calc(200%+12px)]" : half === "right" ? "right-0 w-[calc(200%+12px)]" : "left-0 right-0"} ${isField ? "mt-2" : "mt-1"}`}
+					className={`absolute top-full z-20 ${half === "left" ? "left-0 w-[calc(200%+12px)]" : half === "right" ? "right-0 w-[calc(200%+12px)]" : half === "day" ? "left-0 w-[calc(162.5%+12px)]" : "left-0 right-0"} ${isField ? "mt-2" : "mt-1"}`}
 					radius={isField ? "rounded-card" : "rounded-2xl"}
 					surface={isField ? "surface-float-solid" : "bg-deep ring-border"}
 					contentClassName="p-3"

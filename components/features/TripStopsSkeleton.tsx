@@ -3,7 +3,9 @@
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 import PageHeader from "@/components/UI/PageHeader";
-import { todayLocalISO } from "@/lib/dates";
+import { countLabel } from "@/lib/flight-words";
+import { toLocalClock } from "@/lib/dates";
+import { stopNow, tripCount } from "@/lib/trip-flights";
 import { hasPoint } from "@/lib/trip-map";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
@@ -21,7 +23,7 @@ import { useStopsEntry } from "./useStopsMotion";
  * L'anteprima si usa solo se è quella di QUESTO viaggio (`id` dell'URL), come in `GoalDetailSkeleton`.
  */
 export default function TripStopsSkeleton() {
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
 	const dates = useTripDates();
 	const { id } = useParams<{ id: string }>();
 	// Letta al montaggio e tenuta: scade da sé, e una navigazione lenta non deve perderla.
@@ -37,6 +39,7 @@ export default function TripStopsSkeleton() {
 			{known ? (
 				<>
 					<p className="mt-1 text-note text-muted">{`${known.name} · ${dates(known)}`}</p>
+					{known.flights.length > 0 && <p className="text-note text-muted tabular-nums">{countLabel(tripCount(known.stops, known.flights), t, locale)}</p>}
 					<KnownStops trip={known} />
 				</>
 			) : (
@@ -56,11 +59,11 @@ function KnownStops({ trip }: { trip: Trip }) {
 	useStopsEntry(root, trip);
 	const onMap = trip.stops.some(hasPoint);
 	const map = useTripMap(onMap);
-	const day = todayLocalISO();
+	const clock = toLocalClock(new Date());
 	return (
 		<TripStopsFrame>
-			<TripStopsList ref={root} trip={trip} day={day} />
-			{onMap && <TripMap still trip={trip} day={day} map={map} />}
+			<TripStopsList ref={root} trip={trip} clock={clock} />
+			{onMap && <TripMap still trip={trip} today={stopNow(trip, clock)} map={map} />}
 		</TripStopsFrame>
 	);
 }

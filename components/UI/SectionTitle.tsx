@@ -16,16 +16,21 @@ interface SectionTitleProps {
 	id?: string;
 	/** Una `TextAction`, al massimo una. */
 	action?: ReactNode;
+	/** Una riga sotto, in testo secondario: quante cose ci sono (#340). */
+	note?: string;
 	className?: string;
 }
 
-export default function SectionTitle({ children, id, action, className = "" }: SectionTitleProps) {
+export default function SectionTitle({ children, id, action, note, className = "" }: SectionTitleProps) {
 	return (
-		<div className={`flex items-baseline justify-between gap-3 mb-3 ${className}`}>
-			<h2 id={id} className="text-section">
-				{children}
-			</h2>
-			{action}
+		<div className={`mb-3 ${className}`}>
+			<div className="flex items-baseline justify-between gap-3">
+				<h2 id={id} className="text-section">
+					{children}
+				</h2>
+				{action}
+			</div>
+			{note && <p className="text-note text-muted tabular-nums">{note}</p>}
 		</div>
 	);
 }

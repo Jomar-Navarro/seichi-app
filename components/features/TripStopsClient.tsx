@@ -1,36 +1,40 @@
 "use client";
 
-import { MapPin, Plus } from "lucide-react";
+import { MapPin, Plane, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import PageHeader from "@/components/UI/PageHeader";
 import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
+import { countLabel } from "@/lib/flight-words";
+import { dayOf, stopNow, tripCount, type TripFlight } from "@/lib/trip-flights";
 import { hasPoint } from "@/lib/trip-map";
 import { lodgingDate, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
 import TripExpenseSheet, { type ExpenseDraft } from "./TripExpenseSheet";
+import TripFlightSheet from "./TripFlightSheet";
 import { useTripDates } from "./TripPieces";
 import TripMap, { useTripMap } from "./TripMap";
 import { MapNote } from "./TripMapPieces";
 import { TripStopsFrame } from "./TripStopPieces";
 import TripStopSheet from "./TripStopSheet";
 import TripStopsList from "./TripStopsList";
-import { useClientToday } from "./useClientNow";
+import { useClientClock } from "./useClientNow";
 import { useStopsChange, useStopsEntry, useStopsExit } from "./useStopsMotion";
 
-type Panel = { kind: "stop"; stop: TripStop | null } | { kind: "expense"; draft: ExpenseDraft };
+type Panel = { kind: "stop"; stop: TripStop | null } | { kind: "flight"; flight: TripFlight | null } | { kind: "expense"; draft: ExpenseDraft };
 
 /** `/viaggi/[id]/tappe` (#319, scheda `viaggi.md` § 3): l'elenco, i suoi pannelli, e come si muove (#326). */
 export default function TripStopsClient({ trip, serverToday }: { trip: Trip; serverToday: string }) {
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
 	const dates = useTripDates();
-	const day = useClientToday() ?? serverToday;
+	const clock = useClientClock() ?? `${serverToday}T00:00`;
 	const [panel, setPanel] = useState<Panel | null>(null);
 	const close = () => setPanel(null);
 
-	const { stops } = trip;
+	const { stops, flights } = trip;
+	const empty = stops.length === 0 && flights.length === 0;
 	const onMap = stops.some(hasPoint);
 	const map = useTripMap(onMap);
 	const list = useRef<HTMLDivElement>(null);
@@ -42,33 +46,36 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 	async function recordLodging(stop: TripStop) {
 		close();
 		await beforeNextPanel();
-		setPanel({ kind: "expense", draft: { notes: stop.lodging ?? stop.place, date: lodgingDate(stop, day) } });
+		setPanel({ kind: "expense", draft: { notes: stop.lodging ?? stop.place, date: lodgingDate(stop, dayOf(clock)) } });
 	}
 
 	return (
 		<>
 			<PageHeader title={t.trips.stops.title} backHref={`/viaggi/${trip.id}`} />
 			<p className="mt-1 text-note text-muted">{`${trip.name} · ${dates(trip)}`}</p>
+			{flights.length > 0 && <p className="text-note text-muted tabular-nums">{countLabel(tripCount(stops, flights), t, locale)}</p>}
 
-			{stops.length > 0 && (
+			{!empty && (
 				<TripStopsFrame>
 					<TripStopsList
 						ref={list}
 						trip={trip}
-						day={day}
+						clock={clock}
 						chosen={map.picks && onMap ? map.chosen : undefined}
 						onOpen={(stop) => (map.picks && hasPoint(stop) ? map.choose(stop.id) : setPanel({ kind: "stop", stop }))}
+						onOpenFlight={(flight) => setPanel({ kind: "flight", flight })}
 						onAdd={() => setPanel({ kind: "stop", stop: null })}
+						onAddFlight={() => setPanel({ kind: "flight", flight: null })}
 					/>
 					{onMap ? (
-						<TripMap trip={trip} day={day} map={map} covered={panel !== null} onOpenStop={(stop) => setPanel({ kind: "stop", stop })} />
+						<TripMap trip={trip} today={stopNow(trip, clock)} map={map} covered={panel !== null} onOpenStop={(stop) => setPanel({ kind: "stop", stop })} />
 					) : (
-						!trip.closed && <MapNote icon={<MapPin size={22} strokeWidth={1.5} />} title={t.trips.stops.noneOnMap} hint={t.trips.stops.noneOnMapHint} />
+						!trip.closed && stops.length > 0 && <MapNote icon={<MapPin size={22} strokeWidth={1.5} />} title={t.trips.stops.noneOnMap} hint={t.trips.stops.noneOnMapHint} />
 					)}
 				</TripStopsFrame>
 			)}
 
-			{stops.length === 0 &&
+			{empty &&
 				(trip.closed ? (
 					<p className="mt-6 text-body text-muted">{t.trips.stops.none}</p>
 				) : (
@@ -83,6 +90,14 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 						>
 							{t.trips.stops.addFirst}
 						</Button>
+						<Button
+							variant="secondary"
+							icon={<Plane size={20} strokeWidth={1.75} aria-hidden />}
+							onClick={() => setPanel({ kind: "flight", flight: null })}
+							className="mt-3 w-full"
+						>
+							{t.trips.flights.add}
+						</Button>
 					</div>
 				))}
 
@@ -95,6 +110,7 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 					onClose={close}
 				/>
 			)}
+			{panel?.kind === "flight" && <TripFlightSheet key={panel.flight?.id ?? "nuovo"} trip={trip} flight={panel.flight} onClose={close} />}
 			{panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={null} draft={panel.draft} onClose={close} />}
 		</>
 	);

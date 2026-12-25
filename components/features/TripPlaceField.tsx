@@ -35,10 +35,27 @@ const AS_IS = "così";
  *
  * I risultati stanno nel foglio, sotto il campo, e non in una tendina: sul telefono la tastiera
  * lascia poco spazio, e una tendina coprirebbe le date.
+ *
+ * Con `known` è un capo di un volo (#340): a campo vuoto propone quei posti, e non parla della mappa,
+ * dove i voli non ci sono.
  */
-export default function TripPlaceField({ value, onChange, error }: { value: Spot; onChange: (next: Spot) => void; error?: string }) {
+export default function TripPlaceField({
+	value,
+	onChange,
+	error,
+	label,
+	known,
+}: {
+	value: Spot;
+	onChange: (next: Spot) => void;
+	error?: string;
+	/** Di norma «Dove». */
+	label?: string;
+	known?: readonly Spot[];
+}) {
 	const { t, locale } = useI18n();
 	const words = t.trips.stops.search;
+	const name = label ?? t.trips.stops.place;
 	const ids = useId();
 	const root = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
@@ -49,12 +66,15 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 
 	const query = value.place.trim();
 	const searching = open && query.length >= PLACE_QUERY_MIN && !error;
+	const picks = open && known && query.length < PLACE_QUERY_MIN ? known.filter((spot) => spot.place.toLowerCase().startsWith(query.toLowerCase())) : [];
+	/** C'è una lista sotto il campo: i posti trovati, o quelli del viaggio. */
+	const listed = searching || picks.length > 0;
 	const answered = found?.query === query;
 	// Finché non arriva la risposta nuova resta ciò che va ancora bene: la lista non lampeggia a ogni
 	// lettera, e sotto il dito non c'è un posto di una ricerca diversa.
 	const places = !searching || !found ? [] : answered ? found.places : found.places.filter((place) => stillFits(place, query));
 	/** I posti, e in fondo le parole così come sono. */
-	const keys = searching ? [...places.map(keyOf), AS_IS] : [];
+	const keys = searching ? [...places.map(keyOf), AS_IS] : picks.map((spot) => `${spot.place} ${spot.latitude} ${spot.longitude}`);
 	const at = active === null ? -1 : keys.indexOf(active);
 
 	useEffect(() => {
@@ -93,13 +113,13 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 		setActive(null);
 		setFound(unlessFailed);
 	};
-	useDismissLayer(searching, close);
+	useDismissLayer(listed, close);
 
 	// ⚠️ Un tocco altrove toglie il fuoco PRIMA di arrivare: chiudendo subito, ciò che sta sotto
 	// sale di qualche riga e il tocco va a vuoto. Si chiude quando è arrivato.
 	const press = useRef<"up" | "down" | "left">("up");
 	useEffect(() => {
-		if (!searching) return;
+		if (!listed) return;
 		const down = () => {
 			// Un trascinamento può finire senza `mouseup`: chi doveva chiudere chiude al clic dopo.
 			if (press.current !== "left") press.current = "down";
@@ -121,9 +141,14 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 			window.removeEventListener("mousedown", down, true);
 			window.removeEventListener("mouseup", up, true);
 		};
-	}, [searching]);
+	}, [listed]);
 
 	const pick = (index: number) => {
+		if (!searching) {
+			onChange(picks[index]);
+			close();
+			return;
+		}
 		const place = places[index];
 		// L'ultima voce sono le parole e basta: anche il punto di prima se ne va.
 		onChange(place ? { place: place.name, latitude: place.latitude, longitude: place.longitude, country: place.country } : { place: value.place, latitude: null, longitude: null, country: null });
@@ -136,7 +161,7 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 			event.preventDefault();
 			if (keys.length === 0) setOpen(true);
 			else setActive(keys[(at + (event.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1) + keys.length) % keys.length]);
-		} else if (event.key === "Enter" && searching) {
+		} else if (event.key === "Enter" && listed) {
 			event.preventDefault();
 			if (at >= 0) pick(at);
 			else close();
@@ -145,7 +170,7 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 
 	const country = countryName(value.country, locale);
 	const hint =
-		searching || query === "" || error
+		searching || query === "" || error || known
 			? undefined
 			: value.latitude === null
 				? words.offMap
@@ -182,7 +207,7 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 			}}
 		>
 			<Field
-				label={t.trips.stops.place}
+				label={name}
 				placeholder={t.trips.stops.placeHint}
 				leading={value.latitude === null ? <Search size={20} strokeWidth={1.5} aria-hidden /> : <MapPin size={20} strokeWidth={1.5} aria-hidden />}
 				value={value.place}
@@ -198,14 +223,39 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 				error={error}
 				hint={hint}
 				role="combobox"
-				aria-expanded={searching}
-				aria-controls={searching ? `${ids}-list` : undefined}
+				aria-expanded={listed}
+				aria-controls={listed ? `${ids}-list` : undefined}
 				aria-autocomplete="list"
 				aria-activedescendant={at >= 0 ? optionId(at) : undefined}
 				autoComplete="off"
 				autoCorrect="off"
 				spellCheck={false}
 			/>
+			{picks.length > 0 && (
+				<div onMouseDown={(event) => event.preventDefault()} className="mt-2 [--text-muted:var(--text-secondary)] surface-selected rounded-inner overflow-hidden">
+					<p id={`${ids}-known`} className="px-4 pt-3 pb-1 text-caption font-normal text-muted">
+						{t.trips.flights.known}
+					</p>
+					<ul id={`${ids}-list`} role="listbox" aria-labelledby={`${ids}-known`}>
+						{picks.map((spot, index) => (
+							<li
+								key={keys[index]}
+								id={optionId(index)}
+								role="option"
+								aria-selected={index === at}
+								onClick={() => pick(index)}
+								className={`h-13 flex items-center gap-3.5 px-4 text-left cursor-pointer active:bg-line ${index === at ? "bg-line" : "pointer-fine:hover:bg-line"}`}
+							>
+								<MapPin size={20} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
+								<span className={`flex-1 min-w-0 self-stretch flex items-center gap-3 ${index > 0 ? "border-t border-line" : ""}`}>
+									<span className="flex-1 min-w-0 text-body font-medium truncate">{spot.place}</span>
+									<span className="shrink-0 max-w-[45%] text-note text-muted truncate">{countryName(spot.country, locale)}</span>
+								</span>
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
 			{searching && (
 				// Il fuoco resta nel campo: toccando una voce la tastiera non deve chiudersi e la pagina non deve saltare.
 				// Su questo fondo le parole tenui non si leggerebbero (3,7:1 sulla voce attiva): qui sono più scure.
@@ -213,7 +263,7 @@ export default function TripPlaceField({ value, onChange, error }: { value: Spot
 					{answered && places.length === 0 && (
 						<p className="px-4 pt-3 pb-1 text-note text-muted">{found.failed ? words.failed : words.none}</p>
 					)}
-					<ul id={`${ids}-list`} role="listbox" aria-label={t.trips.stops.place}>
+					<ul id={`${ids}-list`} role="listbox" aria-label={name}>
 						{places.map((place, i) =>
 							row(
 								i,

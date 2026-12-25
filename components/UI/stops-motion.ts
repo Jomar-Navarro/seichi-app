@@ -21,7 +21,7 @@ import { floating, traveler } from "./traveler";
  * è già pieno, e non passa nessun mezzo. Il ritorno al viaggio non si muove.
  */
 
-/** Che pezzo di una tappa è: lo scrivono `TripStopsList` e `StopNumber`. */
+/** Che pezzo di una riga è: lo scrivono `TripStopsList`, `StopNumber` e, per i voli (#340), `FlightMark`. */
 export const PART_ATTR = "data-stop-part";
 type StopPart = "number" | "digit" | "fill" | "row" | "text" | "when" | "detail" | "road" | "mode" | "said" | "add";
 export const part = (name: StopPart) => ({ [PART_ATTR]: name });
@@ -439,7 +439,9 @@ export function playStopsChange(root: HTMLElement, change: StopsChange, before: 
 				);
 			for (const el of words) rise(el, 280);
 			rise(partOf(row, "text"), 620);
-			if (number) {
+			// Un volo non ha un cerchio da chiudere: il suo aereo sale con le parole.
+			if (number && !partOf(number, "digit")) rise(number, 480);
+			else if (number) {
 				brushNumber(s, number, AFTER_SHEET_MS + 480);
 				ripple(s, root, centerIn(root, number), AFTER_SHEET_MS + 820);
 			}
