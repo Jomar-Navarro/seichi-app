@@ -26,13 +26,17 @@ mano le date di tutte e due, e una cosa da ricordare restava dov'era nata.
   confermare si vuole vedere come viene; una cosa da ricordare non cambia che il suo posto.
 - **Un promemoria ha un posto suo** (`position`), NULL finché non lo si sposta: così uno nuovo va in fondo.
 - **Nessuna libreria.** Le righe sono poche, e il movimento è quello dell'app.
+- **Un limite che resta: due soste senza notti che finiscono lo stesso giorno.** Le date non dicono quale viene
+  prima. Riaprendo decide chi è stata scritta prima, e una può diventare la gita dell'altra, senza una
+  maniglia sua. Per distinguerle ci vorrebbe la colonna scartata qui sopra.
 
 ### Come è fatto
 
 - `20261202_trip_order`: `position` sui promemoria; `order_trip_tasks()` e `move_trip_stops()`, coi privilegi
   di chi le chiama. La seconda riceve tutte le tappe del viaggio, anche le ferme, coi giorni che si vedevano:
   se intanto una è cambiata altrove, è stata aggiunta o non c'è più, il calcolo è sbagliato per tutte e non si
-  scrive niente (`SR409`).
+  scrive niente (`SR409`). Accetta anche chi ha già i giorni nuovi, cioè lo stesso ordine mandato due volte: la
+  prima risposta può essersi persa per strada, e chi riprova non deve leggere che le tappe sono cambiate.
 - `lib/stops-order.ts` calcola i giorni nuovi, `lib/reorder.ts` dove cade una riga: funzioni pure.
 - `useSortable`, `SortRow` e `SortGrip` servono alle tappe, alle cose da ricordare e ai regali. Mentre si
   trascina le righe restano ferme nel DOM e si spostano con `translate`; l'ordine vero cambia al rilascio.
