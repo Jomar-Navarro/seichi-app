@@ -51,13 +51,13 @@ const it: CurrencyWords = {
 		KRW: "won coreano, won coreani",
 		USD: "dollaro americano, dollari americani",
 	},
+	around: "isola, isole, regno, repubblica, stato, di, del, della, delle",
 };
 
 const en: CurrencyWords = {
 	countries: {
 		AE: "Dubai, Abu Dhabi",
 		BL: "Saint Barthélemy",
-		BS: "The Bahamas",
 		CD: "Democratic Republic of the Congo, DRC, Zaire",
 		CG: "Republic of the Congo",
 		CI: "Ivory Coast",
@@ -68,16 +68,13 @@ const en: CurrencyWords = {
 		ES: "Balearic Islands",
 		FK: "Falklands",
 		GB: "England, Great Britain, Scotland, Wales, Northern Ireland",
-		GM: "The Gambia",
 		ID: "Bali, Java, Lombok",
 		KN: "Saint Kitts",
 		LC: "Saint Lucia",
 		MF: "Saint Martin",
 		MO: "Macau",
-		MV: "The Maldives",
-		NL: "Holland, The Netherlands",
+		NL: "Holland",
 		PF: "Tahiti, Bora Bora",
-		PH: "The Philippines",
 		PM: "Saint Pierre",
 		PT: "Madeira, Azores",
 		SH: "Saint Helena",
@@ -94,6 +91,7 @@ const en: CurrencyWords = {
 		GBP: "sterling",
 		USD: "American",
 	},
+	around: "the, island, islands, kingdom, republic, state, of",
 };
 
 export const CURRENCY_WORDS: Record<Locale, CurrencyWords> = { it, en };
