@@ -10,7 +10,7 @@ import { returnToTrip, tapToStops } from "@/components/UI/stops-motion";
 import TextAction from "@/components/UI/TextAction";
 import { countLabel } from "@/lib/flight-words";
 import { fill } from "@/lib/i18n/format";
-import { dayOf, inFlight, layover, missedFlights, timeOf, tripBrief, tripCount, whereNow, type TripFlight } from "@/lib/trip-flights";
+import { dayOf, flightsAround, inFlight, layover, missesConnection, timeOf, tripBrief, tripCount, whereNow, type TripFlight } from "@/lib/trip-flights";
 import { lodgingMissing } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
@@ -36,8 +36,6 @@ export default function TripStopsSection({ trip, clock }: { trip: Trip; clock: s
 	const day = dayOf(clock);
 	const here = trip.closed ? null : whereNow(stops, flights, clock);
 	const brief = tripBrief(stops, flights, clock);
-	/** Fra tutti i voli, non fra quelli mostrati: atterrato il primo, la coincidenza è ancora persa. */
-	const missed = missedFlights(stops, flights);
 	/** «Poi» ha senso solo dopo qualcosa che è adesso. */
 	const next = here ? t.trips.stops.next : null;
 
@@ -63,8 +61,11 @@ export default function TripStopsSection({ trip, clock }: { trip: Trip; clock: s
 		const current = here?.kind === "flight" && here.flight.id === flight.id;
 		const flying = current && inFlight(flight, clock);
 		const wait = last && layover(last, flight);
+		// Fra tutti i voli, non fra quelli mostrati: atterrato il primo, la coincidenza è ancora persa.
+		const { before } = flightsAround(stops, flights, flight.id);
+		const missed = before !== null && missesConnection(before, flight);
 		const today = dayOf(flight.departs_at) === day;
-		const when = missed.has(flight)
+		const when = missed
 			? t.trips.flights.missed
 			: flying
 				? t.trips.flights.flying

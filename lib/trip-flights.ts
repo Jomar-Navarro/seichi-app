@@ -80,7 +80,7 @@ const zoneMinutes = (from: FlightEnd, to: FlightEnd) => (from.longitude !== null
  * l'ora di quella partenza viene prima della sua. E infine i ritardi: chi atterra da dove altri
  * sono già partiti, e parte prima che quelli arrivino, non può venire dopo di loro. Sta prima, e la
  * coincidenza persa si vede. Se quelli sono già atterrati resta l'orario: è anche il viaggio che
- * torna da un'altra città.
+ * torna da un'altra città. Senza i punti conta l'orologio, e un volo verso ovest sembra già atterrato.
  */
 export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
 	const ordered = [...flights].sort((a, b) => (a.departs_at < b.departs_at ? -1 : a.departs_at > b.departs_at ? 1 : 0));
@@ -100,15 +100,9 @@ export function orderFlights(flights: readonly TripFlight[]): TripFlight[] {
 	}
 	for (const late of [...ordered]) {
 		const at = ordered.indexOf(late);
-		const next = ordered.findLastIndex(
-			(f, i) =>
-				i < at &&
-				missesConnection(late, f) &&
-				minutesBetween(f.departs_at, late.arrives_at) < LAYOVER_LIMIT &&
-				// Un'andata e ritorno atterra anche lei da dove è partita, ma il primo arriva dove parte il secondo.
-				!samePlace(f.to, late.from),
-		);
-		if (next < 0) continue;
+		const next = ordered.findLastIndex((f, i) => i < at && missesConnection(late, f) && minutesBetween(f.departs_at, late.arrives_at) < LAYOVER_LIMIT);
+		// Chi riparte da dove è atterrato il volo di prima è già al suo posto: un giro torna da dove era partito.
+		if (next < 0 || samePlace(ordered[at - 1].to, late.from)) continue;
 		// I voli presi di seguito da lì: a contare è quando atterra l'ultimo.
 		let end = next;
 		while (end + 1 < at && samePlace(ordered[end].to, ordered[end + 1].from)) end++;
@@ -165,18 +159,6 @@ export function missesConnection(a: TripFlight, b: TripFlight): boolean {
 	return samePlace(a.to, b.from) && minutesBetween(a.arrives_at, b.departs_at) < 0;
 }
 
-/** I voli che non si prendono: partono prima che arrivi quello di prima, o dopo uno scalo da uno perso. */
-export function missedFlights(stops: readonly TripStop[], flights: readonly TripFlight[]): Set<TripFlight> {
-	const missed = new Set<TripFlight>();
-	for (const gap of flightsByGap(stops, flights)) {
-		for (let i = 1; i < gap.length; i++) {
-			const [last, flight] = [gap[i - 1], gap[i]];
-			if (missesConnection(last, flight) || (missed.has(last) && layover(last, flight) !== null)) missed.add(flight);
-		}
-	}
-	return missed;
-}
-
 /** Quante tappe, voli e scali. Una tappa fra due voli (si esce a vedere la città) toglie lo scalo. */
 export function tripCount(
 	stops: readonly TripStop[],
@@ -211,6 +193,16 @@ export function inFlight(flight: TripFlight, clock: string): boolean {
 	return flight.departs_at <= clock && clock < flight.arrives_at;
 }
 
+/** Di voli di seguito, quelli che si prendono: non chi parte prima che arrivi l'altro, né chi dopo uno scalo ne continua uno perso. */
+function boarded(gap: readonly TripFlight[]): TripFlight[] {
+	const missed = new Set<TripFlight>();
+	for (let i = 1; i < gap.length; i++) {
+		const [last, flight] = [gap[i - 1], gap[i]];
+		if (missesConnection(last, flight) || (missed.has(last) && layover(last, flight) !== null)) missed.add(flight);
+	}
+	return gap.filter((flight) => !missed.has(flight));
+}
+
 /**
  * Dove si è adesso, con l'orologio del telefono («2026-11-02T10:35»): il volo in corso; durante uno
  * scalo quello che riparte; la tappa, finché non parte il volo dopo. Da casa, il giorno della
@@ -220,8 +212,7 @@ export function inFlight(flight: TripFlight, clock: string): boolean {
 export function whereNow(stops: readonly TripStop[], flights: readonly TripFlight[], clock: string | null): RoadItem | null {
 	if (clock === null) return null;
 	const today = dayOf(clock);
-	const missed = missedFlights(stops, flights);
-	const road = flightsByGap(stops, flights).flatMap((gap, i) => gap.filter((f) => !missed.has(f)).map((flight) => ({ flight, gap: i })));
+	const road = flightsByGap(stops, flights).flatMap((gap, i) => boarded(gap).map((flight) => ({ flight, gap: i })));
 	const now = road.findLast(({ flight }) => begins(flight) <= clock && clock < ends(flight));
 	if (now) return flightItem(now.flight);
 

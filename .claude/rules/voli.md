@@ -28,7 +28,7 @@ in `docs/design/schede/viaggi.md`.
 4. **Dove si è adesso lo dice `whereNow()`**, con l'ora del telefono (`useClientClock()`), e le schermate lo
    chiedono solo a lei: l'elenco, la pagina del viaggio e la mappa (`stopNow()`) devono dire lo stesso.
    `currentStop()` da sola non sa che si è ancora in aeroporto.
-   Su un volo perso non si è mai: `missedFlights()`.
+   Su un volo perso non si è mai.
 5. **Un arrivo prima della partenza non è un errore**: passando il cambio di data succede. Lo è solo
    quando nessun fuso lo spiega (`flightTimesError()`, gli stessi limiti del database).
 6. **Il giorno di arrivo si propone quando si è scritta l'ora** (`arrivalDay()`), e si vede nel campo prima

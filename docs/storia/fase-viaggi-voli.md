@@ -53,8 +53,14 @@ diceva la prima tappa, dove si dorme il giorno dopo.
   chi aspettava in aeroporto risultava «in volo» su quello perso; e un viaggio che va in una città e torna
   da un'altra (Tokyo–Sapporo, Hakodate–Tokyo) veniva letto al contrario, come una coincidenza persa. Ora
   un volo passa davanti a quelli già partiti solo se parte prima che atterrino, e su un volo perso non si
-  è mai (`missedFlights()`). Resta fuori un caso: un ritardo così lungo che il secondo volo è già
-  atterrato. Dalle sole ore non si distingue dal viaggio che torna da un'altra città.
+  è mai. Una terza lettura ha trovato che in un giro (Tokyo–Sapporo–Osaka–Tokyo) il ritorno passava per
+  primo: chi riparte da dove è atterrato il volo di prima è già al suo posto.
+- **A scegliere la regola sono stati i numeri**, dopo tre letture che trovavano ogni volta un caso nuovo:
+  40.000 itinerari a caso coi fusi veri e un volo in ritardo fino a 8 ore. Chi è puntuale resta sempre in
+  ordine; in ritardo l'ordine è giusto nel 97%, nel 2,6% resta quello dell'orario e la coincidenza persa
+  non si dice, in uno su 1500 è sbagliato. Restano fuori due casi: il secondo volo già atterrato, che dalle
+  sole ore è uguale al viaggio che torna da un'altra città, e un volo verso ovest fra posti scritti a mano
+  senza un punto, che senza i fusi sembra già atterrato.
 - **Il giorno d'arrivo** si stima dalla longitudine dei due posti: su Helsinki–Tokyo dice «il giorno
   dopo», su un volo verso est nel Pacifico «lo stesso giorno, o quello prima».
 

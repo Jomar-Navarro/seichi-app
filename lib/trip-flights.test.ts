@@ -18,7 +18,6 @@ import {
 	leavesToday,
 	leavingDay,
 	minutesBetween,
-	missedFlights,
 	missesConnection,
 	orderFlights,
 	proposeFlight,
@@ -174,6 +173,16 @@ describe("l'ordine", () => {
 		expect(ids(orderFlights([other, evening, day9]))).toEqual(["out", "evening", "other"]);
 	});
 
+	it("un giro che torna da dove era partito resta com'è, anche col volo di mezzo in ritardo", () => {
+		const round = [
+			flight("one", "Tokyo", "Sapporo", at("08", "07:00"), at("08", "08:30")),
+			flight("two", "Sapporo", "Osaka", at("08", "14:45"), at("08", "16:35")),
+			flight("three", "Osaka", "Tokyo", at("08", "16:25"), at("08", "17:25")),
+		];
+		expect(ids(orderFlights(round))).toEqual(["one", "two", "three"]);
+		expect(whereNow([], round, at("08", "07:30"))).toEqual({ kind: "flight", flight: round[0] });
+	});
+
 	it("il primo di tre ritarda oltre la partenza del terzo: resta il primo", () => {
 		const chain = [
 			flight("a", "Roma", "Milano", at("02", "14:00"), at("02", "15:10")),
@@ -181,9 +190,11 @@ describe("l'ordine", () => {
 			flight("c", "Parigi", "Londra", at("02", "13:00"), at("02", "14:20")),
 		];
 		expect(ids(orderFlights(chain))).toEqual(["a", "b", "c"]);
-		// Perso il secondo, è perso anche chi lo continua; il volo di giorni dopo no.
+		// Alle 13:30 il terzo è in aria e il primo no: si è ancora a casa. Il volo di giorni dopo si prende.
 		const home = flight("home", "Londra", "Roma", at("06", "10:00"), at("06", "13:30"));
-		expect(ids([...missedFlights([], [...chain, home])])).toEqual(["b", "c"]);
+		const now = (clock: string) => whereNow([], [...chain, home], clock);
+		expect(now(at("02", "13:30"))).toEqual({ kind: "flight", flight: chain[0] });
+		expect(now(at("06", "11:00"))).toEqual({ kind: "flight", flight: home });
 	});
 
 	it("il ritorno in ritardo si confronta col volo di quel giorno, non con quello dell'andata", () => {
