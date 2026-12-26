@@ -1,5 +1,99 @@
 import { describe, expect, it } from "vitest";
-import { allowance, daysToGo, hasComparison, limitTotal, myPart, spendingByCategory, spendingByDay, spendingScale, tripLength, type TripLimit } from "./plan";
+import { allowance, daysToGo, hasComparison, limitTotal, myPart, planMonth, planSummary, shiftMonth, spendingByCategory, spendingByDay, spendingScale, tripLength, withRow, type PlanRow, type PlanType, type TripLimit } from "./plan";
+
+/* Il piano di un mese (#146): i numeri d'esempio della scheda `pianifica.md`, sezione 8. */
+const riga = (id: string, type: PlanType, amount: number): PlanRow => ({
+	id,
+	side: type === "entrata" ? "soldi" : "voci",
+	type,
+	category_id: null,
+	label: id,
+	icon: null,
+	amount,
+	position: 0,
+});
+const mese = [
+	riga("stipendio", "entrata", 1850),
+	riga("rimborso", "entrata", 120),
+	riga("affitto", "abbonamento", 650),
+	riga("alimentari", "spesa", 280),
+	riga("trasporti", "spesa", 60),
+	riga("streaming", "abbonamento", 45),
+	riga("fondo", "risparmio", 200),
+	riga("etf", "investimento", 150),
+	riga("regalo", "spesa", 40),
+];
+const percentuali = (rows: PlanRow[]) => planSummary(rows).parts.map((p) => [p.type, p.percent]);
+
+describe("planSummary", () => {
+	it("i numeri della scheda: quanto resta e le parti", () => {
+		const s = planSummary(mese);
+		expect([s.income, s.planned, s.remaining, s.over, s.figurePercent, s.plannedPercent]).toEqual([1970, 1425, 545, false, 28, 72]);
+		expect(s.parts.map((p) => [p.type, p.amount, p.percent])).toEqual([
+			["spesa", 380, 19],
+			["abbonamento", 695, 35],
+			["risparmio", 200, 10],
+			["investimento", 150, 8],
+		]);
+	});
+
+	it("le parti e «ti resterebbero» sommano a 100: tre voci uguali fanno 33/33/34", () => {
+		const s = planSummary([riga("e", "entrata", 300), riga("a", "spesa", 100), riga("b", "risparmio", 100), riga("c", "investimento", 100)]);
+		expect(s.parts.map((p) => p.percent)).toEqual([33, 33, 34]);
+		expect(s.figurePercent).toBe(0);
+	});
+
+	it("senza entrate non ci sono percentuali", () => {
+		const s = planSummary([riga("a", "spesa", 100)]);
+		expect([s.hasIncome, s.over, s.figurePercent, s.plannedPercent]).toEqual([false, false, null, null]);
+		expect(s.parts).toEqual([{ type: "spesa", amount: 100, percent: null, share: null }]);
+		expect(s.rowPercent.get("a")).toBeNull();
+	});
+
+	it("oltre le entrate le parti si dicono sul totale delle voci", () => {
+		const rows = [riga("e", "entrata", 100), riga("a", "spesa", 150), riga("b", "risparmio", 50)];
+		const s = planSummary(rows);
+		expect([s.over, s.figure, s.remaining, s.figurePercent, s.plannedPercent]).toEqual([true, 100, -100, null, 100]);
+		expect(percentuali(rows)).toEqual([["spesa", 75], ["risparmio", 25]]);
+		expect(s.rowPercent.get("a")).toBe(75);
+	});
+
+	it("una riga a zero conta zero e ha lo 0%", () => {
+		const s = planSummary([riga("e", "entrata", 100), riga("a", "spesa", 0)]);
+		expect(s.parts).toEqual([{ type: "spesa", amount: 0, percent: 0, share: 0 }]);
+		expect(s.rowPercent.get("a")).toBe(0);
+		expect(s.figurePercent).toBe(100);
+	});
+
+	it("in centesimi: nessun «-0» e nessuna coda dei float", () => {
+		const s = planSummary([riga("e", "entrata", 0.3), riga("a", "spesa", 0.1), riga("b", "spesa", 0.2)]);
+		expect(Object.is(s.remaining, 0)).toBe(true);
+		expect(Object.is(s.figure, 0)).toBe(true);
+		expect(s.over).toBe(false);
+		expect(s.planned).toBe(0.3);
+	});
+
+	it("la frase viva: il valore scritto al posto di quello salvato, o in più", () => {
+		expect(planSummary(withRow(mese, riga("alimentari", "spesa", 250))).remaining).toBe(575);
+		expect(planSummary(withRow(mese, riga("nuova", "spesa", 560))).remaining).toBe(-15);
+		expect(withRow(mese, riga("alimentari", "spesa", 250))).toHaveLength(mese.length);
+	});
+});
+
+describe("il mese nell'indirizzo", () => {
+	it("accetta solo YYYY-MM", () => {
+		expect(planMonth("2026-11")).toBe("2026-11");
+		for (const no of ["2026-13", "2026-00", "2026-1", "2026-11-01", "novembre", "", undefined, ["2026-11"]]) {
+			expect(planMonth(no)).toBeNull();
+		}
+	});
+
+	it("mese prima e dopo, a cavallo dell'anno", () => {
+		expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+		expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+		expect(shiftMonth("2026-11", -1)).toBe("2026-10");
+	});
+});
 
 /*
  * Il «caso di prova» di `docs/progetti/viaggi/modello.md`: la mia parte è 260,00 su un budget

@@ -439,3 +439,12 @@ Scelti da Jomar toccando il prototipo. Le misure stanno in
 |---|---|---|---|---|
 | **D29** | Qualcosa può muoversi senza un gesto? | **Una cosa sola: il cambio di città**, il giorno in cui si arriva, una volta per tappa. Le parole sono già giuste, e un tocco la fa finire | Succede poche volte in un viaggio, e dice una cosa vera: oggi si dorme altrove | Solo toccando; ogni volta che si apre la pagina |
 | **D30** | La mappa è in 3D? | **Piatta all'apertura, sempre; il 3D dietro un bottone** | Piatta si legge meglio, scarica meno dati e consuma meno batteria. Il 3D si guarda per piacere, e lo chiede chi lo vuole | 3D di partenza; ricordare l'ultima scelta |
+
+### Da Pianifica (2026-12-26)
+
+Scelta di Jomar sul canvas «Seichi · Pianifica». Le misure stanno in
+`docs/design/schede/pianifica.md`.
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D32** | Una tabella si può compilare? | **Solo in Pianifica, e solo dove c'è posto.** Da 560 di contenuto i campi stanno nella riga e si salvano lasciandoli; sotto, la riga si legge e si cambia nel suo pannello, come ovunque sul telefono | Al computer il foglio si compila di fila. Sul telefono la tastiera coprirebbe il risultato, e quattro colonne non lasciano bersagli da 44 | I campi nella riga anche sul telefono; una tabella che scorre di lato; il pannello per ogni riga anche al computer |

@@ -1,5 +1,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { Calculator } from "lucide-react";
+import CommandRow from "@/components/UI/CommandRow";
+import { StoneGroup } from "@/components/UI/Surface";
 import LoadError from "@/components/UI/LoadError";
 import HomeHero from "@/components/features/HomeHero";
 import HomeNoted from "@/components/features/HomeNoted";
@@ -384,6 +387,18 @@ async function DashboardContent({
 						months={trendMonths}
 						href={accountId ? `/analisi?conto=${accountId}` : "/analisi"}
 					/>
+					{/* Sul telefono Pianifica non è nella barra: si entra da qui (#146). */}
+					<div className="lg:hidden">
+						<StoneGroup>
+							<CommandRow
+								icon={<Calculator size={22} strokeWidth={1.5} />}
+								label={t.plan.title}
+								subtitle={t.plan.homeSubtitle}
+								trailing="page"
+								href="/pianifica"
+							/>
+						</StoneGroup>
+					</div>
 				</div>
 
 				<RecentTransaction
