@@ -276,6 +276,44 @@ test.describe("quando l'action non risponde", () => {
 	});
 
 	/**
+	 * L'account è eliminato, e la risposta si perde. Ripetere l'eliminazione, da sé o perché la
+	 * ripete Next, deve portare dove avrebbe portato la prima. Il browser non ha visto i cookie
+	 * che quella risposta toglieva, ma `route.fetch()` li applica: si rimettono.
+	 *
+	 * Controprova: `deleteAccount()` senza il ramo `gone`: cadono tutti e due, su «Non autenticato».
+	 */
+	for (const { how, lose, tapAgain } of [
+		{ how: "il servizio risponde male e si riprova", lose: (route: Route) => route.fulfill({ status: 500, body: "" }), tapAgain: true },
+		{ how: "la rete cade e la ripete Next", lose: (route: Route) => route.abort("connectionreset"), tapAgain: false },
+	]) {
+		test(`eliminazione riuscita con la risposta persa, ${how}: si arriva al benvenuto`, async ({ page, account, context }) => {
+			await at(page, account, "/impostazioni/elimina");
+			await page.getByRole("button", { name: "Continua" }).click();
+			await page.getByPlaceholder("il tuo indirizzo email").fill(account.email);
+			await page.locator('input[name="current-password"]').fill(account.password);
+
+			const cookies = await context.cookies();
+			const lost: (string | undefined)[] = [];
+			await page.route("**/*", async (route) => {
+				if (!route.request().headers()["next-action"] || lost.length > 0) return route.fallback();
+				const reply = await route.fetch({ maxRedirects: 0 });
+				lost.push(reply.headers()["x-action-redirect"]);
+				await context.addCookies(cookies);
+				await lose(route);
+			});
+			const remove = page.getByRole("button", { name: "Elimina definitivamente" });
+			await remove.click();
+			if (tapAgain) {
+				await expect(said(page, "non sappiamo se l'account è stato eliminato")).toBeInViewport();
+				await remove.click();
+			}
+
+			await expect(page).toHaveURL(/\/welcome/);
+			expect(lost, "la prima l'aveva eliminato, e nessuno l'ha saputo").toEqual([expect.stringContaining("/welcome")]);
+		});
+	}
+
+	/**
 	 * La rete che cade non è un'action fallita: Next aspetta e la ripete, quindi
 	 * niente frase. I cambi di password li conta un trigger su `auth.users`, solo
 	 * per l'utente di questo test.

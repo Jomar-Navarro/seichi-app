@@ -183,6 +183,8 @@ export async function requireUser() {
  * so" non è "non sei autenticato". `unreachable` dice al chiamante quale dei
  * due casi è, per chi deve scegliere fra un errore e un rinvio a /sign.
  *
+ * `gone` è il terzo caso: il token è buono e il suo account non esiste più.
+ *
  * `logLabel` finisce nel log dell'errore, per sapere da dove veniva.
  *
  * Fuori da `"use server"`: là ogni funzione esportata diventerebbe una POST.
@@ -197,6 +199,7 @@ export async function requireLiveUser(logLabel = "account") {
 		{ t, locale },
 	] = await Promise.all([supabase.auth.getUser(), getI18n()]);
 	const unreachable = !user && !!error && isAuthRetryableFetchError(error);
+	const gone = !user && error?.code === "user_not_found";
 	const denied = unreachable && error ? authErrorMessage(logLabel, error, t) : t.errors.notAuthenticated;
-	return { supabase, user, t, locale, denied, unreachable };
+	return { supabase, user, t, locale, denied, unreachable, gone };
 }

@@ -115,6 +115,9 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 3. **Operazioni sensibili**: riautenticazione in ogni action. Gli account
    solo-OAuth non cambiano email né password, e per eliminarli resta solo
    l'indirizzo digitato (debito, #40).
+   - Eliminare un account già eliminato (`gone`) porta a `/welcome`, non a un
+     errore. Perché: se si perde la risposta Next ripete l'action da solo, e si
+     leggeva «Non autenticato» con l'account già sparito (#341).
 4. **Limiti noti** (#40): un link aperto in un altro browser fallisce (PKCE), e
    il marcatore si basa sul solo `next`. Si chiudono entrambi con un SMTP
    personalizzato e `/auth/confirm` con `token_hash`.
