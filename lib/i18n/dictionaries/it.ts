@@ -2579,6 +2579,15 @@ export const it = {
 			deleting: "Eliminazione…",
 			noAnswer: "Il servizio non ha risposto: non sappiamo se l'account è stato eliminato. Riprova fra qualche minuto.",
 		},
+
+		/** Accanto al bottone di password, email ed eliminazione (#341). */
+		offline: {
+			/** Toccato senza rete: non è partito niente, né partirà da sé. «Qui», perché l'avviso
+			 *  «Sei offline» dice che ciò che si salva aspetta. */
+			needed: "Qui serve la connessione. Riprova quando torna la rete.",
+			/** La rete è caduta a richiesta partita: al ritorno la ripete Next. */
+			dropped: "La connessione è caduta. Appena torna, riproviamo noi.",
+		},
 	},
 
 	/** Menu che si apre dal gruppo avatar+nome in home (Fase 18). */

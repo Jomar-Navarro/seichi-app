@@ -2,9 +2,9 @@
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { RefreshCw, Share, WifiOff, X } from "lucide-react";
-import { useOffline } from "next/offline";
 import { useI18n } from "@/components/features/I18nProvider";
 import OfflineNoteSheet from "@/components/features/OfflineNoteSheet";
+import { useIsOffline } from "@/components/features/useIsOffline";
 import { useOfflineBookmark } from "@/components/features/useOfflineNotes";
 import TextAction from "@/components/UI/TextAction";
 import { getNewVersionCount, getServerNewVersionCount, subscribeNewVersion } from "@/lib/new-version";
@@ -14,16 +14,6 @@ const IOS_HINT_KEY = "seichi-pwa-ios-hint-dismissed";
 
 /** Non c'è nulla a cui iscriversi: la risposta non cambia durante la vita del componente. */
 const subscribeNever = () => () => {};
-
-function subscribeNetwork(onChange: () => void) {
-	window.addEventListener("online", onChange);
-	window.addEventListener("offline", onChange);
-	return () => {
-		window.removeEventListener("online", onChange);
-		window.removeEventListener("offline", onChange);
-	};
-}
-const isDisconnected = () => !navigator.onLine;
 
 /**
  * Va bene solo iOS + non già installata + non già respinta in passato.
@@ -115,12 +105,7 @@ function Notices({ onNote }: { onNote: (bookmark: OfflineBookmark) => void }) {
 	// consumarlo — dirlo all'utente invece di lasciare un bottone che sembra
 	// bloccato senza spiegazione. Ciò che aspetta vive nella memoria della pagina:
 	// chiusa l'app si perde, e una spesa in viaggio si può annotare (#309).
-	//
-	// ⚠️ E finché è il browser a dire che la rete non c'è, l'avviso resta: Next la dà
-	// per tornata se una sua prova non fallisce in 200 ms, il che capita anche a un
-	// telefono che si risveglia. Con l'avviso se ne andava «Annota una spesa».
-	const disconnected = useSyncExternalStore(subscribeNetwork, isDisconnected, () => false);
-	const isOffline = useOffline() || disconnected;
+	const isOffline = useIsOffline();
 	const bookmark = useOfflineBookmark();
 
 	const [updateReady, setUpdateReady] = useState(false);

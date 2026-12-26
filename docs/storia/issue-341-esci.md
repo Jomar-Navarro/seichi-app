@@ -27,6 +27,13 @@ Due difetti trovati lavorando alla #301, con la stessa causa: un guasto che ness
 - **Dopo l'uscita si carica una pagina intera**: ciò che l'app teneva in memoria era di chi è uscito.
 - **Nei tre moduli la frase non dice che cosa è successo**, perché non lo sappiamo: l'action può avere agito prima
   di perdere la risposta. «Se quella attuale non viene più accettata, vale la nuova.»
+- **I tre moduli non lasciano in sospeso un'operazione sensibile.** Se la rete manca già al tocco non parte niente, e
+  si legge «Qui serve la connessione»: Next avrebbe tenuto l'action, e cambiato la password o eliminato l'account da
+  sé al ritorno della rete, anche ore dopo. Se la rete cade a richiesta partita la ripete Next, e non si può fermare:
+  allora si legge «La connessione è caduta. Appena torna, riproviamo noi.»
+- **Lo si legge accanto al bottone, non solo nell'avviso «Sei offline».** Quello sta in cima alla pagina, dice che ciò
+  che si salva aspetta la rete, e con la tastiera aperta può non vedersi. Se la rete manca lo dice a entrambi la
+  stessa funzione (`useIsOffline()`).
 
 ### Trappole
 
@@ -50,6 +57,8 @@ Due difetti trovati lavorando alla #301, con la stessa causa: un guasto che ness
   l'account che non c'è più (`gone`) e porta a `/welcome` come la prima volta. L'ha trovato la revisione.
 - **Lo scenario gemello stava in un altro file**: `viaggi-senza-rete.spec.ts` aspettava la pagina d'errore dopo
   un'eliminazione fallita. Il primo giro aveva lanciato solo gli scenari toccati, e non se n'era accorto.
+- **In uno scenario la rete cade con l'action, non un istante prima**: se fallisce prima un'altra richiesta, il modulo
+  la trova già giù, e dice giustamente l'altra frase. Passava quasi sempre.
 - **`serviceWorkers: "block"` di Playwright non si può usare qui**: la registrazione restituisce `undefined`, e
   l'app solleva un'eccezione che non è un suo difetto.
 
@@ -59,6 +68,9 @@ Due difetti trovati lavorando alla #301, con la stessa causa: un guasto che ness
   finché non si ricarica la pagina. Non perde dati, ma la frase indica la causa sbagliata.
 - **Un salvataggio si ripete allo stesso modo**: persa la risposta, un movimento nuovo diventa due. Provato
   lavorando qui, e più vecchio di questa issue: si corregge a parte.
+- **Lo stesso vale per password ed email, senza danni ma senza una spiegazione**: persa la risposta di un cambio
+  riuscito, la password porta alla pagina di accesso (il cambio chiude la sessione di prima, e vale la nuova), l'email
+  dice «Troppi tentativi» con la prima richiesta già partita.
 - **Chi tocca «Esci» e cambia pagina prima della risposta** non legge la frase di un'uscita non riuscita, che se ne
   va con il comando. Resta però nell'app, con i suoi dati davanti.
 - L'uscita chiude ancora tutte le sessioni dell'account: lo cambia la #292.
@@ -67,7 +79,8 @@ Due difetti trovati lavorando alla #301, con la stessa causa: un guasto che ness
 
 - `tests/e2e/uscita.spec.ts`, con le controprove in testa al file. Il servizio che rifiuta è vero: un trigger su
   `auth.sessions`, solo per l'utente del test. Le due sessioni finite cadono sul codice della prima versione.
-- `tests/e2e/impostazioni.spec.ts`, «quando l'action non risponde»: i tre moduli, la rete che cade a metà di un
-  cambio di password, che al ritorno cambia una volta sola, e l'eliminazione riuscita con la risposta persa.
+- `tests/e2e/impostazioni.spec.ts`, «quando l'action non risponde»: i tre moduli col servizio che risponde male, con la
+  rete che manca già e con la rete che cade a richiesta partita; un cambio di password che al ritorno cambia una volta
+  sola, contato nel database; l'eliminazione riuscita con la risposta persa.
 - `lib/network-failure.test.ts` e `lib/signout-route.test.ts`.
 - Non provato: un iPhone vero.

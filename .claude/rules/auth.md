@@ -24,6 +24,9 @@ paths:
   - "components/LoginForm.tsx"
   - "components/SignUpForm.tsx"
   - "components/features/useSignOut.ts"
+  - "components/features/PasswordChangeForm.tsx"
+  - "components/features/EmailChangeForm.tsx"
+  - "components/features/DeleteAccountFlow.tsx"
   - "proxy.ts"
 ---
 
@@ -117,6 +120,9 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 3. **Operazioni sensibili**: riautenticazione in ogni action. Gli account
    solo-OAuth non cambiano email né password, e per eliminarli resta solo
    l'indirizzo digitato (debito, #40).
+   - Senza rete non partono, e lo si dice accanto al bottone (`useIsOffline()`).
+     Perché: Next terrebbe l'action in sospeso, e cambierebbe la password o
+     eliminerebbe l'account da sé al ritorno della rete, anche ore dopo (#341).
    - Eliminare un account già eliminato (`gone`) porta a `/welcome`, non a un
      errore. Perché: se si perde la risposta Next ripete l'action da solo, e si
      leggeva «Non autenticato» con l'account già sparito (#341).

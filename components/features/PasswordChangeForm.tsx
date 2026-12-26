@@ -9,6 +9,7 @@ import StatusScreen from "@/components/UI/StatusScreen";
 import SubmitButton from "@/components/UI/SubmitButton";
 import { changePassword } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { useIsOffline } from "@/components/features/useIsOffline";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
 import { logClientError } from "@/lib/client-errors";
 
@@ -21,10 +22,14 @@ export default function PasswordChangeForm() {
 	const [error, setError] = useState<string | null>(null);
 	const [done, setDone] = useState(false);
 	const [pending, startTransition] = useTransition();
+	const isOffline = useIsOffline();
+	// Senza rete un'action già partita non fallisce, aspetta: lo si dice qui, dove si è toccato.
+	const message = pending && isOffline ? t.account.offline.dropped : error;
 
 	const ready = current.length > 0 && next.length >= PASSWORD_MIN_LENGTH && confirm.length > 0;
 
 	function handleSubmit() {
+		if (isOffline) return setError(t.account.offline.needed);
 		setError(null);
 		startTransition(async () => {
 			try {
@@ -81,9 +86,9 @@ export default function PasswordChangeForm() {
 
 			<PasswordStrength password={next} />
 
-			{error && (
+			{message && (
 				<p role="alert" className="text-xs text-center mb-3 text-aka-ink">
-					{error}
+					{message}
 				</p>
 			)}
 

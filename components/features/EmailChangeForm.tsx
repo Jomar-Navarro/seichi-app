@@ -11,6 +11,7 @@ import {
 	verifyCurrentPassword,
 } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { useIsOffline } from "@/components/features/useIsOffline";
 import { logClientError } from "@/lib/client-errors";
 
 type Step = "identity" | "newEmail" | "sent";
@@ -22,8 +23,12 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 	const [newEmail, setNewEmail] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const isOffline = useIsOffline();
+	// Senza rete un'action già partita non fallisce, aspetta: lo si dice qui, dove si è toccato.
+	const message = pending && isOffline ? t.account.offline.dropped : error;
 
 	function handleIdentity() {
+		if (isOffline) return setError(t.account.offline.needed);
 		setError(null);
 		startTransition(async () => {
 			try {
@@ -39,6 +44,7 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 	}
 
 	function handleSubmit() {
+		if (isOffline) return setError(t.account.offline.needed);
 		setError(null);
 		startTransition(async () => {
 			try {
@@ -90,9 +96,9 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 					invalid={Boolean(error)}
 				/>
 
-				{error && (
+				{message && (
 					<p role="alert" className="text-xs text-center mb-3 text-aka-ink">
-						{error}
+						{message}
 					</p>
 				)}
 
@@ -125,9 +131,9 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 				/>
 			</div>
 
-			{error && (
+			{message && (
 				<p role="alert" className="text-xs text-center mb-3 text-aka-ink">
-					{error}
+					{message}
 				</p>
 			)}
 

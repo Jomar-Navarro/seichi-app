@@ -7,6 +7,7 @@ import PasswordInput from "@/components/UI/PasswordInput";
 import SubmitButton from "@/components/UI/SubmitButton";
 import { deleteAccount } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { useIsOffline } from "@/components/features/useIsOffline";
 import { clearOfflineNotes } from "@/lib/offline-notes";
 import { logClientError } from "@/lib/client-errors";
 
@@ -27,11 +28,15 @@ export default function DeleteAccountFlow({ userId, email, hasPasswordIdentity }
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const isOffline = useIsOffline();
+	// Senza rete un'action già partita non fallisce, aspetta: lo si dice qui, dove si è toccato.
+	const message = pending && isOffline ? t.account.offline.dropped : error;
 
 	const emailMatches = typedEmail.trim().toLowerCase() === email.toLowerCase();
 	const ready = emailMatches && (!hasPasswordIdentity || password.length > 0);
 
 	function handleDelete() {
+		if (isOffline) return setError(t.account.offline.needed);
 		setError(null);
 		startTransition(async () => {
 			try {
@@ -110,9 +115,9 @@ export default function DeleteAccountFlow({ userId, email, hasPasswordIdentity }
 				/>
 			)}
 
-			{error && (
+			{message && (
 				<p role="alert" className="text-xs text-center mb-3 mt-1 text-aka-ink">
-					{error}
+					{message}
 				</p>
 			)}
 

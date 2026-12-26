@@ -1604,6 +1604,11 @@ export const en: Dictionary = {
 			deleting: "Deleting…",
 			noAnswer: "The service didn't respond: we don't know whether your account was deleted. Try again in a few minutes.",
 		},
+
+		offline: {
+			needed: "This needs a connection. Try again when you're back online.",
+			dropped: "The connection dropped. We'll try again as soon as it's back.",
+		},
 	},
 
 	profileMenu: {
