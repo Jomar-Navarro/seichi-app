@@ -8,6 +8,10 @@
  *   l'elenco non si scrive niente. Perché: nella 29c un agente ha toccato un file
  *   fuori dal suo perimetro; e un agente lanciato da una sessione in modalità
  *   auto ne eredita i permessi, il suo `permissionMode` non conta.
+ *   Mentre un worktree degli agenti ha il suo perimetro, nella radice non si
+ *   scrive affatto: è l'albero di tutti, e un perimetro rimasto lì da una
+ *   consegna vecchia lascerebbe passare un agente che sbaglia percorso (la
+ *   revisione della #357).
  * - `sola-lettura` (esploratore) e `sola-lettura-senza-build` (revisore), su Bash
  *   e PowerShell: niente comandi che scrivono. Perché: `disallowedTools` toglie
  *   Edit e Write, ma con la shell si scrive lo stesso (lo dice la documentazione
@@ -19,7 +23,7 @@
  * Esce con 2 e il motivo su stderr per bloccare: è il motivo che l'agente legge.
  * È un'euristica sui comandi, non un recinto: ferma gli errori, non un attacco.
  */
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -30,6 +34,7 @@ process.on("uncaughtException", (error) => block(`la guardia si è rotta (${erro
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 const project = slash(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+const WORKTREES = `${project}/.claude/worktrees`;
 
 function slash(p) {
 	return String(p).replace(/\\/g, "/").replace(/\/+$/, "");
@@ -69,6 +74,25 @@ function globToRegExp(glob) {
 	return new RegExp(`^${re}$`, "i");
 }
 
+/**
+ * La radice del worktree in cui cade un percorso, se è uno di quelli degli
+ * agenti (`.claude/worktrees/<nome>/`). Perché: `CLAUDE_PROJECT_DIR` è la
+ * cartella in cui è partita la sessione anche per un agente che lavora in un
+ * worktree (provato dal vivo il 2026-12-25), e con un perimetro solo per la
+ * radice due agenti in parallelo ne avrebbero uno in comune.
+ */
+function worktreeRoot(abs) {
+	if (!under(abs, WORKTREES)) return null;
+	const name = abs.slice(WORKTREES.length + 1).split("/")[0];
+	return name ? `${WORKTREES}/${name}` : null;
+}
+
+/** I worktree degli agenti che hanno un perimetro: finché ce n'è uno, la radice è chiusa. */
+function worktreesWithPerimeter() {
+	if (!existsSync(WORKTREES)) return [];
+	return readdirSync(WORKTREES).filter((name) => existsSync(path.join(WORKTREES, name, ".claude", "perimetro.txt")));
+}
+
 function checkPerimeter() {
 	// NotebookEdit porta il percorso in `notebook_path`. Senza percorso non si sa
 	// dove si scrive, e la guardia resta chiusa.
@@ -79,15 +103,34 @@ function checkPerimeter() {
 		if (isTemp(abs)) return;
 		block(`${abs} è fuori dal progetto e non è una cartella temporanea: chiedilo all'orchestratore nel resoconto.`);
 	}
-	const rel = abs.slice(project.length + 1);
-	const list = path.join(project, ".claude", "perimetro.txt");
-	if (!existsSync(list)) block("manca .claude/perimetro.txt: senza perimetro non si scrive. Fermati e chiedilo all'orchestratore.");
+	// Su Windows «perimetro.txt.», «perimetro.txt » e «perimetro.txt::$DATA» aprono lo
+	// stesso file del nome pulito: il confronto si fa sul nome che userebbe il disco.
+	if (abs.slice(2).includes(":")) block(`${abs}: un «:» nel percorso apre uno stream nascosto di NTFS. Non si scrive.`);
+	// In un worktree vale il perimetro di quel worktree, relativo alla sua radice.
+	const root = worktreeRoot(abs) ?? project;
+	const where = root === project ? "" : `${root.slice(project.length + 1)}/`;
+	const rel = abs
+		.slice(root.length + 1)
+		.split("/")
+		.map((segment) => segment.replace(/[. ]+$/, ""))
+		.join("/");
+	if (rel.toLowerCase() === ".claude/perimetro.txt") block("il perimetro lo scrive solo l'orchestratore.");
+	if (root === project) {
+		const busy = worktreesWithPerimeter();
+		if (busy.length > 0) {
+			block(
+				`la radice è di tutti mentre lavorano agenti nei worktree (${busy.join(", ")}): qui non si scrive. Scrivi nel tuo worktree, o fermati e chiedilo all'orchestratore.`,
+			);
+		}
+	}
+	const list = path.join(root, ".claude", "perimetro.txt");
+	if (!existsSync(list)) block(`manca ${where}.claude/perimetro.txt: senza perimetro non si scrive. Fermati e chiedilo all'orchestratore.`);
 	const patterns = readFileSync(list, "utf8")
 		.split(/\r?\n/)
 		.map((l) => l.trim())
 		.filter((l) => l && !l.startsWith("#"));
 	if (patterns.some((p) => globToRegExp(slash(p)).test(rel))) return;
-	block(`${rel} è fuori dal perimetro della consegna (.claude/perimetro.txt). Non scriverlo: se ti serve, fermati e chiedilo nel resoconto.`);
+	block(`${rel} è fuori dal perimetro della consegna (${where}.claude/perimetro.txt). Non scriverlo: se ti serve, fermati e chiedilo nel resoconto.`);
 }
 
 // ── shell ──────────────────────────────────────────────────────────────────
