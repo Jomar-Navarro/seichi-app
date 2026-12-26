@@ -11,7 +11,7 @@ import ExplainTerm from "@/components/UI/ExplainTerm";
 import { StoneGroup } from "@/components/UI/Surface";
 import { isComputer, isPinEnabledOnClient, subscribeComputer, subscribePin } from "@/lib/app-lock";
 import { useUIStore } from "@/store/useUIStore";
-import { signOutOrNotice } from "./signOutOrNotice";
+import { useSignOut } from "./useSignOut";
 import { fill } from "@/lib/i18n/format";
 import pkg from "@/package.json";
 
@@ -244,17 +244,17 @@ export function SecurityGroup({ data, idPrefix }: { data: SettingsIndexData; idP
 export function ExitGroup() {
 	const { t } = useI18n();
 	const pathname = usePathname();
+	const { signOut, pending, message } = useSignOut();
 	return (
 		<div>
 			<StoneGroup>
-				<form action={signOutOrNotice}>
-					<button
-						type="submit"
-						className="w-full text-left cursor-pointer hover:bg-selected active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
-					>
-						<CommandRow icon={<LogOut {...ICON} />} label={t.settings.signOut} trailing="none" />
-					</button>
-				</form>
+				<CommandRow
+					icon={<LogOut {...ICON} />}
+					label={t.settings.signOut}
+					trailing="none"
+					onClick={signOut}
+					disabled={pending}
+				/>
 				<CommandRow
 					icon={<Trash2 {...ICON} className="text-aka-ink" />}
 					label={t.settings.deleteAccount}
@@ -264,6 +264,11 @@ export function ExitGroup() {
 					current={isCurrent(pathname, "/impostazioni/elimina")}
 				/>
 			</StoneGroup>
+			{message && (
+				<p role="alert" className="mt-2 px-5 text-note text-aka-ink">
+					{message}
+				</p>
+			)}
 			{/* Una didascalia, non una riga: non si tocca e non fa niente (v2 §2). */}
 			<p className="mt-4 text-center text-caption text-muted">{fill(t.settings.version, { version: pkg.version })}</p>
 		</div>

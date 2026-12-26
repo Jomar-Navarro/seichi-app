@@ -133,9 +133,9 @@ export default function CommandRow({
 			</button>
 		);
 	}
-	// <span> e non <div>: una riga statica può stare dentro un <button> (es.
-	// «Esci»), che accetta solo phrasing content. Una riga con `href` spenta
-	// arriva qui: `aria-disabled` dice che c'è un comando e non si può usare.
+	// <span> e non <div>: una riga statica può stare anche dentro un <button>, che
+	// accetta solo phrasing content. Una riga con `href` spenta arriva qui:
+	// `aria-disabled` dice che c'è un comando e non si può usare.
 	return (
 		<span className={classes} aria-disabled={disabled || undefined}>
 			{content}
