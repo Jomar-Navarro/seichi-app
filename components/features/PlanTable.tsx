@@ -6,12 +6,13 @@ import type { PlanCategory } from "@/app/(main)/pianifica/plan-data";
 import { useI18n } from "./I18nProvider";
 import PlanAddMenu from "./PlanAddMenu";
 import PlanAmountCell from "./PlanAmountCell";
+import { useLimitText } from "./PlanRowSheet";
 import CategoryIcon from "@/components/UI/CategoryIcon";
 import ChoiceMenu from "@/components/UI/ChoiceMenu";
 import { InSheetLayer } from "@/components/UI/SheetLayer";
 import { ARM_MS } from "@/components/UI/useArmed";
 import { fill, formatMoney, formatNumber } from "@/lib/i18n/format";
-import { PLAN_ITEM_TYPES, type PlanRow, type PlanSide, type PlanType } from "@/lib/plan";
+import { otherLimit, PLAN_ITEM_TYPES, type PlanBudget, type PlanRow, type PlanSide, type PlanType } from "@/lib/plan";
 
 /* Per intero: lo scanner di Tailwind legge il testo, non il codice. */
 const ICON_TONE: Record<PlanType, string> = {
@@ -44,6 +45,8 @@ interface PlanTableProps extends RowHandlers {
 	rows: PlanRow[];
 	/** Tutte le righe del piano: una categoria entra una volta sola. */
 	planRows: PlanRow[];
+	/** Vuoto su un mese passato o se i budget non si sono letti. */
+	limits: PlanBudget[];
 	categories: PlanCategory[];
 	total: number;
 	percent?: Map<string, number | null>;
@@ -119,6 +122,7 @@ export default function PlanTable(props: PlanTableProps) {
 							draft={draftIds.has(row.id)}
 							share={share(percent?.get(row.id))}
 							error={errors[row.id]}
+							limit={otherLimit(row, props.limits)}
 							onChange={onChange}
 							onRemove={remove}
 							// Una riga senza nome se ne va senza gesto: il fuoco è già altrove.
@@ -173,11 +177,13 @@ interface TableRowProps extends RowHandlers {
 	draft: boolean;
 	share: string;
 	error?: string;
+	limit: PlanBudget | null;
 	onAbandon: (id: string) => void;
 }
 
-function TableRow({ row, income, draft, share, error, onChange, onRemove, onAbandon }: TableRowProps) {
+function TableRow({ row, income, draft, share, error, limit, onChange, onRemove, onAbandon }: TableRowProps) {
 	const { t } = useI18n();
+	const limitText = useLimitText();
 	const [amountError, setAmountError] = useState<string | null>(null);
 	const [typeAnchor, setTypeAnchor] = useState<HTMLElement | null>(null);
 	// Safari non dà il fuoco a un bottone toccato: il tocco dentro la riga si segna qui.
@@ -230,6 +236,7 @@ function TableRow({ row, income, draft, share, error, onChange, onRemove, onAban
 								onCommit={(label) => onChange(row.id, { label })}
 							/>
 						)}
+						{limit && <p className="text-caption text-muted tabular-nums">{limitText(limit)}</p>}
 						{message && (
 							<p role="alert" className="text-caption text-aka-ink">
 								{message}

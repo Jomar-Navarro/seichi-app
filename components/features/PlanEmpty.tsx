@@ -2,7 +2,7 @@
 
 import { Copy, Plus } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { copyPreviousPlan } from "@/app/(main)/pianifica/actions";
 import type { MonthPlan } from "@/app/(main)/pianifica/plan-data";
 import { useI18n } from "./I18nProvider";
@@ -18,10 +18,12 @@ interface PlanEmptyProps {
 	month: string;
 	previous: MonthPlan["previous"];
 	onStart: () => void;
+	/** La riga «Compila», il cui stato sta nella pagina. */
+	fillRow: ReactNode;
 }
 
 /** Un mese senza piano: si comincia da zero, o si copia quello prima. */
-export default function PlanEmpty({ month, previous, onStart }: PlanEmptyProps) {
+export default function PlanEmpty({ month, previous, onStart, fillRow }: PlanEmptyProps) {
 	const { t, locale } = useI18n();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -72,6 +74,7 @@ export default function PlanEmpty({ month, previous, onStart }: PlanEmptyProps) 
 						wrap
 					/>
 				)}
+				{fillRow}
 			</StoneGroup>
 			{error && <PlanError>{error}</PlanError>}
 		</section>

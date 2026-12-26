@@ -6,16 +6,21 @@ import { removePlanRow, savePlanRow } from "@/app/(main)/pianifica/actions";
 import type { MonthPlan, PlanCategory } from "@/app/(main)/pianifica/plan-data";
 import { useI18n } from "./I18nProvider";
 import PlanAddSheet from "./PlanAddSheet";
+import PlanBudgetSheet from "./PlanBudgetSheet";
 import PlanEmpty from "./PlanEmpty";
+import PlanFillRow, { PlanFillOutcome, usePlanFill } from "./PlanFillRow";
 import PlanGroup from "./PlanGroup";
 import PlanResult from "./PlanResult";
 import PlanRowSheet from "./PlanRowSheet";
 import PlanTable from "./PlanTable";
+import { useClientToday } from "./useClientNow";
+import { StoneGroup } from "@/components/UI/Surface";
 import { logClientError } from "@/lib/client-errors";
+import { fill, formatDate } from "@/lib/i18n/format";
 import { planSummary, withRow, type PlanRow, type PlanSide } from "@/lib/plan";
 import { newUuid } from "@/lib/uuid";
 
-type Sheet = { kind: "row"; row: PlanRow } | { kind: "add"; side: PlanSide };
+type Sheet = { kind: "row"; row: PlanRow } | { kind: "add"; side: PlanSide } | { kind: "budget" };
 type Change = { row: PlanRow } | { remove: string };
 type Patch = Partial<Pick<PlanRow, "label" | "type" | "amount">>;
 
@@ -23,8 +28,13 @@ type Patch = Partial<Pick<PlanRow, "label" | "type" | "amount">>;
  * Il piano del mese e i suoi pannelli. Anche il mese vuoto sta qui: il pannello aperto da
  * «Inizia da zero» resta montato quando la prima riga arriva nella pagina.
  */
-export default function PlanPageClient({ month, rows, previous, categories }: MonthPlan & { month: string }) {
-	const { t } = useI18n();
+export default function PlanPageClient({ month, rows, previous, categories, limits }: MonthPlan & { month: string }) {
+	const { t, locale } = useI18n();
+	const filling = usePlanFill(month);
+	// Il mese di oggi lo dice il browser: finché non c'è, né limiti né «Usa come budget».
+	const currentMonth = useClientToday()?.slice(0, 7) ?? null;
+	const current = currentMonth !== null && month >= currentMonth ? currentMonth : null;
+	const shownLimits = (current && limits) || [];
 	const [sheet, setSheet] = useState<Sheet | null>(null);
 	// Le righe come saranno: il risultato non aspetta il server.
 	const [shown, apply] = useOptimistic(rows, (all: PlanRow[], change: Change) =>
@@ -163,6 +173,7 @@ export default function PlanPageClient({ month, rows, previous, categories }: Mo
 						side={side}
 						rows={[...saved, ...drafts.filter((d) => d.side === side && !saved.some((r) => r.id === d.id))]}
 						planRows={shown}
+						limits={shownLimits}
 						categories={categories}
 						total={total}
 						percent={percent}
@@ -182,19 +193,54 @@ export default function PlanPageClient({ month, rows, previous, categories }: Mo
 	return (
 		<>
 			{shown.length === 0 && drafts.length === 0 ? (
-				<PlanEmpty month={month} previous={previous} onStart={() => setSheet({ kind: "add", side: "soldi" })} />
+				<PlanEmpty
+					month={month}
+					previous={previous}
+					onStart={() => setSheet({ kind: "add", side: "soldi" })}
+					fillRow={
+						<PlanFillRow
+							subtitle={fill(t.plan.fillSubtitle, { month: formatDate(`${month}-01`, locale, { month: "long" }) })}
+							busy={filling.busy}
+							onClick={() => void filling.run()}
+						/>
+					}
+				/>
 			) : (
 				<div className="mt-6 flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_clamp(320px,100%-684px,420px)] xl:items-start">
 					<div className="xl:col-start-2 xl:row-start-1 xl:sticky xl:top-9">
-						<PlanResult summary={summary} month={month} />
+						<PlanResult
+							summary={summary}
+							month={month}
+							onUseAsBudget={
+								current && limits && shown.some((r) => r.type === "spesa" && r.category_id !== null && r.amount > 0)
+									? () => setSheet({ kind: "budget" })
+									: undefined
+							}
+						/>
 					</div>
 					<div className="@container flex flex-col gap-8 min-w-0 xl:col-start-1 xl:row-start-1">
 						{group("soldi")}
 						{group("voci")}
+						<div className="flex flex-col gap-2">
+							<StoneGroup>
+								<PlanFillRow subtitle={t.plan.fillNote} busy={filling.busy} onClick={() => void filling.run()} />
+							</StoneGroup>
+							<PlanFillOutcome outcome={filling.outcome} />
+						</div>
 					</div>
 				</div>
 			)}
-			{sheet?.kind === "row" && <PlanRowSheet key={sheet.row.id} month={month} row={sheet.row} rows={shown} onClose={close} />}
+			{shown.length === 0 && drafts.length === 0 && (
+				<div className="mt-3 xl:max-w-2xl">
+					<PlanFillOutcome outcome={filling.outcome} />
+				</div>
+			)}
+			{sheet?.kind === "budget" && current && limits && (
+				<PlanBudgetSheet month={month} currentMonth={current} rows={shown} limits={limits} onClose={close} />
+			)}
+			{sheet?.kind === "row" && (
+				<PlanRowSheet key={sheet.row.id} month={month} row={sheet.row} rows={shown} limits={shownLimits} onClose={close} />
+			)}
 			{sheet?.kind === "add" && (
 				<PlanAddSheet key={sheet.side} month={month} side={sheet.side} rows={shown} categories={categories} onClose={close} />
 			)}
