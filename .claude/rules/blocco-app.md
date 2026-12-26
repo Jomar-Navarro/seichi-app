@@ -52,3 +52,6 @@ Storia: `docs/storia/fase-26a-pin`, `fase-26b-biometrico`, `issue-125-pin`,
 12. ⚠️ **Il PIN si toglie solo a sessione chiusa**: `useSignOut(clearPin)`, l'uscita
     di tutta l'app (`auth.md`, «Sessione e identità» 7). Perché: tolto prima,
     un'uscita non riuscita lasciava la sessione senza blocco (#301).
+13. ⚠️ **«Hai dimenticato il PIN?» chiude tutti gli account del dispositivo** (#292), non
+    solo l'attivo. Perché: il PIN li copre tutti, e chi rientra in uno troverebbe gli
+    altri aperti, senza PIN.

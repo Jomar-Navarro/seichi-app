@@ -207,6 +207,13 @@ export const en: Dictionary = {
 			"A PIN can no longer be set on a computer: your numbers would still be readable through the browser's developer tools, and here Seichi is protected by your system's screen lock. The one you have keeps working until you remove it.",
 	},
 
+	accountSwitch: {
+		sessionExpired: "This account's session has expired: sign in again.",
+		tooMany: "You already have five accounts on this device: remove one to add another.",
+		alreadyActive: "You’re already using this account.",
+		notOnDevice: "This account isn’t on this device.",
+	},
+
 	errors: {
 		notAuthenticated: "Not signed in",
 		nameRequired: "A name is required",

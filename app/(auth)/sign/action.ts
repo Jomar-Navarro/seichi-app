@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
-import { clearCurrencyCookie, getDictionary, syncPreferencesFromProfile } from "@/lib/i18n/server";
+import { clearCurrencyCookie, getDictionary } from "@/lib/i18n/server";
+import { afterSignIn } from "@/lib/after-sign-in";
 import { fill } from "@/lib/i18n/format";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
 import { SITE_URL } from "@/lib/site-url";
 import { authErrorMessage, logServerError } from "@/lib/errors";
-import { needsOnboarding, ONBOARDING_START } from "@/lib/onboarding";
+import { ONBOARDING_START } from "@/lib/onboarding";
 
 export async function login(_prevState: { error: string }, formData: FormData) {
 	const supabase = await createClient();
@@ -36,39 +37,8 @@ export async function login(_prevState: { error: string }, formData: FormData) {
 		};
 	}
 
-	if (user) {
-		/*
-		 * ⚠️ `maybeSingle()` e l'`error` letto: sono due domande diverse (#116).
-		 * "La riga non c'è" (utente precedente al trigger, mai passato dall'
-		 * onboarding) è un fatto, e porta a /start. "Non sono riuscito a leggerla"
-		 * no: con `.single()` e l'errore ignorato un guasto passeggero finiva in
-		 * `!profile?.currency` e mandava nell'onboarding un utente già configurato
-		 * — la strada che fino alla #116 portava a cancellargli tutti i dati. Nel
-		 * dubbio si entra nell'app, che rifà le proprie letture.
-		 */
-		const { data: profile, error: profileError } = await supabase
-			.from("profiles")
-			.select("currency, language")
-			.eq("id", user.id)
-			.maybeSingle();
-
-		if (profileError) {
-			logServerError("[login] lettura del profilo:", profileError.message);
-			redirect("/");
-		}
-
-		// `language` viaggia con la query che c'era già per il gate dell'onboarding
-		// (valuta NULL → /start; il layout di `(onboarding)` ne ha un altro, vedi lì):
-		// è il momento in cui la preferenza salvata sul profilo diventa la lingua di
-		// questa sessione, ed è ciò che la rende valida su un dispositivo nuovo.
-		// Lo stesso per la valuta (#171).
-		await syncPreferencesFromProfile(profile);
-		if (needsOnboarding(profile)) {
-			redirect(ONBOARDING_START);
-		}
-	}
-
-	redirect("/");
+	// Lingua, valuta e cancello dell'onboarding: lib/after-sign-in.ts.
+	redirect(user ? await afterSignIn(supabase, user.id, "login") : "/");
 }
 
 export async function signup(

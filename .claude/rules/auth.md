@@ -50,9 +50,9 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    `transactions.category_id` è in cascata, e la versione che cancellava e
    reinseriva ha portato via tutti i movimenti di un utente (#116). Il layout di
    `(onboarding)` che rimanda in home è una comodità, non la protezione.
-4. **Login e `/callback` leggono il profilo con `maybeSingle()` e guardano
-   l'errore**: «la riga non c'è» porta a `/start`, «non l'ho letta» porta in
-   home.
+4. **Login, `/callback` e cambio account passano da `afterSignIn()`**, che legge il
+   profilo con `maybeSingle()` e guarda l'errore: «la riga non c'è» porta a `/start`,
+   «non l'ho letta» porta in home.
 5. **`signup()` regge entrambe le configurazioni di *Confirm email***: senza
    sessione mostra «controlla l'email», con la sessione va a `/start`.
    `emailRedirectTo` punta a `/callback`.
@@ -117,6 +117,19 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
      la pagina se ne va con la sessione, e una frase nella conferma sparirebbe con lei.
 9. **Un dispositivo fatto uscire può restare dentro fino a un'ora**, e il testo lo dice.
    Perché: il token d'accesso si verifica in locale, e vale finché non scade.
+10. ⚠️ **Gli altri account del dispositivo stanno in `seichi-portachiavi`** (#292), un cookie
+    httpOnly coi loro refresh token: `lib/portachiavi.ts` e `lib/portachiavi-server.ts`.
+    - Il refresh token è una credenziale: mai nei log, mai in ciò che torna al client.
+    - Una chiave si rinnova solo col client usa e getta (`createDisposableClient()`).
+      Perché: se GoTrue la rifiuta e il token d'accesso dell'attivo è scaduto, il client dei
+      cookie toglie la sessione dell'attivo.
+    - Un refresh token vale una volta: il nuovo va nel cookie prima di ogni altro passo.
+    - Id ed email si prendono da GoTrue, mai dal cookie: è solo un'etichetta.
+    - Si toglie una chiave solo se la sessione è finita (`isEnded()`). Con la rete giù o
+      troppi tentativi resta: toglierla direbbe il falso.
+    - Togliere un account lo revoca sul server, non lo dimentica soltanto.
+11. **Il cambio account passa solo da `activate()`**, che toglie ciò che era
+    dell'account di prima. Un cookie nuovo che dipende dall'utente si aggiunge lì.
 
 ## Password, email, eliminazione
 
