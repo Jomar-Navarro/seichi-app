@@ -76,6 +76,8 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 1. **Due fonti, due tipi.**
    - `getProfileHeader()` legge le claims: è una fotografia, non espone né email
      né provider, e serve solo a disegnare.
+   - `getSidebarProfile()` ci aggiunge l'email delle claims, per la barra
+     laterale: può essere vecchia di un'ora, quindi mai per decidere (#295).
    - `getAccountContext()` e `requireLiveUser()` (`lib/auth.ts`) interrogano
      GoTrue: sono vivi, e servono a decidere.
    - `hasPasswordIdentity`, per la UI e per il server, viene dalla stessa fonte
@@ -111,7 +113,8 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    - `global` dopo il recupero della password e l'eliminazione dell'account;
    - `others` per «Esci dagli altri dispositivi», dopo `requireLiveUser()`. Perché: se
      questa sessione è già chiusa, auth-js legge il rifiuto come riuscito, e si direbbe
-     «Fatto» con gli altri ancora dentro.
+     «Fatto» con gli altri ancora dentro. Lo si dice su `/sign?sessione=chiusa`, perché
+     la pagina se ne va con la sessione, e una frase nella conferma sparirebbe con lei.
 9. **Un dispositivo fatto uscire può restare dentro fino a un'ora**, e il testo lo dice.
    Perché: il token d'accesso si verifica in locale, e vale finché non scade.
 10. ⚠️ **Gli altri account del dispositivo stanno in `seichi-portachiavi`** (#292), un cookie

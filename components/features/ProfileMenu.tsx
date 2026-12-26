@@ -2,11 +2,11 @@
 
 import { useState, useRef, useEffect, useId, type ReactNode } from "react";
 import Link from "next/link";
-import { Settings, LogOut, ChevronDown } from "lucide-react";
+import { Settings, LogOut, ChevronDown, SunMoon } from "lucide-react";
 import Avatar from "@/components/UI/Avatar";
 import MenuSurface from "@/components/UI/MenuSurface";
+import ThemePicker from "@/components/UI/ThemePicker";
 import { useDismissLayer } from "@/components/UI/useDialog";
-import ThemeToggle from "./ThemeToggle";
 import { useI18n } from "./I18nProvider";
 import { useSignOut } from "./useSignOut";
 
@@ -17,47 +17,24 @@ interface ProfileMenuProps {
 	/** Nome accanto all'avatar. */
 	name: string;
 	/**
-	 * Riga sopra il nome — solo `header`: il saluto per ora del giorno
-	 * (`HomeGreeting`), un componente perché l'ora è quella del browser.
+	 * Riga sopra il nome: il saluto per ora del giorno (`HomeGreeting`), un
+	 * componente perché l'ora è quella del browser.
 	 */
 	greeting?: ReactNode;
-	/** Riga sotto il nome — solo `sidebar` ("3 conti attivi"). */
-	subtitle?: string;
-	/**
-	 * Dove sta il menu, e quindi verso dove si apre.
-	 *
-	 * - `header` (default): il gruppo avatar+saluto+nome in cima alla home,
-	 *   pannello che si apre SOTTO, ancorato a sinistra.
-	 * - `sidebar` (issue #108): la card in fondo alla rail desktop, pannello
-	 *   che si apre SOPRA — sotto non c'è spazio, è il fondo dello schermo.
-	 *
-	 * ⚠️ Una variante e non un secondo menu: tema ed esci sono condivisi, e con
-	 * due copie la prossima voce aggiunta ne raggiungerebbe una sola — la
-	 * "migrazione a campione" che CLAUDE.md registra dalla Fase 18.
-	 *
-	 * L'unica differenza è voluta (issue #114): "Impostazioni" c'è solo in
-	 * `header`. Nella rail la voce sta già nella nav, a pochi centimetri, e due
-	 * ingressi alla stessa pagina sono uno di troppo. Sotto `lg:` invece la
-	 * bottom nav non ha Impostazioni e questo menu è l'unica strada: le due
-	 * varianti non si vedono mai insieme, quindi a ogni larghezza ne resta una.
-	 */
-	variant?: "header" | "sidebar";
 }
 
-export default function ProfileMenu({
-	initials,
-	avatarUrl,
-	name,
-	greeting,
-	subtitle,
-	variant = "header",
-}: ProfileMenuProps) {
+/**
+ * Il menu del profilo, in cima alla home del telefono: tema, Impostazioni ed «Esci».
+ * Sotto `lg:` è l'unica strada per Impostazioni, che nella barra in basso non c'è (#114).
+ * Sul computer le stesse tre cose stanno a vista nella barra laterale (#295).
+ */
+export default function ProfileMenu({ initials, avatarUrl, name, greeting }: ProfileMenuProps) {
 	const { t } = useI18n();
 	const [open, setOpen] = useState(false);
 	const ref = useRef<HTMLDivElement>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelId = useId();
-	const sidebar = variant === "sidebar";
+	const themeId = useId();
 
 	// «Esci» (#341). Lo stato dell'uscita sta qui e non nella tendina, che si
 	// smonta chiudendosi: l'esito può arrivare secondi dopo. Finché è in corso la
@@ -97,105 +74,6 @@ export default function ProfileMenu({
 		triggerRef.current?.focus();
 	});
 
-	// Il passaggio del mouse evidenzia le voci solo nella rail, che esiste solo
-	// da `lg:` in su, dove il puntatore è quasi sempre un mouse. La variante
-	// della home resta com'era: l'issue #108 non la ridisegna, la sostituisce
-	// con la rail sugli schermi larghi. (Sul touch non ci sarebbe comunque un
-	// `:hover` appiccicato al dito: in Tailwind v4 `hover:` è già dentro
-	// `@media (hover: hover)`.)
-	// ⚠️ `bg-surface`, non `bg-control`: in chiaro `--icon-btn-bg` è inchiostro
-	// al 7% e SCURISCE la voce sul pannello color carta — uno stato scavato, che
-	// si legge come disabilitato. `--surface` schiarisce in entrambi i temi,
-	// come l'hover delle voci della nav nella stessa rail (review post-merge #108).
-	const itemHover = sidebar ? "hover:bg-surface transition-colors" : "";
-
-	const items = (
-		<>
-			<ThemeToggle />
-			{!sidebar && (
-				<Link
-					href="/impostazioni"
-					onClick={() => setOpen(false)}
-					className="flex items-center gap-3 px-4 h-12 border-b border-subtle active:opacity-70"
-				>
-					<Settings size={16} className="text-secondary" />
-					<span className="text-sm font-medium">{t.profileMenu.settings}</span>
-				</Link>
-			)}
-			<button
-				type="button"
-				onClick={signOut}
-				disabled={pending}
-				className={`flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-70 disabled:opacity-50 ${itemHover}`}
-			>
-				<LogOut size={16} style={{ color: "var(--color-aka)" }} />
-				<span className="text-sm font-medium" style={{ color: "var(--ink-aka)" }}>
-					{t.profileMenu.signOut}
-				</span>
-			</button>
-			{message && (
-				<p role="alert" className="px-4 py-3 text-note text-aka-ink">
-					{message}
-				</p>
-			)}
-		</>
-	);
-
-	if (sidebar) {
-		return (
-			<div className="relative" ref={ref}>
-				{/* Come sulla home è la card INTERA ad aprire il menu, non il solo
-				    avatar. NIENTE aria-label, per la stessa ragione: il bottone
-				    contiene già nome e conteggio, e un'etichetta li sovrascriverebbe.
-				    ⚠️ issue #81 — anello (`ring-border`), non `border`: la card è
-				    arrotondata e `--border` è traslucido. Nessun `backdrop-filter`
-				    qui (la sfocatura è già della rail), quindi basta un livello. */}
-				<button
-					ref={triggerRef}
-					type="button"
-					onClick={toggle}
-					aria-haspopup="menu"
-					aria-expanded={shown}
-					aria-controls={shown ? panelId : undefined}
-					className="flex items-center gap-3 w-full h-14 px-3 rounded-inner surface-stone text-left cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
-				>
-					{/* Le misure del canvas A2 (Fase 30b): avatar tondo da 36, nome
-					    e conteggio in due righe, alto 56 come il segnaposto
-					    (`ProfileFooterSkeleton` in Sidebar.tsx). */}
-					<Avatar src={avatarUrl} initials={initials} size={36} />
-					<span className="min-w-0 flex-1 flex flex-col">
-						<span className="text-note font-semibold truncate">{name}</span>
-						{subtitle && <span className="text-caption font-normal text-muted truncate">{subtitle}</span>}
-					</span>
-					<ChevronDown size={16} strokeWidth={1.75} className="text-muted shrink-0" />
-				</button>
-
-				{shown && (
-					// SOPRA la card e largo quanto lei, cioè quanto il contenuto della
-					// rail. `box-shadow-ring` e non `modal-shadow-ring`: quella è
-					// un'ombra verso l'ALTO, tarata per un foglio il cui fondo è fuori
-					// schermo (vedi la 28d); un pannello che galleggia libero la vuole
-					// a caduta, che qui si posa sulla card da cui è uscito.
-					// ⚠️ I livelli (issue #81) li tiene `MenuSurface`.
-					// ⚠️ z-index: `z-50` vale DENTRO la rail, che è `fixed z-30` con
-					// `backdrop-filter` — un contesto di impilamento a sé. Verso il
-					// resto dell'app il pannello conta quindi come z-30: il modale
-					// transazione e i fogli (`z-50` alla radice) gli restano sopra.
-					<MenuSurface
-						id={panelId}
-						anchor={triggerRef}
-						className="absolute left-0 right-0 bottom-full mb-2 z-50"
-						radius="rounded-2xl"
-						surface="box-shadow-ring"
-						glass="bg-modal backdrop-blur-2xl"
-					>
-						{items}
-					</MenuSurface>
-				)}
-			</div>
-		);
-	}
-
 	return (
 		<div className="relative" ref={ref}>
 			{/* Nel mockup è l'intero gruppo avatar+nome ad aprire il menu, non il
@@ -231,12 +109,43 @@ export default function ProfileMenu({
 				<MenuSurface
 					id={panelId}
 					anchor={triggerRef}
-					className="absolute left-0 top-13 z-50 w-56"
+					className="absolute left-0 top-13 z-50 w-60"
 					radius="rounded-2xl"
 					surface="modal-shadow-ring"
 					glass="bg-modal backdrop-blur-2xl"
 				>
-					{items}
+					{/* Lo stesso controllo di Impostazioni e della barra laterale, a icone (#295). */}
+					<div className="flex items-center gap-3 pl-4 pr-2 h-14 border-b border-subtle">
+						<SunMoon size={16} className="text-secondary shrink-0" aria-hidden />
+						<span id={themeId} className="flex-1 text-sm font-medium">
+							{t.theme.label}
+						</span>
+						<ThemePicker variant="icons" labelledBy={themeId} />
+					</div>
+					<Link
+						href="/impostazioni"
+						onClick={() => setOpen(false)}
+						className="flex items-center gap-3 px-4 h-12 border-b border-subtle active:opacity-70"
+					>
+						<Settings size={16} className="text-secondary" />
+						<span className="text-sm font-medium">{t.profileMenu.settings}</span>
+					</Link>
+					<button
+						type="button"
+						onClick={signOut}
+						disabled={pending}
+						className="flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-70 disabled:opacity-50"
+					>
+						<LogOut size={16} style={{ color: "var(--color-aka)" }} />
+						<span className="text-sm font-medium" style={{ color: "var(--ink-aka)" }}>
+							{t.profileMenu.signOut}
+						</span>
+					</button>
+					{message && (
+						<p role="alert" className="px-4 py-3 text-note text-aka-ink">
+							{message}
+						</p>
+					)}
 				</MenuSurface>
 			)}
 		</div>

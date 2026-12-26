@@ -36,6 +36,10 @@ scelto, era il default della libreria.
   servizio risponde 403, e auth-js lo legge come «già uscito»: nessun errore, e gli altri sono ancora dentro. È proprio
   il caso di chi ha il telefono rubato, se il ladro ha toccato il comando per primo. Prima si chiede l'utente vivo, e la
   frase dice che gli altri non sono usciti.
+- **Quella frase nella conferma durava un istante.** Chiedendo l'utente vivo auth-js toglie dai cookie la sessione
+  finita, e con lei se ne va la pagina: Next la ridisegna, il proxy manda a `/sign`, e la conferma sparisce con ciò che
+  diceva. In locale lo scenario passava perché faceva in tempo a leggerla; in CI no, ed era l'app ad avere torto. Ora si
+  va a `/sign` apposta, e la frase sta lì sopra i campi, dove si può anche rientrare.
 - **«Fatto.» sotto il gruppo cadeva accanto a «Elimina il tuo account»**, e sembrava il suo esito. L'ha fatto vedere una
   foto, non uno scenario. Ora sta nella riga del comando.
 

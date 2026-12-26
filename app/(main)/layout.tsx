@@ -23,27 +23,26 @@ export default async function RootLayout({
 	children: React.ReactNode;
 }>) {
 	/*
-	 * Il footer della sidebar (issue #108) — avatar, nome, "N conti attivi" — e
+	 * Chi è entrato, in fondo alla sidebar (issue #108) — avatar, nome, email — e
 	 * il suo costo, deciso qui in chiaro.
 	 *
 	 * La promise NON si attende: parte qui e arriva alla Sidebar come prop, che
-	 * la legge con `use()` dentro un <Suspense> attorno al SOLO footer
+	 * la legge con `use()` dentro un <Suspense> attorno alla SOLA sua riga
 	 * (node_modules/next/dist/docs/01-app/01-getting-started/06-fetching-data.md,
-	 * "Streaming data with the `use` API"). Queste query non ritardano quindi
-	 * la pagina: nel caso peggiore il footer mostra il segnaposto per un istante.
+	 * "Streaming data with the `use` API"). La query non ritarda quindi la
+	 * pagina: nel caso peggiore la riga mostra il segnaposto per un istante.
 	 *
-	 * Quanto costa: una HEAD count su `accounts` più la lettura di `profiles`,
-	 * che però è CONDIVISA con la home via `cache()` (`loadProfileHeader` in
+	 * Quanto costa: la lettura di `profiles` (l'email viene dalle claims, senza
+	 * rete), che per di più è CONDIVISA con la home via `cache()` (`loadProfileHeader` in
 	 * lib/account.ts) — layout e pagina girano nello stesso render. E NON a ogni
 	 * vista: questo layout non si ri-renderizza nelle navigazioni lato client
 	 * (…/01-getting-started/03-layouts-and-pages.md: "On navigation, layouts
 	 * preserve state, remain interactive, and do not rerender"), ma solo al
 	 * caricamento completo, a `router.refresh()` e a `revalidatePath("/",
 	 * "layout")` — che quasi ogni mutazione di questa app chiama, comprese
-	 * quelle che cambiano ciò che il footer mostra (nome e foto in
-	 * `impostazioni/account/actions.ts`, creazione, archiviazione ed
-	 * eliminazione dei conti in `conti/actions.ts`): è ciò che lo tiene
-	 * fresco. Il costo è per render del LAYOUT, non per pagina vista.
+	 * quelle che cambiano ciò che la riga mostra (nome e foto in
+	 * `impostazioni/account/actions.ts`): è ciò che la tiene fresca. Il costo è
+	 * per render del LAYOUT, non per pagina vista.
 	 *
 	 * ⚠️ E SOLO dove la rail si vede. Fino alla review post-merge del #108 le
 	 * query partivano sempre, anche sul telefono, dove la rail è `hidden
