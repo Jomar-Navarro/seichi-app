@@ -217,6 +217,7 @@ Quella della home, **senza voce attiva**: Impostazioni non è nella barra.
 | **budget non letto** | i tre valori diventano «—», il campo è spento, e sotto il gruppo la frase aka «Non è stato possibile leggere il budget. Riprova.» |
 | **conteggio categorie non letto** | il valore della riga Categorie dice «Non disponibile», mai «0» (#124) |
 | **salvataggio fallito** (tema, lingua, valuta, limite) | sotto il gruppo, la frase aka del dizionario, e il valore torna quello di prima |
+| **«Esci» non riuscito** | si resta nella pagina; sotto l'ultimo gruppo la frase aka dice la causa, il servizio che non risponde o la connessione che manca, e «Esci» si può ritoccare (#341) |
 | **job fermo** | la riga d'avviso in cima (§3) |
 
 ## 5. Sul computer (1440 px)

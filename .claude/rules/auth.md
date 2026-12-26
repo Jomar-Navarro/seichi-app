@@ -23,12 +23,14 @@ paths:
   - "lib/errors.ts"
   - "components/LoginForm.tsx"
   - "components/SignUpForm.tsx"
+  - "components/features/useSignOut.ts"
   - "proxy.ts"
 ---
 
 # Accesso, sessione, onboarding
 
 Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
+`issue-341-esci` (l'uscita che dice quando non riesce),
 `costo-richieste-supabase` (claims e header di cache),
 `issue-043-ricostruzione-schema` (`currency`), `issue-124-errori`,
 `issue-294-onboarding-a-meta`.
@@ -92,6 +94,12 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    - una rotta pubblica nuova va in `PUBLIC_PATHS`;
    - le richieste che il browser fa da sé (manifest, icone, service worker) si
      escludono dal matcher, ancorate al confine di segmento.
+7. ⚠️ **Si esce solo con `useSignOut()`, che chiama la route `/auth/signout`: mai
+   una server action.** La route risponde 503 se la sessione resta, e allora lo si
+   dice. Perché: a sessione già finita il proxy rimanda a `/welcome` la POST di
+   un'action, Next lo legge come un errore, e l'app diceva che l'uscita non era
+   riuscita a chi era già fuori; senza rete l'action resta in sospeso ed esce da sé
+   al ritorno; dopo un deploy non esiste più (#301, #341).
 
 ## Password, email, eliminazione
 
