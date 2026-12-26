@@ -2,12 +2,11 @@
  * Se su questo dispositivo la sidebar desktop si VEDE (review post-merge
  * dell'issue #108).
  *
- * Il footer della sidebar — avatar, nome, "N conti attivi" — costa due query
- * (`profiles` e il conteggio dei conti), e le paga ogni render del layout di
- * `(main)`: il caricamento completo e ogni `revalidatePath("/", "layout")`,
- * cioè ogni movimento salvato. Ma la rail è `hidden lg:flex`: sul telefono le
- * query giravano per un footer che nessuno vede, e la `profiles` era condivisa
- * con la pagina solo sulla home.
+ * Chi è entrato, in fondo alla barra — avatar, nome, email — costa la lettura
+ * di `profiles`, e la paga ogni render del layout di `(main)`: il caricamento
+ * completo e ogni `revalidatePath("/", "layout")`, cioè ogni movimento salvato.
+ * Ma la rail è `hidden lg:flex`: sul telefono la lettura girava per una riga che
+ * nessuno vede, e solo sulla home era condivisa con la pagina.
  *
  * ⚠️ Il server NON sa quanto è larga la finestra: la larghezza è una proprietà
  * del browser e non viaggia negli header. È il caso del secondo cookie del
@@ -15,11 +14,10 @@
  * scrive il client, che la conosce, e il server la legge alla richiesta
  * successiva.
  *
- * ⚠️ Cookie ASSENTE = sidebar visibile, cioè si fanno le query. È il
- * comportamento di prima, e sbagliare in questo verso costa due query una
- * volta sola — la prima visita da un telefono, dopo la quale il client scrive
+ * ⚠️ Cookie ASSENTE = sidebar visibile, cioè si legge. È il comportamento di
+ * prima, e sbagliare in questo verso costa una lettura una volta sola — la prima visita da un telefono, dopo la quale il client scrive
  * "0". Sbagliare nell'altro verso lascerebbe la rail di un desktop senza
- * footer fino al render successivo.
+ * quella riga fino al render successivo.
  *
  * Questo modulo non importa `next/headers`: lo usano sia il layout (lettura)
  * sia la sidebar (scrittura).

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/motion";
 import { FRAME_SECONDS, springAt, springFrameCount, type Spring } from "@/lib/spring";
 
@@ -57,8 +57,15 @@ export default function Pebble({ index, axis, size, shape, className }: PebblePr
 	const moving = useRef<Moving | null>(null);
 	const shown = useRef(index);
 
-	// Dove sta quando nessuna voce è scelta non importa: è trasparente.
-	const at = index ?? 0;
+	/*
+	 * Senza voce scelta resta dov'era: sta SFUMANDO, quindi si vede ancora. Tornando a zero,
+	 * passando a una voce di un altro elenco (nella barra laterale, Impostazioni) compariva
+	 * un'ombra sulla prima voce (#295). `setState` durante il render, non in un effetto: è
+	 * la forma di React per ricordare un valore di prima.
+	 */
+	const [last, setLast] = useState(index ?? 0);
+	if (index !== null && index !== last) setLast(index);
+	const at = index ?? last;
 
 	useLayoutEffect(() => {
 		const from = shown.current;

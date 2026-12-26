@@ -179,7 +179,9 @@ test("@desktop anche nella barra laterale la voce si accende al tocco", async ({
 	await open(page, "/?conto=");
 	const held = await holdNavigations(page);
 	await bar(page).getByRole("link", { name: "Investimenti" }).click();
-	await expect.poll(() => pebble(page)).toEqual(still(4));
+	// 4,5 e non 4: Investimenti è la prima voce del secondo gruppo, e la linea fra
+	// i due occupa mezzo passo (#295). Il ciottolo si misura in voci.
+	await expect.poll(() => pebble(page)).toEqual(still(4.5));
 	expect(held.waiting()).toBeGreaterThan(0);
 	await expect(page).toHaveURL(/\/\?conto=$/);
 	await held.release();
