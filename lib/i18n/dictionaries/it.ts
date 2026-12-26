@@ -268,7 +268,6 @@ export const it = {
 		tryAgain: "Riprova.",
 		forgotPin: "Hai dimenticato il PIN?",
 		signOutAndReset: "Esci e accedi di nuovo",
-		signOutFailed: "Non è stato possibile uscire. Controlla la connessione e riprova.",
 		deleteKey: "Cancella",
 
 		/** Fase 26b — aria-label del tasto biometrico dentro la tastiera PIN

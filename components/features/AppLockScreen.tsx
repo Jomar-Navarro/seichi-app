@@ -19,6 +19,7 @@ import {
 	verifyBiometric,
 } from "@/lib/app-lock";
 import { logClientError } from "@/lib/client-errors";
+import { isNetworkFailure } from "@/lib/network-failure";
 
 /**
  * Schermata di sblocco (Fase 26a) — velo a schermo intero, montato da
@@ -144,7 +145,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 	// pagina nuova. Un altro render troverebbe il PIN appena tolto, e il velo
 	// direbbe «il PIN non c'è più».
 	const [signingOut, setSigningOut] = useState(false);
-	const [signOutFailed, setSignOutFailed] = useState(false);
+	const [signOutError, setSignOutError] = useState<string | null>(null);
 	const [biometricBusy, setBiometricBusy] = useState(false);
 
 	// `hasBiometricCredential()` legge `localStorage`: non esiste sul server,
@@ -217,7 +218,7 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 		// correrebbe contro di lui (29f).
 		if (accepted) return;
 		setSigningOut(true);
-		setSignOutFailed(false);
+		setSignOutError(null);
 		try {
 			const res = await fetch("/auth/signout", {
 				method: "POST",
@@ -232,7 +233,9 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 			// ⚠️ Sessione forse ancora aperta: il PIN resta.
 			logClientError("[app-lock] uscita:", e);
 			flushSync(() => {
-				setSignOutFailed(true);
+				// Due cause, due frasi (#341): la rete che manca, o il servizio che
+				// non risponde (un 503, una risposta inattesa, i dieci secondi).
+				setSignOutError(isNetworkFailure(e) ? t.settings.signOutOffline : t.settings.signOutServiceDown);
 				setSigningOut(false);
 			});
 			// Da spento aveva perso il fuoco, finito su `body`.
@@ -251,9 +254,9 @@ export default function AppLockScreen({ onUnlock }: { onUnlock: () => void }) {
 			<Button variant="secondary" onClick={(e) => forgotPin(e.currentTarget)} disabled={signingOut}>
 				{signingOut ? "…" : t.appLock.signOutAndReset}
 			</Button>
-			{signOutFailed && (
+			{signOutError && (
 				<p role="alert" className="mt-3 text-note text-aka-ink text-center">
-					{t.appLock.signOutFailed}
+					{signOutError}
 				</p>
 			)}
 		</>
