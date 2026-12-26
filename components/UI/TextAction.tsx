@@ -27,8 +27,8 @@ type TextActionProps =
 			onClick?: undefined;
 			submit?: undefined;
 	  })
-	/** Il comando di un `<form action>`: funziona anche prima dell'idratazione. */
-	| (CommonProps & { submit: true; href?: undefined; onClick?: undefined })
+	/** Il comando di un `<form>`: funziona anche prima dell'idratazione. */
+	| (CommonProps & { submit: true; disabled?: boolean; href?: undefined; onClick?: undefined; describedBy?: undefined })
 	| (CommonProps & {
 			href?: undefined;
 			submit?: undefined;
@@ -58,16 +58,9 @@ export default function TextAction(props: TextActionProps) {
 			</Link>
 		);
 	}
-	if (props.submit) {
-		return (
-			<button type="submit" className={`${classes} cursor-pointer`}>
-				{children}
-			</button>
-		);
-	}
 	return (
 		<button
-			type="button"
+			type={props.submit ? "submit" : "button"}
 			onClick={props.onClick}
 			disabled={props.disabled}
 			aria-describedby={props.describedBy}

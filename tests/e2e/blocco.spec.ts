@@ -102,9 +102,10 @@ async function forgetPin(page: Page) {
  * l'uscita che non riusciva (offline, o dopo un deploy, che la rifiuta sempre)
  * il PIN spariva e la sessione no: chi aveva il telefono in mano entrava.
  *
- * Controprova: in `forgotPin()` (`AppLockScreen`) chiamare `clearPin()` prima
- * del `fetch`: cadono i due scenari dell'uscita non riuscita, col velo che dice
- * «il PIN non c'è più». E togliere il controllo su `res.type`: cade quello col 503.
+ * Controprova: in `forgotPin()` (`AppLockScreen`) chiamare `clearPin()` prima di
+ * `signOut()`: cadono i due scenari dell'uscita non riuscita, col velo che dice
+ * «il PIN non c'è più». E in `useSignOut` togliere il controllo su `res.type`: cade
+ * quello col 503.
  */
 test("«Hai dimenticato il PIN?» esce anche se ogni server action è rifiutata", async ({ page, account }) => {
 	await lockedApp(page, account);
@@ -123,17 +124,18 @@ test("«Hai dimenticato il PIN?» esce anche se ogni server action è rifiutata"
 });
 
 // Le due strade del fallimento: la rete che non c'è (`fetch` rigetta) e la
-// route che risponde di no, che è la difesa per il servizio giù.
-for (const [caso, guasto] of [
-	["la rete non c'è", (route: Route) => route.abort()],
-	["la route risponde 503", (route: Route) => route.fulfill({ status: 503 })],
+// route che risponde di no, che è la difesa per il servizio giù. Due cause, due
+// frasi (#341). Controprova: in `useSignOut` dare a entrambe la stessa frase.
+for (const [caso, guasto, frase] of [
+	["la rete non c'è", (route: Route) => route.abort(), "Non è stato possibile uscire: serve la connessione."],
+	["la route risponde 503", (route: Route) => route.fulfill({ status: 503 }), "Non è stato possibile uscire: il servizio non risponde."],
 ] as const) {
 	test(`se l'uscita non riesce (${caso}) il PIN resta, e lo si dice`, async ({ page, account }) => {
 		await lockedApp(page, account);
 		await page.route("**/auth/signout", guasto);
 
 		await forgetPin(page);
-		await expect(page.getByRole("alert").filter({ hasText: "Non è stato possibile uscire" })).toBeInViewport();
+		await expect(page.getByRole("alert").filter({ hasText: frase })).toBeInViewport();
 		await expect(page.getByRole("button", { name: "Esci e accedi di nuovo" })).toBeFocused();
 		await expect(veil(page)).toBeVisible();
 		expect(await pinStored(page)).toBe("123456");

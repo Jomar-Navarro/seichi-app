@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 /**
- * L'uscita con un indirizzo fisso (#301). La usa «Hai dimenticato il PIN?»
- * (`AppLockScreen`): l'indirizzo di una server action cambia a ogni deploy,
- * questo no.
+ * L'uscita, con un indirizzo fisso (#301): quello di una server action cambia a
+ * ogni deploy, questo no. La chiama `useSignOut()`, o il browser da sé quando «Esci»
+ * si tocca prima dell'idratazione (#341): il rimando a `/sign` è per lui.
  *
  * ⚠️ Deve dire se è riuscita, perché chi chiama toglie il PIN solo allora. Se
  * `signOut()` restituisce `error` (il servizio non risponde) la sessione resta

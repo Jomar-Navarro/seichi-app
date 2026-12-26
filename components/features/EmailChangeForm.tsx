@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
 import { Lock, Mail } from "lucide-react";
 import PasswordInput from "@/components/UI/PasswordInput";
 import StatusScreen from "@/components/UI/StatusScreen";
@@ -10,6 +11,8 @@ import {
 	verifyCurrentPassword,
 } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { useIsOffline } from "@/components/features/useIsOffline";
+import { logClientError } from "@/lib/client-errors";
 
 type Step = "identity" | "newEmail" | "sent";
 
@@ -20,26 +23,43 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 	const [newEmail, setNewEmail] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const isOffline = useIsOffline();
+	// Senza rete un'action già partita non fallisce, aspetta: lo si dice qui, dove si è toccato.
+	const message = pending && isOffline ? t.account.offline.dropped : error;
 
 	function handleIdentity() {
+		if (isOffline) return setError(t.account.offline.needed);
 		setError(null);
 		startTransition(async () => {
-			const result = await verifyCurrentPassword(password);
-			if ("error" in result) setError(result.error);
-			else setStep("newEmail");
+			try {
+				const result = await verifyCurrentPassword(password);
+				if ("error" in result) setError(result.error);
+				else setStep("newEmail");
+			} catch (e) {
+				unstable_rethrow(e);
+				logClientError("[account] verifica della password:", e);
+				if (!unstable_isUnrecognizedActionError(e)) setError(t.account.email.verifyNoAnswer);
+			}
 		});
 	}
 
 	function handleSubmit() {
+		if (isOffline) return setError(t.account.offline.needed);
 		setError(null);
 		startTransition(async () => {
-			// La password viene rimandata al server: il passo 1 non lascia uno
-			// stato di cui il server possa fidarsi.
-			const result = await requestEmailChange(newEmail, password);
-			if ("error" in result) setError(result.error);
-			else {
-				setPassword("");
-				setStep("sent");
+			try {
+				// La password viene rimandata al server: il passo 1 non lascia uno
+				// stato di cui il server possa fidarsi.
+				const result = await requestEmailChange(newEmail, password);
+				if ("error" in result) setError(result.error);
+				else {
+					setPassword("");
+					setStep("sent");
+				}
+			} catch (e) {
+				unstable_rethrow(e);
+				logClientError("[account] cambio dell'email:", e);
+				if (!unstable_isUnrecognizedActionError(e)) setError(t.account.email.requestNoAnswer);
 			}
 		});
 	}
@@ -73,12 +93,13 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 					placeholder={t.account.email.password}
 					icon={<Lock size={18} className="shrink-0" />}
 					autoComplete="current-password"
-					invalid={Boolean(error)}
+					// Solo per la password sbagliata: con la rete che manca si controllerebbe la cosa sana.
+					invalid={error === t.errors.wrongPassword}
 				/>
 
-				{error && (
-					<p className="text-xs text-center mb-3" style={{ color: "var(--ink-aka)" }}>
-						{error}
+				{message && (
+					<p role="alert" className="text-xs text-center mb-3 text-aka-ink">
+						{message}
 					</p>
 				)}
 
@@ -111,9 +132,9 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 				/>
 			</div>
 
-			{error && (
-				<p className="text-xs text-center mb-3" style={{ color: "var(--ink-aka)" }}>
-					{error}
+			{message && (
+				<p role="alert" className="text-xs text-center mb-3 text-aka-ink">
+					{message}
 				</p>
 			)}
 

@@ -1,11 +1,9 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { isCurrency, normalizeLocale } from "@/lib/i18n/config";
-import { clearCurrencyCookie, setCurrencyCookie, setLocaleCookie } from "@/lib/i18n/server";
+import { setCurrencyCookie, setLocaleCookie } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/format";
 import { genericError } from "@/lib/errors";
 import { isIconId } from "@/lib/icon-library";
@@ -237,12 +235,4 @@ export async function updatePreferences(currency: string, language: string) {
 	await setCurrencyCookie(currency);
 	revalidatePath("/", "layout");
 	return { success: true };
-}
-
-export async function signOut() {
-	const supabase = await createClient();
-	await supabase.auth.signOut();
-	// La valuta è dei dati di chi esce, non del dispositivo (#171).
-	await clearCurrencyCookie();
-	redirect("/welcome");
 }

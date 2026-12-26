@@ -146,7 +146,6 @@ export const en: Dictionary = {
 		tryAgain: "Try again.",
 		forgotPin: "Forgot your PIN?",
 		signOutAndReset: "Sign out and sign in again",
-		signOutFailed: "Couldn't sign you out. Check your connection and try again.",
 		deleteKey: "Delete",
 
 		unlockWithBiometric: "Unlock with biometrics",
@@ -1567,6 +1566,9 @@ export const en: Dictionary = {
 			sentTitle: "Check your email",
 			sentDescription:
 				"We've sent you a confirmation link. For security, Supabase may also ask you to confirm from your current inbox: the change only takes effect afterwards.",
+			verifyNoAnswer: "The service didn't respond. Try again in a few minutes.",
+			requestNoAnswer:
+				"The service didn't respond: we don't know whether the request was sent. Check your inbox, and if there's no link, try again.",
 		},
 
 		password: {
@@ -1576,6 +1578,8 @@ export const en: Dictionary = {
 			update: "Update password",
 			updating: "Updating…",
 			updatedTitle: "Password updated",
+			noAnswer:
+				"The service didn't respond: we don't know whether your password changed. If the current one is no longer accepted, the new one is in place.",
 		},
 
 		passwordCommon: {
@@ -1598,6 +1602,12 @@ export const en: Dictionary = {
 			emailPlaceholder: "your email address",
 			deleteForever: "Delete permanently",
 			deleting: "Deleting…",
+			noAnswer: "The service didn't respond: we don't know whether your account was deleted. Try again in a few minutes.",
+		},
+
+		offline: {
+			needed: "This needs a connection. Try again when you're back online.",
+			dropped: "The connection dropped. We'll try again as soon as it's back.",
 		},
 	},
 
@@ -1678,6 +1688,8 @@ export const en: Dictionary = {
 		providers: { google: "Google", facebook: "Facebook" },
 		version: "Seichi · version {version}",
 		signOut: "Sign out",
+		signOutServiceDown: "You're still signed in: the service isn't responding. Try again in a few minutes.",
+		signOutOffline: "You're still signed in: signing out needs a connection. Try again when you're back online.",
 		deleteAccount: "Delete your account",
 
 		preferences: {

@@ -268,7 +268,6 @@ export const it = {
 		tryAgain: "Riprova.",
 		forgotPin: "Hai dimenticato il PIN?",
 		signOutAndReset: "Esci e accedi di nuovo",
-		signOutFailed: "Non è stato possibile uscire. Controlla la connessione e riprova.",
 		deleteKey: "Cancella",
 
 		/** Fase 26b — aria-label del tasto biometrico dentro la tastiera PIN
@@ -2535,6 +2534,13 @@ export const it = {
 			sentTitle: "Controlla la tua email",
 			sentDescription:
 				"Ti abbiamo inviato un link di conferma. Per sicurezza Supabase può chiedere la conferma anche dalla casella attuale: il cambio diventa effettivo solo dopo.",
+			/**
+			 * L'action è fallita senza rispondere (#341): può avere agito o no, e le
+			 * due frasi non lo affermano.
+			 */
+			verifyNoAnswer: "Il servizio non ha risposto. Riprova fra qualche minuto.",
+			requestNoAnswer:
+				"Il servizio non ha risposto: non sappiamo se la richiesta è partita. Controlla la posta e, se non trovi il link, riprova.",
 		},
 
 		password: {
@@ -2544,6 +2550,8 @@ export const it = {
 			update: "Aggiorna password",
 			updating: "Aggiornamento…",
 			updatedTitle: "Password aggiornata",
+			noAnswer:
+				"Il servizio non ha risposto: non sappiamo se la password è cambiata. Se quella attuale non viene più accettata, vale la nuova.",
 		},
 
 		/** Testo delle password, condiviso con il recupero pre-login. */
@@ -2569,6 +2577,16 @@ export const it = {
 			emailPlaceholder: "il tuo indirizzo email",
 			deleteForever: "Elimina definitivamente",
 			deleting: "Eliminazione…",
+			noAnswer: "Il servizio non ha risposto: non sappiamo se l'account è stato eliminato. Riprova fra qualche minuto.",
+		},
+
+		/** Accanto al bottone di password, email ed eliminazione (#341). */
+		offline: {
+			/** Toccato senza rete: non è partito niente, né partirà da sé. «Qui», perché l'avviso
+			 *  «Sei offline» dice che ciò che si salva aspetta. */
+			needed: "Qui serve la connessione. Riprova quando torna la rete.",
+			/** La rete è caduta a richiesta partita: al ritorno la ripete Next. */
+			dropped: "La connessione è caduta. Appena torna, riproviamo noi.",
 		},
 	},
 
@@ -2704,6 +2722,13 @@ export const it = {
 		/** La didascalia in fondo alla pagina: non è una riga, non si tocca (v2 §2). */
 		version: "Seichi · versione {version}",
 		signOut: "Esci",
+		/**
+		 * «Esci» non riuscito, da ogni punto dell'app (#341): la sessione resta. Due
+		 * cause, due frasi (lezione 8): il servizio che non risponde, e il dispositivo
+		 * senza rete. Non «Non sei uscito», che ha un genere.
+		 */
+		signOutServiceDown: "Non è stato possibile uscire: il servizio non risponde. Riprova fra qualche minuto.",
+		signOutOffline: "Non è stato possibile uscire: serve la connessione. Riprova quando torna la rete.",
 		deleteAccount: "Elimina il tuo account",
 
 		preferences: {

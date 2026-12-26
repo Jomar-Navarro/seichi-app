@@ -7,8 +7,8 @@ import Avatar from "@/components/UI/Avatar";
 import MenuSurface from "@/components/UI/MenuSurface";
 import { useDismissLayer } from "@/components/UI/useDialog";
 import ThemeToggle from "./ThemeToggle";
-import { signOutOrNotice } from "./signOutOrNotice";
 import { useI18n } from "./I18nProvider";
+import { useSignOut } from "./useSignOut";
 
 interface ProfileMenuProps {
 	initials: string;
@@ -59,16 +59,31 @@ export default function ProfileMenu({
 	const panelId = useId();
 	const sidebar = variant === "sidebar";
 
+	// «Esci» (#341). Lo stato dell'uscita sta qui e non nella tendina, che si
+	// smonta chiudendosi: l'esito può arrivare secondi dopo. Finché è in corso la
+	// tendina resta aperta e niente la chiude, né Esc, né un tocco fuori, né il
+	// comando che l'ha aperta. A uscita non riuscita resta, con la sua frase, e si
+	// chiude come sempre.
+	const { signOut, pending, message, dismiss } = useSignOut();
+	const shown = open || pending;
+	function toggle() {
+		if (pending) return;
+		// La frase è dell'uscita di prima: a tendina riaperta «il servizio non
+		// risponde» può non essere più vero.
+		if (!open) dismiss();
+		setOpen(!open);
+	}
+
 	// L'ascoltatore esiste SOLO a menu aperto: chiuso non c'è niente da
 	// intercettare.
 	useEffect(() => {
-		if (!open) return;
+		if (!shown || pending) return;
 		function onClick(e: MouseEvent) {
 			if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
 		}
 		document.addEventListener("mousedown", onClick);
 		return () => document.removeEventListener("mousedown", onClick);
-	}, [open]);
+	}, [shown, pending]);
 
 	// Esc chiude e riporta il fuoco sul bottone che l'ha aperto: senza, chi
 	// naviga da tastiera resterebbe con il fuoco su una voce appena smontata,
@@ -76,7 +91,8 @@ export default function ProfileMenu({
 	// Dalla #165 passa dalla pila comune degli strati, come ogni altro menu: con
 	// i pannelli che ora ascoltano Esc anche loro, due ascoltatori separati
 	// chiuderebbero tutto ciò che è aperto con un tasto solo.
-	useDismissLayer(open, () => {
+	useDismissLayer(shown, () => {
+		if (pending) return;
 		setOpen(false);
 		triggerRef.current?.focus();
 	});
@@ -106,17 +122,22 @@ export default function ProfileMenu({
 					<span className="text-sm font-medium">{t.profileMenu.settings}</span>
 				</Link>
 			)}
-			<form action={signOutOrNotice}>
-				<button
-					type="submit"
-					className={`flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-70 ${itemHover}`}
-				>
-					<LogOut size={16} style={{ color: "var(--color-aka)" }} />
-					<span className="text-sm font-medium" style={{ color: "var(--ink-aka)" }}>
-						{t.profileMenu.signOut}
-					</span>
-				</button>
-			</form>
+			<button
+				type="button"
+				onClick={signOut}
+				disabled={pending}
+				className={`flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-70 disabled:opacity-50 ${itemHover}`}
+			>
+				<LogOut size={16} style={{ color: "var(--color-aka)" }} />
+				<span className="text-sm font-medium" style={{ color: "var(--ink-aka)" }}>
+					{t.profileMenu.signOut}
+				</span>
+			</button>
+			{message && (
+				<p role="alert" className="px-4 py-3 text-note text-aka-ink">
+					{message}
+				</p>
+			)}
 		</>
 	);
 
@@ -132,10 +153,10 @@ export default function ProfileMenu({
 				<button
 					ref={triggerRef}
 					type="button"
-					onClick={() => setOpen((o) => !o)}
+					onClick={toggle}
 					aria-haspopup="menu"
-					aria-expanded={open}
-					aria-controls={open ? panelId : undefined}
+					aria-expanded={shown}
+					aria-controls={shown ? panelId : undefined}
 					className="flex items-center gap-3 w-full h-14 px-3 rounded-inner surface-stone text-left cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 				>
 					{/* Le misure del canvas A2 (Fase 30b): avatar tondo da 36, nome
@@ -149,7 +170,7 @@ export default function ProfileMenu({
 					<ChevronDown size={16} strokeWidth={1.75} className="text-muted shrink-0" />
 				</button>
 
-				{open && (
+				{shown && (
 					// SOPRA la card e largo quanto lei, cioè quanto il contenuto della
 					// rail. `box-shadow-ring` e non `modal-shadow-ring`: quella è
 					// un'ombra verso l'ALTO, tarata per un foglio il cui fondo è fuori
@@ -182,14 +203,14 @@ export default function ProfileMenu({
 			<button
 				ref={triggerRef}
 				type="button"
-				onClick={() => setOpen((o) => !o)}
+				onClick={toggle}
 				className="flex items-center gap-3 p-1 -m-1 cursor-pointer active:opacity-70 rounded-2xl"
 				// NIENTE aria-label: il bottone contiene già nome e saluto, e un
 				// label lo sovrascriverebbe — uno screen reader leggerebbe "Profilo"
 				// al posto di "Bentornato, <nome>".
 				aria-haspopup="menu"
-				aria-expanded={open}
-				aria-controls={open ? panelId : undefined}
+				aria-expanded={shown}
+				aria-controls={shown ? panelId : undefined}
 			>
 				{/* Le misure della v2 (Fase 30b): avatar da 44, il saluto in testo
 				    secondario, il nome come un titolo di sezione. */}
@@ -203,7 +224,7 @@ export default function ProfileMenu({
 				</span>
 			</button>
 
-			{open && (
+			{shown && (
 				// Ancorato a sinistra, il lato da cui parte il trigger: altrimenti
 				// sulla Home il pannello uscirebbe dallo schermo.
 				// ⚠️ I livelli (issue #81) li tiene `MenuSurface`.

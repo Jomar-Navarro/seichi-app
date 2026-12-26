@@ -21,8 +21,8 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *        sull'annotazione che il server ha rifiutato;
  *   r5 · `usePendingNotes()` senza `savedIds` in `TripDetailClient`: lo stesso, sull'annotazione riproposta;
  *   r6 · `getOfflineNotes()` che legge le annotazioni di chiunque: cade «un altro account»;
- *   r7 · `ClearOfflineBookmark` tolto da `/welcome` e `/sign`: lo stesso, sulla pagina senza
- *        rete dopo l'uscita;
+ *   r7 · `ClearOfflineBookmark` tolto da `/welcome`: cade «con l'account», sul segnalibro. Dopo
+ *        «Esci» lo toglie già `useSignOut()`, e lo prova `uscita.spec.ts`;
  *   r8 · il pannello dentro l'avviso di `PwaStatus`: cade «la rete cade con l'app aperta»,
  *        quando la rete torna;
  *   r9 · `|| disconnected` tolto da `PwaStatus`: lo stesso, sull'avviso che sparisce;
@@ -366,7 +366,7 @@ test("con l'account se ne vanno le sue annotazioni, e solo quelle; con un guasto
 	const path = "**/impostazioni/elimina";
 	await page.route(path, (route) => (route.request().method() === "POST" ? route.fulfill({ status: 500, body: "" }) : route.fallback()));
 	await remove();
-	await expect(page.getByText("Non è stato possibile caricare la pagina.")).toBeVisible();
+	await expect(page.getByRole("alert").filter({ hasText: "non sappiamo se l'account è stato eliminato" })).toBeVisible();
 	expect(await stored(page, notesKey(account.id)), "l'account c'è ancora").not.toBeNull();
 	await page.unroute(path);
 
@@ -374,6 +374,7 @@ test("con l'account se ne vanno le sue annotazioni, e solo quelle; con un guasto
 	await page.waitForURL(/\/welcome/);
 	expect(await stored(page, notesKey(account.id))).toBeNull();
 	expect(await stored(page, notesKey(someone))).not.toBeNull();
+	await expect.poll(() => stored(page, BOOKMARK), "nessuno può più annotare").toBeNull();
 });
 
 test.describe("senza JavaScript", () => {

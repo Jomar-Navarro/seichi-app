@@ -16,6 +16,7 @@ paths:
   - "lib/offline-notes*.ts"
   - "components/features/Offline*.tsx"
   - "components/features/useOfflineNotes.ts"
+  - "components/features/useIsOffline.ts"
   - "components/features/NotedSheet.tsx"
   - "components/features/HomeNoted.tsx"
   - "app/(main)/viaggi/OpenTripsBookmark.tsx"
@@ -118,8 +119,8 @@ Storia: `docs/storia/fase-25-pwa`, `issue-127-pwa-audit`, `splash-avvio`,
 4. **`/~offline` è un HTML uguale per tutti**, scaricato col worker: ciò che dipende dal telefono lo
    decide il browser (`useOfflineBookmark()`), nel posto già tenuto, e i link ricaricano (`reload`).
    Perché: con `next/link` un tocco resta in sospeso e al ritorno della rete porta via la pagina.
-5. **Che la rete manchi lo dicono Next o il browser** (`useOffline() || !navigator.onLine`). Perché:
-   Next la dà per tornata se una sua prova non fallisce in 200 ms.
+5. **Che la rete manchi lo dice `useIsOffline()`**: Next o il browser. Perché: Next la dà per
+   tornata se una sua prova non fallisce in 200 ms.
 6. **`outside` dice «fuori dal viaggio»; senza, l'annotazione è di un viaggio** (`trip`), e diventa un
    movimento solo se quello si è chiuso (`noteTrip()`). In un'altra valuta l'importo si chiede alla
    conferma. Perché: Seichi non converte.

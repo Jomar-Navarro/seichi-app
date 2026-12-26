@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import PasswordInput from "@/components/UI/PasswordInput";
 import SubmitButton from "@/components/UI/SubmitButton";
 import { deleteAccount } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { useIsOffline } from "@/components/features/useIsOffline";
 import { clearOfflineNotes } from "@/lib/offline-notes";
+import { logClientError } from "@/lib/client-errors";
 
 const AKA = "var(--color-aka)";
 
@@ -26,11 +28,15 @@ export default function DeleteAccountFlow({ userId, email, hasPasswordIdentity }
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const isOffline = useIsOffline();
+	// Senza rete un'action già partita non fallisce, aspetta: lo si dice qui, dove si è toccato.
+	const message = pending && isOffline ? t.account.offline.dropped : error;
 
 	const emailMatches = typedEmail.trim().toLowerCase() === email.toLowerCase();
 	const ready = emailMatches && (!hasPasswordIdentity || password.length > 0);
 
 	function handleDelete() {
+		if (isOffline) return setError(t.account.offline.needed);
 		setError(null);
 		startTransition(async () => {
 			try {
@@ -40,14 +46,15 @@ export default function DeleteAccountFlow({ userId, email, hasPasswordIdentity }
 				// Riuscita, la action rimanda a /welcome, e il rimando arriva qui come un errore di
 				// Next: `unstable_rethrow()` lo riconosce e lo risolleva. Solo allora l'account non c'è
 				// più, e con lui se ne vanno le sue spese annotate senza rete (#309). Un guasto passa
-				// oltre, e le annotazioni restano.
+				// oltre, le annotazioni restano, e si dice sul posto (#341).
 				try {
 					unstable_rethrow(e);
 				} catch (redirected) {
 					clearOfflineNotes(userId);
 					throw redirected;
 				}
-				throw e;
+				logClientError("[account] eliminazione:", e);
+				if (!unstable_isUnrecognizedActionError(e)) setError(t.account.delete.noAnswer);
 			}
 		});
 	}
@@ -108,9 +115,9 @@ export default function DeleteAccountFlow({ userId, email, hasPasswordIdentity }
 				/>
 			)}
 
-			{error && (
-				<p className="text-xs text-center mb-3 mt-1" style={{ color: AKA }}>
-					{error}
+			{message && (
+				<p role="alert" className="text-xs text-center mb-3 mt-1 text-aka-ink">
+					{message}
 				</p>
 			)}
 

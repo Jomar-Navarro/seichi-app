@@ -52,12 +52,16 @@ interface CommonProps {
 }
 
 /*
- * Una riga apre una pagina (`href`), fa qualcosa sul posto (`onClick`) o mostra
- * soltanto (nessuno dei due): mai entrambi, perché un `onClick` accanto a un
- * `href` non partirebbe mai.
+ * Una riga apre una pagina (`href`), fa qualcosa sul posto (`onClick`, o `submit` in
+ * un `<form>`, che funziona anche prima dell'idratazione) o mostra soltanto (nessuno
+ * dei tre): mai insieme, perché un `onClick` accanto a un `href` non partirebbe mai.
  */
 type CommandRowProps = CommonProps &
-	({ href: string; onClick?: never } | { href?: never; onClick: (e: MouseEvent<HTMLButtonElement>) => void } | { href?: never; onClick?: never });
+	(
+		| { href: string; onClick?: never; submit?: never }
+		| { href?: never; onClick: (e: MouseEvent<HTMLButtonElement>) => void; submit?: never }
+		| { href?: never; onClick?: never; submit?: boolean }
+	);
 
 export default function CommandRow({
 	icon,
@@ -68,6 +72,7 @@ export default function CommandRow({
 	tone = "default",
 	href,
 	onClick,
+	submit,
 	disabled,
 	expanded,
 	current = false,
@@ -118,10 +123,10 @@ export default function CommandRow({
 			</Link>
 		);
 	}
-	if (onClick) {
+	if (onClick || submit) {
 		return (
 			<button
-				type="button"
+				type={submit ? "submit" : "button"}
 				// L'evento serve a una tendina, che si ancora alla riga (`currentTarget`).
 				onClick={onClick}
 				disabled={disabled}
@@ -133,9 +138,9 @@ export default function CommandRow({
 			</button>
 		);
 	}
-	// <span> e non <div>: una riga statica può stare dentro un <button> (es.
-	// «Esci»), che accetta solo phrasing content. Una riga con `href` spenta
-	// arriva qui: `aria-disabled` dice che c'è un comando e non si può usare.
+	// <span> e non <div>: una riga statica può stare anche dentro un <button>, che
+	// accetta solo phrasing content. Una riga con `href` spenta arriva qui:
+	// `aria-disabled` dice che c'è un comando e non si può usare.
 	return (
 		<span className={classes} aria-disabled={disabled || undefined}>
 			{content}

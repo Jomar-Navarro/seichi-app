@@ -1,3 +1,6 @@
+import type { Page, Route } from "@playwright/test";
+import type { TestAccount } from "./support/accounts";
+import { localSql } from "./support/db";
 import { expect, login, open, test } from "./support/fixtures";
 import { insertMovements, seedBasic } from "./support/seed";
 
@@ -177,5 +180,295 @@ test.describe("sul computer", () => {
 		await page.waitForURL((u) => u.pathname === "/impostazioni");
 		await expect(page.getByRole("link", { name: "Importa movimenti" })).toBeVisible();
 		await expect(rail).toHaveCount(0);
+	});
+});
+
+/**
+ * I moduli dell'account quando l'action non risponde (#341).
+ *
+ * ⚠️ Il difetto che custodisce: senza `catch` l'eccezione arrivava a
+ * `error.tsx`, che portava via il modulo con ciò che si era scritto.
+ *
+ * Controprova: togliere `try`/`catch` da `PasswordChangeForm`, `EmailChangeForm`
+ * (tutti e due i passi) e `DeleteAccountFlow`: cadono i tre scenari, sulla frase
+ * che non c'è e sulla pagina d'errore al posto dei campi.
+ */
+test.describe("quando l'action non risponde", () => {
+	/** Un 500 a ogni server action (test.md 7): con `abort()` Next la ripeterebbe. */
+	const down = (route: Route) =>
+		route.request().headers()["next-action"] ? route.fulfill({ status: 500, body: "" }) : route.fallback();
+
+	const said = (page: Page, text: string) => page.getByRole("alert").filter({ hasText: text });
+
+	/**
+	 * La rete cade con la prima action, non prima: se fallisse un'altra richiesta, il modulo la
+	 * troverebbe già giù e non la manderebbe. Restituisce come farla tornare.
+	 */
+	async function dropsWithAction(page: Page) {
+		let down: boolean | null = null;
+		await page.route("**/*", (route) => {
+			down ??= route.request().headers()["next-action"] ? true : null;
+			return down ? route.abort("connectionreset") : route.fallback();
+		});
+		return () => void (down = false);
+	}
+
+	async function at(page: Page, account: TestAccount, path: string) {
+		await seedBasic(account);
+		await login(page, account);
+		await open(page, path);
+		await page.waitForLoadState("networkidle");
+	}
+
+	async function fillPasswords(page: Page, account: TestAccount, next: string) {
+		await page.locator('input[name="current-password"]').fill(account.password);
+		await page.locator('input[name="new-password"]').fill(next);
+		await page.locator('input[name="confirm-password"]').fill(next);
+	}
+
+	test("password: la frase accanto al bottone, e i campi restano", async ({ page, account }) => {
+		await at(page, account, "/impostazioni/password");
+		const next = `${account.password}-Nuova9`;
+		await fillPasswords(page, account, next);
+		await page.route("**/*", down);
+		await page.getByRole("button", { name: "Aggiorna password" }).click();
+
+		await expect(said(page, "non sappiamo se la password è cambiata")).toBeInViewport();
+		await expect(page.locator('input[name="current-password"]')).toHaveValue(account.password);
+		await expect(page.locator('input[name="new-password"]')).toHaveValue(next);
+		await expect(page.locator('input[name="confirm-password"]')).toHaveValue(next);
+		await expect(page.getByRole("button", { name: "Aggiorna password" })).toBeEnabled();
+	});
+
+	test("email, i due passi: la frase, i campi restano, e al nuovo invio la frase se ne va", async ({ page, account }) => {
+		await at(page, account, "/impostazioni/email");
+		const password = page.locator('input[name="current-password"]');
+		await password.fill(account.password);
+		await page.route("**/*", down);
+		await page.getByRole("button", { name: "Continua" }).click();
+		await expect(said(page, "Il servizio non ha risposto.")).toBeInViewport();
+		await expect(password).toHaveValue(account.password);
+
+		await page.unroute("**/*");
+		await page.getByRole("button", { name: "Continua" }).click();
+		const address = page.locator('input[type="email"]');
+		const next = `nuova-${account.email}`;
+		await address.fill(next);
+		await page.route("**/*", down);
+		await page.getByRole("button", { name: "Invia richiesta" }).click();
+		await expect(said(page, "non sappiamo se la richiesta è partita")).toBeInViewport();
+		await expect(address).toHaveValue(next);
+
+		// Il secondo invio si trattiene: la frase di prima è già tolta.
+		await page.unroute("**/*");
+		const held: Route[] = [];
+		await page.route("**/*", (route) => (route.request().headers()["next-action"] ? void held.push(route) : route.fallback()));
+		await page.getByRole("button", { name: "Invia richiesta" }).click();
+		await expect.poll(() => held.length).toBe(1);
+		await expect(page.getByRole("alert").filter({ hasText: "Il servizio" })).toHaveCount(0);
+		await held[0].continue();
+		await expect(page.getByText("Controlla la tua email")).toBeVisible();
+	});
+
+	test("eliminazione: la frase, i campi restano, e l'account c'è ancora", async ({ page, account }) => {
+		await at(page, account, "/impostazioni/elimina");
+		await page.getByRole("button", { name: "Continua" }).click();
+		const email = page.getByPlaceholder("il tuo indirizzo email");
+		await email.fill(account.email);
+		await page.locator('input[name="current-password"]').fill(account.password);
+		await page.route("**/*", down);
+		await page.getByRole("button", { name: "Elimina definitivamente" }).click();
+
+		await expect(said(page, "non sappiamo se l'account è stato eliminato")).toBeInViewport();
+		await expect(email).toHaveValue(account.email);
+		await expect(page.locator('input[name="current-password"]')).toHaveValue(account.password);
+		await expect(page.getByRole("button", { name: "Elimina definitivamente" })).toBeEnabled();
+		await page.unroute("**/*");
+		await open(page, "/");
+		await expect(page, "la sessione e l'account ci sono ancora").toHaveURL(/\/$/);
+	});
+
+	/**
+	 * L'account è eliminato, e la risposta si perde. Ripetere l'eliminazione, da sé o perché la
+	 * ripete Next, deve portare dove avrebbe portato la prima. Il browser non ha visto i cookie
+	 * che quella risposta toglieva, ma `route.fetch()` li applica: si rimettono.
+	 *
+	 * Controprova: `deleteAccount()` senza il ramo `gone`: cadono tutti e due, su «Non autenticato».
+	 */
+	for (const { how, lose, tapAgain } of [
+		{ how: "il servizio risponde male e si riprova", lose: (route: Route) => route.fulfill({ status: 500, body: "" }), tapAgain: true },
+		{ how: "la rete cade e la ripete Next", lose: (route: Route) => route.abort("connectionreset"), tapAgain: false },
+	]) {
+		test(`eliminazione riuscita con la risposta persa, ${how}: si arriva al benvenuto`, async ({ page, account, context }) => {
+			await at(page, account, "/impostazioni/elimina");
+			await page.getByRole("button", { name: "Continua" }).click();
+			await page.getByPlaceholder("il tuo indirizzo email").fill(account.email);
+			await page.locator('input[name="current-password"]').fill(account.password);
+
+			const cookies = await context.cookies();
+			const lost: (string | undefined)[] = [];
+			await page.route("**/*", async (route) => {
+				if (!route.request().headers()["next-action"] || lost.length > 0) return route.fallback();
+				const reply = await route.fetch({ maxRedirects: 0 });
+				lost.push(reply.headers()["x-action-redirect"]);
+				await context.addCookies(cookies);
+				await lose(route);
+			});
+			const remove = page.getByRole("button", { name: "Elimina definitivamente" });
+			await remove.click();
+			if (tapAgain) {
+				await expect(said(page, "non sappiamo se l'account è stato eliminato")).toBeInViewport();
+				await remove.click();
+			}
+
+			await expect(page).toHaveURL(/\/welcome/);
+			expect(lost, "la prima l'aveva eliminato, e nessuno l'ha saputo").toEqual([expect.stringContaining("/welcome")]);
+		});
+	}
+
+	/**
+	 * Senza rete un'action non fallisce: Next la tiene in sospeso, e la manda da sé al ritorno,
+	 * anche ore dopo. Una password o un'eliminazione no:
+	 * - se la rete manca già, il modulo lo dice sul posto, e parte solo ciò che si tocca di nuovo;
+	 * - se cade a richiesta partita la ripete Next, e accanto al bottone si legge perché aspetta.
+	 *
+	 * Controprova: togliere `if (isOffline)` dai tre moduli fa cadere i quattro «senza rete» e il campo;
+	 * mostrare `error` al posto di `message`, i quattro «la rete cade a richiesta partita».
+	 */
+	const passwordField = (page: Page) => page.locator('input[name="current-password"]');
+	const values = (page: Page) =>
+		page.locator("input:visible").evaluateAll((all) => all.map((el) => (el as HTMLInputElement).value));
+	for (const { what, path, fill, send, done } of [
+		{
+			what: "password",
+			path: "/impostazioni/password",
+			fill: (page: Page, account: TestAccount) => fillPasswords(page, account, `${account.password}-Nuova9`),
+			send: "Aggiorna password",
+			done: (page: Page) => expect(page.getByText("Password aggiornata")).toBeVisible(),
+		},
+		{
+			what: "email, la verifica",
+			path: "/impostazioni/email",
+			fill: (page: Page, account: TestAccount) => passwordField(page).fill(account.password),
+			send: "Continua",
+			done: (page: Page) => expect(page.locator('input[type="email"]')).toBeVisible(),
+		},
+		{
+			what: "email, la richiesta",
+			path: "/impostazioni/email",
+			fill: async (page: Page, account: TestAccount) => {
+				await passwordField(page).fill(account.password);
+				await page.getByRole("button", { name: "Continua" }).click();
+				await page.locator('input[type="email"]').fill(`nuova-${account.email}`);
+			},
+			send: "Invia richiesta",
+			done: (page: Page) => expect(page.getByText("Controlla la tua email")).toBeVisible(),
+		},
+		{
+			what: "eliminazione",
+			path: "/impostazioni/elimina",
+			fill: async (page: Page, account: TestAccount) => {
+				await page.getByRole("button", { name: "Continua" }).click();
+				await page.getByPlaceholder("il tuo indirizzo email").fill(account.email);
+				await passwordField(page).fill(account.password);
+			},
+			send: "Elimina definitivamente",
+			done: (page: Page) => expect(page).toHaveURL(/\/welcome/),
+		},
+	]) {
+		test(`${what}, senza rete: lo dice accanto al bottone, i campi restano e niente parte da sé`, async ({ page, account, context }) => {
+			await at(page, account, path);
+			await fill(page, account);
+			const written = await values(page);
+			expect(written.filter(Boolean).length, "c'è qualcosa di scritto").toBeGreaterThan(0);
+			let sent = 0;
+			page.on("request", (request) => void (sent += request.headers()["next-action"] ? 1 : 0));
+
+			await context.setOffline(true);
+			const button = page.getByRole("button", { name: send });
+			await button.click();
+			await expect(said(page, "Qui serve la connessione.")).toBeInViewport();
+			await expect(button).toBeEnabled();
+			expect(await values(page)).toEqual(written);
+
+			await context.setOffline(false);
+			await expect(page.getByText("Sei offline", { exact: true })).toHaveCount(0);
+			await button.click();
+			await done(page);
+			expect(sent, "l'ha mandata solo il secondo tocco").toBe(1);
+		});
+
+		test(`${what}, la rete cade a richiesta partita: lo dice accanto al bottone, i campi restano e al ritorno si completa`, async ({ page, account }) => {
+			await at(page, account, path);
+			await fill(page, account);
+			const written = await values(page);
+			const comesBack = await dropsWithAction(page);
+			await page.getByRole("button", { name: send }).click();
+			await expect(said(page, "La connessione è caduta.")).toBeInViewport();
+			expect(await values(page)).toEqual(written);
+
+			comesBack();
+			await done(page);
+		});
+	}
+
+	/**
+	 * Un campo rosso manda a controllare ciò che c'è scritto.
+	 *
+	 * Controprova: `invalid={Boolean(error)}` in `EmailChangeForm`: cade sulla rete che manca.
+	 */
+	test("email: il campo della password si colora se è sbagliata, non se manca la rete", async ({ page, account, context }) => {
+		await at(page, account, "/impostazioni/email");
+		const ring = () => passwordField(page).evaluate((el) => getComputedStyle(el.parentElement!).boxShadow);
+		const go = page.getByRole("button", { name: "Continua" });
+		await passwordField(page).fill("non-questa-9");
+		const plain = await ring();
+
+		await context.setOffline(true);
+		await go.click();
+		await expect(said(page, "Qui serve la connessione.")).toBeVisible();
+		expect(await ring()).toBe(plain);
+
+		await context.setOffline(false);
+		await expect(page.getByText("Sei offline", { exact: true })).toHaveCount(0);
+		await go.click();
+		await expect(said(page, "Password non corretta")).toBeVisible();
+		expect(await ring()).not.toBe(plain);
+	});
+
+	/**
+	 * I cambi di password li conta un trigger su `auth.users`, solo per l'utente di questo test.
+	 */
+	test("password, la rete cade a richiesta partita: il bottone aspetta, e al ritorno cambia una volta sola", async ({ page, account }) => {
+		await at(page, account, "/impostazioni/password");
+		const name = `e2e_conta_password_${account.id.replaceAll("-", "")}`;
+		const changes = (n: number) =>
+			localSql(`do $$ declare n int; begin select count(*) into n from public.${name};
+				if n <> ${n} then raise exception 'cambi della password: % invece di ${n}', n; end if; end $$;`);
+		try {
+			localSql(`
+				create table public.${name} (at timestamptz default now());
+				create function public.${name}() returns trigger language plpgsql security definer set search_path = '' as
+					$$ begin insert into public.${name} default values; return new; end $$;
+				create trigger ${name} after update on auth.users for each row
+					when (old.id = '${account.id}'::uuid and old.encrypted_password is distinct from new.encrypted_password)
+					execute function public.${name}();
+			`);
+			const next = `${account.password}-Nuova9`;
+			await fillPasswords(page, account, next);
+			const comesBack = await dropsWithAction(page);
+			await page.getByRole("button", { name: "Aggiorna password" }).click();
+
+			await expect(page.getByRole("button", { name: "Aggiornamento…" })).toBeDisabled();
+			await expect(page.getByText("Sei offline", { exact: true })).toBeInViewport();
+			await expect(page.getByRole("alert").filter({ hasText: "Il servizio" })).toHaveCount(0);
+			changes(0);
+
+			comesBack();
+			await expect(page.getByText("Password aggiornata")).toBeVisible();
+			changes(1);
+		} finally {
+			localSql(`drop trigger if exists ${name} on auth.users; drop function if exists public.${name}(); drop table if exists public.${name};`);
+		}
 	});
 });

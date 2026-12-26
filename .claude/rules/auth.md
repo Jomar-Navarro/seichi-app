@@ -23,12 +23,17 @@ paths:
   - "lib/errors.ts"
   - "components/LoginForm.tsx"
   - "components/SignUpForm.tsx"
+  - "components/features/useSignOut.ts"
+  - "components/features/PasswordChangeForm.tsx"
+  - "components/features/EmailChangeForm.tsx"
+  - "components/features/DeleteAccountFlow.tsx"
   - "proxy.ts"
 ---
 
 # Accesso, sessione, onboarding
 
 Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
+`issue-341-esci` (l'uscita che dice quando non riesce),
 `costo-richieste-supabase` (claims e header di cache),
 `issue-043-ricostruzione-schema` (`currency`), `issue-124-errori`,
 `issue-294-onboarding-a-meta`.
@@ -92,6 +97,14 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    - una rotta pubblica nuova va in `PUBLIC_PATHS`;
    - le richieste che il browser fa da sé (manifest, icone, service worker) si
      escludono dal matcher, ancorate al confine di segmento.
+7. ⚠️ **Si esce solo con `useSignOut()`, che chiama la route `/auth/signout`: mai
+   una server action.** La route risponde 503 se la sessione resta, e allora lo si
+   dice. Perché: a sessione già finita il proxy rimanda a `/welcome` la POST di
+   un'action, Next lo legge come un errore, e l'app diceva che l'uscita non era
+   riuscita a chi era già fuori; senza rete l'action resta in sospeso ed esce da sé
+   al ritorno; dopo un deploy non esiste più (#301, #341).
+   - Un «Esci» che sta già nell'HTML del server è un `<form>` vero, col `form` del
+     hook. Perché: prima dell'idratazione un `onClick` non fa niente.
 
 ## Password, email, eliminazione
 
@@ -107,6 +120,12 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 3. **Operazioni sensibili**: riautenticazione in ogni action. Gli account
    solo-OAuth non cambiano email né password, e per eliminarli resta solo
    l'indirizzo digitato (debito, #40).
+   - Senza rete non partono, e lo si dice accanto al bottone (`useIsOffline()`).
+     Perché: Next terrebbe l'action in sospeso, e cambierebbe la password o
+     eliminerebbe l'account da sé al ritorno della rete, anche ore dopo (#341).
+   - Eliminare un account già eliminato (`gone`) porta a `/welcome`, non a un
+     errore. Perché: se si perde la risposta Next ripete l'action da solo, e si
+     leggeva «Non autenticato» con l'account già sparito (#341).
 4. **Limiti noti** (#40): un link aperto in un altro browser fallisce (PKCE), e
    il marcatore si basa sul solo `next`. Si chiudono entrambi con un SMTP
    personalizzato e `/auth/confirm` con `token_hash`.

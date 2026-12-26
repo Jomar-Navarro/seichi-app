@@ -301,8 +301,20 @@ export async function changePassword(
 /* Eliminazione account                                                */
 /* ------------------------------------------------------------------ */
 
+/** L'uscita da un account che non esiste più. */
+async function leaveDeletedAccount(supabase: SupabaseServerClient): Promise<never> {
+	await supabase.auth.signOut();
+	// La valuta era dei dati appena eliminati (#171).
+	await clearCurrencyCookie();
+	revalidatePath("/", "layout");
+	redirect("/welcome");
+}
+
 export async function deleteAccount(confirmEmail: string, password: string) {
-	const { supabase, user, t, denied } = await requireLiveUser();
+	const { supabase, user, t, denied, gone } = await requireLiveUser();
+	// Eliminato già al tentativo di prima, e la risposta si è persa: lo ripete chi legge «riprova»,
+	// o Next da solo quando la rete torna (#341). Un errore direbbe che l'account c'è ancora.
+	if (gone) return leaveDeletedAccount(supabase);
 	if (!user?.email) return { error: denied };
 
 	if (confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
@@ -375,10 +387,6 @@ export async function deleteAccount(confirmEmail: string, password: string) {
 		return { error: genericError("account: eliminazione", error, t) };
 	}
 
-	await supabase.auth.signOut();
-	// La valuta era dei dati appena eliminati (#171).
-	await clearCurrencyCookie();
-	revalidatePath("/", "layout");
-	redirect("/welcome");
+	return leaveDeletedAccount(supabase);
 }
 
