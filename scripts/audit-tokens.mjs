@@ -351,7 +351,9 @@ if (cssBuilt.length === 0) {
 	// rimetteva nel CSS proprio la classe di cui la build doveva accorgersi.
 	// E i gruppi con NOME (`group-hover/riga:`): senza, il match ripartiva
 	// dopo la barra e cercava nel CSS una `riga:bg-…` che non esiste.
-	const VARIANTE = String.raw`(?:[a-z0-9][a-z0-9-]*(?:\[[^\]\s]+\])?(?:/[A-Za-z0-9_-]+)?|\[[^\]\s]+\]):`;
+	// E la CHIOCCIOLA delle varianti di contenitore: senza, il match partiva dopo
+	// la `@` e dava per mai generata una classe che c'era (#362).
+	const VARIANTE = String.raw`(?:@?[a-z0-9][a-z0-9-]*(?:\[[^\]\s]+\])?(?:/[A-Za-z0-9_-]+)?|\[[^\]\s]+\]):`;
 	const CLASS_RE = new RegExp(
 		`(?<![A-Za-z0-9_/-])(?:${VARIANTE})*(?:${PREFIX})-[a-zA-Z0-9-]+(?:/[a-z0-9.]+)?`,
 		"g",
