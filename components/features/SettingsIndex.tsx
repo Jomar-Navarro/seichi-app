@@ -244,17 +244,13 @@ export function SecurityGroup({ data, idPrefix }: { data: SettingsIndexData; idP
 export function ExitGroup() {
 	const { t } = useI18n();
 	const pathname = usePathname();
-	const { signOut, pending, message } = useSignOut();
+	const { form, pending, message } = useSignOut();
 	return (
 		<div>
 			<StoneGroup>
-				<CommandRow
-					icon={<LogOut {...ICON} />}
-					label={t.settings.signOut}
-					trailing="none"
-					onClick={signOut}
-					disabled={pending}
-				/>
+				<form {...form}>
+					<CommandRow icon={<LogOut {...ICON} />} label={t.settings.signOut} trailing="none" submit disabled={pending} />
+				</form>
 				<CommandRow
 					icon={<Trash2 {...ICON} className="text-aka-ink" />}
 					label={t.settings.deleteAccount}

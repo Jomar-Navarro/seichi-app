@@ -11,13 +11,15 @@ import { useSignOut } from "./useSignOut";
  */
 export default function StartExits() {
 	const { t } = useI18n();
-	const { signOut, pending, message } = useSignOut();
+	const { form, pending, message } = useSignOut();
 	return (
 		<div className="mt-2">
 			<div className="flex flex-wrap justify-center gap-x-6">
-				<TextAction onClick={signOut} disabled={pending}>
-					{t.settings.signOut}
-				</TextAction>
+				<form {...form}>
+					<TextAction submit disabled={pending}>
+						{t.settings.signOut}
+					</TextAction>
+				</form>
 				<TextAction href="/impostazioni/elimina">{t.settings.deleteAccount}</TextAction>
 			</div>
 			{message && (

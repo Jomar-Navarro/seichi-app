@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { flushSync } from "react-dom";
 import { logClientError } from "@/lib/client-errors";
 import { isNetworkFailure } from "@/lib/network-failure";
 import { setOfflineBookmark } from "@/lib/offline-notes";
 import { useI18n } from "./I18nProvider";
 
+const SIGN_OUT_ROUTE = "/auth/signout";
 /** Oltre questo l'uscita si dà per non riuscita, e si può ritentare. */
 const SIGN_OUT_TIMEOUT_MS = 10_000;
 
@@ -48,7 +49,7 @@ export function useSignOut(onSignedOut?: () => void) {
 		setPending(true);
 		setMessage(null);
 		try {
-			const res = await fetch("/auth/signout", {
+			const res = await fetch(SIGN_OUT_ROUTE, {
 				method: "POST",
 				// L'esito è quello del POST: il redirect a `/sign` non si segue, o una
 				// pagina che non si carica direbbe «non uscito» a chi è uscito. I
@@ -79,6 +80,19 @@ export function useSignOut(onSignedOut?: () => void) {
 
 	return {
 		signOut,
+		/**
+		 * Per il `<form>` di un «Esci» che sta già nell'HTML del server: toccato prima
+		 * dell'idratazione, esce il browser da sé. Una tendina e il velo, che senza script non
+		 * si aprono, usano `signOut`.
+		 */
+		form: {
+			action: SIGN_OUT_ROUTE,
+			method: "post",
+			onSubmit: (e: SubmitEvent<HTMLFormElement>) => {
+				e.preventDefault();
+				signOut();
+			},
+		},
 		/** Acceso finché l'uscita non è finita: chi lo riceve spegne il comando. */
 		pending,
 		/** La frase da mostrare accanto al comando, o `null`. */

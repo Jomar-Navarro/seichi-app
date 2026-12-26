@@ -39,6 +39,9 @@ Due difetti trovati lavorando alla #301, con la stessa causa: un guasto che ness
 - **Dopo un deploy l'action non esiste più** (#301): «Esci» poteva solo invitare a ricaricare.
 - **Una pagina intera apre una finestra che prima non c'era**: `/welcome` toglie il segnalibro della pagina senza rete
   solo da idratata. Chi chiudeva subito l'app lasciava lì il proprio account; ora lo toglie l'uscita.
+- **Un `onClick` non fa niente prima dell'idratazione.** Su `/start` «Esci» era un modulo vero dalla #294, e la
+  prima versione l'aveva perso senza che nessuno scenario se ne accorgesse: l'ha trovato `/code-review`. Ora lì e in
+  Impostazioni il modulo punta alla route, e l'hook lo intercetta; toccato troppo presto, esce il browser da sé.
 - **Un comando spento perde il fuoco**, che finisce su `body`: a uscita non riuscita gli torna, se nel frattempo chi
   usa la tastiera non l'ha portato altrove.
 - **Next ripete un'action anche quando il server l'ha già eseguita.** Per lui una `fetch` fallita vuol dire che la

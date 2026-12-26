@@ -100,6 +100,8 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    un'action, Next lo legge come un errore, e l'app diceva che l'uscita non era
    riuscita a chi era già fuori; senza rete l'action resta in sospeso ed esce da sé
    al ritorno; dopo un deploy non esiste più (#301, #341).
+   - Un «Esci» che sta già nell'HTML del server è un `<form>` vero, col `form` del
+     hook. Perché: prima dell'idratazione un `onClick` non fa niente.
 
 ## Password, email, eliminazione
 

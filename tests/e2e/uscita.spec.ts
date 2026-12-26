@@ -31,7 +31,9 @@ import { seedBasic } from "./support/seed";
  *        quattro posti, sul fuoco;
  *   c7 · in `useSignOut` uscire con una server action invece che dalla route:
  *        cadono la sessione già finita e il deploy;
- *   c8 · in `useSignOut` togliere `setOfflineBookmark(null)`: cade il segnalibro.
+ *   c8 · in `useSignOut` togliere `setOfflineBookmark(null)`: cade il segnalibro;
+ *   c9 · in `StartExits` ed `ExitGroup` un `onClick` al posto del `<form>`: cadono i due
+ *        «prima che la pagina sia pronta», che restano dove sono.
  */
 
 const SERVICE_DOWN = "Non è stato possibile uscire: il servizio non risponde.";
@@ -228,6 +230,35 @@ test("«Esci» dalla barra laterale riesce anche se ogni server action è rifiut
 	await exit(page).click();
 	await signedOut(page);
 });
+
+/**
+ * Un tocco mentre la pagina si carica ancora: «Esci» si vede, ma nessuno script l'ha preso
+ * in carico. È un modulo vero, ed esce il browser da sé, dove lo manda la route.
+ *
+ * Un contesto a parte, senza service worker: gli script li darebbe lui, dalla sua cache, e
+ * `route()` non li fermerebbe. L'app qui non parte, quindi non si accorge che manca.
+ */
+for (const [dove, place, path] of [
+	["da /start", start, "/start"],
+	["da Impostazioni", settings, "/impostazioni"],
+] as const) {
+	test(`«Esci» ${dove} esce anche prima che la pagina sia pronta`, async ({ page, account, browser }) => {
+		await place(page, account);
+		const context = await browser.newContext({ storageState: await page.context().storageState(), serviceWorkers: "block" });
+		try {
+			const early = await context.newPage();
+			let held = 0;
+			await early.route("**/_next/static/**/*.js*", () => void held++);
+			await early.goto(path, { waitUntil: "commit" });
+			await exit(early).click();
+			await expect(early).toHaveURL(/\/sign$/);
+			expect(await signedIn(context)).toBe(false);
+			expect(held, "gli script non sono mai arrivati").toBeGreaterThan(0);
+		} finally {
+			await context.close();
+		}
+	});
+}
 
 /**
  * Chi esce e chiude subito l'app non lascia alla pagina senza rete il proprio
