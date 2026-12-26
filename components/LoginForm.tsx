@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import { login } from "@/app/(auth)/sign/action";
 import PasswordField from "@/components/PasswordField";
 import { AuthHeading, Spacer } from "@/components/UI/AuthShell";
@@ -14,8 +14,14 @@ import { useI18n } from "@/components/features/I18nProvider";
 
 interface LoginFormProps {
 	onGoToSignUp: () => void;
-	/** Conferma mostrata sopra i campi, es. dopo un recupero password */
-	notice?: string | null;
+	/** Perché si è qui, sopra i campi */
+	notice?: SignInNotice | null;
+}
+
+export interface SignInNotice {
+	text: string;
+	/** Una cosa riuscita, con la spunta, o una che non lo è. */
+	done: boolean;
 }
 
 /**
@@ -41,8 +47,12 @@ export default function LoginForm({ onGoToSignUp, notice }: LoginFormProps) {
 			{notice && (
 				<StoneGroup divider="full" className="mt-6">
 					<div role="status" className="flex items-center gap-3 px-5 py-4 text-note">
-						<Check aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
-						<p>{notice}</p>
+						{notice.done ? (
+							<Check aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
+						) : (
+							<TriangleAlert aria-hidden size={20} strokeWidth={1.75} className="shrink-0 text-aka-ink" />
+						)}
+						<p>{notice.text}</p>
 					</div>
 				</StoneGroup>
 			)}
