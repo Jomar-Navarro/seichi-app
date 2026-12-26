@@ -86,15 +86,17 @@ o scrivere le entrate, e poi chiedere a Seichi il resto. Se non manca niente lo 
   il cestino ha la sua intestazione nascosta. «Previsto» sta sopra le cifre, non sopra il
   bordo del campo. La colonna «Effettivo» arriva con la PR D, a destra di «Previsto».
 - Tipo, importo, parte e cestino hanno una larghezza fissa; il nome prende il resto e si
-  accorcia, l'importo mai.
+  accorcia, l'importo mai. Nelle entrate il cestino prende anche il posto della parte: i due
+  «Previsto» stanno in colonna.
 - **L'importo si scrive nella riga**, come il limite globale (`GlobalBudgetSection`):
-  campo a 16, allineato a destra, `inputMode` della valuta. Si salva lasciando il
+  campo a 16, allineato a destra, `inputMode` della valuta. A riposo ha i centesimi; col
+  fuoco è il numero da scrivere, già selezionato. Si salva lasciando il
   campo, e Tab passa al campo dopo. Se il salvataggio non riesce, l'errore sta sotto
   il nome della voce («Non salvato: è tornato l'importo di prima. Riprova.») e il campo
   torna al valore salvato: mai una cella che mostra ciò che non c'è.
 - **Togliere** una riga: due tocchi, come per le ricevute (`AttachmentPicker`). Il
   primo trasforma il cestino in «Conferma», pastiglia piena d'aka con `--on-accent`; il
-  secondo, passato `ARM_MS`, toglie.
+  secondo, passato `ARM_MS`, toglie. Intanto la parte si nasconde: la pastiglia le sta sopra.
 - **Aggiungere** apre la scelta in una tendina (`ChoiceMenu`).
 - **Una voce collegata a una spesa con un limite** lo dice sotto il nome: «Limite attuale
   € 250,00» (PR C, insieme a «Usa come budget» che lo cambierebbe).
@@ -182,6 +184,7 @@ La forma della riga dipende dalla larghezza del **contenuto**, non dello schermo
 | la frase viva | Ti resterebbero {amount}. · Superi le entrate di {amount}. | You'd have {amount} left. · You're over your income by {amount}. |
 | il limite | Limite attuale {amount} | Current limit {amount} |
 | non salvato | Non salvato: è tornato l'importo di prima. Riprova. | Not saved: the previous amount is back. Try again. |
+| non salvato, nome o tipo | Non salvato: la riga è tornata com'era. Riprova. | Not saved: the row is back as it was. Try again. |
 | togliere | Togli dal piano · Conferma; per lo screen reader Togli {nome} dal piano | Remove from the plan · Confirm; Remove {name} from the plan |
 | mese senza piano | {Mese} non ha ancora un piano · Scrivi le entrate che aspetti e come vuoi dividerle, oppure parti da ciò che Seichi sa già. | {Month} doesn't have a plan yet · Write the income you expect and how you want to split it, or start from what Seichi already knows. |
 | i tre comandi | Inizia da zero · Copia il piano di {mese} · Compila da ricorrenti e budget | Start from scratch · Copy {month}'s plan · Fill from recurring and budgets |

@@ -78,7 +78,7 @@ test("@desktop si compila di fila con Tab, e ciò che si scrive resta", async ({
 	await page.keyboard.type("750");
 	await page.keyboard.press("Tab");
 
-	await expect(page.getByText("25% delle entrate")).toBeVisible();
+	await expect(page.getByText("75% delle entrate")).toBeVisible();
 	// L'entrata dal pannello, la categoria, i due importi.
 	await expect.poll(() => saves.done).toBeGreaterThanOrEqual(4);
 	await open(page, MARCH);

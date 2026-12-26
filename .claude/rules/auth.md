@@ -113,7 +113,8 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    - `global` dopo il recupero della password e l'eliminazione dell'account;
    - `others` per «Esci dagli altri dispositivi», dopo `requireLiveUser()`. Perché: se
      questa sessione è già chiusa, auth-js legge il rifiuto come riuscito, e si direbbe
-     «Fatto» con gli altri ancora dentro.
+     «Fatto» con gli altri ancora dentro. Lo si dice su `/sign?sessione=chiusa`, perché
+     la pagina se ne va con la sessione, e una frase nella conferma sparirebbe con lei.
 9. **Un dispositivo fatto uscire può restare dentro fino a un'ora**, e il testo lo dice.
    Perché: il token d'accesso si verifica in locale, e vale finché non scade.
 
