@@ -21,8 +21,9 @@ import { seedBasic } from "./support/seed";
  *        resta verde;
  *   c2 · in `logClientError()` chiamarla senza `return`: i primi due cadono su
  *        «niente a Sentry»;
- *   c3 · in `ProfileMenu` rimettere `action={signOut}`: lo scenario della
- *        barra laterale cade sull'avviso, con la pagina d'errore di Next;
+ *   c3 · in `useSignOut` togliere il `try`/`catch` attorno a `signOut()`: lo
+ *        scenario della barra laterale cade sull'avviso, con la pagina d'errore
+ *        di Next;
  *   c4 · togliere `onKeyDown` da `NewVersionNotice`: lo scenario del
  *        salvataggio cade dopo Esc.
  */
