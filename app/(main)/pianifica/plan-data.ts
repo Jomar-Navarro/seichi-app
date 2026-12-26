@@ -1,0 +1,79 @@
+import { requireUser } from "@/lib/auth";
+import { genericError } from "@/lib/errors";
+import { shiftMonth, type PlanRow, type PlanType } from "@/lib/plan";
+
+/** Le letture del piano di un mese (#146). Mai i piani dei viaggi: si filtra `month`. */
+
+export interface PlanCategory {
+	id: string;
+	name: string;
+	icon: string | null;
+	type: PlanType;
+}
+
+export interface MonthPlan {
+	rows: PlanRow[];
+	/** Quante righe ha il mese prima, se ne ha: serve a «Copia il piano di …». */
+	previous: { incomes: number; items: number } | null;
+	categories: PlanCategory[];
+}
+
+const PLAN_TYPES: PlanType[] = ["entrata", "spesa", "abbonamento", "risparmio", "investimento"];
+
+export async function loadMonthPlan(month: string): Promise<{ data: MonthPlan } | { error: string }> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+
+	const current = `${month}-01`;
+	const [plans, categories] = await Promise.all([
+		supabase
+			.from("budget_plans")
+			.select("id, month")
+			.eq("user_id", user.id)
+			.in("month", [current, `${shiftMonth(month, -1)}-01`]),
+		supabase.from("categories").select("id, name, icon, type").eq("user_id", user.id).in("type", PLAN_TYPES).order("name").order("id"),
+	]);
+	const failed = plans.error ?? categories.error;
+	if (failed) return { error: genericError("pianifica: lettura", failed, t) };
+
+	const ids = (plans.data ?? []).map((p) => p.id);
+	const lines = ids.length
+		? await supabase
+				.from("budget_plan_rows")
+				.select("id, plan_id, side, type, category_id, label, amount, position")
+				.eq("user_id", user.id)
+				.in("plan_id", ids)
+				.order("position")
+				.order("id")
+		: { data: [], error: null };
+	if (lines.error) return { error: genericError("pianifica: righe", lines.error, t) };
+
+	const list = (categories.data ?? []) as PlanCategory[];
+	const byId = new Map(list.map((c) => [c.id, c]));
+	const currentId = plans.data?.find((p) => p.month === current)?.id;
+
+	const rows: PlanRow[] = [];
+	let incomes = 0;
+	let items = 0;
+	for (const line of lines.data ?? []) {
+		if (line.plan_id !== currentId) {
+			if (line.side === "soldi") incomes += 1;
+			else items += 1;
+			continue;
+		}
+		const category = line.category_id ? byId.get(line.category_id) : undefined;
+		rows.push({
+			id: line.id,
+			side: line.side === "soldi" ? "soldi" : "voci",
+			type: (line.type as PlanType | null) ?? "entrata",
+			category_id: category ? line.category_id : null,
+			// Il nome di oggi della categoria; la fotografia solo se non c'è più.
+			label: category?.name ?? line.label,
+			icon: category?.icon ?? null,
+			amount: line.amount,
+			position: line.position,
+		});
+	}
+
+	return { data: { rows, previous: incomes + items > 0 ? { incomes, items } : null, categories: list } };
+}
