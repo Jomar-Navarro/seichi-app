@@ -35,8 +35,7 @@ let armedUntil = 0;
 
 /**
  * Chi sblocca arma l'uscita PRIMA di abbassare il velo. Uno smontaggio per altre
- * ragioni (l'uscita con «Esci e azzera», che fa redirect) non la arma, e il velo
- * se ne va senza animare niente.
+ * ragioni non la arma, e il velo se ne va senza animare niente.
  */
 export function armUnlockExit() {
 	armedUntil = Date.now() + ARMED_FOR_MS;
