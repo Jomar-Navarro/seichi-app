@@ -127,6 +127,8 @@ sulle superfici scure. Lo stesso colore vive anche fuori dal CSS (lo `style` di
      strato suo, per poter sfumare (`movimento.md` 25).
 3. **`overflow-x-auto` ritaglia anche in verticale**: ombre e tendine `absolute`.
    - Una riga di chip scorre (`ChipRow`), con tendine `fixed` (`ChoiceMenu`).
+   - Dentro un `@container` una tendina `fixed` esce con `InSheetLayer`. Perché: dove il
+     contenitore ha il contenimento di layout, si posa su di lui e non sulla finestra (#365).
    - In un carosello il padding va sulle pagine, non sul contenitore.
    - Una testata `sticky` dentro `BottomSheetShell` si incolla con `-top-2
      lg:-top-6`, non `top-0`, che conta dal bordo interno del padding. Perché:
