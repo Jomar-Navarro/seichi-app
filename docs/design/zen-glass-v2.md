@@ -235,7 +235,11 @@ in `.claude/rules/stili.md`.
 - **La barra in basso** (D11): Home, Movimenti, il «+», Conti, Obiettivi.
   Investimenti e Analisi si raggiungono dalle loro card in home: Analisi lo fa
   già, la card Investimenti oggi è solo un numero e deve diventare un link.
-- **La barra laterale del computer** ha tutte le pagine, nello stesso ordine.
+- **La barra laterale del computer** (D31) ha tutte le pagine, nello stesso ordine e
+  in due gruppi: quelle della barra in basso, e le altre. In fondo, senza menu da
+  aprire, Impostazioni, chi è entrato, il tema ed «Esci».
+- **Il tema ha un controllo solo, a tre scelte**: a parole in Impostazioni, a icone
+  dove lo spazio è poco. Un interruttore non sa dire «Sistema».
 - **La voce attiva** si riconosce dal fondo, senza altri segni.
 - **Le scorciatoie del computer** (#172): `N` apre un movimento nuovo, `/` porta
   alla ricerca di Movimenti. Il tasto si legge sulla sua voce, col puntatore
@@ -416,6 +420,15 @@ toccando il prototipo.
 |---|---|---|---|---|
 | **D27** | Un numero si può animare? | **Girano solo le cifre che cambiano** per un gesto dell'utente, dalla vecchia alla nuova. Un numero diverso (un altro periodo) o più lungo si scambia intero | Si vede quale cifra è cambiata, e le altre restano ferme da leggere. Cifra per cifra fra due numeri diversi si legge per un istante un importo mai esistito: da 12.677 a 1.973 passava «2.677» | «I numeri non si animano mai», la regola di prima, scritta contro i conteggi che salgono, che restano fuori; le cifre che cambiano di colpo |
 | **D28** | Che carattere hanno i pannelli? | **Calmo**: una molla senza rimbalzo | È un'app di denaro, aperta più volte al giorno: il rimbalzo diverte la prima volta e pesa alla cinquantesima | Vivo: il pannello passa di poco la posizione e torna |
+
+### Dal canvas della barra laterale (2026-12-15)
+
+Scelta da Jomar sul canvas «Seichi · Barra laterale» (#295). Le misure stanno in
+`docs/design/schede/computer.md`, §12.
+
+| | domanda | scelta | perché | scartate |
+|---|---|---|---|---|
+| **D31** | Cosa c'è nella barra laterale del computer? | **Tutto a vista, in una barra che galleggia**: le pagine in due gruppi, e in fondo Impostazioni, chi è entrato, il tema ed «Esci» | Il menu a tendina è la soluzione del telefono, dove lo spazio manca: qui nascondeva due comandi dietro una card che non serviva ad altro. Il materiale è quello della barra in basso, perché fa lo stesso lavoro | La stessa barra attaccata al bordo; l'account in cima, in una card che senza il cambio di account (#292) non ha niente da fare |
 
 ### Dal prototipo delle tappe e della mappa (2026-12-23)
 

@@ -32,7 +32,8 @@ dove vale e con che cosa si applica.
 
 1. **Il dato vivo** (`auth.getUser()`, `requireLiveUser()`, `getAccountContext()`) serve
    solo in: cambio email e password, eliminazione, impostazioni dell'account, recupero
-   password, `/callback`, l'archivio completo dell'export (scrive l'email in un file).
+   password, `/callback`, l'uscita dagli altri dispositivi (`auth.md`), l'archivio completo
+   dell'export (scrive l'email in un file).
    Ovunque altrove `requireUser()`. Perché: `getUser()` è una chiamata di rete a ogni
    invocazione; le claims sono una fotografia, e dopo un cambio email portano
    l'indirizzo vecchio per un'ora. Le due fonti: `auth.md`, «Sessione e identità».

@@ -268,7 +268,25 @@ accanto alla pagina da cui si sceglie** (elenco e dettaglio), e **lo spazio
 in più di uno schermo grande si restituisce ingrandendo, non aggiungendo
 colonne vuote**. Sono D21 e D22.
 
-## 12. Cosa resta fuori
+## 12. La barra laterale
+
+**[fatto nel codice, #295]** Non era di questa scheda: è il canvas «Seichi · Barra
+laterale», variante **C**, scelta da Jomar il 2026-12-15 (D31).
+
+- **Dove sta**: staccata di 12 dai bordi, larga 244, raggio 28, nel materiale della
+  barra in basso. Finisce a 256, dove le pagine cominciavano già: per loro non
+  cambia niente.
+- **Dall'alto**: il marchio, «Nuovo movimento», Home, Movimenti, Conti e Obiettivi;
+  una linea; Investimenti, Analisi e Viaggi.
+- **In fondo**: Impostazioni; una linea; chi è entrato, con avatar, nome ed email; il
+  tema a tre icone ed «Esci», a un tocco. Su una finestra bassa scorrono solo i due
+  gruppi in alto.
+- **Chi è entrato è un'informazione**, non un comando. Diventa un bottone con il
+  cambio di account (#292), nello stesso posto e con la stessa misura.
+- **Da 1024 la barra è intera**, sotto c'è quella in basso. Una barra stretta, di sole
+  icone, fra 1024 e 1279 non è stata disegnata.
+
+## 13. Cosa resta fuori
 
 - **Le pagine di accesso e l'onboarding**: già sistemati per gli schermi
   grandi con la #247.

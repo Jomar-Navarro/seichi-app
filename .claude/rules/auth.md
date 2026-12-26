@@ -76,6 +76,8 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 1. **Due fonti, due tipi.**
    - `getProfileHeader()` legge le claims: è una fotografia, non espone né email
      né provider, e serve solo a disegnare.
+   - `getSidebarProfile()` ci aggiunge l'email delle claims, per la barra
+     laterale: può essere vecchia di un'ora, quindi mai per decidere (#295).
    - `getAccountContext()` e `requireLiveUser()` (`lib/auth.ts`) interrogano
      GoTrue: sono vivi, e servono a decidere.
    - `hasPasswordIdentity`, per la UI e per il server, viene dalla stessa fonte
@@ -98,13 +100,22 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    - le richieste che il browser fa da sé (manifest, icone, service worker) si
      escludono dal matcher, ancorate al confine di segmento.
 7. ⚠️ **Si esce solo con `useSignOut()`, che chiama la route `/auth/signout`: mai
-   una server action.** La route risponde 503 se la sessione resta, e allora lo si
+   una server action.** Se la route non risponde la sessione resta, e lo si
    dice. Perché: a sessione già finita il proxy rimanda a `/welcome` la POST di
    un'action, Next lo legge come un errore, e l'app diceva che l'uscita non era
    riuscita a chi era già fuori; senza rete l'action resta in sospeso ed esce da sé
    al ritorno; dopo un deploy non esiste più (#301, #341).
    - Un «Esci» che sta già nell'HTML del server è un `<form>` vero, col `form` del
      hook. Perché: prima dell'idratazione un `onClick` non fa niente.
+8. ⚠️ **Ogni `signOut()` scrive il suo ambito, mai il default** (#292):
+   - `local` per «Esci» e «Hai dimenticato il PIN?». Toglie la sessione da qui anche
+     a servizio giù: un `error` non vuol dire «sei ancora dentro», come con `global`;
+   - `global` dopo il recupero della password e l'eliminazione dell'account;
+   - `others` per «Esci dagli altri dispositivi», dopo `requireLiveUser()`. Perché: se
+     questa sessione è già chiusa, auth-js legge il rifiuto come riuscito, e si direbbe
+     «Fatto» con gli altri ancora dentro.
+9. **Un dispositivo fatto uscire può restare dentro fino a un'ora**, e il testo lo dice.
+   Perché: il token d'accesso si verifica in locale, e vale finché non scade.
 
 ## Password, email, eliminazione
 
