@@ -253,6 +253,8 @@ for (const [dove, place, path] of [
 			let held = 0;
 			await early.route("**/_next/static/**/*.js*", () => void held++);
 			await early.goto(path, { waitUntil: "commit" });
+			// Senza il foglio di stile si vede anche la barra laterale, che sul telefono non c'è.
+			await early.waitForFunction(() => document.styleSheets.length > 0);
 			await exit(early).click();
 			await expect(early).toHaveURL(/\/sign$/);
 			expect(await signedIn(context)).toBe(false);
