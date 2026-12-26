@@ -2,9 +2,8 @@
 
 import { useId, useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { type ThemeChoice } from "@/lib/theme";
 import { fill } from "@/lib/i18n/format";
-import Chip, { ChipRow } from "@/components/UI/Chip";
+import ThemePicker from "@/components/UI/ThemePicker";
 import { useI18n } from "./I18nProvider";
 import { useTheme } from "./ThemeProvider";
 
@@ -17,15 +16,13 @@ const neverChanges = () => () => {};
 const onClient = () => true;
 const onServer = () => false;
 
-const CHOICES: ThemeChoice[] = ["light", "dark", "system"];
-
 /**
  * La riga del tema (30f): icona, «Tema» e, con «Sistema» scelto, «ora chiaro»
  * a destra; sotto, tre chip a scelta esclusiva (v2 §8), quello scelto con il
  * fondo di pietra più scuro. Sta dentro uno `StoneGroup`, di cui è una riga.
  */
 export default function ThemeSection() {
-	const { choice, resolved, setChoice } = useTheme();
+	const { choice, resolved } = useTheme();
 	const { t } = useI18n();
 	const labelId = useId();
 
@@ -59,20 +56,7 @@ export default function ThemeSection() {
 			</div>
 			{/* 36 a sinistra: sotto il titolo, non sotto l'icona (22 + 14). */}
 			<div className="mt-1 ml-9">
-				{/* Il gruppo di radio è la riga di chip: le frecce spostano la scelta (`ChipRow`). */}
-				<ChipRow role="radiogroup" aria-labelledby={labelId}>
-					{CHOICES.map((value) => (
-						<Chip
-							key={value}
-							role="radio"
-							aria-checked={choice === value}
-							selected={choice === value}
-							onClick={(e) => setChoice(value, e.currentTarget)}
-						>
-							{t.theme.choices[value]}
-						</Chip>
-					))}
-				</ChipRow>
+				<ThemePicker variant="chips" labelledBy={labelId} />
 			</div>
 		</div>
 	);

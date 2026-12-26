@@ -126,7 +126,7 @@ export async function getProfileHeader(): Promise<ProfileHeader> {
  * chieda (issue #108). Dalla #163 porta anche la chiusura della card «Primi
  * passi», che la home legge così senza una richiesta in più.
  *
- * La chiedono in due: la home (`getProfileHeader`) e il footer della sidebar
+ * La chiedono in due: la home (`getProfileHeader`) e la barra laterale
  * (`getSidebarProfile`, dal layout di `(main)`). Al caricamento di `/` layout e
  * pagina girano nello stesso render, e `cache()` fa sì che la seconda chiamata
  * riceva la promise della prima invece di rifare la query — è il meccanismo
@@ -136,7 +136,7 @@ export async function getProfileHeader(): Promise<ProfileHeader> {
  *
  * ⚠️ NIENTE `redirect()` qui dentro, ed è il motivo per cui la funzione
  * esiste: senza utente torna `null` e decide il chiamante. La home rimanda al
- * login; il footer semplicemente non si disegna. Un `redirect()` dentro la
+ * login; la barra laterale non disegna la riga. Un `redirect()` dentro la
  * promise del layout sarebbe un'eccezione lanciata da un pezzo decorativo.
  *
  * ⚠️ Può invece SOLLEVARE: `getSessionUser()` solleva su un guasto di rete, di
@@ -228,8 +228,7 @@ export async function getProfileName(): Promise<string | null> {
 /**
  * Quanti conti ATTIVI ha l'utente — la query, UNA per l'intera app.
  *
- * La usano in tre: `canDeleteAccount()` e `deleteAccount()` (conti/actions.ts,
- * "non si resta a zero conti attivi") e il footer della sidebar (qui sotto).
+ * La usano le action di `conti/actions.ts` ("non si resta a zero conti attivi").
  * Sta qui e non in quel file perché un file `"use server"` può esportare solo
  * server action: esportata da là, sarebbe diventata invocabile dal client.
  * Due copie della stessa query sono due definizioni di «conto attivo» pronte a
@@ -244,8 +243,7 @@ export async function getProfileName(): Promise<string | null> {
  * I conti dei viaggi non contano (#305): con un viaggio aperto si archivierebbe
  * l'ultimo conto vero, e non resterebbe da dove pagare.
  *
- * L'errore lo decide il chiamante, perché i bisogni sono OPPOSTI: là un guasto
- * deve rifiutare un'eliminazione, nel footer deve solo tacere.
+ * L'errore lo decide il chiamante.
  */
 export async function countActiveAccounts(
 	supabase: SupabaseServerClient,
@@ -262,39 +260,18 @@ export async function countActiveAccounts(
 	return { data: count ?? 0 };
 }
 
-/**
- * Il sottotitolo del footer della sidebar (issue #108): `countActiveAccounts`
- * con la politica d'errore del footer.
- *
- * ⚠️ `null` su errore, mai `0`. Uno zero sarebbe un'affermazione ("non hai
- * conti attivi") prodotta da un guasto — la classe già corretta due volte
- * nella 23a, *una lettura fallita travestita da fatto*. Con `null` il
- * sottotitolo semplicemente non compare.
- *
- * Non esportata e senza `cache()`: ha un solo chiamante, `getSidebarProfile()`,
- * che gira una volta per render del layout (review post-merge del #108).
- */
-async function getActiveAccountCount(): Promise<number | null> {
-	const user = await getSessionUser();
-	if (!user) return null;
-
-	const supabase = await createClient();
-	const result = await countActiveAccounts(supabase, user.id);
-	if ("error" in result) {
-		logServerError("[account] conteggio dei conti attivi:", result.error);
-		return null;
-	}
-	return result.data;
-}
-
-/** Ciò che il footer della sidebar disegna: l'intestazione più il conteggio. */
+/** Chi è entrato, come lo disegna la barra laterale (#295): l'intestazione più l'email. */
 export type SidebarProfile = ProfileHeader & {
-	/** `null` = conteggio non disponibile, e il sottotitolo non si mostra. */
-	activeAccounts: number | null;
+	/**
+	 * Dalle claims, quindi una FOTOGRAFIA, buona solo per disegnare: dopo un cambio email
+	 * mostra l'indirizzo vecchio finché il token non si rinnova (al più un'ora). `null` se
+	 * l'account non ne ha.
+	 */
+	email: string | null;
 };
 
 /**
- * I dati del footer della sidebar (issue #108), pensati per viaggiare come
+ * I dati di chi è entrato (issue #108), pensati per viaggiare come
  * PROMISE dal layout di `(main)` al client — vedi il commento là per il costo.
  *
  * ⚠️ Questa promise NON RIFIUTA MAI, e non fa mai `redirect()`. La legge
@@ -302,17 +279,13 @@ export type SidebarProfile = ProfileHeader & {
  * layout non c'è: `error.js` non avvolge il `layout.js` del proprio segmento
  * (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/
  * error.md) e questo progetto non ha `global-error` — l'intera app sparirebbe
- * per un pezzo decorativo. Qualunque guasto degrada quindi a `null`, cioè a un
- * footer che non si disegna: la voce "Impostazioni" resta nella nav, e con
- * essa tema e uscita.
+ * per un pezzo decorativo. Qualunque guasto degrada quindi a `null`, cioè a una
+ * riga che non si disegna: Impostazioni, il tema ed «Esci» non dipendono da lei.
  */
 export async function getSidebarProfile(): Promise<SidebarProfile | null> {
 	try {
-		const [header, activeAccounts] = await Promise.all([
-			loadProfileHeader(),
-			getActiveAccountCount(),
-		]);
-		return header ? { ...header, activeAccounts } : null;
+		const [header, user] = await Promise.all([loadProfileHeader(), getSessionUser()]);
+		return header ? { ...header, email: user?.email || null } : null;
 	} catch (error) {
 		logServerError("[account] footer della sidebar:", error);
 		return null;

@@ -65,7 +65,7 @@ export default function Chip({ selected = false, dot, trailing, children, classN
  * In un `radiogroup` le frecce passano al chip prima o dopo e lo scelgono,
  * come fanno i radio nativi; Home e Fine vanno al primo e all'ultimo.
  */
-function moveInRadioGroup(e: KeyboardEvent<HTMLDivElement>) {
+export function moveInRadioGroup(e: KeyboardEvent<HTMLDivElement>) {
 	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
 	if (step === undefined && e.key !== "Home" && e.key !== "End") return;
 	const radios = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')];

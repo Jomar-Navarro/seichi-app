@@ -32,8 +32,8 @@ import { seedBasic } from "./support/seed";
  *   c7 · in `useSignOut` uscire con una server action invece che dalla route:
  *        cadono la sessione già finita e il deploy;
  *   c8 · in `useSignOut` togliere `setOfflineBookmark(null)`: cade il segnalibro;
- *   c9 · in `StartExits` ed `ExitGroup` un `onClick` al posto del `<form>`: cadono i due
- *        «prima che la pagina sia pronta», che restano dove sono.
+ *   c9 · in `StartExits`, `ExitGroup` e `ThemeAndSignOut` (`Sidebar`) un `onClick` al posto del
+ *        `<form>`: cadono i tre «prima che la pagina sia pronta», che restano dove sono.
  */
 
 const SERVICE_DOWN = "Non è stato possibile uscire: il servizio non risponde.";
@@ -52,10 +52,13 @@ const settings: Place = async (page, account) => {
 	await login(page, account);
 	await open(page, "/impostazioni");
 };
-const menu: Place = async (page, account) => {
+const home: Place = async (page, account) => {
 	await seedBasic(account);
 	await login(page, account);
 	await open(page, "/?conto=");
+};
+const menu: Place = async (page, account) => {
+	await home(page, account);
 	await profile(page).click();
 };
 /** Un account senza valuta né conto: il login porta a /start. */
@@ -83,7 +86,8 @@ async function stillIn(page: Page, phrase: string, path: RegExp) {
 for (const [dove, place, path] of [
 	["da Impostazioni", settings, /\/impostazioni$/],
 	["dal menu del profilo in home", menu, /\/\?conto=$/],
-	["dalla barra laterale @desktop", menu, /\/\?conto=$/],
+	// Sul computer «Esci» è a vista nella barra laterale, senza menu da aprire (#295).
+	["dalla barra laterale @desktop", home, /\/\?conto=$/],
 	["da /start", start, /\/start$/],
 ] as const) {
 	test(`«Esci» ${dove}, la route risponde 503: lo dice, e la sessione resta`, async ({ page, account }) => {
@@ -99,44 +103,42 @@ for (const [dove, place, path] of [
 	});
 }
 
-for (const dove of ["in home", "nella barra laterale @desktop"]) {
-	test(`la tendina ${dove} resta finché l'uscita è in corso, e due tocchi fanno una richiesta`, async ({ page, account }) => {
-		await menu(page, account);
-		await page.waitForLoadState("networkidle");
-		const held: Route[] = [];
-		await page.route("**/auth/signout", (route) => void held.push(route));
+test("la tendina resta finché l'uscita è in corso, e due tocchi fanno una richiesta", async ({ page, account }) => {
+	await menu(page, account);
+	await page.waitForLoadState("networkidle");
+	const held: Route[] = [];
+	await page.route("**/auth/signout", (route) => void held.push(route));
 
-		await exit(page).dblclick();
-		await expect(exit(page)).toBeDisabled();
-		await exit(page).click({ force: true });
-		// Esc, un tocco fuori e il comando che l'ha aperta: nessuno la chiude. Si
-		// guarda dopo ogni gesto, o il terzo riaprirebbe ciò che il primo ha chiuso.
-		for (const [gesto, fai] of [
-			["Esc", () => page.keyboard.press("Escape")],
-			["tocco fuori", () => page.locator("body").dispatchEvent("mousedown")],
-			["comando del profilo", () => profile(page).click()],
-		] as const) {
-			await fai();
-			await expect(profile(page), `dopo ${gesto} la tendina resta`).toHaveAttribute("aria-expanded", "true");
-			await expect(exit(page), `dopo ${gesto} la tendina resta`).toBeVisible();
-		}
-		expect(held).toHaveLength(1);
+	await exit(page).dblclick();
+	await expect(exit(page)).toBeDisabled();
+	await exit(page).click({ force: true });
+	// Esc, un tocco fuori e il comando che l'ha aperta: nessuno la chiude. Si
+	// guarda dopo ogni gesto, o il terzo riaprirebbe ciò che il primo ha chiuso.
+	for (const [gesto, fai] of [
+		["Esc", () => page.keyboard.press("Escape")],
+		["tocco fuori", () => page.locator("body").dispatchEvent("mousedown")],
+		["comando del profilo", () => profile(page).click()],
+	] as const) {
+		await fai();
+		await expect(profile(page), `dopo ${gesto} la tendina resta`).toHaveAttribute("aria-expanded", "true");
+		await expect(exit(page), `dopo ${gesto} la tendina resta`).toBeVisible();
+	}
+	expect(held).toHaveLength(1);
 
-		await held[0].fulfill({ status: 503 });
-		await expect(said(page, SERVICE_DOWN)).toBeInViewport();
-		expect(held, "nessuna seconda richiesta in coda").toHaveLength(1);
-		// Il fuoco era passato al comando del profilo, e lì resta.
-		await expect(profile(page)).toBeFocused();
-		// A uscita non riuscita la tendina si chiude come sempre.
-		await page.keyboard.press("Escape");
-		await expect(exit(page)).toHaveCount(0);
-		await expect(profile(page)).toBeFocused();
-		// Riaperta, la frase dell'uscita di prima non c'è più.
-		await profile(page).click();
-		await expect(exit(page)).toBeEnabled();
-		await expect(said(page, SERVICE_DOWN)).toHaveCount(0);
-	});
-}
+	await held[0].fulfill({ status: 503 });
+	await expect(said(page, SERVICE_DOWN)).toBeInViewport();
+	expect(held, "nessuna seconda richiesta in coda").toHaveLength(1);
+	// Il fuoco era passato al comando del profilo, e lì resta.
+	await expect(profile(page)).toBeFocused();
+	// A uscita non riuscita la tendina si chiude come sempre.
+	await page.keyboard.press("Escape");
+	await expect(exit(page)).toHaveCount(0);
+	await expect(profile(page)).toBeFocused();
+	// Riaperta, la frase dell'uscita di prima non c'è più.
+	await profile(page).click();
+	await expect(exit(page)).toBeEnabled();
+	await expect(said(page, SERVICE_DOWN)).toHaveCount(0);
+});
 
 test("«Esci» senza rete: dice che serve la connessione, e la tendina si chiude", async ({ page, account, context }) => {
 	await menu(page, account);
@@ -221,7 +223,7 @@ for (const [come, finish] of [
 // Era uno scenario di `versione-nuova.spec.ts` (#301): «Esci» era un'action, e
 // dopo un deploy poteva solo invitare a ricaricare.
 test("«Esci» dalla barra laterale riesce anche se ogni server action è rifiutata @desktop", async ({ page, account }) => {
-	await menu(page, account);
+	await home(page, account);
 	await page.route("**/*", (route) => {
 		const headers = route.request().headers();
 		if (!headers["next-action"]) return route.fallback();
@@ -241,6 +243,7 @@ test("«Esci» dalla barra laterale riesce anche se ogni server action è rifiut
 for (const [dove, place, path] of [
 	["da /start", start, "/start"],
 	["da Impostazioni", settings, "/impostazioni"],
+	["dalla barra laterale @desktop", home, "/?conto="],
 ] as const) {
 	test(`«Esci» ${dove} esce anche prima che la pagina sia pronta`, async ({ page, account, browser }) => {
 		await place(page, account);
