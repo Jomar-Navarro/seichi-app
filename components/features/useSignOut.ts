@@ -30,7 +30,8 @@ import { useI18n } from "./I18nProvider";
  * `pending` resta acceso finché l'uscita non è finita, e chi lo riceve spegne il
  * comando. Un secondo tocco nello stesso fotogramma, prima che `pending` arrivi
  * al render, lo ferma `running`. `message` è la frase da mostrare accanto al
- * comando, o `null`.
+ * comando, o `null`; `dismiss` la toglie, per chi la tiene in una tendina che si
+ * chiude e si riapre.
  */
 export function useSignOut() {
 	const { t } = useI18n();
@@ -59,5 +60,5 @@ export function useSignOut() {
 	}
 
 	const message = error ?? (pending && offline ? t.settings.signOutWaiting : null);
-	return { signOut: run, pending, message };
+	return { signOut: run, pending, message, dismiss: () => setError(null) };
 }
