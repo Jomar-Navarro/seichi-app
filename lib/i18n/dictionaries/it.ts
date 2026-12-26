@@ -902,6 +902,18 @@ export const it = {
 		savedAnnounce: "Piano salvato.",
 		removedAnnounce: "Tolto dal piano.",
 		copiedAnnounce: "Piano copiato.",
+		/** Le intestazioni della tabella. */
+		colIncome: "Entrata",
+		colItem: "Voce",
+		colPlanned: "Previsto",
+		colShare: "Parte",
+		colRemove: "Togli",
+		/** I nomi dei campi nella riga, per lo screen reader. */
+		amountOf: "{name}, importo previsto",
+		incomeName: "Nome dell'entrata",
+		itemName: "Nome della voce",
+		notSaved: "Non salvato: è tornato l'importo di prima. Riprova.",
+		notSavedRow: "Non salvato: la riga è tornata com'era. Riprova.",
 		/** Le parti, nella card. */
 		groups: { spesa: "Spese", abbonamento: "Abbonamenti", risparmio: "Risparmi", investimento: "Investimenti" },
 		/** Il tipo di una voce. */

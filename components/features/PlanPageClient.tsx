@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import type { MonthPlan } from "@/app/(main)/pianifica/plan-data";
+import { unstable_rethrow } from "next/navigation";
+import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
+import { removePlanRow, savePlanRow } from "@/app/(main)/pianifica/actions";
+import type { MonthPlan, PlanCategory } from "@/app/(main)/pianifica/plan-data";
 import { useI18n } from "./I18nProvider";
 import PlanAddSheet from "./PlanAddSheet";
 import PlanEmpty from "./PlanEmpty";
 import PlanGroup from "./PlanGroup";
 import PlanResult from "./PlanResult";
 import PlanRowSheet from "./PlanRowSheet";
-import { planSummary, type PlanRow, type PlanSide } from "@/lib/plan";
+import PlanTable from "./PlanTable";
+import { logClientError } from "@/lib/client-errors";
+import { planSummary, withRow, type PlanRow, type PlanSide } from "@/lib/plan";
+import { newUuid } from "@/lib/uuid";
 
 type Sheet = { kind: "row"; row: PlanRow } | { kind: "add"; side: PlanSide };
+type Change = { row: PlanRow } | { remove: string };
+type Patch = Partial<Pick<PlanRow, "label" | "type" | "amount">>;
 
 /**
  * Il piano del mese e i suoi pannelli. Anche il mese vuoto sta qui: il pannello aperto da
@@ -19,43 +26,177 @@ type Sheet = { kind: "row"; row: PlanRow } | { kind: "add"; side: PlanSide };
 export default function PlanPageClient({ month, rows, previous, categories }: MonthPlan & { month: string }) {
 	const { t } = useI18n();
 	const [sheet, setSheet] = useState<Sheet | null>(null);
+	// Le righe come saranno: il risultato non aspetta il server.
+	const [shown, apply] = useOptimistic(rows, (all: PlanRow[], change: Change) =>
+		"row" in change ? withRow(all, change.row) : all.filter((r) => r.id !== change.remove),
+	);
+	// Le righe libere nate nella tabella e non ancora salvate.
+	const [drafts, setDrafts] = useState<PlanRow[]>([]);
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [addErrors, setAddErrors] = useState<Partial<Record<PlanSide, string>>>({});
+	/** Il campo da prendere appena la sua riga compare. */
+	const wanted = useRef<string | null>(null);
 	const close = () => setSheet(null);
-	const summary = planSummary(rows);
+	const summary = planSummary(shown);
+	const draftIds = new Set(drafts.map((d) => d.id));
+
+	useEffect(() => {
+		if (!wanted.current) return;
+		const field = document.querySelector<HTMLInputElement>(wanted.current);
+		if (!field) return;
+		wanted.current = null;
+		field.focus();
+		field.select();
+	});
+
+	function setRowError(id: string, message: string | null) {
+		setErrors((all) => {
+			const next = { ...all };
+			if (message) next[id] = message;
+			else delete next[id];
+			return next;
+		});
+	}
+
+	function save(row: PlanRow, notSaved = t.plan.notSaved) {
+		const draft = draftIds.has(row.id);
+		const added = !draft && !rows.some((r) => r.id === row.id);
+		setRowError(row.id, null);
+		setAddErrors((all) => ({ ...all, [row.side]: undefined }));
+		startTransition(async () => {
+			apply({ row });
+			const failed = (cause?: string) => {
+				// Una riga nuova sparisce con la sua frase: il motivo va sotto il gruppo.
+				if (added) setAddErrors((all) => ({ ...all, [row.side]: cause ?? t.common.genericError }));
+				else setRowError(row.id, draft ? (cause ?? t.common.genericError) : notSaved);
+			};
+			try {
+				const result = await savePlanRow({
+					month,
+					id: row.id,
+					categoryId: row.category_id,
+					name: row.label,
+					type: row.type,
+					amount: row.amount,
+				});
+				if (result.error) failed(result.error);
+				else if (draft) startTransition(() => setDrafts((all) => all.filter((d) => d.id !== row.id)));
+			} catch (e) {
+				unstable_rethrow(e);
+				logClientError("[pianifica] salvataggio", e);
+				failed();
+			}
+		});
+	}
+
+	function change(id: string, patch: Patch) {
+		const current = shown.find((r) => r.id === id);
+		const base = current ?? drafts.find((r) => r.id === id);
+		if (!base) return;
+		const next = { ...base, ...patch };
+		if (draftIds.has(id)) setDrafts((all) => all.map((d) => (d.id === id ? next : d)));
+		if (!next.label.trim()) return;
+		if (!current || current.amount !== next.amount || current.label !== next.label || current.type !== next.type) {
+			save(next, patch.amount === undefined ? t.plan.notSavedRow : undefined);
+		}
+	}
+
+	function remove(id: string) {
+		setDrafts((all) => all.filter((d) => d.id !== id));
+		setRowError(id, null);
+		if (!shown.some((r) => r.id === id)) return;
+		startTransition(async () => {
+			apply({ remove: id });
+			try {
+				const result = await removePlanRow(month, id);
+				if (result.error) setRowError(id, result.error);
+			} catch (e) {
+				unstable_rethrow(e);
+				logClientError("[pianifica] rimozione", e);
+				setRowError(id, t.common.genericError);
+			}
+		});
+	}
+
+	function pick(side: PlanSide, category: PlanCategory | null) {
+		const row: PlanRow = {
+			id: newUuid(),
+			side,
+			type: category?.type ?? (side === "soldi" ? "entrata" : "spesa"),
+			category_id: category?.id ?? null,
+			label: category?.name ?? "",
+			icon: category?.icon ?? null,
+			amount: 0,
+			position: shown.length,
+		};
+		if (category) {
+			wanted.current = `[data-amount="${row.id}"]`;
+			save(row);
+		} else {
+			wanted.current = `[data-name="${row.id}"]`;
+			setDrafts((all) => [...all, row]);
+		}
+	}
 
 	const group = (side: PlanSide) => {
 		const income = side === "soldi";
+		const title = income ? t.plan.incomes : t.plan.items;
+		const addLabel = income ? t.plan.addIncome : t.plan.addItem;
+		const saved = shown.filter((r) => r.side === side);
+		const total = income ? summary.income : summary.planned;
+		const percent = income ? undefined : summary.rowPercent;
+		const totalPercent = income ? undefined : summary.plannedPercent;
 		return (
 			<PlanGroup
-				title={income ? t.plan.incomes : t.plan.items}
-				rows={rows.filter((r) => r.side === side)}
-				total={income ? summary.income : summary.planned}
-				percent={income ? undefined : summary.rowPercent}
-				totalPercent={income ? undefined : summary.plannedPercent}
-				addLabel={income ? t.plan.addIncome : t.plan.addItem}
+				title={title}
+				rows={saved}
+				total={total}
+				percent={percent}
+				totalPercent={totalPercent}
+				addLabel={addLabel}
+				error={addErrors[side]}
 				onOpen={(row) => setSheet({ kind: "row", row })}
 				onAdd={() => setSheet({ kind: "add", side })}
+				table={
+					<PlanTable
+						title={title}
+						side={side}
+						rows={[...saved, ...drafts.filter((d) => d.side === side && !saved.some((r) => r.id === d.id))]}
+						planRows={shown}
+						categories={categories}
+						total={total}
+						percent={percent}
+						totalPercent={totalPercent}
+						addLabel={addLabel}
+						errors={errors}
+						draftIds={draftIds}
+						onChange={change}
+						onRemove={remove}
+						onPick={(category) => pick(side, category)}
+					/>
+				}
 			/>
 		);
 	};
 
 	return (
 		<>
-			{rows.length === 0 ? (
+			{shown.length === 0 && drafts.length === 0 ? (
 				<PlanEmpty month={month} previous={previous} onStart={() => setSheet({ kind: "add", side: "soldi" })} />
 			) : (
 				<div className="mt-6 flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_clamp(320px,100%-684px,420px)] xl:items-start">
 					<div className="xl:col-start-2 xl:row-start-1 xl:sticky xl:top-9">
 						<PlanResult summary={summary} month={month} />
 					</div>
-					<div className="flex flex-col gap-8 min-w-0 xl:col-start-1 xl:row-start-1">
+					<div className="@container flex flex-col gap-8 min-w-0 xl:col-start-1 xl:row-start-1">
 						{group("soldi")}
 						{group("voci")}
 					</div>
 				</div>
 			)}
-			{sheet?.kind === "row" && <PlanRowSheet key={sheet.row.id} month={month} row={sheet.row} rows={rows} onClose={close} />}
+			{sheet?.kind === "row" && <PlanRowSheet key={sheet.row.id} month={month} row={sheet.row} rows={shown} onClose={close} />}
 			{sheet?.kind === "add" && (
-				<PlanAddSheet key={sheet.side} month={month} side={sheet.side} rows={rows} categories={categories} onClose={close} />
+				<PlanAddSheet key={sheet.side} month={month} side={sheet.side} rows={shown} categories={categories} onClose={close} />
 			)}
 		</>
 	);
