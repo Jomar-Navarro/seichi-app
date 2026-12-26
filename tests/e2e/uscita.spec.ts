@@ -36,7 +36,9 @@ import { seedBasic } from "./support/seed";
  *        `<form>`: cadono i tre «prima che la pagina sia pronta», che restano dove sono;
  *   c10 · in `signOutOtherDevices()` `scope: "local"`: cadono il suo scenario, con l'altro
  *        dispositivo ancora dentro, e quello non riuscito, che si trova su /sign;
- *   c11 · lì, togliere il controllo su `user`: cade la sessione già chiusa, che direbbe «Fatto».
+ *   c11 · lì, togliere il controllo su `user`: cade la sessione già chiusa, che direbbe «Fatto»;
+ *   c12 · lì, rendere la frase come errore invece di mandare a /sign: cade la stessa, perché la
+ *        conferma che la mostra sparisce con la pagina.
  */
 
 const SERVICE_DOWN = "Non è stato possibile uscire: il servizio non risponde.";
@@ -303,7 +305,9 @@ test("«Esci dagli altri dispositivi» da una sessione già chiusa altrove: non 
 
 		await othersRow(page).click();
 		await confirm(page).click();
-		await expect(said(page, "La sessione su questo dispositivo era già chiusa, e gli altri non sono usciti.")).toBeInViewport();
+		// La pagina se ne va con la sessione: la frase sta dove si arriva, e ci resta.
+		await expect(page).toHaveURL(/\/sign$/);
+		await expect(page.getByRole("status").filter({ hasText: "era già chiusa, e gli altri non sono usciti. Accedi di nuovo" })).toBeInViewport();
 		await expect(done(page)).toHaveCount(0);
 		await anHourLater(other, true);
 	} finally {

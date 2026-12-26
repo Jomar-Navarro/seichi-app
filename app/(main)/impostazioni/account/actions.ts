@@ -313,8 +313,12 @@ export async function changePassword(
  * direbbe «fatto» a chi ha ancora il telefono perso dentro l'account.
  */
 export async function signOutOtherDevices(): Promise<ActionResult> {
-	const { supabase, user, t, denied, unreachable } = await requireLiveUser("uscita dagli altri dispositivi");
-	if (!user) return { error: unreachable ? denied : t.settings.signOutOthers.sessionClosed };
+	const { supabase, user, t, denied, unreachable, gone } = await requireLiveUser("uscita dagli altri dispositivi");
+	if (gone) return leaveDeletedAccount(supabase);
+	if (unreachable) return { error: denied };
+	// auth-js ha già tolto la sessione dai cookie, e con lei se ne va la pagina: detta nella conferma,
+	// la frase resterebbe a schermo un istante. La dice l'accesso, dove si può anche rientrare.
+	if (!user) redirect("/sign?sessione=chiusa");
 
 	const { error } = await supabase.auth.signOut({ scope: "others" });
 	if (error) return { error: authErrorMessage("uscita dagli altri dispositivi", error, t) };
