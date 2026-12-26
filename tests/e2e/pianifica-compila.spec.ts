@@ -183,6 +183,8 @@ test("«Limite attuale» compare e sparisce", async ({ page, account }) => {
 	await sheet.getByRole("button", { name: "Salva nel piano" }).click();
 	await expect(sheet).toHaveCount(0);
 
+	// Il pannello mostra la riga che si tocca: prima l'elenco dev'essere quello nuovo.
+	await expect(row).toContainText("300,00");
 	await row.click();
 	await expect(sheet.getByLabel("Importo previsto")).toBeVisible();
 	await expect(sheet.getByText(/Limite attuale/)).toHaveCount(0);
