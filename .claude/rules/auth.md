@@ -128,7 +128,7 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
     - Si toglie una chiave solo se la sessione è finita (`isEnded()`). Con la rete giù o
       troppi tentativi resta: toglierla direbbe il falso.
     - Togliere un account lo revoca sul server, non lo dimentica soltanto.
-11. **Una sessione diventa attiva solo da `activate()`**, che toglie ciò che era
+11. **Il cambio account passa solo da `activate()`**, che toglie ciò che era
     dell'account di prima. Un cookie nuovo che dipende dall'utente si aggiunge lì.
 
 ## Password, email, eliminazione
