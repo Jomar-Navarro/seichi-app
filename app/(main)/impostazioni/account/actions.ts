@@ -10,6 +10,7 @@ import { consumeRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import type { Dictionary } from "@/lib/i18n/dictionaries/it";
 import { fill } from "@/lib/i18n/format";
 import { clearCurrencyCookie } from "@/lib/i18n/server";
+import { switchToNextAccount } from "@/lib/portachiavi-server";
 import { SITE_URL } from "@/lib/site-url";
 import { RECEIPT_BUCKET } from "@/lib/attachments";
 import { purgeStorageFolder } from "@/lib/storage-files";
@@ -328,12 +329,15 @@ export async function signOutOtherDevices(): Promise<ActionResult> {
 
 /** L'uscita da un account che non esiste più. */
 async function leaveDeletedAccount(supabase: SupabaseServerClient): Promise<never> {
+	// Da leggere prima dell'uscita: serve a toglierlo dal portachiavi.
+	const deletedId = (await supabase.auth.getClaims()).data?.claims.sub;
 	// Ovunque: l'account non c'è più su nessun dispositivo (#292).
 	await supabase.auth.signOut({ scope: "global" });
 	// La valuta era dei dati appena eliminati (#171).
 	await clearCurrencyCookie();
+	const next = await switchToNextAccount(supabase, deletedId);
 	revalidatePath("/", "layout");
-	redirect("/welcome");
+	redirect(next ?? "/welcome");
 }
 
 export async function deleteAccount(confirmEmail: string, password: string) {
