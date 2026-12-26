@@ -298,12 +298,42 @@ export async function changePassword(
 }
 
 /* ------------------------------------------------------------------ */
+/* Uscita dagli altri dispositivi                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Chiude le altre sessioni e lascia questa (#292). «Esci» chiude solo il dispositivo che
+ * si ha in mano: per un telefono perso c'è questa.
+ *
+ * Non riautentica, a differenza di password, email ed eliminazione: non dà accesso a niente
+ * e non perde niente, e la password chi è entrato con Google non ce l'ha.
+ *
+ * ⚠️ `requireLiveUser()` non è un controllo in più. Se questa sessione è già stata chiusa da un
+ * altro dispositivo, GoTrue risponde 403 e auth-js, con `others`, lo legge come riuscito: si
+ * direbbe «fatto» a chi ha ancora il telefono perso dentro l'account.
+ */
+export async function signOutOtherDevices(): Promise<ActionResult> {
+	const { supabase, user, t, denied, unreachable, gone } = await requireLiveUser("uscita dagli altri dispositivi");
+	if (gone) return leaveDeletedAccount(supabase);
+	if (unreachable) return { error: denied };
+	// auth-js ha già tolto la sessione dai cookie, e con lei se ne va la pagina: detta nella conferma,
+	// la frase resterebbe a schermo un istante. La dice l'accesso, dove si può anche rientrare.
+	if (!user) redirect("/sign?sessione=chiusa");
+
+	const { error } = await supabase.auth.signOut({ scope: "others" });
+	if (error) return { error: authErrorMessage("uscita dagli altri dispositivi", error, t) };
+
+	return { success: true };
+}
+
+/* ------------------------------------------------------------------ */
 /* Eliminazione account                                                */
 /* ------------------------------------------------------------------ */
 
 /** L'uscita da un account che non esiste più. */
 async function leaveDeletedAccount(supabase: SupabaseServerClient): Promise<never> {
-	await supabase.auth.signOut();
+	// Ovunque: l'account non c'è più su nessun dispositivo (#292).
+	await supabase.auth.signOut({ scope: "global" });
 	// La valuta era dei dati appena eliminati (#171).
 	await clearCurrencyCookie();
 	revalidatePath("/", "layout");

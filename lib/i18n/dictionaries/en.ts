@@ -1689,6 +1689,15 @@ export const en: Dictionary = {
 		signOut: "Sign out",
 		signOutServiceDown: "You're still signed in: the service isn't responding. Try again in a few minutes.",
 		signOutOffline: "You're still signed in: signing out needs a connection. Try again when you're back online.",
+		signOutOthers: {
+			label: "Sign out of other devices",
+			body: "Phones and computers where you're signed in will be signed out within an hour, not right away. You'll stay signed in here.",
+			confirm: "Sign out the others",
+			pending: "One moment…",
+			done: "Done: they'll be out within an hour.",
+			sessionClosed: "This device had already been signed out, so the others haven't been. Sign in again and retry.",
+			noAnswer: "The service didn't answer: we don't know whether your other devices were signed out. Try again.",
+		},
 		deleteAccount: "Delete your account",
 
 		preferences: {

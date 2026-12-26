@@ -188,11 +188,16 @@ non un oggetto.
 
 ### In fondo
 
-Un ultimo gruppo, **senza titolo**, con due righe:
+Un ultimo gruppo, **senza titolo**, con tre righe:
 
 1. **Esci**: l'icona della porta, nell'inchiostro principale. Esce subito,
-   come oggi (uscire non perde niente).
-2. **Elimina il tuo account**: l'icona del cestino e il testo
+   come oggi (uscire non perde niente), e solo da questo dispositivo (#292).
+2. **Esci dagli altri dispositivi** (#292): l'icona dello schermo col telefono. Chiede
+   conferma, perché toccata per sbaglio fa rifare l'accesso ovunque, e la conferma dice
+   che gli altri escono entro un'ora e che qui si resta. L'esito («Fatto: gli altri
+   escono entro un'ora.») sta nella riga: sotto il gruppo cadrebbe accanto a «Elimina il
+   tuo account».
+3. **Elimina il tuo account**: l'icona del cestino e il testo
    nell'**inchiostro aka**, «›». Apre la pagina di eliminazione, che chiede
    la conferma.
 

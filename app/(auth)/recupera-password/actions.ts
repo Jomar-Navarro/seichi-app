@@ -120,7 +120,8 @@ export async function resetPassword(
 
 	// Marcatore monouso: bruciato appena la password è stata cambiata.
 	await clearRecoverySession();
-	await supabase.auth.signOut();
+	// Ogni sessione, non solo questa: chi recupera la password può averla persa (#292).
+	await supabase.auth.signOut({ scope: "global" });
 	// Come a ogni uscita: la valuta è dei dati di chi esce (#171).
 	await clearCurrencyCookie();
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ChevronRight, Download, KeyRound, LayoutGrid, Lock, LogOut, Mail, Repeat, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { ChevronRight, Download, KeyRound, LayoutGrid, Lock, LogOut, Mail, MonitorSmartphone, Repeat, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import Avatar from "@/components/UI/Avatar";
 import CommandRow from "@/components/UI/CommandRow";
@@ -11,7 +11,9 @@ import ExplainTerm from "@/components/UI/ExplainTerm";
 import { StoneGroup } from "@/components/UI/Surface";
 import { isComputer, isPinEnabledOnClient, subscribeComputer, subscribePin } from "@/lib/app-lock";
 import { useUIStore } from "@/store/useUIStore";
+import SignOutOthersDialog from "./SignOutOthersDialog";
 import { useSignOut } from "./useSignOut";
+import { useSignOutOthers } from "./useSignOutOthers";
 import { fill } from "@/lib/i18n/format";
 import pkg from "@/package.json";
 
@@ -240,17 +242,34 @@ export function SecurityGroup({ data, idPrefix }: { data: SettingsIndexData; idP
  * In fondo, senza titolo. «Esci» è un comando e non è pericoloso: l'inchiostro
  * principale, ed esce subito: uscire non perde niente. Il rosso resta su
  * «Elimina il tuo account», l'unica azione che perde dati senza ritorno (v2 §6).
+ *
+ * «Esci dagli altri dispositivi» (#292) gli sta sotto perché i due si spiegano a
+ * vicenda: uno chiude questo, l'altro tutti gli altri. Lui chiede conferma, perché
+ * toccato per sbaglio fa rifare l'accesso ovunque.
  */
 export function ExitGroup() {
 	const { t } = useI18n();
 	const pathname = usePathname();
 	const { form, pending, message } = useSignOut();
+	const [asking, setAsking] = useState(false);
+	const others = useSignOutOthers(() => setAsking(false));
 	return (
 		<div>
 			<StoneGroup>
 				<form {...form}>
 					<CommandRow icon={<LogOut {...ICON} />} label={t.settings.signOut} trailing="none" submit disabled={pending} />
 				</form>
+				<CommandRow
+					icon={<MonitorSmartphone {...ICON} />}
+					label={t.settings.signOutOthers.label}
+					// L'esito sta qui: sotto il gruppo cadrebbe accanto a «Elimina il tuo account».
+					subtitle={others.done ? t.settings.signOutOthers.done : undefined}
+					trailing="none"
+					onClick={() => {
+						others.reset();
+						setAsking(true);
+					}}
+				/>
 				<CommandRow
 					icon={<Trash2 {...ICON} className="text-aka-ink" />}
 					label={t.settings.deleteAccount}
@@ -265,6 +284,7 @@ export function ExitGroup() {
 					{message}
 				</p>
 			)}
+			{asking && <SignOutOthersDialog others={others} onClose={() => setAsking(false)} />}
 			{/* Una didascalia, non una riga: non si tocca e non fa niente (v2 §2). */}
 			<p className="mt-4 text-center text-caption text-muted">{fill(t.settings.version, { version: pkg.version })}</p>
 		</div>
