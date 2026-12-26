@@ -28,7 +28,7 @@ pagina, non un contenuto da leggere qui.
 ### Intestazione
 
 - **A sinistra**: l'avatar con le iniziali (o la foto), sopra il nome un saluto.
-  Tutto il gruppo apre il menu del profilo (tema chiaro/scuro, Impostazioni,
+  Tutto il gruppo apre il menu del profilo (il tema a tre icone, Impostazioni,
   Esci).
   **[cambia]** Il saluto oggi è «Bentornato», che ha un genere. Diventa un
   saluto per ora del giorno, neutro: «Buongiorno», «Buon pomeriggio»,
@@ -141,10 +141,7 @@ riconosce dal fondo e dal peso del testo, senza pallini.
 
 Stessi pezzi, più colonne (v2 §2). Niente forme nuove.
 
-- **Barra laterale** a sinistra: l'**ensō** e «Seichi» in alto (D7), il bottone
-  principale **«Nuovo movimento»**, poi le voci Home, Movimenti, Conti,
-  Obiettivi, Investimenti, Analisi, Impostazioni; in fondo il profilo (avatar,
-  nome, «3 conti attivi»), che apre lo stesso menu del telefono.
+- **Barra laterale** a sinistra: è in `computer.md`, §12 (#295).
 - **Intestazione** su una riga: saluto e nome, il chip del conto, e a destra
   coach e notifiche. Senza avatar: il profilo sta nella barra laterale.
 - **Saldo e flusso**: la **stessa card di vetro**, con il saldo a sinistra e

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
 	ArrowLeftRight,
 	Bus,
@@ -33,6 +33,7 @@ import ShareRow from "@/components/UI/ShareRow";
 import { GlassCard, StoneGroup } from "@/components/UI/Surface";
 import TextArea from "@/components/UI/TextArea";
 import TextAction from "@/components/UI/TextAction";
+import ThemePicker from "@/components/UI/ThemePicker";
 
 /*
  * Il catalogo è fuori dall'app (404 fuori da `next dev`, vedi `page.tsx`):
@@ -60,6 +61,7 @@ function Tema({ dark = false }: { dark?: boolean }) {
 	const [consenso, setConsenso] = useState(false);
 	const [importo, setImporto] = useState("12,345");
 	const [note, setNote] = useState("");
+	const temaId = useId();
 
 	return (
 		<div
@@ -187,6 +189,15 @@ function Tema({ dark = false }: { dark?: boolean }) {
 							</Chip>
 						))}
 					</ChipRow>
+				</section>
+
+				{/* La scelta vera, del browser: le due colonne mostrano la stessa. */}
+				<section className="flex flex-col gap-3">
+					<SectionTitle className="mb-0">Tema</SectionTitle>
+					<ThemePicker variant="chips" labelledBy={temaId} />
+					<div className="flex">
+						<ThemePicker variant="icons" />
+					</div>
 				</section>
 
 				<section className="flex flex-col gap-4">

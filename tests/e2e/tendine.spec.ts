@@ -36,8 +36,8 @@ import { insertMovements, seedBasic, todayNoon } from "./support/seed";
  *        tutti i «chiudendo la tendina vera sparisce» («una copia muta»).
  *
  * Copertura: conto in home (AccountSelector), valuta (RowMenu), filtro dei
- * Movimenti (ChoiceMenu), campanella, profilo in intestazione e nella barra
- * laterale (due pannelli di ProfileMenu, la seconda `@desktop`), Select
+ * Movimenti (ChoiceMenu), campanella, profilo in intestazione (ProfileMenu;
+ * dalla #295 la barra laterale non ha menu), Select
  * compatto (Esporta), DatePicker (nel movimento). NON raggiungibile: `Select`
  * nella variante piena, senza chiamanti nell'app (v. `OPENERS`).
  */
@@ -146,17 +146,6 @@ const OPENERS: Entry[] = [
 	{ name: "un filtro dei Movimenti (ChoiceMenu)", path: "/transazioni", opener: (p) => p.getByRole("button", { name: /^Periodo: / }) },
 	{ name: "la campanella (NotificationBell)", path: "/", opener: (p) => p.getByRole("button", { name: /^Notifiche/ }) },
 	{ name: "il profilo nell'intestazione (ProfileMenu)", path: "/", opener: PROFILE },
-	{
-		name: "il profilo nella barra laterale (ProfileMenu) @desktop",
-		path: "/",
-		// La barra laterale sta a sinistra e il profilo in fondo: non l'intestazione.
-		prepare: async (p) => {
-			const box = (await PROFILE(p).boundingBox())!;
-			expect(box.x, "a sinistra").toBeLessThan(300);
-			expect(box.y, "in fondo").toBeGreaterThan(600);
-		},
-		opener: PROFILE,
-	},
 	{ name: "un campo a scelta (Select compatto)", path: "/impostazioni/esporta", opener: (p) => field(p, "Periodo") },
 	{
 		name: "la data del movimento (DatePicker)",
