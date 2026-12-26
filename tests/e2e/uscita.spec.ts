@@ -266,8 +266,11 @@ for (const [dove, place, path] of [
  * qui si guarda com'era al primo istante di quella pagina.
  */
 test("«Esci» toglie da sé il segnalibro di chi può annotare senza rete", async ({ page, account }) => {
-	await settings(page, account);
+	await seedBasic(account);
+	await login(page, account);
+	// Lo scrive la home: chi va altrove prima che sia pronta non ce l'ha.
 	await expect.poll(() => stored(page, BOOKMARK)).toContain(account.id);
+	await open(page, "/impostazioni");
 	await page.addInitScript((key) => {
 		if (location.pathname === "/welcome") Object.assign(window, { atStart: String(localStorage.getItem(key)) });
 	}, BOOKMARK);
