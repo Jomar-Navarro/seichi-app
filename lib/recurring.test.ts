@@ -9,6 +9,7 @@ import {
 	firstRunFrom,
 	generationMissed,
 	isDueNow,
+	occurrencesInMonth,
 	recurringRuleHref,
 	rollForwardPastToday,
 	ruleFromParam,
@@ -18,6 +19,26 @@ import { parseLocalDate, toLocalISODate } from "./dates";
 const iso = (d: Date) => toLocalISODate(d);
 const step = (from: string, frequency: (typeof FREQUENCIES)[number]) =>
 	iso(advanceDate(parseLocalDate(from), frequency));
+
+describe("occurrencesInMonth — quante volte una regola cade in un mese (#146)", () => {
+	it("settimanale: cinque venerdì o quattro, secondo il mese", () => {
+		expect(occurrencesInMonth("2026-01-02", "settimanale", "2026-01", null)).toBe(5);
+		expect(occurrencesInMonth("2026-01-02", "settimanale", "2026-02", null)).toBe(4);
+	});
+	it("mensile una volta, annuale solo nel suo mese", () => {
+		expect(occurrencesInMonth("2025-03-31", "mensile", "2026-02", null)).toBe(1);
+		expect(occurrencesInMonth("2025-03-10", "annuale", "2026-03", null)).toBe(1);
+		expect(occurrencesInMonth("2025-03-10", "annuale", "2026-04", null)).toBe(0);
+	});
+	it("la fine a metà mese e l'inizio dopo il mese", () => {
+		expect(occurrencesInMonth("2026-01-02", "settimanale", "2026-01", "2026-01-16")).toBe(3);
+		expect(occurrencesInMonth("2026-05-01", "mensile", "2026-04", null)).toBe(0);
+	});
+	it("una settimanale di dieci anni non si taglia, col tetto di `next_run` sì", () => {
+		expect(occurrencesInMonth("2016-01-01", "settimanale", "2026-01", null)).toBe(5);
+		expect(occurrencesInMonth("2016-01-01", "settimanale", "2026-01", null, 400)).toBe(0);
+	});
+});
 
 describe("canRepeat — lo specchio di recurring_rules_type_check", () => {
 	it.each(["entrata", "spesa", "investimento", "risparmio", "abbonamento"])("%s sì", (type) => {

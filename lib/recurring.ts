@@ -56,6 +56,36 @@ export function advanceDate(d: Date, frequency: Frequency): Date {
 }
 
 /**
+ * Quante volte una regola cade nel mese di `month` (`YYYY-MM` o una sua data), partendo da
+ * `from` e rispettando `endDate`. Si avanza un passo alla volta, come il job in SQL, o il fine
+ * mese si clamperebbe diversamente.
+ *
+ * `maxSteps` non ha un tetto di suo: da una `start_date` di anni fa taglierebbe il mese chiesto.
+ */
+export function occurrencesInMonth(
+	from: string,
+	frequency: Frequency,
+	month: string,
+	endDate: string | null,
+	maxSteps = Infinity,
+): number {
+	const [year, m] = month.split("-").map(Number);
+	const monthStart = new Date(year, m - 1, 1);
+	const monthEnd = new Date(year, m, 1);
+	const ruleEnd = endDate ? parseISODate(endDate) : null;
+	let occurrence = parseISODate(from);
+	let count = 0;
+	for (let i = 0; i < maxSteps && occurrence < monthEnd; i++) {
+		// ⚠️ Il limite INFERIORE conta quanto quello superiore. Un next_run arretrato — cron
+		// saltato, regola riattivata — porterebbe dentro anche le occorrenze dei mesi passati,
+		// gonfiando il totale (un abbonamento da 60€/mese comparirebbe a 120€).
+		if (occurrence >= monthStart && (!ruleEnd || occurrence <= ruleEnd)) count += 1;
+		occurrence = advanceDate(occurrence, frequency);
+	}
+	return count;
+}
+
+/**
  * Prima esecuzione: mai prima di oggi.
  * Evita il burst di movimenti retroattivi se l'utente sceglie una data di partenza passata.
  * (start_date resta memorizzata come nota storica, ma la generazione parte da oggi.)
