@@ -284,6 +284,153 @@ export function withRow(rows: readonly PlanRow[], draft: PlanRow): PlanRow[] {
 	return rows.some((r) => r.id === draft.id) ? rows.map((r) => (r.id === draft.id ? draft : r)) : [...rows, draft];
 }
 
+/** Una ricorrente con le volte che cade nel mese del piano (`occurrencesInMonth()`). */
+export interface PlanRule {
+	id: string;
+	category_id: string | null;
+	type: PlanType;
+	amount: number;
+	notes: string | null;
+	times: number;
+}
+
+/** Un budget di categoria in vigore nel mese del piano. */
+export interface PlanBudget {
+	category_id: string;
+	period: "settimanale" | "mensile" | "annuale";
+	amount: number;
+}
+
+export interface PlanAddition {
+	/** La categoria, o la regola per una riga libera: da qui viene l'id della riga. */
+	origin: string;
+	side: PlanSide;
+	type: PlanType;
+	category_id: string | null;
+	label: string;
+	amount: number;
+}
+
+const FREE_NAME_MAX = 50;
+const cut = (text: string) => [...text.trim()].slice(0, FREE_NAME_MAX).join("");
+
+/** Una riga libera si riconosce da tipo e nome: copiata dal mese prima, ha un altro id. */
+export const freeKey = (type: PlanType, label: string) => `${type} ${label.trim().toLowerCase()}`;
+
+/**
+ * «Compila da ricorrenti e budget»: le righe che mancano. Mai una categoria già nel piano.
+ * `sources` conta ciò da cui si poteva partire, e distingue «non manca niente» da «non c'è niente».
+ */
+export function planFromSources({
+	rules,
+	budgets,
+	present,
+	presentFree,
+	categories,
+	typeNames,
+}: {
+	rules: readonly PlanRule[];
+	budgets: readonly PlanBudget[];
+	/** Le categorie che nel piano ci sono già. */
+	present: ReadonlySet<string>;
+	/** Le righe libere che ci sono già, come `freeKey()`. */
+	presentFree: ReadonlySet<string>;
+	categories: ReadonlyMap<string, string>;
+	typeNames: Record<PlanType, string>;
+}): { additions: PlanAddition[]; skipped: string[]; sources: number } {
+	const due = rules.filter((r) => r.times > 0);
+	const monthly = budgets.filter((b) => b.period === "mensile" && categories.has(b.category_id));
+	const byCategory = new Map<string, PlanAddition & { units: number }>();
+	const free: PlanAddition[] = [];
+
+	const push = (category: string, type: PlanType, units: number) => {
+		const found = byCategory.get(category);
+		if (found) found.units += units;
+		else
+			byCategory.set(category, {
+				origin: category,
+				side: type === "entrata" ? "soldi" : "voci",
+				type,
+				category_id: category,
+				label: cut(categories.get(category) ?? typeNames[type]),
+				amount: 0,
+				units,
+			});
+	};
+
+	for (const b of monthly) if (!present.has(b.category_id)) push(b.category_id, "spesa", cents(b.amount));
+	const budgeted = new Set(monthly.map((b) => b.category_id));
+	for (const r of due) {
+		const units = cents(r.amount) * r.times;
+		if (r.category_id === null) {
+			const label = cut(r.notes ?? "") || typeNames[r.type];
+			if (presentFree.has(freeKey(r.type, label))) continue;
+			free.push({
+				origin: r.id,
+				side: r.type === "entrata" ? "soldi" : "voci",
+				type: r.type,
+				category_id: null,
+				label,
+				amount: units / 100,
+			});
+		} else if (!present.has(r.category_id) && !budgeted.has(r.category_id)) push(r.category_id, r.type, units);
+	}
+
+	const skipped = budgets
+		.filter((b) => b.period !== "mensile" && !present.has(b.category_id) && !byCategory.has(b.category_id))
+		.flatMap((b) => categories.get(b.category_id) ?? [])
+		.sort((a, b) => a.localeCompare(b));
+
+	const linked = [...byCategory.values()].map(({ units, ...row }) => ({ ...row, amount: units / 100 }));
+	return { additions: [...linked, ...free], skipped, sources: due.length + monthly.length };
+}
+
+export interface BudgetChange {
+	categoryId: string;
+	name: string;
+	amount: number;
+	/** `null`: la categoria non ha un budget. */
+	before: PlanBudget | null;
+	kind: "new" | "changed" | "same";
+}
+
+/**
+ * «Usa come budget»: il confronto fra le righe di spesa collegate e i budget in vigore. Ciò che
+ * non diventa budget torna a parte, con il suo tipo (`null` = riga libera di spesa).
+ */
+export function budgetComparison(
+	rows: readonly PlanRow[],
+	limits: readonly PlanBudget[],
+): { changes: BudgetChange[]; left: { name: string; type: PlanItemType | null }[] } {
+	const changes: BudgetChange[] = [];
+	const left: { name: string; type: PlanItemType | null }[] = [];
+	for (const row of rows) {
+		if (row.type === "entrata") continue;
+		if (row.type !== "spesa") left.push({ name: row.label, type: row.type });
+		else if (row.category_id === null) left.push({ name: row.label, type: null });
+		else if (cents(row.amount) > 0) {
+			const before = limits.find((l) => l.category_id === row.category_id) ?? null;
+			const same = before?.period === "mensile" && cents(before.amount) === cents(row.amount);
+			changes.push({
+				categoryId: row.category_id,
+				name: row.label,
+				amount: row.amount,
+				before,
+				kind: before === null ? "new" : same ? "same" : "changed",
+			});
+		}
+	}
+	return { changes, left };
+}
+
+/** Il limite da dire sotto una riga: solo se è di una spesa collegata e differisce dal piano. */
+export function otherLimit(row: PlanRow, limits: readonly PlanBudget[]): PlanBudget | null {
+	if (row.type !== "spesa" || row.category_id === null) return null;
+	const limit = limits.find((l) => l.category_id === row.category_id);
+	if (!limit || (limit.period === "mensile" && cents(limit.amount) === cents(row.amount))) return null;
+	return limit;
+}
+
 /** Il mese dell'indirizzo, `YYYY-MM`; `null` se non lo è. */
 export function planMonth(value: unknown): string | null {
 	return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : null;
