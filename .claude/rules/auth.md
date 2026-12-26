@@ -76,6 +76,8 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 1. **Due fonti, due tipi.**
    - `getProfileHeader()` legge le claims: è una fotografia, non espone né email
      né provider, e serve solo a disegnare.
+   - `getSidebarProfile()` ci aggiunge l'email delle claims, per la barra
+     laterale: può essere vecchia di un'ora, quindi mai per decidere (#295).
    - `getAccountContext()` e `requireLiveUser()` (`lib/auth.ts`) interrogano
      GoTrue: sono vivi, e servono a decidere.
    - `hasPasswordIdentity`, per la UI e per il server, viene dalla stessa fonte

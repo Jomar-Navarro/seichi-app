@@ -1614,7 +1614,6 @@ export const en: Dictionary = {
 	profileMenu: {
 		settings: "Settings",
 		signOut: "Sign out",
-		darkMode: "Dark mode",
 	},
 
 	notifications: {

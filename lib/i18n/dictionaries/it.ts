@@ -2593,7 +2593,6 @@ export const it = {
 	/** Menu che si apre dal gruppo avatar+nome in home (Fase 18). */
 	profileMenu: {
 		settings: "Impostazioni",
-		darkMode: "Modalità scura",
 		signOut: "Esci",
 	},
 
