@@ -169,3 +169,128 @@ export function spendingByDay(
 		after: after / 100,
 	};
 }
+
+/*
+ * Il piano di un mese (#146, `docs/design/schede/pianifica.md`): le entrate che si aspettano e
+ * le voci in cui si dividono. Non tocca né i movimenti né i budget, e nessun totale si salva.
+ */
+
+export type PlanType = "entrata" | "spesa" | "abbonamento" | "risparmio" | "investimento";
+export type PlanSide = "soldi" | "voci";
+
+/** I tipi delle voci, nell'ordine in cui si leggono le parti. */
+export const PLAN_ITEM_TYPES = ["spesa", "abbonamento", "risparmio", "investimento"] as const;
+export type PlanItemType = (typeof PLAN_ITEM_TYPES)[number];
+
+export interface PlanRow {
+	id: string;
+	side: PlanSide;
+	type: PlanType;
+	category_id: string | null;
+	/** Il nome della riga: della categoria se è collegata, scritto a mano se è libera. */
+	label: string;
+	/** L'icona della categoria; `null` per una riga libera. */
+	icon: string | null;
+	amount: number;
+	position: number;
+}
+
+export interface PlanPart {
+	type: PlanItemType;
+	amount: number;
+	/** `null` senza entrate. */
+	percent: number | null;
+	/** La parte per la barra, fra 0 e 1. */
+	share: number | null;
+}
+
+export interface PlanSummary {
+	income: number;
+	planned: number;
+	/** Entrate meno voci, col segno. */
+	remaining: number;
+	hasIncome: boolean;
+	over: boolean;
+	/** La cifra della card, sempre positiva: quanto resta, o di quanto si sfora. */
+	figure: number;
+	/** `null` senza entrate o oltre le entrate. */
+	figurePercent: number | null;
+	/** La parte di tutte le voci insieme: con `figurePercent` fa 100. `null` senza entrate. */
+	plannedPercent: number | null;
+	/** Solo i tipi che hanno voci. */
+	parts: PlanPart[];
+	/** La parte di ogni voce, per id. */
+	rowPercent: Map<string, number | null>;
+}
+
+/** Percentuali intere che sommano a 100 (resto maggiore); a parità di resto, l'ultima. */
+function percentages(values: number[]): number[] {
+	const total = values.reduce((sum, v) => sum + v, 0);
+	if (total <= 0) return values.map(() => 0);
+	const floors = values.map((v) => Math.floor((v * 100) / total));
+	const order = values.map((v, i) => ({ i, rest: (v * 100) % total })).sort((a, b) => b.rest - a.rest || b.i - a.i);
+	let missing = 100 - floors.reduce((sum, v) => sum + v, 0);
+	for (const { i } of order) {
+		if (missing <= 0) break;
+		floors[i] += 1;
+		missing -= 1;
+	}
+	return floors;
+}
+
+export function planSummary(rows: readonly PlanRow[]): PlanSummary {
+	const total = (list: readonly PlanRow[]) => list.reduce((sum, r) => sum + cents(r.amount), 0);
+	const items = rows.filter((r) => r.side === "voci");
+	const income = total(rows.filter((r) => r.side === "soldi"));
+	const planned = total(items);
+	const remaining = income - planned;
+	const hasIncome = income > 0;
+	const over = hasIncome && remaining < 0;
+	const base = over ? planned : income;
+
+	/* Ciò che resta chiude il 100, tranne quando si sfora. */
+	const percentOf = (values: number[]) => {
+		if (!hasIncome) return values.map(() => null);
+		return percentages(over ? values : [...values, remaining]).slice(0, values.length);
+	};
+
+	const types = PLAN_ITEM_TYPES.filter((type) => items.some((r) => r.type === type));
+	const amounts = types.map((type) => total(items.filter((r) => r.type === type)));
+	const all = !hasIncome || over ? null : percentages([...amounts, remaining]);
+	const partPercent = all ? all.slice(0, amounts.length) : percentOf(amounts);
+	const rowValues = percentOf(items.map((r) => cents(r.amount)));
+
+	return {
+		income: income / 100,
+		planned: planned / 100,
+		remaining: remaining / 100,
+		hasIncome,
+		over,
+		figure: Math.abs(remaining) / 100,
+		figurePercent: all ? all[amounts.length] : null,
+		plannedPercent: all ? 100 - all[amounts.length] : over ? 100 : null,
+		parts: types.map((type, i) => ({
+			type,
+			amount: amounts[i] / 100,
+			percent: partPercent[i],
+			share: hasIncome ? amounts[i] / base : null,
+		})),
+		rowPercent: new Map(items.map((r, i) => [r.id, rowValues[i]])),
+	};
+}
+
+/** Le righe con `draft` al posto di quella con lo stesso id, o in più: la frase viva. */
+export function withRow(rows: readonly PlanRow[], draft: PlanRow): PlanRow[] {
+	return rows.some((r) => r.id === draft.id) ? rows.map((r) => (r.id === draft.id ? draft : r)) : [...rows, draft];
+}
+
+/** Il mese dell'indirizzo, `YYYY-MM`; `null` se non lo è. */
+export function planMonth(value: unknown): string | null {
+	return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : null;
+}
+
+export function shiftMonth(month: string, delta: number): string {
+	const [year, m] = month.split("-").map(Number);
+	const index = year * 12 + (m - 1) + delta;
+	return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
