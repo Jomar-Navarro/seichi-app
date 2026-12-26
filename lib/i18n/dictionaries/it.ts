@@ -365,6 +365,14 @@ export const it = {
 			"Sul computer il PIN non si imposta più: i numeri resterebbero leggibili dagli strumenti del browser, e qui a proteggere Seichi è il blocco schermo del sistema. Quello che hai continua a funzionare finché non lo togli.",
 	},
 
+	/** Il cambio di account su questo dispositivo (#292). */
+	accountSwitch: {
+		sessionExpired: "La sessione di questo account è scaduta: accedi di nuovo.",
+		tooMany: "Hai già cinque account su questo dispositivo: togline uno per aggiungerne un altro.",
+		alreadyActive: "È già l’account che usi.",
+		notOnDevice: "Questo account non è su questo dispositivo.",
+	},
+
 	/**
 	 * Messaggi restituiti dalle server action.
 	 *
