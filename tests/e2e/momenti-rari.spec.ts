@@ -879,19 +879,18 @@ test.describe("il tema", () => {
 		});
 	});
 
-	/** Dal menu profilo (in home) il cerchio parte dall'interruttore. */
-	test("dall'interruttore del menu profilo il cerchio parte dall'interruttore", async ({ page, account }) => {
+	/** Dal menu profilo (in home) il cerchio parte dalla scelta toccata, a icone (#295). */
+	test("dal menu profilo il cerchio parte dalla scelta toccata", async ({ page, account }) => {
 		await spyOnTransitions(page);
 		await seedBasic(account);
 		await login(page, account);
 		await open(page, "/?conto=");
 		await page.getByRole("button", { name: /Prova Collaudo/ }).first().click();
-		const toggle = page.getByRole("switch", { name: "Modalità scura" });
-		await expect(toggle).toBeVisible();
+		const dark = page.getByRole("radio", { name: "Scuro" });
+		await expect(dark).toBeVisible();
 		await still(page);
-		// L'interruttore sta dentro un contenitore: il cerchio parte dal contenitore.
-		const box = (await toggle.locator("..").boundingBox())!;
-		await toggle.click();
+		const box = (await dark.boundingBox())!;
+		await dark.click();
 		await expect.poll(() => isDark(page)).toBe(true);
 		await expect.poll(async () => (await spyOf(page)).circles.length).toBeGreaterThan(0);
 		const a = parseCircle((await spyOf(page)).circles[0].keyframes[0]);
