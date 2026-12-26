@@ -2651,7 +2651,6 @@ export const it = {
 	/** Menu che si apre dal gruppo avatar+nome in home (Fase 18). */
 	profileMenu: {
 		settings: "Impostazioni",
-		darkMode: "Modalità scura",
 		signOut: "Esci",
 	},
 
@@ -2787,6 +2786,22 @@ export const it = {
 		 */
 		signOutServiceDown: "Non è stato possibile uscire: il servizio non risponde. Riprova fra qualche minuto.",
 		signOutOffline: "Non è stato possibile uscire: serve la connessione. Riprova quando torna la rete.",
+		/**
+		 * «Esci» chiude solo questo dispositivo, questo comando tutti gli altri (#292). ⚠️ «Entro
+		 * un'ora» va detto: un token d'accesso già dato vale fino alla scadenza, e chi ha perso il
+		 * telefono lo crederebbe già chiuso.
+		 */
+		signOutOthers: {
+			label: "Esci dagli altri dispositivi",
+			body: "I telefoni e i computer su cui hai fatto l'accesso escono entro un'ora, non subito. Su questo resti dentro.",
+			confirm: "Esci dagli altri",
+			pending: "Un momento…",
+			/** Nella riga del comando, sotto il suo nome. */
+			done: "Fatto: gli altri escono entro un'ora.",
+			/** Questa sessione l'ha chiusa un altro dispositivo: da qui non si è chiuso niente. */
+			sessionClosed: "La sessione su questo dispositivo era già chiusa, e gli altri non sono usciti. Accedi di nuovo e riprova.",
+			noAnswer: "Il servizio non ha risposto: non sappiamo se gli altri dispositivi sono usciti. Riprova.",
+		},
 		deleteAccount: "Elimina il tuo account",
 
 		preferences: {
