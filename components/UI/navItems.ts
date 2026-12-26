@@ -1,4 +1,4 @@
-import { List } from "lucide-react";
+import { Calculator, List } from "lucide-react";
 import {
 	ChartNoAxesCombinedIcon,
 	HomeIcon,
@@ -30,6 +30,7 @@ export const NAV_ITEMS = [
 	{ href: "/risparmi", icon: PiggyBankIcon, key: "goals", bar: true },
 	{ href: "/investimenti", icon: TrendingUpIcon, key: "investments", bar: false },
 	{ href: "/analisi", icon: ChartNoAxesCombinedIcon, key: "analytics", bar: false },
+	{ href: "/pianifica", icon: Calculator, key: "plan", bar: false },
 	{ href: "/viaggi", icon: PlaneIcon, key: "trips", bar: false },
 	{ href: "/impostazioni", icon: SettingsIcon, key: "settings", bar: false },
 ] as const;
