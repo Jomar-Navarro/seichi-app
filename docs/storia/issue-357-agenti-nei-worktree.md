@@ -35,9 +35,10 @@ Ne sono venute tre cose:
 - La guardia trova il worktree in cui cade il file (`worktreeRoot()`) e usa il suo
   `.claude/perimetro.txt`, con i percorsi relativi alla sua radice. Il perimetro stesso
   non si scrive mai: con un `**` nell'elenco l'agente avrebbe potuto allargarselo.
-- La verifica legge nella trascrizione dell'agente gli Edit e i Write, ricava i worktree
-  in cui ha scritto, e lancia lì `tsc` ed `eslint`. Se non ne ha toccato nessuno, guarda
-  la radice come prima.
+- La verifica legge nella trascrizione dell'agente gli Edit e i Write riusciti, ricava gli
+  alberi in cui ha scritto (ogni worktree, e la radice se ha scritto anche lì), e lancia
+  `tsc` ed `eslint` in ciascuno. Chi non ha scritto niente chiude senza controlli: non
+  c'è niente di suo da controllare.
 - La trascrizione, e non un elenco tenuto dall'orchestratore, perché l'`agent_id` si
   conosce solo a lancio avvenuto, e un elenco scritto a mano sarebbe una seconda fonte da
   tenere allineata (lezione 7).
@@ -55,12 +56,48 @@ Ne sono venute tre cose:
   parentesi (`app/(main)/…`). Senza, eslint trovava gli stessi errori veri: non servivano,
   e non sono entrate.
 
+### La revisione prima del merge
+
+La PR era verde, ma nessun revisore l'aveva letta. Una `/code-review` sul branch ha trovato
+cinque difetti, tutti veri:
+
+1. **La verifica guardava un albero solo.** Se la trascrizione nominava un worktree, la
+   radice non si controllava più, anche quando l'agente aveva scritto lì. E una
+   trascrizione mancante lasciava chiudere senza dirlo. Ora gli alberi sono tutti quelli
+   in cui l'agente ha scritto; senza trascrizione l'agente torna indietro una volta, e
+   deve scrivere nel resoconto dove ha lanciato i controlli e con che esito.
+2. **Un perimetro vecchio nella radice apriva la radice a tutti.** L'agente di un worktree
+   che sbagliava percorso scriveva nella cartella principale con un permesso non suo. Ora,
+   finché un worktree ha il suo perimetro, nella radice non si scrive.
+3. **Il perimetro si poteva riscrivere con un altro nome dello stesso file.**
+   `perimetro.txt.`, `perimetro.txt ` e `perimetro.txt::$DATA` aprono il file vero, su
+   Windows. La guardia confronta il nome che userebbe il disco, e ferma ogni `:` dopo la
+   lettera del disco.
+4. **Le scritture rifiutate contavano.** Un Write fermato dalla guardia faceva
+   controllare un albero in cui non era cambiato niente, magari quello di un altro agente.
+   Ora conta solo un `tool_use` il cui risultato non è un errore, e solo ai primi livelli
+   del messaggio: un `tool_use` citato dentro un risultato non è una scrittura.
+5. **Un comando che non partiva rompeva la verifica.** `stdout` era `null`, il hook usciva
+   con 1, e 1 non blocca. Ora il motivo finisce nel rinvio, e un guasto del hook rimanda
+   indietro l'agente, come fa la guardia.
+
+La seconda prova ha usato un progetto finto per la guardia (nove casi, più la radice senza
+worktree al lavoro) e le funzioni della verifica chiamate da sole. Il hook intero è girato
+sulla radice vera, con un errore di tipo voluto. Gli stessi casi sulla versione di prima
+fanno da controprova: quella lasciava passare il nome con il punto in coda, lo stream e la
+radice col perimetro vecchio, e chiudeva senza guardare la radice.
+
 ### Cosa resta fuori
 
 - Il perimetro è del worktree, non dell'agente: chi scrivesse nel worktree di un altro
   sarebbe controllato col perimetro di quello. Ogni consegna dà a un agente un worktree
   solo.
-- La trascrizione conta anche le scritture rifiutate: un tentativo in un altro worktree fa
-  controllare anche quello. Più lento, non sbagliato.
+- Finché un worktree ha un perimetro, la radice è chiusa anche a un esecutore che dovesse
+  lavorare proprio lì. Agenti nella radice e agenti nei worktree non girano insieme.
+- La verifica vede le scritture fatte con Edit e Write. Un generatore lanciato dalla shell
+  (`npm run db:types`, `eslint --fix`) cambia file che la trascrizione non nomina: se
+  l'agente non ha scritto niente altro in quell'albero, quell'albero non si controlla.
+- I nomi brevi di Windows (`PERIME~1.TXT`) non sono coperti: la guardia ferma gli errori,
+  non un agente che cerca di aggirarla.
 - Il `tsc` della cartella principale non legge i worktree, perché TypeScript salta le
   cartelle che cominciano col punto. Escludere `.claude` in `tsconfig.json` non serve.
