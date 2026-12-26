@@ -190,6 +190,10 @@ La forma della riga dipende dalla larghezza del **contenuto**, non dello schermo
 | i tre comandi | Inizia da zero · Copia il piano di {mese} · Compila da ricorrenti e budget | Start from scratch · Copy {month}'s plan · Fill from recurring and budgets |
 | sotto i comandi | {entrate} e {voci}, con gli importi di {mese} · Le ricorrenti di {mese} e i budget mensili | {income} and {items}, with {month}'s amounts · {Month}'s recurring and the monthly budgets |
 | «Compila» su un piano iniziato | Aggiunge ciò che manca, non toglie niente · Non manca niente: le ricorrenti e i budget di {mese} ci sono già. | Adds what's missing, removes nothing · Nothing's missing: {month}'s recurring and budgets are already here. |
+| ciò che «Compila» salta | Da scrivere a mano, perché il budget non è mensile: {nomi}. | nel dizionario, `plan.skipped` |
+| «Usa come budget», il riepilogo | Usa il piano di {mese} come budget · Vale da subito. · Vale dal 1° {mese}: fino ad allora non cambia niente. | nel dizionario, `plan.budget*` |
+| lì, una categoria | € 250,00 → € 300,00 · Nuovo: {amount} · Invariato: {amount} · Era {amount} a settimana: diventa mensile. | `plan.budget*`, `plan.was*` |
+| lì, il resto | Non diventano budget: {nome} ({tipo}), … | `plan.notBudgets` |
 
 «Togli» e non «Elimina»: la categoria resta, esce solo dal piano. «Previsto» si accorda
 con «importo», nella tabella e nel pannello: «Previste» stava bene accanto alle entrate e

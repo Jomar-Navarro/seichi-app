@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { genericError } from "@/lib/errors";
-import { shiftMonth, type PlanRow, type PlanType } from "@/lib/plan";
+import { lastDayOf, shiftMonth, type PlanBudget, type PlanRow, type PlanType } from "@/lib/plan";
 
 /** Le letture del piano di un mese (#146). Mai i piani dei viaggi: si filtra `month`. */
 
@@ -16,6 +16,8 @@ export interface MonthPlan {
 	/** Quante righe ha il mese prima, se ne ha: serve a «Copia il piano di …». */
 	previous: { incomes: number; items: number } | null;
 	categories: PlanCategory[];
+	/** I budget di categoria in vigore a fine mese; `null` se la lettura è fallita. */
+	limits: PlanBudget[] | null;
 }
 
 const PLAN_TYPES: PlanType[] = ["entrata", "spesa", "abbonamento", "risparmio", "investimento"];
@@ -25,13 +27,14 @@ export async function loadMonthPlan(month: string): Promise<{ data: MonthPlan } 
 	if (!user) return { error: t.errors.notAuthenticated };
 
 	const current = `${month}-01`;
-	const [plans, categories] = await Promise.all([
+	const [plans, categories, budgets] = await Promise.all([
 		supabase
 			.from("budget_plans")
 			.select("id, month")
 			.eq("user_id", user.id)
 			.in("month", [current, `${shiftMonth(month, -1)}-01`]),
 		supabase.from("categories").select("id, name, icon, type").eq("user_id", user.id).in("type", PLAN_TYPES).order("name").order("id"),
+		supabase.rpc("budgets_at", { ref_date: lastDayOf(month) }),
 	]);
 	const failed = plans.error ?? categories.error;
 	if (failed) return { error: genericError("pianifica: lettura", failed, t) };
@@ -75,5 +78,15 @@ export async function loadMonthPlan(month: string): Promise<{ data: MonthPlan } 
 		});
 	}
 
-	return { data: { rows, previous: incomes + items > 0 ? { incomes, items } : null, categories: list } };
+	// I limiti sono un di più: senza, il piano si legge lo stesso.
+	if (budgets.error) genericError("pianifica: limiti", budgets.error, t);
+	const limits = budgets.error
+		? null
+		: (budgets.data ?? []).flatMap((b) =>
+				b.category_id === null || b.amount === null
+					? []
+					: [{ category_id: b.category_id, period: b.period as PlanBudget["period"], amount: b.amount }],
+			);
+
+	return { data: { rows, previous: incomes + items > 0 ? { incomes, items } : null, categories: list, limits } };
 }

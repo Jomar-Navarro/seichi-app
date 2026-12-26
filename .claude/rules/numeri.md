@@ -100,6 +100,8 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
    - La data la manda il client.
    - `set_budget()` calcola `valid_from`.
    - Un cambio di periodo vale subito.
+   - Il piano di un mese diventa budget solo con «Usa come budget»: mai il globale, mai un
+     mese passato. Perché: `set_budget()` toglierebbe righe allo storico (#146).
 4. **Le date**:
    - `transactions.date` è un timestamp senza fuso;
    - l'oggi e i confini dei periodi vengono dal client (`ClientClock` porta la
@@ -114,7 +116,9 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
      recente già dovuta, alla sua data (`firstRunForNewRule`);
    - «Ripeti» solo sui tipi ammessi da `recurring_rules_type_check`
      (`canRepeat()`);
-   - riprendere una regola su un conto archiviato si rifiuta.
+   - riprendere una regola su un conto archiviato si rifiuta;
+   - le volte che cade in un mese le conta `occurrencesInMonth()`: da `next_run` per ciò che
+     manca, da `start_date` per il mese intero.
 6. **Un tetto suggerito non supera il disponibile**: è il disponibile stesso,
    troncato ai decimali della valuta (30f): i centesimi in euro, l'intero in
    yen. Un tetto si abbassa, non si alza: mai un arrotondamento per eccesso.

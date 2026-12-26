@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
-import { dbInstant, localMidnightInstant, monthBoundsOf, parseLocalDate } from "@/lib/dates";
+import { dbInstant, localMidnightInstant, monthBoundsOf } from "@/lib/dates";
 import { readAll } from "@/lib/read-all";
-import { advanceDate } from "@/lib/recurring";
+import { occurrencesInMonth } from "@/lib/recurring";
 import { budgetStatus } from "@/lib/budget";
 import { disponibileDaTotali } from "@/lib/totals";
 import { isStorableAmount } from "@/lib/amount";
@@ -381,29 +381,11 @@ async function readFixedOutflows(
 
 	const alreadyCharged = (txns ?? []).reduce((acc, t) => acc + t.amount, 0);
 
-	// Qui si confrontano solo date fra loro, tutte costruite allo stesso modo:
-	// è aritmetica di calendario, indipendente dal fuso.
-	const monthStart = parseLocalDate(start);
-	const monthEnd = parseLocalDate(end);
-
 	const upcoming = (rules ?? []).reduce((acc, r) => {
-		const ruleEnd = r.end_date ? parseLocalDate(r.end_date) : null;
-		let occurrence = parseLocalDate(r.next_run);
-		let total = 0;
-		// Il limite di iterazioni protegge da un next_run rimasto molto indietro
-		// (cron fermo a lungo): senza, una regola settimanale di due anni fa
-		// farebbe un centinaio di giri inutili.
-		for (let i = 0; i < 400 && occurrence < monthEnd; i++) {
-			// ⚠️ Il limite INFERIORE conta quanto quello superiore. Un next_run
-			// arretrato — cron saltato, regola riattivata — porterebbe dentro anche
-			// le occorrenze dei mesi passati, gonfiando il totale (un abbonamento da
-			// 60€/mese comparirebbe a 120€).
-			if (occurrence >= monthStart && (!ruleEnd || occurrence <= ruleEnd)) {
-				total += r.amount;
-			}
-			occurrence = advanceDate(occurrence, r.frequency as Frequency);
-		}
-		return acc + total;
+		// Il tetto di 400 giri protegge da un next_run rimasto molto indietro (cron fermo
+		// a lungo): una regola settimanale di due anni fa farebbe un centinaio di giri inutili.
+		const times = occurrencesInMonth(r.next_run, r.frequency as Frequency, start, r.end_date, 400);
+		return acc + r.amount * times;
 	}, 0);
 
 	return { data: alreadyCharged + upcoming };

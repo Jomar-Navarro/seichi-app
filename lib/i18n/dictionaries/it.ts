@@ -914,6 +914,32 @@ export const it = {
 		itemName: "Nome della voce",
 		notSaved: "Non salvato: è tornato l'importo di prima. Riprova.",
 		notSavedRow: "Non salvato: la riga è tornata com'era. Riprova.",
+		/** «Compila da ricorrenti e budget». */
+		fill: "Compila da ricorrenti e budget",
+		fillSubtitle: "Le ricorrenti di {month} e i budget mensili",
+		fillNote: "Aggiunge ciò che manca, non toglie niente",
+		filledCount: { one: "Aggiunta {n} riga al piano.", other: "Aggiunte {n} righe al piano." },
+		nothingMissing: "Non manca niente: le ricorrenti e i budget di {month} ci sono già.",
+		nothingToFill: "Non c'è niente da cui compilare: nessuna ricorrente a {month}, nessun budget mensile.",
+		skipped: "Da scrivere a mano, perché il budget non è mensile: {names}.",
+		/** Il limite in vigore, quando differisce dal piano. */
+		limitMonthly: "Limite attuale {amount}",
+		limitWeekly: "Limite attuale {amount} a settimana",
+		limitYearly: "Limite attuale {amount} all'anno",
+		/** «Usa come budget». */
+		useAsBudget: "Usa come budget",
+		budgetTitle: "Usa il piano di {month} come budget",
+		budgetNow: "Vale da subito.",
+		budgetFrom: "Vale dal 1° {month}: fino ad allora non cambia niente.",
+		budgetNew: "Nuovo: {amount}",
+		budgetSame: "Invariato: {amount}",
+		wasWeekly: "Era {amount} a settimana: diventa mensile.",
+		wasYearly: "Era {amount} all'anno: diventa mensile.",
+		notBudgets: "Non diventano budget: {names}.",
+		notBudgetKinds: { abbonamento: "abbonamento", risparmio: "risparmio", investimento: "investimento", free: "riga libera" },
+		noBudgetChanges: "I budget sono già come nel piano.",
+		budgetsSaved: "Budget aggiornati.",
+		budgetsPartial: "Non tutti i budget sono cambiati. Riprova: quelli già fatti restano.",
 		/** Le parti, nella card. */
 		groups: { spesa: "Spese", abbonamento: "Abbonamenti", risparmio: "Risparmi", investimento: "Investimenti" },
 		/** Il tipo di una voce. */

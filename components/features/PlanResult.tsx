@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "./I18nProvider";
+import Button from "@/components/UI/Button";
 import { HeroAmount } from "@/components/UI/HeroFigure";
 import ProgressBar, { type ProgressTone } from "@/components/UI/ProgressBar";
 import { GlassCard } from "@/components/UI/Surface";
@@ -16,7 +17,7 @@ export const PLAN_TONE: Record<PlanItemType | "entrata", ProgressTone> = {
 };
 
 /** La card del risultato: quanto resta e in che parti si divide. L'unico vetro della pagina. */
-export default function PlanResult({ summary, month }: { summary: PlanSummary; month: string }) {
+export default function PlanResult({ summary, month, onUseAsBudget }: { summary: PlanSummary; month: string; onUseAsBudget?: () => void }) {
 	const { t, locale, currency } = useI18n();
 	const percent = (value: number) => formatNumber(value / 100, locale, { style: "percent" });
 
@@ -24,8 +25,11 @@ export default function PlanResult({ summary, month }: { summary: PlanSummary; m
 		// Il contenitore è la pagina, non l'interno della card: da 560 cambiano insieme.
 		<div className="@container">
 			<GlassCard aria-label={!summary.hasIncome ? t.plan.title : summary.over ? t.plan.over : t.plan.left}>
-				<div className="flex flex-col gap-5 @min-[560px]:flex-row @min-[560px]:gap-8">
-					<div className="@min-[560px]:w-50 @min-[560px]:shrink-0">
+				{/* Una griglia: il bottone è uno solo, sotto le parti in stretto e sotto la cifra da 560. */}
+				<div
+					className={`grid gap-5 @min-[560px]:grid-cols-[12.5rem_minmax(0,1fr)] @min-[560px]:gap-x-8 ${onUseAsBudget ? "@min-[560px]:grid-rows-[auto_1fr]" : ""}`}
+				>
+					<div className="min-w-0 @min-[560px]:col-start-1 @min-[560px]:row-start-1">
 						{!summary.hasIncome ? (
 							<p className="text-body text-foreground">{t.plan.noIncome}</p>
 						) : (
@@ -40,7 +44,9 @@ export default function PlanResult({ summary, month }: { summary: PlanSummary; m
 						)}
 					</div>
 					{summary.parts.length > 0 && (
-						<ul className="grid @min-[560px]:flex-1 @min-[560px]:min-w-0 @min-[560px]:grid-cols-2 @min-[560px]:gap-x-6 @min-[560px]:content-start">
+						<ul
+							className={`grid min-w-0 @min-[560px]:col-start-2 @min-[560px]:row-start-1 @min-[560px]:grid-cols-2 @min-[560px]:gap-x-6 @min-[560px]:content-start ${onUseAsBudget ? "@min-[560px]:row-span-2" : ""}`}
+						>
 							{summary.parts.map((part) => (
 								// In due colonne la prima riga sta all'altezza della cifra, senza linea sopra.
 								<li
@@ -56,6 +62,11 @@ export default function PlanResult({ summary, month }: { summary: PlanSummary; m
 								</li>
 							))}
 						</ul>
+					)}
+					{onUseAsBudget && (
+						<Button variant="secondary" size="compact" onClick={onUseAsBudget} className="@min-[560px]:col-start-1 @min-[560px]:row-start-2 @min-[560px]:self-start">
+							{t.plan.useAsBudget}
+						</Button>
 					)}
 				</div>
 			</GlassCard>

@@ -5,8 +5,11 @@ import { revalidatePath } from "next/cache";
 import { isUuid } from "@/lib/accounts";
 import { isStorableAmount } from "@/lib/amount";
 import { requireUser } from "@/lib/auth";
+import type { ClientClock } from "@/lib/dates";
 import { genericError } from "@/lib/errors";
-import { planMonth, shiftMonth, type PlanType } from "@/lib/plan";
+import { freeKey, lastDayOf, planFromSources, planMonth, shiftMonth, type PlanBudget, type PlanType } from "@/lib/plan";
+import { occurrencesInMonth } from "@/lib/recurring";
+import type { Frequency } from "@/types";
 
 /**
  * Le scritture del piano di un mese (#146), sotto RLS.
@@ -145,6 +148,128 @@ export async function removePlanRow(month: string, id: string): Promise<Result> 
 function copyId(planId: string, rowId: string): string {
 	const h = createHash("sha256").update(`${planId}:${rowId}`).digest("hex");
 	return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+export type FillResult = Result & { added?: number; skipped?: string[]; sources?: number };
+
+/** «Compila da ricorrenti e budget»: aggiunge ciò che manca, non cancella e non riscrive. */
+export async function fillPlan(monthValue: string): Promise<FillResult> {
+	const { supabase, user, t, currency } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const fail = (error: Cause) => ({ error: genericError("pianifica: compilazione", error ?? "nessun dato", t) });
+	const month = planMonth(monthValue);
+	if (!month) return fail("mese non valido");
+
+	const [rules, budgets, categories, plan] = await Promise.all([
+		supabase
+			.from("recurring_rules")
+			.select("id, category_id, type, amount, notes, frequency, start_date, end_date")
+			.eq("user_id", user.id)
+			.eq("active", true)
+			.in("type", TYPES)
+			.order("start_date")
+			.order("id"),
+		supabase.rpc("budgets_at", { ref_date: lastDayOf(month) }),
+		supabase.from("categories").select("id, name").eq("user_id", user.id),
+		findPlan(supabase, user.id, month),
+	]);
+	const failed = rules.error ?? budgets.error ?? categories.error ?? plan.error;
+	if (failed) return fail(failed);
+
+	const existing = plan.data
+		? await supabase.from("budget_plan_rows").select("id, category_id, type, label, position").eq("user_id", user.id).eq("plan_id", plan.data.id)
+		: { data: [], error: null };
+	if (existing.error) return fail(existing.error);
+
+	const { additions, skipped, sources } = planFromSources({
+		rules: (rules.data ?? []).map((r) => ({
+			id: r.id,
+			category_id: r.category_id,
+			type: r.type as PlanType,
+			amount: r.amount,
+			notes: r.notes,
+			// Da `start_date`: anche le occorrenze già generate fanno parte del mese.
+			times: occurrencesInMonth(r.start_date, r.frequency as Frequency, month, r.end_date),
+		})),
+		budgets: (budgets.data ?? []).flatMap((b) =>
+			b.category_id === null || b.amount === null
+				? []
+				: [{ category_id: b.category_id, period: b.period as PlanBudget["period"], amount: b.amount }],
+		),
+		present: new Set(existing.data?.flatMap((r) => r.category_id ?? [])),
+		presentFree: new Set(existing.data?.flatMap((r) => (r.category_id === null ? freeKey(r.type as PlanType, r.label) : []))),
+		categories: new Map(categories.data?.map((c) => [c.id, c.name])),
+		typeNames: t.plan.kinds,
+	});
+
+	const storable = additions.filter((a) => isStorableAmount(a.amount, currency));
+	if (!storable.length) return { added: 0, skipped, sources };
+
+	const ensured = await ensurePlan(supabase, user.id, month);
+	const planId = ensured.id;
+	if (!planId) return fail(ensured.error);
+
+	const ids = new Set(existing.data?.map((r) => r.id));
+	const last = Math.max(-1, ...(existing.data?.map((r) => r.position) ?? []));
+	const rows = storable
+		.map((a) => ({ ...a, id: copyId(planId, a.origin) }))
+		.filter((a) => !ids.has(a.id))
+		.map((a, i) => ({
+			id: a.id,
+			user_id: user.id,
+			plan_id: planId,
+			trip_id: null,
+			side: a.side,
+			type: a.type,
+			category_id: a.category_id,
+			label: a.label,
+			amount: a.amount,
+			per_day: false,
+			position: last + 1 + i,
+		}));
+	if (!rows.length) return { added: 0, skipped, sources };
+
+	const { error } = await supabase.from("budget_plan_rows").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+	if (error?.code === "23505") return { error: t.plan.duplicate };
+	if (error) return fail(error);
+	done();
+	return { added: rows.length, skipped, sources };
+}
+
+/**
+ * «Usa come budget»: scrive i soli limiti confermati, uno per volta. Il mese in corso vale da
+ * oggi, uno futuro dal suo primo giorno. ⚠️ Mai il budget globale: senza categoria si rifiuta.
+ */
+export async function applyPlanBudgets(
+	monthValue: string,
+	changes: { categoryId: string; amount: number }[],
+	clock: ClientClock,
+): Promise<Result> {
+	const { supabase, user, t, currency } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const fail = (error: Cause) => ({ error: genericError("pianifica: budget", error ?? "nessun dato", t) });
+
+	const month = planMonth(monthValue);
+	const current = planMonth(clock?.today?.slice(0, 7));
+	if (!month || !current || month < current) return fail("mese non valido o passato");
+	if (!changes.every((c) => isUuid(c.categoryId) && isStorableAmount(c.amount, currency))) return fail("richiesta non valida");
+
+	const today = month === current ? clock.today : `${month}-01`;
+	for (const change of changes) {
+		const { error } = await supabase.rpc("set_budget", {
+			p_category_id: change.categoryId,
+			p_period: "mensile",
+			p_amount: change.amount,
+			p_today: today,
+		});
+		if (error) {
+			genericError("pianifica: budget", error, t);
+			revalidatePath("/", "layout");
+			return { error: t.plan.budgetsPartial };
+		}
+	}
+	revalidatePath("/", "layout");
+	return {};
 }
 
 export async function copyPreviousPlan(monthValue: string): Promise<Result> {

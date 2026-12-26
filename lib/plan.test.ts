@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowance, daysToGo, hasComparison, limitTotal, myPart, planMonth, planSummary, shiftMonth, spendingByCategory, spendingByDay, spendingScale, tripLength, withRow, type PlanRow, type PlanType, type TripLimit } from "./plan";
+import { allowance, budgetComparison, daysToGo, freeKey, hasComparison, lastDayOf, limitTotal, myPart, otherLimit, planFromSources, planMonth, planSummary, shiftMonth, spendingByCategory, spendingByDay, spendingScale, tripLength, withRow, type PlanRow, type PlanType, type TripLimit } from "./plan";
 
 /* Il piano di un mese (#146): i numeri d'esempio della scheda `pianifica.md`, sezione 8. */
 const riga = (id: string, type: PlanType, amount: number): PlanRow => ({
@@ -80,12 +80,69 @@ describe("planSummary", () => {
 	});
 });
 
+describe("planFromSources — «Compila» aggiunge solo ciò che manca (#146)", () => {
+	const typeNames = { entrata: "Entrata", spesa: "Spesa", abbonamento: "Abbonamento", risparmio: "Risparmio", investimento: "Investimento" };
+	const categories = new Map([["cibo", "Alimentari"], ["bar", "Bar"], ["paga", "Stipendio"]]);
+	const rule = (id: string, category_id: string | null, type: PlanType, amount: number, times: number, notes: string | null = null) => ({ id, category_id, type, amount, times, notes });
+	const base = { budgets: [], present: new Set<string>(), presentFree: new Set<string>(), categories, typeNames, rules: [] };
+
+	it("somma le ricorrenti per categoria, per le volte che cadono", () => {
+		const r = planFromSources({ ...base, rules: [rule("a", "cibo", "spesa", 0.1, 5), rule("b", "cibo", "spesa", 0.2, 1), rule("c", "paga", "entrata", 1500, 1)] });
+		expect(r.additions.map((a) => [a.origin, a.side, a.amount])).toEqual([["cibo", "voci", 0.7], ["paga", "soldi", 1500]]);
+	});
+	it("il budget mensile vince sulle ricorrenti; una categoria già nel piano non si tocca", () => {
+		const budgets = [{ category_id: "cibo", period: "mensile" as const, amount: 300 }];
+		const rules = [rule("a", "cibo", "spesa", 20, 4)];
+		expect(planFromSources({ ...base, budgets, rules }).additions.map((a) => a.amount)).toEqual([300]);
+		expect(planFromSources({ ...base, budgets, rules, present: new Set(["cibo"]) })).toEqual({ additions: [], skipped: [], sources: 2 });
+	});
+	it("un budget non mensile si nomina, e da solo non è una fonte", () => {
+		const r = planFromSources({ ...base, budgets: [{ category_id: "bar", period: "settimanale", amount: 20 }] });
+		expect(r).toEqual({ additions: [], skipped: ["Bar"], sources: 0 });
+	});
+	it("senza categoria: una riga libera per regola; fuori dal mese niente", () => {
+		const r = planFromSources({ ...base, rules: [rule("a", null, "abbonamento", 10, 1, "x".repeat(60)), rule("b", null, "spesa", 5, 1), rule("c", null, "spesa", 5, 0)] });
+		expect(r.additions.map((a) => [a.origin, a.label])).toEqual([["a", "x".repeat(50)], ["b", "Spesa"]]);
+	});
+	it("una riga libera già nel piano, copiata dal mese prima, non raddoppia; con un altro tipo sì", () => {
+		const rules = [rule("a", null, "abbonamento", 10, 1, "Palestra"), rule("b", null, "spesa", 5, 1, "Palestra")];
+		const r = planFromSources({ ...base, rules, presentFree: new Set([freeKey("abbonamento", " palestra ")]) });
+		expect([r.additions.map((a) => a.origin), r.sources]).toEqual([["b"], 2]);
+	});
+});
+
+describe("budgetComparison e otherLimit — «Usa come budget» (#146)", () => {
+	const linked = (id: string, amount: number, type: PlanType = "spesa"): PlanRow => ({ ...riga(id, type, amount), category_id: id });
+	const limits = [
+		{ category_id: "a", period: "mensile" as const, amount: 250 },
+		{ category_id: "c", period: "mensile" as const, amount: 150 },
+		{ category_id: "d", period: "settimanale" as const, amount: 20 },
+	];
+
+	it("cambiato, nuovo, invariato, periodo diverso; il resto resta fuori", () => {
+		const rows = [linked("a", 300), linked("b", 100), linked("c", 150), linked("d", 20), linked("e", 0), linked("f", 9, "abbonamento"), riga("regalo", "spesa", 40), linked("g", 1, "entrata")];
+		const { changes, left } = budgetComparison(rows, limits);
+		expect(changes.map((c) => [c.categoryId, c.kind])).toEqual([["a", "changed"], ["b", "new"], ["c", "same"], ["d", "changed"]]);
+		expect(left).toEqual([{ name: "f", type: "abbonamento" }, { name: "regalo", type: null }]);
+	});
+	it("il limite si dice solo se differisce o non è mensile", () => {
+		expect(otherLimit(linked("a", 300), limits)?.amount).toBe(250);
+		expect(otherLimit(linked("c", 150), limits)).toBeNull();
+		expect(otherLimit(linked("d", 20), limits)?.period).toBe("settimanale");
+		expect(otherLimit(linked("b", 100), limits)).toBeNull();
+	});
+});
+
 describe("il mese nell'indirizzo", () => {
 	it("accetta solo YYYY-MM", () => {
 		expect(planMonth("2026-11")).toBe("2026-11");
 		for (const no of ["2026-13", "2026-00", "2026-1", "2026-11-01", "novembre", "", undefined, ["2026-11"]]) {
 			expect(planMonth(no)).toBeNull();
 		}
+	});
+
+	it("l'ultimo giorno, anche a febbraio e con un anno assurdo", () => {
+		expect(["2026-11", "2026-12", "2027-02", "2028-02", "0000-01"].map(lastDayOf)).toEqual(["2026-11-30", "2026-12-31", "2027-02-28", "2028-02-29", "0000-01-31"]);
 	});
 
 	it("mese prima e dopo, a cavallo dell'anno", () => {

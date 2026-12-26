@@ -15,7 +15,7 @@ import SelectField from "@/components/UI/SelectField";
 import { amountErrorMessage, amountInputMode, formatAmountInput, parseAmountInput } from "@/lib/amount";
 import { logClientError } from "@/lib/client-errors";
 import { currencySymbol, fill, formatMoney } from "@/lib/i18n/format";
-import { PLAN_ITEM_TYPES, planSummary, withRow, type PlanItemType, type PlanRow } from "@/lib/plan";
+import { otherLimit, PLAN_ITEM_TYPES, planSummary, withRow, type PlanBudget, type PlanItemType, type PlanRow } from "@/lib/plan";
 
 /** Il nome di una riga, contato per code point come fa Postgres. */
 const NAME_MAX = 50;
@@ -62,6 +62,17 @@ export function usePlanAction(onClose: () => void) {
 	}
 
 	return { stage, error, run, save: (input: PlanRowInput) => run(() => savePlanRow(input), t.plan.savedAnnounce) };
+}
+
+/** «Limite attuale», detto allo stesso modo nella tabella e nel pannello. */
+export function useLimitText() {
+	const { t, locale, currency } = useI18n();
+	return (limit: PlanBudget) => {
+		const template =
+			limit.period === "settimanale" ? t.plan.limitWeekly : limit.period === "annuale" ? t.plan.limitYearly : t.plan.limitMonthly;
+		// Nella colonna stretta va a capo: il simbolo non si stacca dalla cifra.
+		return fill(template, { amount: formatMoney(limit.amount, { locale, currency, decimals: 2 }).replace(" ", "\u00a0") });
+	};
 }
 
 export function PlanError({ children }: { children: ReactNode }) {
@@ -168,12 +179,16 @@ interface PlanRowSheetProps {
 	month: string;
 	row: PlanRow;
 	rows: PlanRow[];
+	/** Vuoto su un mese passato o se i budget non si sono letti. */
+	limits: PlanBudget[];
 	onClose: () => void;
 }
 
 /** Una riga del piano, aperta: cambiarla o toglierla. */
-export default function PlanRowSheet({ month, row, rows, onClose }: PlanRowSheetProps) {
+export default function PlanRowSheet({ month, row, rows, limits, onClose }: PlanRowSheetProps) {
 	const { t } = useI18n();
+	const limitText = useLimitText();
+	const limit = otherLimit(row, limits);
 	const titleId = useId();
 	const fields = usePlanFields(row, row.type);
 	const { stage, error, run, save } = usePlanAction(onClose);
@@ -227,6 +242,7 @@ export default function PlanRowSheet({ month, row, rows, onClose }: PlanRowSheet
 			>
 				{free && <PlanNameFields fields={fields} income={row.side === "soldi"} />}
 				<PlanAmountField fields={fields} rows={rows} draft={draft} autoFocus />
+				{limit && <p className="-mt-2 text-note text-muted tabular-nums">{limitText(limit)}</p>}
 				{error && <PlanError>{error}</PlanError>}
 				<SaveButton stage={stage} label={t.plan.save} savingLabel={t.common.saving} onClick={submit} disabled={!valid} />
 			</form>

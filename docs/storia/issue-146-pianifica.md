@@ -65,3 +65,33 @@ il codice, una PR alla volta.
 ### Come si prova
 
 - `tests/e2e/pianifica-tabella.spec.ts`, coi casi sopra. La forma si prova alle due larghezze, mai tutte e due a vista.
+
+## PR C (#368) — «Compila», «Limite attuale», «Usa come budget»
+
+### Cosa è stato deciso, e perché
+
+- **«Compila» aggiunge e basta.** Non riscrive e non toglie, nemmeno una riga che lui stesso aveva messo: è la lezione
+  della #116. Una riga tolta a mano torna, se si compila di nuovo: «ciò che manca» si legge nel piano, non in una memoria.
+- **Una categoria con budget e ricorrenti prende il budget**, che è il tetto di tutta la categoria. Il budget globale non
+  entra: si sovrappone agli altri e conterebbe due volte.
+- **Un budget settimanale o annuale non si converte**: quattro settimane o 4,33? La pagina ne dice i nomi.
+- **Le volte che una ricorrente cade nel mese si contano in un posto solo**, `occurrencesInMonth()`. Le uscite fisse partono
+  da `next_run`, perché il resto è già fra i movimenti; il piano da `start_date`, perché vuole il mese intero.
+- **«Usa come budget» fa vedere prima e scrive dopo**, categoria per categoria, coi budget invariati lasciati stare. Sul
+  mese in corso vale da oggi, su uno futuro dal suo primo giorno. Su uno passato non c'è: quel budget è storia.
+- **Il limite si dice sotto la voce che ne ha uno diverso**, nella tabella e nel pannello. La differenza fra la bozza e la
+  regola si legge, non si scopre.
+- **Se i limiti non si leggono il piano si apre lo stesso**, senza «Limite attuale» e senza «Usa come budget»: sono un di
+  più, e il confronto con un elenco vuoto direbbe «nuovo» a budget che esistono.
+
+### Trappole
+
+- **Copiare il piano e poi compilare raddoppiava le ricorrenti senza categoria.** La riga copiata ha un altro id, e una
+  categoria da confrontare non c'è. Una riga libera ora si riconosce da tipo e nome (`freeKey()`).
+- **Il tetto di 400 giri vale solo per `next_run`.** Contando da `start_date` una settimanale di otto anni fa li finisce
+  prima di arrivare al mese, e varrebbe zero.
+
+### Come si prova
+
+- `lib/plan.test.ts` e `lib/recurring.test.ts`: chi vince fra budget e ricorrenti, che cosa si salta, le occorrenze.
+- `tests/e2e/pianifica-compila.spec.ts`: le righe e i budget si leggono dal database, non dallo schermo.
