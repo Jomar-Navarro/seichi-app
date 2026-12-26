@@ -1,7 +1,6 @@
 import { requireUser } from "@/lib/auth";
-import { addDaysISO } from "@/lib/dates";
 import { genericError } from "@/lib/errors";
-import { shiftMonth, type PlanBudget, type PlanRow, type PlanType } from "@/lib/plan";
+import { lastDayOf, shiftMonth, type PlanBudget, type PlanRow, type PlanType } from "@/lib/plan";
 
 /** Le letture del piano di un mese (#146). Mai i piani dei viaggi: si filtra `month`. */
 
@@ -35,7 +34,7 @@ export async function loadMonthPlan(month: string): Promise<{ data: MonthPlan } 
 			.eq("user_id", user.id)
 			.in("month", [current, `${shiftMonth(month, -1)}-01`]),
 		supabase.from("categories").select("id, name, icon, type").eq("user_id", user.id).in("type", PLAN_TYPES).order("name").order("id"),
-		supabase.rpc("budgets_at", { ref_date: addDaysISO(`${shiftMonth(month, 1)}-01`, -1) }),
+		supabase.rpc("budgets_at", { ref_date: lastDayOf(month) }),
 	]);
 	const failed = plans.error ?? categories.error;
 	if (failed) return { error: genericError("pianifica: lettura", failed, t) };

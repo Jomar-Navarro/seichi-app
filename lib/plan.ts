@@ -436,6 +436,15 @@ export function planMonth(value: unknown): string | null {
 	return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : null;
 }
 
+/**
+ * L'ultimo giorno del mese, `YYYY-MM-DD`. Non solleva nemmeno con un anno assurdo: `planMonth()` lo
+ * accetta, e a rifiutarlo è la lettura.
+ */
+export function lastDayOf(month: string): string {
+	const [year, m] = month.split("-").map(Number);
+	return `${month}-${String(new Date(year, m, 0).getDate()).padStart(2, "0")}`;
+}
+
 export function shiftMonth(month: string, delta: number): string {
 	const [year, m] = month.split("-").map(Number);
 	const index = year * 12 + (m - 1) + delta;

@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { isUuid } from "@/lib/accounts";
 import { isStorableAmount } from "@/lib/amount";
 import { requireUser } from "@/lib/auth";
-import { addDaysISO, type ClientClock } from "@/lib/dates";
+import type { ClientClock } from "@/lib/dates";
 import { genericError } from "@/lib/errors";
-import { freeKey, planFromSources, planMonth, shiftMonth, type PlanBudget, type PlanType } from "@/lib/plan";
+import { freeKey, lastDayOf, planFromSources, planMonth, shiftMonth, type PlanBudget, type PlanType } from "@/lib/plan";
 import { occurrencesInMonth } from "@/lib/recurring";
 import type { Frequency } from "@/types";
 
@@ -169,7 +169,7 @@ export async function fillPlan(monthValue: string): Promise<FillResult> {
 			.in("type", TYPES)
 			.order("start_date")
 			.order("id"),
-		supabase.rpc("budgets_at", { ref_date: addDaysISO(`${shiftMonth(month, 1)}-01`, -1) }),
+		supabase.rpc("budgets_at", { ref_date: lastDayOf(month) }),
 		supabase.from("categories").select("id, name").eq("user_id", user.id),
 		findPlan(supabase, user.id, month),
 	]);

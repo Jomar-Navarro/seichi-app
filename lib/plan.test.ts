@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowance, budgetComparison, daysToGo, freeKey, hasComparison, limitTotal, myPart, otherLimit, planFromSources, planMonth, planSummary, shiftMonth, spendingByCategory, spendingByDay, spendingScale, tripLength, withRow, type PlanRow, type PlanType, type TripLimit } from "./plan";
+import { allowance, budgetComparison, daysToGo, freeKey, hasComparison, lastDayOf, limitTotal, myPart, otherLimit, planFromSources, planMonth, planSummary, shiftMonth, spendingByCategory, spendingByDay, spendingScale, tripLength, withRow, type PlanRow, type PlanType, type TripLimit } from "./plan";
 
 /* Il piano di un mese (#146): i numeri d'esempio della scheda `pianifica.md`, sezione 8. */
 const riga = (id: string, type: PlanType, amount: number): PlanRow => ({
@@ -139,6 +139,10 @@ describe("il mese nell'indirizzo", () => {
 		for (const no of ["2026-13", "2026-00", "2026-1", "2026-11-01", "novembre", "", undefined, ["2026-11"]]) {
 			expect(planMonth(no)).toBeNull();
 		}
+	});
+
+	it("l'ultimo giorno, anche a febbraio e con un anno assurdo", () => {
+		expect(["2026-11", "2026-12", "2027-02", "2028-02", "0000-01"].map(lastDayOf)).toEqual(["2026-11-30", "2026-12-31", "2027-02-28", "2028-02-29", "0000-01-31"]);
 	});
 
 	it("mese prima e dopo, a cavallo dell'anno", () => {

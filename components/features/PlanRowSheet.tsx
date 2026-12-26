@@ -70,7 +70,8 @@ export function useLimitText() {
 	return (limit: PlanBudget) => {
 		const template =
 			limit.period === "settimanale" ? t.plan.limitWeekly : limit.period === "annuale" ? t.plan.limitYearly : t.plan.limitMonthly;
-		return fill(template, { amount: formatMoney(limit.amount, { locale, currency, decimals: 2 }) });
+		// Nella colonna stretta va a capo: il simbolo non si stacca dalla cifra.
+		return fill(template, { amount: formatMoney(limit.amount, { locale, currency, decimals: 2 }).replace(" ", "\u00a0") });
 	};
 }
 
