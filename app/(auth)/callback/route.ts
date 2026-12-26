@@ -3,19 +3,8 @@ import { NextResponse } from "next/server";
 // The client you created from the Server-Side Auth instructions
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-redirect";
-import {
-	CURRENCY_COOKIE,
-	CURRENCY_COOKIE_OPTIONS,
-	isCurrency,
-	LOCALE_COOKIE,
-	LOCALE_COOKIE_OPTIONS,
-	normalizeLocale,
-	type Currency,
-	type Locale,
-} from "@/lib/i18n/config";
 import { markRecoverySession } from "@/lib/recovery";
-import { logServerError } from "@/lib/errors";
-import { needsOnboarding, ONBOARDING_START } from "@/lib/onboarding";
+import { afterSignIn } from "@/lib/after-sign-in";
 
 const RESET_PATH = "/reimposta-password";
 
@@ -44,44 +33,15 @@ export async function GET(request: Request) {
 				await markRecoverySession();
 			}
 
-			// La lingua salvata sul profilo, da riversare nel cookie più sotto.
-			let locale: Locale | null = null;
-			// E la valuta (#171): `undefined` = non letta, il cookie non si tocca;
-			// `null` = onboarding da fare, il cookie di chi c'era prima si toglie.
-			let currency: Currency | null | undefined;
-
-			// Redirect new users (no onboarding completed) to /start
+			// Il ramo di ogni accesso vero (conferma email e OAuth arrivano con
+			// next="/"): i nuovi vanno a /start, lingua e valuta si allineano come al
+			// login. Il recupero password non passa di qui: è un flusso di transito,
+			// in cui la lingua non va toccata. La regola NON è quella del layout di
+			// `(onboarding)`, che decide se si può ancora fare. I cookie scritti con
+			// `cookies()` Next li porta sulla risposta qui sotto.
 			if (next === "/") {
 				const { data: { user } } = await supabase.auth.getUser();
-				if (user) {
-					const { data: profile, error: profileError } = await supabase
-						.from("profiles")
-						.select("currency, language")
-						.eq("id", user.id)
-						.maybeSingle();
-					// La lingua viaggia con la query che decide se l'onboarding va
-					// FATTO — la stessa di `login` in sign/action.ts, e NON quella
-					// del layout di `(onboarding)`, che decide se si può ancora fare
-					// (vedi lì perché le due regole differiscono). Nessun viaggio in
-					// più al database. È il ramo di ogni accesso vero — conferma email e
-					// OAuth arrivano entrambi con next="/" — mentre il recupero
-					// password, che non passa di qui, è un flusso di transito in cui
-					// la lingua non va toccata.
-					//
-					// ⚠️ Su una lettura fallita `next` resta "/": un guasto non è
-					// "onboarding da fare" (#116, vedi `login` in sign/action.ts).
-					// "La riga non c'è" invece sì, ed è ciò che `maybeSingle()`
-					// distingue da un errore.
-					if (profileError) {
-						logServerError("[callback] lettura del profilo:", profileError.message);
-					} else {
-						locale = normalizeLocale(profile?.language);
-						currency = isCurrency(profile?.currency) ? profile.currency : null;
-						if (needsOnboarding(profile)) {
-							next = ONBOARDING_START;
-						}
-					}
-				}
+				if (user) next = await afterSignIn(supabase, user.id, "callback");
 			}
 
 			const forwardedHost = request.headers.get("x-forwarded-host");
@@ -92,17 +52,7 @@ export async function GET(request: Request) {
 					? `https://${forwardedHost}${next}`
 					: `${origin}${next}`;
 
-			const response = NextResponse.redirect(destination);
-			// Il cookie si scrive sulla RISPOSTA, non con `cookies()`: qui la
-			// risposta è costruita a mano, ed è l'unico oggetto su cui gli header
-			// finiscono di sicuro.
-			if (locale) {
-				response.cookies.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
-			}
-			// Stessa regola di `syncPreferencesFromProfile()`, sulla risposta.
-			if (currency) response.cookies.set(CURRENCY_COOKIE, currency, CURRENCY_COOKIE_OPTIONS);
-			else if (currency === null) response.cookies.delete(CURRENCY_COOKIE);
-			return response;
+			return NextResponse.redirect(destination);
 		}
 	}
 
