@@ -85,7 +85,8 @@ export default function PlanTable(props: PlanTableProps) {
 					{!income && <col className="w-38" />}
 					<col className="w-39" />
 					{!income && <col className="w-12" />}
-					<col className="w-16" />
+					{/* Largo quanto parte e cestino di là: i due «Previsto» stanno in colonna, e «Conferma» ci sta. */}
+					<col className={income ? "w-28" : "w-16"} />
 				</colgroup>
 				<thead>
 					<tr>
@@ -189,7 +190,7 @@ function TableRow({ row, income, draft, share, error, onChange, onRemove, onAban
 
 	return (
 		<tr
-			className="h-14"
+			className="group/riga h-14"
 			onPointerDown={() => {
 				pressedInside.current = true;
 			}}
@@ -295,7 +296,10 @@ function TableRow({ row, income, draft, share, error, onChange, onRemove, onAban
 					onError={setAmountError}
 				/>
 			</td>
-			{!income && <td className={`${cell} px-2 text-right text-note text-muted tabular-nums`}>{share}</td>}
+			{!income && (
+				// «Conferma» si allarga fin qui: metà percentuale sotto la pastiglia sembrerebbe un guasto.
+				<td className={`${cell} px-2 text-right text-note text-muted tabular-nums group-has-[[data-confirming]]/riga:invisible`}>{share}</td>
+			)}
 			<td className={`${cell} pr-3`}>
 				<div className="flex justify-end">
 					<TrashButton rowId={row.id} label={fill(t.plan.removeNamed, { name })} onRemove={() => onRemove(row.id)} />
@@ -337,7 +341,7 @@ function NameCell({
 					if (e.key === "Enter") e.currentTarget.blur();
 					if (e.key === "Escape") setDraft(null);
 				}}
-				className="w-full min-w-0 bg-transparent text-body text-foreground outline-none"
+				className="w-full min-w-0 bg-transparent text-body text-foreground text-ellipsis outline-none"
 			/>
 		</label>
 	);
@@ -353,6 +357,7 @@ function TrashButton({ rowId, label, onRemove }: { rowId: string; label: string;
 		<button
 			type="button"
 			data-trash={rowId}
+			data-confirming={confirming || undefined}
 			aria-label={label}
 			onClick={(e) => {
 				if (!confirming) {
