@@ -21,11 +21,10 @@ import { seedBasic } from "./support/seed";
  *        resta verde;
  *   c2 · in `logClientError()` chiamarla senza `return`: i primi due cadono su
  *        «niente a Sentry»;
- *   c3 · in `useSignOut` togliere il `try`/`catch` attorno a `signOut()`: lo
- *        scenario della barra laterale cade sull'avviso, con la pagina d'errore
- *        di Next;
- *   c4 · togliere `onKeyDown` da `NewVersionNotice`: lo scenario del
+ *   c3 · togliere `onKeyDown` da `NewVersionNotice`: lo scenario del
  *        salvataggio cade dopo Esc.
+ *
+ * «Esci» dopo un deploy sta in `uscita.spec.ts`: non è più un'action (#341).
  */
 
 const NOTICE = "È disponibile una nuova versione di Seichi";
@@ -144,25 +143,4 @@ test("un guasto del server è un guasto: l'errore del pannello, e nessun avviso 
 	// Prima l'errore, o l'assenza dell'avviso non proverebbe niente.
 	await expect(wizard.getByRole("alert")).toBeVisible();
 	await expect(notice(page)).toHaveCount(0);
-});
-
-test("«Esci» dalla barra laterale, rifiutato: l'avviso, e l'app resta lì @desktop", async ({ page, account }) => {
-	await seedBasic(account);
-	await login(page, account);
-	await open(page, "/?conto=");
-	await page.route("**/*", (route) => (route.request().headers()["next-action"] ? unknownAction(route) : route.fallback()));
-	const signOut = async () => {
-		await page.getByRole("button", { name: /Prova Collaudo.*conti attivi/ }).click();
-		await page.getByRole("button", { name: "Esci" }).click();
-	};
-
-	await signOut();
-	await expect(notice(page).getByText(NOTICE)).toBeInViewport();
-	await expect(page.getByRole("button", { name: "Nuovo movimento" }).filter({ visible: true }).first()).toBeVisible();
-
-	await page.unroute("**/*");
-	await notice(page).getByRole("button", { name: "Ricarica" }).click();
-	await expect(notice(page)).toHaveCount(0);
-	await signOut();
-	await page.waitForURL((u) => u.pathname === "/welcome");
 });

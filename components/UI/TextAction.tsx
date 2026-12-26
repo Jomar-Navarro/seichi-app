@@ -25,13 +25,9 @@ type TextActionProps =
 			/** Un caricamento vero della pagina, non una navigazione di Next (#309). */
 			reload?: boolean;
 			onClick?: undefined;
-			submit?: undefined;
 	  })
-	/** Il comando di un `<form action>`: funziona anche prima dell'idratazione. */
-	| (CommonProps & { submit: true; href?: undefined; onClick?: undefined })
 	| (CommonProps & {
 			href?: undefined;
-			submit?: undefined;
 			onClick: () => void;
 			disabled?: boolean;
 			/** L'id della frase che spiega il gesto, letta col bottone (30d). */
@@ -56,13 +52,6 @@ export default function TextAction(props: TextActionProps) {
 			<Link href={props.href} className={classes}>
 				{children}
 			</Link>
-		);
-	}
-	if (props.submit) {
-		return (
-			<button type="submit" className={`${classes} cursor-pointer`}>
-				{children}
-			</button>
 		);
 	}
 	return (

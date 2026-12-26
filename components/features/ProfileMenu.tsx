@@ -60,8 +60,8 @@ export default function ProfileMenu({
 	const sidebar = variant === "sidebar";
 
 	// «Esci» (#341). Lo stato dell'uscita sta qui e non nella tendina, che si
-	// smonta chiudendosi: l'esito arriva quando vuole la rete. Finché è in corso
-	// la tendina resta aperta e niente la chiude, né Esc, né un tocco fuori, né il
+	// smonta chiudendosi: l'esito può arrivare secondi dopo. Finché è in corso la
+	// tendina resta aperta e niente la chiude, né Esc, né un tocco fuori, né il
 	// comando che l'ha aperta. A uscita non riuscita resta, con la sua frase, e si
 	// chiude come sempre.
 	const { signOut, pending, message, dismiss } = useSignOut();

@@ -1,13 +1,11 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { isCurrency, normalizeLocale } from "@/lib/i18n/config";
-import { clearCurrencyCookie, getI18n, setCurrencyCookie, setLocaleCookie } from "@/lib/i18n/server";
+import { setCurrencyCookie, setLocaleCookie } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/format";
-import { genericError, logServerError } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { isIconId } from "@/lib/icon-library";
 import type { Category } from "@/types";
 
@@ -237,29 +235,4 @@ export async function updatePreferences(currency: string, language: string) {
 	await setCurrencyCookie(currency);
 	revalidatePath("/", "layout");
 	return { success: true };
-}
-
-/**
- * «Esci» (#341). Se GoTrue non risponde la sessione resta nei cookie, e portare
- * lo stesso a `/welcome` direbbe «sei uscito» a chi lascia il computer a un
- * altro. Allora restituisce la frase, e chi ha toccato resta dov'è
- * (`useSignOut()`). Riuscito, fa `redirect()`: nel browser la promise si
- * rifiuta con quell'errore, e la navigazione la fa Next.
- *
- * Si chiama senza guardare prima le claims, come la route `/auth/signout`: con
- * il token scaduto e il servizio giù sarebbero vuote, e sembrerebbe che non ci
- * fosse nessuno da far uscire. Per lo stesso motivo la lingua viene da
- * `getI18n()` e non da `requireUser()`.
- */
-export async function signOut(): Promise<{ error: string }> {
-	const supabase = await createClient();
-	const { error } = await supabase.auth.signOut();
-	if (error) {
-		logServerError("[uscita] signOut:", error.message);
-		const { t } = await getI18n();
-		return { error: t.settings.signOutServiceDown };
-	}
-	// La valuta è dei dati di chi esce, non del dispositivo (#171).
-	await clearCurrencyCookie();
-	redirect("/welcome");
 }

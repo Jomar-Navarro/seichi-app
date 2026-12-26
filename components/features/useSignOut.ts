@@ -1,64 +1,89 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
-import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
-import { useOffline } from "next/offline";
-import { signOut } from "@/app/(main)/impostazioni/actions";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { logClientError } from "@/lib/client-errors";
+import { isNetworkFailure } from "@/lib/network-failure";
+import { setOfflineBookmark } from "@/lib/offline-notes";
 import { useI18n } from "./I18nProvider";
 
+/** Oltre questo l'uscita si dà per non riuscita, e si può ritentare. */
+const SIGN_OUT_TIMEOUT_MS = 10_000;
+
 /**
- * «Esci», da ogni punto dell'app (#341): barra laterale, menu del profilo,
- * Impostazioni e `/start`. Uno solo, perché tre copie divergono (lezione 3).
+ * L'uscita, da ogni punto dell'app (#301, #341): barra laterale, menu del
+ * profilo, Impostazioni, `/start` e il velo del PIN. Una sola, perché due strade
+ * divergono (lezione 3).
  *
- * Gli esiti, ognuno con la sua frase (lezione 8):
- * - riuscito: l'action fa `redirect()`, nel browser la promise si rifiuta con
- *   quell'errore e la navigazione la fa Next. Per questo il `catch` lo
- *   restituisce per primo (`unstable_rethrow`);
- * - il servizio non risponde: l'action restituisce la frase, e si resta qui con
- *   la sessione aperta;
- * - la rete del dispositivo cade: l'action non fallisce. Con
- *   `experimental.useOffline` (next.config.ts) Next aspetta la rete e la
- *   ripete da sé, e intanto `pending` resta acceso: la frase dice che non si è
- *   ancora usciti, e che chiudendo l'app si resta dentro;
- * - dopo un deploy l'action non esiste più (#301): `logClientError()` accende
- *   l'avviso di versione nuova, che dice già cosa fare, e qui non si aggiunge
- *   niente;
- * - qualunque altro errore (una risposta 500): il servizio non ha risposto come
- *   doveva.
+ * ⚠️ Passa dalla route `/auth/signout`, mai da una server action:
+ * - a sessione già finita (chiusa da un'altra scheda, o da un altro dispositivo)
+ *   il proxy rimanda a `/welcome` la POST di un'action, e Next lo legge come un
+ *   errore: si direbbe che l'uscita non è riuscita a chi è già fuori, a ogni
+ *   tocco. La route è un percorso pubblico, e risponde lei;
+ * - senza rete un'action non fallisce: Next la ripete quando la rete torna
+ *   (`experimental.useOffline`), e si uscirebbe da soli, anche ore dopo il tocco;
+ * - dopo un deploy l'action di una scheda aperta da prima non esiste più.
  *
- * `pending` resta acceso finché l'uscita non è finita, e chi lo riceve spegne il
- * comando. Un secondo tocco nello stesso fotogramma, prima che `pending` arrivi
- * al render, lo ferma `running`. `message` è la frase da mostrare accanto al
- * comando, o `null`; `dismiss` la toglie, per chi la tiene in una tendina che si
- * chiude e si riapre.
+ * Due cause, due frasi (lezione 8): la rete che manca, o il servizio che non
+ * risponde (un 503, una risposta inattesa, i dieci secondi). In tutte e due la
+ * sessione resta, e chi ha toccato resta dov'è.
+ *
+ * @param onSignedOut Ciò che si toglie dal dispositivo solo a uscita riuscita: il
+ *   PIN, per il velo.
  */
-export function useSignOut() {
+export function useSignOut(onSignedOut?: () => void) {
 	const { t } = useI18n();
-	const offline = useOffline();
-	const [error, setError] = useState<string | null>(null);
-	const [pending, startTransition] = useTransition();
+	const [message, setMessage] = useState<string | null>(null);
+	// Uno stato e non una transizione: a uscita riuscita resta acceso fino alla
+	// pagina nuova. Un altro render troverebbe il PIN appena tolto, e il velo
+	// direbbe «il PIN non c'è più».
+	const [pending, setPending] = useState(false);
+	// Il secondo tocco di un doppio tocco, prima che `pending` arrivi al render.
 	const running = useRef(false);
 
-	function run() {
+	async function signOut() {
 		if (running.current) return;
 		running.current = true;
-		setError(null);
-		startTransition(async () => {
-			try {
-				const result = await signOut();
-				setError(result.error);
-			} catch (e) {
-				unstable_rethrow(e);
-				logClientError("[uscita] signOut:", e);
-				if (unstable_isUnrecognizedActionError(e)) return;
-				setError(t.settings.signOutServiceDown);
-			} finally {
-				running.current = false;
-			}
-		});
+		const command = document.activeElement;
+		setPending(true);
+		setMessage(null);
+		try {
+			const res = await fetch("/auth/signout", {
+				method: "POST",
+				// L'esito è quello del POST: il redirect a `/sign` non si segue, o una
+				// pagina che non si carica direbbe «non uscito» a chi è uscito. I
+				// cookie della risposta il browser li applica lo stesso.
+				redirect: "manual",
+				signal: AbortSignal.timeout(SIGN_OUT_TIMEOUT_MS),
+			});
+			if (res.type !== "opaqueredirect") throw new Error(`uscita rifiutata: ${res.status}`);
+		} catch (e) {
+			logClientError("[uscita] signOut:", e);
+			running.current = false;
+			flushSync(() => {
+				setMessage(isNetworkFailure(e) ? t.settings.signOutOffline : t.settings.signOutServiceDown);
+				setPending(false);
+			});
+			// Spento durante l'attesa, il comando ha perso il fuoco, finito su `body`.
+			// Chi nel frattempo l'ha portato altrove lo tiene.
+			if (document.activeElement === document.body && command instanceof HTMLElement) command.focus();
+			return;
+		}
+		// Lo toglie anche `/welcome`, ma da idratata: chi chiudesse l'app prima
+		// lascerebbe alla pagina senza rete l'account di chi è uscito.
+		setOfflineBookmark(null);
+		onSignedOut?.();
+		// Una pagina intera: ciò che l'app teneva in memoria era di chi è uscito.
+		window.location.replace("/welcome");
 	}
 
-	const message = error ?? (pending && offline ? t.settings.signOutWaiting : null);
-	return { signOut: run, pending, message, dismiss: () => setError(null) };
+	return {
+		signOut,
+		/** Acceso finché l'uscita non è finita: chi lo riceve spegne il comando. */
+		pending,
+		/** La frase da mostrare accanto al comando, o `null`. */
+		message,
+		/** Toglie la frase, per chi la tiene in una tendina che si chiude e si riapre. */
+		dismiss: () => setMessage(null),
+	};
 }
