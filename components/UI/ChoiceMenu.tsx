@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import MenuSurface from "./MenuSurface";
 import { useDismissLayer } from "./useDialog";
@@ -25,6 +25,12 @@ import { layoutRect, layoutViewport } from "@/lib/app-zoom";
 export interface ChoiceMenuOption {
 	value: string;
 	label: string;
+	/** La didascalia sopra la voce: si stampa quando cambia rispetto a quella prima. */
+	group?: string;
+	/** Un segno davanti al nome. */
+	icon?: ReactNode;
+	/** Un filetto prima della voce. */
+	divider?: boolean;
 }
 
 /** Lo spazio della `BottomNav` in fondo alla finestra, come in `RowMenu`. */
@@ -35,6 +41,8 @@ const MENU_PADDING = 16;
 const MAX_HEIGHT = 320;
 /** Sotto queste voci l'elenco non si stringe, anche dove il posto non c'è. */
 const MIN_OPTIONS = 3;
+const CAPTION_HEIGHT = 28;
+const DIVIDER_HEIGHT = 9;
 /** La larghezza minima, per un chip più stretto delle sue voci. */
 const MIN_WIDTH = 224;
 const EDGE = 16;
@@ -96,7 +104,10 @@ export default function ChoiceMenu({
 			width === "anchor" ? rect.width : Math.max(rect.width, MIN_WIDTH),
 		);
 		const left = Math.min(Math.max(EDGE, rect.left), view.width - EDGE - menuWidth);
-		const needed = Math.min(MAX_HEIGHT, options.length * OPTION_HEIGHT + MENU_PADDING) + (note ? NOTE_HEIGHT : 0);
+		const captions = options.filter((o, i) => o.group && o.group !== options[i - 1]?.group).length;
+		const listHeight =
+			options.length * OPTION_HEIGHT + captions * CAPTION_HEIGHT + options.filter((o) => o.divider).length * DIVIDER_HEIGHT + MENU_PADDING;
+		const needed = Math.min(MAX_HEIGHT, listHeight) + (note ? NOTE_HEIGHT : 0);
 		const below = view.height - rect.bottom - NAV_CLEARANCE;
 		const above = rect.top - 8;
 		const at = { anchorTop: rect.top, anchorLeft: rect.left };
@@ -161,6 +172,13 @@ export default function ChoiceMenu({
 		optionRefs.current[to]?.focus();
 	}
 
+	const segments: { group?: string; items: { option: ChoiceMenuOption; i: number }[] }[] = [];
+	options.forEach((option, i) => {
+		const last = segments.at(-1);
+		if (last && last.group === option.group) last.items.push({ option, i });
+		else segments.push({ group: option.group, items: [{ option, i }] });
+	});
+
 	return (
 		<MenuSurface
 			anchor={anchor}
@@ -199,33 +217,54 @@ export default function ChoiceMenu({
 					className="relative p-2 overflow-y-auto overscroll-contain scrollbar-none"
 					style={{ maxHeight: place.maxHeight }}
 				>
-					{options.map((option, i) => {
-						const isSelected = option.value === selected;
-						return (
-							<button
-								key={option.value}
-								ref={(el) => {
-									optionRefs.current[i] = el;
-								}}
-								type="button"
-								role="option"
-								aria-selected={isSelected}
-								// Fuori dal giro del Tab (pattern listbox): fra le voci si va con
-								// le frecce, e Tab esce dal menu, che si chiude.
-								tabIndex={-1}
-								onKeyDown={(e) => onOptionKey(e, i)}
-								onClick={() => {
-									onClose(true);
-									if (!isSelected) onSelect(option.value);
-								}}
-								className={`w-full min-h-11 flex items-center justify-between gap-3 px-3 rounded-inner text-body text-left text-foreground cursor-pointer active:bg-selected focus-visible:bg-selected outline-none ${
-									isSelected ? "font-medium" : "font-normal"
-								}`}
-							>
-								<span className="truncate">{option.label}</span>
-								{/* La spunta nell'inchiostro principale: un comando, non un tipo (v2 §6). */}
-								{isSelected && <Check size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />}
-							</button>
+					{segments.map((segment) => {
+						const items = segment.items.map(({ option, i }) => {
+							const isSelected = option.value === selected;
+							return (
+								<Fragment key={option.value}>
+									{option.divider && <div aria-hidden className="h-px mx-3 my-1 bg-line" />}
+									<button
+										ref={(el) => {
+											optionRefs.current[i] = el;
+										}}
+										type="button"
+										role="option"
+										aria-selected={isSelected}
+										// Fuori dal giro del Tab (pattern listbox): fra le voci si va con
+										// le frecce, e Tab esce dal menu, che si chiude.
+										tabIndex={-1}
+										onKeyDown={(e) => onOptionKey(e, i)}
+										onClick={() => {
+											onClose(true);
+											if (!isSelected) onSelect(option.value);
+										}}
+										className={`w-full min-h-11 flex items-center justify-between gap-3 px-3 rounded-inner text-body text-left text-foreground cursor-pointer active:bg-selected focus-visible:bg-selected outline-none ${
+											isSelected ? "font-medium" : "font-normal"
+										}`}
+									>
+										{option.icon ? (
+											<span className="flex items-center gap-3 min-w-0">
+												{option.icon}
+												<span className="truncate">{option.label}</span>
+											</span>
+										) : (
+											<span className="truncate">{option.label}</span>
+										)}
+										{/* La spunta nell'inchiostro principale: un comando, non un tipo (v2 §6). */}
+										{isSelected && <Check size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />}
+									</button>
+								</Fragment>
+							);
+						});
+						return segment.group ? (
+							<div key={segment.items[0].option.value} role="group" aria-label={segment.group}>
+								<p aria-hidden className="px-3 pt-2 pb-1 text-caption text-muted">
+									{segment.group}
+								</p>
+								{items}
+							</div>
+						) : (
+							<Fragment key={segment.items[0].option.value}>{items}</Fragment>
 						);
 					})}
 				</div>
