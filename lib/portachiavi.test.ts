@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from "@supabase/supabase-js";
+import { isEnded, isFull, parseKeyring, publicAccounts, putFirst, removeKey, type Chiave } from "@/lib/portachiavi";
+
+const chiave = (id: string, token = `token-${id}`): Chiave => ({ userId: id, email: `${id}@esempio.it`, refreshToken: token });
+
+describe("parseKeyring", () => {
+	it.each([undefined, "", "{", "null", "3", '"testo"', "{}", "[null, 1, []]"])("%s: elenco vuoto", (raw) => {
+		expect(parseKeyring(raw)).toEqual([]);
+	});
+
+	it("salta le voci malformate e tiene le altre, coi soli tre campi", () => {
+		const raw = JSON.stringify([
+			{ userId: "a" },
+			{ userId: "", email: "x", refreshToken: "t" },
+			{ userId: "b", email: "b@esempio.it", refreshToken: "" },
+			{ ...chiave("c"), accessToken: "di-troppo" },
+		]);
+		expect(parseKeyring(raw)).toEqual([chiave("c")]);
+	});
+
+	it("dei doppioni tiene il primo, e si ferma a quattro chiavi", () => {
+		const raw = JSON.stringify([chiave("a"), chiave("a", "vecchio"), ...["b", "c", "d", "e"].map((id) => chiave(id))]);
+		expect(parseKeyring(raw)).toEqual(["a", "b", "c", "d"].map((id) => chiave(id)));
+	});
+});
+
+describe("portachiavi", () => {
+	const keys = ["a", "b", "c", "d"].map((id) => chiave(id));
+
+	it("mette in testa sostituendo la stessa", () => {
+		expect(putFirst(keys, chiave("c", "nuovo"))).toEqual([chiave("c", "nuovo"), chiave("a"), chiave("b"), chiave("d")]);
+		expect(putFirst(keys, chiave("e"))).toHaveLength(4);
+	});
+
+	it("toglie", () => {
+		expect(removeKey(keys, "b").map((k) => k.userId)).toEqual(["a", "c", "d"]);
+	});
+
+	it("è pieno con quattro chiavi di altri", () => {
+		expect(isFull(keys, "io")).toBe(true);
+		expect(isFull(keys, "a")).toBe(false);
+		expect(isFull(keys.slice(1), "io")).toBe(false);
+	});
+
+	it("al client vanno id ed email, senza token e senza l'attivo", () => {
+		expect(publicAccounts(keys.slice(0, 2), "a")).toEqual([{ userId: "b", email: "b@esempio.it" }]);
+	});
+
+	it("distingue la sessione finita dal servizio che non risponde", () => {
+		expect(isEnded(new AuthSessionMissingError())).toBe(true);
+		expect(isEnded(new AuthApiError("x", 400, "refresh_token_already_used"))).toBe(true);
+		expect(isEnded(new AuthApiError("x", 429, "over_request_rate_limit"))).toBe(false);
+		expect(isEnded(new AuthRetryableFetchError("x", 503))).toBe(false);
+	});
+});
