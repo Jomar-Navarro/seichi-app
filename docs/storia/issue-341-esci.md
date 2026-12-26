@@ -49,6 +49,8 @@ Due difetti trovati lavorando alla #301, con la stessa causa: un guasto che ness
 - **Un `onClick` non fa niente prima dell'idratazione.** Su `/start` «Esci» era un modulo vero dalla #294, e la
   prima versione l'aveva perso senza che nessuno scenario se ne accorgesse: l'ha trovato `/code-review`. Ora lì e in
   Impostazioni il modulo punta alla route, e l'hook lo intercetta; toccato troppo presto, esce il browser da sé.
+- **Un campo rosso manda a controllare ciò che c'è scritto.** Nel cambio dell'email la password si colorava a ogni
+  errore, anche quando il servizio non rispondeva: ora solo se è sbagliata.
 - **Un comando spento perde il fuoco**, che finisce su `body`: a uscita non riuscita gli torna, se nel frattempo chi
   usa la tastiera non l'ha portato altrove.
 - **Next ripete un'action anche quando il server l'ha già eseguita.** Per lui una `fetch` fallita vuol dire che la

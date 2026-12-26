@@ -332,7 +332,7 @@ test.describe("quando l'action non risponde", () => {
 	 * - se la rete manca già, il modulo lo dice sul posto, e parte solo ciò che si tocca di nuovo;
 	 * - se cade a richiesta partita la ripete Next, e accanto al bottone si legge perché aspetta.
 	 *
-	 * Controprova: togliere `if (isOffline)` dai tre moduli fa cadere i quattro «senza rete»;
+	 * Controprova: togliere `if (isOffline)` dai tre moduli fa cadere i quattro «senza rete» e il campo;
 	 * mostrare `error` al posto di `message`, i quattro «la rete cade a richiesta partita».
 	 */
 	const passwordField = (page: Page) => page.locator('input[name="current-password"]');
@@ -411,6 +411,30 @@ test.describe("quando l'action non risponde", () => {
 			await done(page);
 		});
 	}
+
+	/**
+	 * Un campo rosso manda a controllare ciò che c'è scritto.
+	 *
+	 * Controprova: `invalid={Boolean(error)}` in `EmailChangeForm`: cade sulla rete che manca.
+	 */
+	test("email: il campo della password si colora se è sbagliata, non se manca la rete", async ({ page, account, context }) => {
+		await at(page, account, "/impostazioni/email");
+		const ring = () => passwordField(page).evaluate((el) => getComputedStyle(el.parentElement!).boxShadow);
+		const go = page.getByRole("button", { name: "Continua" });
+		await passwordField(page).fill("non-questa-9");
+		const plain = await ring();
+
+		await context.setOffline(true);
+		await go.click();
+		await expect(said(page, "Qui serve la connessione.")).toBeVisible();
+		expect(await ring()).toBe(plain);
+
+		await context.setOffline(false);
+		await expect(page.getByText("Sei offline", { exact: true })).toHaveCount(0);
+		await go.click();
+		await expect(said(page, "Password non corretta")).toBeVisible();
+		expect(await ring()).not.toBe(plain);
+	});
 
 	/**
 	 * I cambi di password li conta un trigger su `auth.users`, solo per l'utente di questo test.

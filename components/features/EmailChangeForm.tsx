@@ -93,7 +93,8 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 					placeholder={t.account.email.password}
 					icon={<Lock size={18} className="shrink-0" />}
 					autoComplete="current-password"
-					invalid={Boolean(error)}
+					// Solo per la password sbagliata: con la rete che manca si controllerebbe la cosa sana.
+					invalid={error === t.errors.wrongPassword}
 				/>
 
 				{message && (
