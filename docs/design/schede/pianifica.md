@@ -65,7 +65,8 @@ freccia indietro, a pochi centimetri da lei.
 tutte e due le forme:
 
 - **Entrate**, una riga per entrata, e «Aggiungi un'entrata»; **Come le dividi**, una riga
-  per voce, e «Aggiungi una voce». In fondo a ogni gruppo il totale («In tutto»), neutro.
+  per voce, e «Aggiungi una voce». Fra le righe e «Aggiungi» c'è il totale («In tutto»),
+  neutro; quello delle voci ha sotto la sua parte, che con «Ti resterebbero» fa 100.
 - **Una riga collegata** a una categoria ha la sua icona (`CategoryIcon`, nel colore
   del tipo) e il suo nome attuale. **Una riga libera** ha un punto nel colore del tipo al
   posto dell'icona, il nome scritto a mano e il tipo scelto da un menu (Spesa, Abbonamento,
@@ -262,7 +263,7 @@ Investimenti € 150 (8%).
   - **B**, la tabella da 560 di contenuto;
   - **C**, «Compila da ricorrenti e budget», «Limite attuale» e «Usa come budget»;
   - **D**, la colonna «Effettivo».
-- **D32, da scrivere nella v2 se le tavole vanno bene**: Pianifica è l'unica tabella da
+- **La D32, scritta nella v2**: Pianifica è l'unica tabella da
   compilare dell'app, e solo dove c'è posto. Da 560 di contenuto i campi stanno nella riga
   e si salvano lasciandoli; sotto, la riga si legge e si cambia nel suo pannello, come
   ovunque sul telefono. Scartati: i campi nella riga anche sul telefono (la tastiera copre

@@ -16,6 +16,7 @@ d'intestazione degli altri, e ha la sua riga qui sotto.
 | database, migration, schema | `schema-annotato`, `issue-043-ricostruzione-schema`, `issue-123-database-integrita`, `issue-154-anon`, `issue-157-supabase-cli`, `issue-158-categorie-proprietario` |
 | job notturno, ricorrenti, notifiche | `issue-047-job-giornaliero`, `fase-17-budget-notifiche`, `issue-117-ricorrenti-obiettivi`, `issue-173-ricorrenti-esito`, `issue-160-osservabilita` |
 | budget e disponibile | `fase-17-budget-notifiche`, `fase-24a-disponibile` |
+| Pianifica, il piano di un mese | `issue-146-pianifica` |
 | conti, saldi, trasferimenti, conto ricordato | `fase-20a-conti`, `fase-20b-trasferimenti`, `issue-112-conto-guardato`, `issue-217-conto-durante-scheletro`, `issue-062-conti-swipe`, `issue-175-collaudi-conti`, `fase-30e-conti` |
 | obiettivi | `fase-30h-obiettivi`, `issue-117-ricorrenti-obiettivi`, `issue-121-numeri` |
 | movimenti: lista, form, importi | `issue-009-lista-movimenti`, `issue-148-movimenti`, `issue-150-form-tre-stati`, `issue-122-form-movimento`, `issue-119-importi`, `issue-220-note-lunghe`, `issue-222-ricorrenza-dal-movimento`, `issue-351-annotare-ovunque` (un movimento da un'annotazione), `fase-30c-movimenti`, `fase-30d-pannello` |
