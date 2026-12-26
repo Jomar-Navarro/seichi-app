@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import PasswordInput from "@/components/UI/PasswordInput";
 import PasswordStrength from "@/components/UI/PasswordStrength";
@@ -10,6 +10,7 @@ import SubmitButton from "@/components/UI/SubmitButton";
 import { changePassword } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
+import { logClientError } from "@/lib/client-errors";
 
 export default function PasswordChangeForm() {
 	const router = useRouter();
@@ -26,9 +27,18 @@ export default function PasswordChangeForm() {
 	function handleSubmit() {
 		setError(null);
 		startTransition(async () => {
-			const result = await changePassword(current, next, confirm);
-			if ("error" in result) setError(result.error);
-			else setDone(true);
+			try {
+				const result = await changePassword(current, next, confirm);
+				if ("error" in result) setError(result.error);
+				else setDone(true);
+			} catch (e) {
+				// L'action non ha risposto (#341): senza `catch` si prendeva la pagina
+				// d'errore, con i campi. Se non esiste più dopo un deploy lo dice
+				// l'avviso di versione nuova, che parte da `logClientError()`.
+				unstable_rethrow(e);
+				logClientError("[account] password:", e);
+				if (!unstable_isUnrecognizedActionError(e)) setError(t.account.password.noAnswer);
+			}
 		});
 	}
 
@@ -72,7 +82,7 @@ export default function PasswordChangeForm() {
 			<PasswordStrength password={next} />
 
 			{error && (
-				<p className="text-xs text-center mb-3" style={{ color: "var(--ink-aka)" }}>
+				<p role="alert" className="text-xs text-center mb-3 text-aka-ink">
 					{error}
 				</p>
 			)}

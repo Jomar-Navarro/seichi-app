@@ -1566,6 +1566,9 @@ export const en: Dictionary = {
 			sentTitle: "Check your email",
 			sentDescription:
 				"We've sent you a confirmation link. For security, Supabase may also ask you to confirm from your current inbox: the change only takes effect afterwards.",
+			verifyNoAnswer: "The service didn't respond. Try again in a few minutes.",
+			requestNoAnswer:
+				"The service didn't respond: we don't know whether the request was sent. Check your inbox, and if there's no link, try again.",
 		},
 
 		password: {
@@ -1575,6 +1578,8 @@ export const en: Dictionary = {
 			update: "Update password",
 			updating: "Updating…",
 			updatedTitle: "Password updated",
+			noAnswer:
+				"The service didn't respond: we don't know whether your password changed. If the current one is no longer accepted, the new one is in place.",
 		},
 
 		passwordCommon: {
@@ -1597,6 +1602,7 @@ export const en: Dictionary = {
 			emailPlaceholder: "your email address",
 			deleteForever: "Delete permanently",
 			deleting: "Deleting…",
+			noAnswer: "The service didn't respond: we don't know whether your account was deleted. Try again in a few minutes.",
 		},
 	},
 

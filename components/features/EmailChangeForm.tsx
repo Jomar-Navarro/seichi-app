@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
 import { Lock, Mail } from "lucide-react";
 import PasswordInput from "@/components/UI/PasswordInput";
 import StatusScreen from "@/components/UI/StatusScreen";
@@ -10,6 +11,7 @@ import {
 	verifyCurrentPassword,
 } from "@/app/(main)/impostazioni/account/actions";
 import { useI18n } from "@/components/features/I18nProvider";
+import { logClientError } from "@/lib/client-errors";
 
 type Step = "identity" | "newEmail" | "sent";
 
@@ -24,22 +26,34 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 	function handleIdentity() {
 		setError(null);
 		startTransition(async () => {
-			const result = await verifyCurrentPassword(password);
-			if ("error" in result) setError(result.error);
-			else setStep("newEmail");
+			try {
+				const result = await verifyCurrentPassword(password);
+				if ("error" in result) setError(result.error);
+				else setStep("newEmail");
+			} catch (e) {
+				unstable_rethrow(e);
+				logClientError("[account] verifica della password:", e);
+				if (!unstable_isUnrecognizedActionError(e)) setError(t.account.email.verifyNoAnswer);
+			}
 		});
 	}
 
 	function handleSubmit() {
 		setError(null);
 		startTransition(async () => {
-			// La password viene rimandata al server: il passo 1 non lascia uno
-			// stato di cui il server possa fidarsi.
-			const result = await requestEmailChange(newEmail, password);
-			if ("error" in result) setError(result.error);
-			else {
-				setPassword("");
-				setStep("sent");
+			try {
+				// La password viene rimandata al server: il passo 1 non lascia uno
+				// stato di cui il server possa fidarsi.
+				const result = await requestEmailChange(newEmail, password);
+				if ("error" in result) setError(result.error);
+				else {
+					setPassword("");
+					setStep("sent");
+				}
+			} catch (e) {
+				unstable_rethrow(e);
+				logClientError("[account] cambio dell'email:", e);
+				if (!unstable_isUnrecognizedActionError(e)) setError(t.account.email.requestNoAnswer);
 			}
 		});
 	}
@@ -77,7 +91,7 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 				/>
 
 				{error && (
-					<p className="text-xs text-center mb-3" style={{ color: "var(--ink-aka)" }}>
+					<p role="alert" className="text-xs text-center mb-3 text-aka-ink">
 						{error}
 					</p>
 				)}
@@ -112,7 +126,7 @@ export default function EmailChangeForm({ currentEmail }: { currentEmail: string
 			</div>
 
 			{error && (
-				<p className="text-xs text-center mb-3" style={{ color: "var(--ink-aka)" }}>
+				<p role="alert" className="text-xs text-center mb-3 text-aka-ink">
 					{error}
 				</p>
 			)}

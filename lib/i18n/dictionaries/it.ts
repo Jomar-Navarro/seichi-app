@@ -2534,6 +2534,13 @@ export const it = {
 			sentTitle: "Controlla la tua email",
 			sentDescription:
 				"Ti abbiamo inviato un link di conferma. Per sicurezza Supabase può chiedere la conferma anche dalla casella attuale: il cambio diventa effettivo solo dopo.",
+			/**
+			 * L'action è fallita senza rispondere (#341): può avere agito o no, e le
+			 * due frasi non lo affermano.
+			 */
+			verifyNoAnswer: "Il servizio non ha risposto. Riprova fra qualche minuto.",
+			requestNoAnswer:
+				"Il servizio non ha risposto: non sappiamo se la richiesta è partita. Controlla la posta e, se non trovi il link, riprova.",
 		},
 
 		password: {
@@ -2543,6 +2550,8 @@ export const it = {
 			update: "Aggiorna password",
 			updating: "Aggiornamento…",
 			updatedTitle: "Password aggiornata",
+			noAnswer:
+				"Il servizio non ha risposto: non sappiamo se la password è cambiata. Se quella attuale non viene più accettata, vale la nuova.",
 		},
 
 		/** Testo delle password, condiviso con il recupero pre-login. */
@@ -2568,6 +2577,7 @@ export const it = {
 			emailPlaceholder: "il tuo indirizzo email",
 			deleteForever: "Elimina definitivamente",
 			deleting: "Eliminazione…",
+			noAnswer: "Il servizio non ha risposto: non sappiamo se l'account è stato eliminato. Riprova fra qualche minuto.",
 		},
 	},
 

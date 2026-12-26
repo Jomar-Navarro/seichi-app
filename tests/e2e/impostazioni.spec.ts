@@ -1,3 +1,6 @@
+import type { Page, Route } from "@playwright/test";
+import type { TestAccount } from "./support/accounts";
+import { localSql } from "./support/db";
 import { expect, login, open, test } from "./support/fixtures";
 import { insertMovements, seedBasic } from "./support/seed";
 
@@ -177,5 +180,136 @@ test.describe("sul computer", () => {
 		await page.waitForURL((u) => u.pathname === "/impostazioni");
 		await expect(page.getByRole("link", { name: "Importa movimenti" })).toBeVisible();
 		await expect(rail).toHaveCount(0);
+	});
+});
+
+/**
+ * I moduli dell'account quando l'action non risponde (#341).
+ *
+ * ⚠️ Il difetto che custodisce: senza `catch` l'eccezione arrivava a
+ * `error.tsx`, che portava via il modulo con ciò che si era scritto.
+ *
+ * Controprova: togliere `try`/`catch` da `PasswordChangeForm`, `EmailChangeForm`
+ * (tutti e due i passi) e `DeleteAccountFlow`: cadono i tre scenari, sulla frase
+ * che non c'è e sulla pagina d'errore al posto dei campi.
+ */
+test.describe("quando l'action non risponde", () => {
+	/** Un 500 a ogni server action (test.md 7): con `abort()` Next la ripeterebbe. */
+	const down = (route: Route) =>
+		route.request().headers()["next-action"] ? route.fulfill({ status: 500, body: "" }) : route.fallback();
+
+	const said = (page: Page, text: string) => page.getByRole("alert").filter({ hasText: text });
+
+	async function at(page: Page, account: TestAccount, path: string) {
+		await seedBasic(account);
+		await login(page, account);
+		await open(page, path);
+		await page.waitForLoadState("networkidle");
+	}
+
+	async function fillPasswords(page: Page, account: TestAccount, next: string) {
+		await page.locator('input[name="current-password"]').fill(account.password);
+		await page.locator('input[name="new-password"]').fill(next);
+		await page.locator('input[name="confirm-password"]').fill(next);
+	}
+
+	test("password: la frase accanto al bottone, e i campi restano", async ({ page, account }) => {
+		await at(page, account, "/impostazioni/password");
+		const next = `${account.password}-Nuova9`;
+		await fillPasswords(page, account, next);
+		await page.route("**/*", down);
+		await page.getByRole("button", { name: "Aggiorna password" }).click();
+
+		await expect(said(page, "non sappiamo se la password è cambiata")).toBeInViewport();
+		await expect(page.locator('input[name="current-password"]')).toHaveValue(account.password);
+		await expect(page.locator('input[name="new-password"]')).toHaveValue(next);
+		await expect(page.locator('input[name="confirm-password"]')).toHaveValue(next);
+		await expect(page.getByRole("button", { name: "Aggiorna password" })).toBeEnabled();
+	});
+
+	test("email, i due passi: la frase, i campi restano, e al nuovo invio la frase se ne va", async ({ page, account }) => {
+		await at(page, account, "/impostazioni/email");
+		const password = page.locator('input[name="current-password"]');
+		await password.fill(account.password);
+		await page.route("**/*", down);
+		await page.getByRole("button", { name: "Continua" }).click();
+		await expect(said(page, "Il servizio non ha risposto.")).toBeInViewport();
+		await expect(password).toHaveValue(account.password);
+
+		await page.unroute("**/*");
+		await page.getByRole("button", { name: "Continua" }).click();
+		const address = page.locator('input[type="email"]');
+		const next = `nuova-${account.email}`;
+		await address.fill(next);
+		await page.route("**/*", down);
+		await page.getByRole("button", { name: "Invia richiesta" }).click();
+		await expect(said(page, "non sappiamo se la richiesta è partita")).toBeInViewport();
+		await expect(address).toHaveValue(next);
+
+		// Il secondo invio si trattiene: la frase di prima è già tolta.
+		await page.unroute("**/*");
+		const held: Route[] = [];
+		await page.route("**/*", (route) => (route.request().headers()["next-action"] ? void held.push(route) : route.fallback()));
+		await page.getByRole("button", { name: "Invia richiesta" }).click();
+		await expect.poll(() => held.length).toBe(1);
+		await expect(page.getByRole("alert").filter({ hasText: "Il servizio" })).toHaveCount(0);
+		await held[0].continue();
+		await expect(page.getByText("Controlla la tua email")).toBeVisible();
+	});
+
+	test("eliminazione: la frase, i campi restano, e l'account c'è ancora", async ({ page, account }) => {
+		await at(page, account, "/impostazioni/elimina");
+		await page.getByRole("button", { name: "Continua" }).click();
+		const email = page.getByPlaceholder("il tuo indirizzo email");
+		await email.fill(account.email);
+		await page.locator('input[name="current-password"]').fill(account.password);
+		await page.route("**/*", down);
+		await page.getByRole("button", { name: "Elimina definitivamente" }).click();
+
+		await expect(said(page, "non sappiamo se l'account è stato eliminato")).toBeInViewport();
+		await expect(email).toHaveValue(account.email);
+		await expect(page.locator('input[name="current-password"]')).toHaveValue(account.password);
+		await expect(page.getByRole("button", { name: "Elimina definitivamente" })).toBeEnabled();
+		await page.unroute("**/*");
+		await open(page, "/");
+		await expect(page, "la sessione e l'account ci sono ancora").toHaveURL(/\/$/);
+	});
+
+	/**
+	 * La rete che cade non è un'action fallita: Next aspetta e la ripete, quindi
+	 * niente frase. I cambi di password li conta un trigger su `auth.users`, solo
+	 * per l'utente di questo test.
+	 */
+	test("password, la rete cade a metà: il bottone aspetta, e al ritorno cambia una volta sola", async ({ page, account, context }) => {
+		await at(page, account, "/impostazioni/password");
+		const name = `e2e_conta_password_${account.id.replaceAll("-", "")}`;
+		const changes = (n: number) =>
+			localSql(`do $$ declare n int; begin select count(*) into n from public.${name};
+				if n <> ${n} then raise exception 'cambi della password: % invece di ${n}', n; end if; end $$;`);
+		try {
+			localSql(`
+				create table public.${name} (at timestamptz default now());
+				create function public.${name}() returns trigger language plpgsql security definer set search_path = '' as
+					$$ begin insert into public.${name} default values; return new; end $$;
+				create trigger ${name} after update on auth.users for each row
+					when (old.id = '${account.id}'::uuid and old.encrypted_password is distinct from new.encrypted_password)
+					execute function public.${name}();
+			`);
+			const next = `${account.password}-Nuova9`;
+			await fillPasswords(page, account, next);
+			await context.setOffline(true);
+			await page.getByRole("button", { name: "Aggiorna password" }).click();
+
+			await expect(page.getByRole("button", { name: "Aggiornamento…" })).toBeDisabled();
+			await expect(page.getByText("Sei offline", { exact: true })).toBeInViewport();
+			await expect(page.getByRole("alert").filter({ hasText: "Il servizio" })).toHaveCount(0);
+			changes(0);
+
+			await context.setOffline(false);
+			await expect(page.getByText("Password aggiornata")).toBeVisible();
+			changes(1);
+		} finally {
+			localSql(`drop trigger if exists ${name} on auth.users; drop function if exists public.${name}(); drop table if exists public.${name};`);
+		}
 	});
 });
