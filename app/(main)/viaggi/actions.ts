@@ -11,7 +11,7 @@ import type { StopMove } from "@/lib/stops-order";
 import { cleanFlightNumber, FLIGHT_NUMBER_MAX, isStorableFlight, type TripFlight } from "@/lib/trip-flights";
 import { isTripCurrency } from "@/lib/trip-money";
 import { isStorablePoint, STOP_MODES, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
-import { type GiftPerson, TASK_PERSON_MAX, TASK_TITLE_MAX, type TripTask } from "@/lib/trips";
+import { type GiftPerson, TASK_PERSON_MAX, TASK_TITLE_MAX, type TripLeg, type TripTask } from "@/lib/trips";
 
 /**
  * Le scritture dei viaggi (#305). Ogni regola sui soldi sta nelle funzioni del database
@@ -265,6 +265,20 @@ export async function saveTripTask(input: TripTaskInput, after?: string[]): Prom
 		.from("trip_tasks")
 		.upsert({ id: input.id, user_id: user.id, trip_id: input.tripId, kind: input.kind, title, leg: input.leg, person, due_date: input.due_date });
 	return error ? { error: tripError("viaggio: promemoria", error, t) } : done();
+}
+
+/**
+ * Un regalo scritto prima delle due sezioni va nella sua (#372). Solo il verso, e non l'`upsert` di
+ * `saveTripTask()`: tolto o corretto da un altro dispositivo, tornerebbe com'era a schermo qui.
+ */
+export async function sortTripGift(id: string, leg: TripLeg, after: string[]): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error: orderError } = await supabase.rpc("order_trip_tasks", { p_ids: [...after, id] });
+	if (orderError) return { error: tripError("viaggio: regalo, ordine", orderError, t) };
+	const { data, error } = await supabase.from("trip_tasks").update({ leg }).eq("user_id", user.id).eq("id", id).select("id");
+	if (error) return { error: tripError("viaggio: regalo, verso", error, t) };
+	return data.length === 0 ? { error: t.trips.errors.saveFailed } : done();
 }
 
 export async function setTripTaskDone(id: string, value: boolean): Promise<Result> {

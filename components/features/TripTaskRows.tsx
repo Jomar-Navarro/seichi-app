@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useState, type FormEvent, type ReactNode, type Ref } from "react";
-import { orderTripTasks, saveTripTask, setTripTaskDone } from "@/app/(main)/viaggi/actions";
+import { orderTripTasks, saveTripTask, setTripTaskDone, sortTripGift } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import { CheckMark } from "@/components/UI/Checkbox";
 import { SortGrip, SortRow } from "@/components/UI/SortRow";
@@ -25,7 +25,7 @@ export type TaskChange =
 	| { kind: "done"; id: string; done: boolean }
 	| { kind: "add"; task: TripTask }
 	| { kind: "order"; ids: string[] }
-	/** Un regalo smistato va in fondo alla sua sezione, come lo scrive `saveTripTask()`. */
+	/** Un regalo smistato va in fondo alla sua sezione, come lo scrive `sortTripGift()`. */
 	| { kind: "sort"; task: TripTask; leg: TripLeg };
 
 export function applyTaskChange(tasks: TripTask[], change: TaskChange): TripTask[] {
@@ -86,7 +86,7 @@ export function useTaskActions(tripId: string, change: (change: TaskChange) => v
 		},
 		/** `after`: i regali che nella sezione ci sono già. */
 		sort(task: TripTask, leg: TripLeg, after: TripTask[]) {
-			run({ kind: "sort", task, leg }, () => saveTripTask({ ...task, leg, tripId }, after.map((other) => other.id)), "[viaggio] regalo smistato:", {
+			run({ kind: "sort", task, leg }, () => sortTripGift(task.id, leg, after.map((other) => other.id)), "[viaggio] regalo smistato:", {
 				saved: fill(t.trips.tasks.moveTo[leg], { title: task.title }),
 			});
 		},
