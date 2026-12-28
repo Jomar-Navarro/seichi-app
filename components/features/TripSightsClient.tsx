@@ -10,14 +10,14 @@ import TextAction from "@/components/UI/TextAction";
 import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
 import { capitalize, fill } from "@/lib/i18n/format";
 import { dayOf } from "@/lib/trip-flights";
-import { applySightChange, dayEvent, sightDay, sightsAt, sightsOn, stopAfter, stopDays, type TripSight } from "@/lib/trip-sights";
+import { applySightChange, dayEvent, sightsAt, sightsOn, stopAfter, stopDays, type TripSight } from "@/lib/trip-sights";
 import { nightsOf, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
 import { useTripDates } from "./TripPieces";
 import TripSightDay from "./TripSightDay";
-import { AddSight, SIGHT_PRESS, sightMark, SightRoad, SightRow, sightsHref, useSightActions, useSightWords } from "./TripSightPieces";
+import { AddSight, SIGHT_PRESS, sightMark, SightRoad, SightRow, sightsHref, useFocusBack, useSightActions, useSightWords } from "./TripSightPieces";
 import TripSightSheet from "./TripSightSheet";
 import TripSightsOrder from "./TripSightsOrder";
 import { ModeIcon, StopNumber, useStopWords } from "./TripStopPieces";
@@ -42,13 +42,14 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 	const actions = useSightActions(trip, today, change);
 	const [panel, setPanel] = useState<Panel | null>(null);
 	const close = () => setPanel(null);
+	useFocusBack(panel?.kind === "sight" ? panel.id : null);
 	useEffect(() => useUIStore.getState().consumeTripPreview(trip.id), [trip.id]);
 
 	const index = trip.stops.findIndex(({ id }) => id === stopId);
 	const stop = trip.stops[index];
 	const sights = sightsAt(all, stop);
 	const outing = nightsOf(stop) === 0;
-	const undecided = sightsOn(stop, sights, null);
+	const undecided = sightsOn(sights, null);
 
 	// Tolto da un altro dispositivo, o un giorno che la tappa non ha più: il pannello non ha più di chi parlare.
 	const shown = panel?.kind === "sight" ? sights.find(({ id }) => id === panel.id) : undefined;
@@ -57,7 +58,6 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 	const row = (sight: TripSight, open = () => setPanel({ kind: "sight", id: sight.id })) => (
 		<SightRow
 			sight={sight}
-			day={sightDay(stop, sight)}
 			today={today}
 			closed={trip.closed}
 			onToggle={() => actions.toggle(sight)}
@@ -172,7 +172,7 @@ function Days({
 	const next = stopAfter(trip.stops, index);
 	const outing = nightsOf(stop) === 0;
 	const days = stopDays(stop).flatMap((day, i) => {
-		const here = sightsOn(stop, sights, day);
+		const here = sightsOn(sights, day);
 		return trip.closed && here.length === 0 ? [] : [{ day, n: i + 1, here }];
 	});
 	return (
@@ -180,14 +180,14 @@ function Days({
 			<ol className="py-2">
 				{days.map(({ day, n, here }, i) => {
 					const follows = i + 1 < days.length || next !== null;
-					const marks = here.map((sight) => sightMark(sight, day, today, trip.closed));
+					const marks = here.map((sight) => sightMark(sight, today, trip.closed));
 					return (
 						<li key={day} className={i > 0 && days[i - 1].here.length > 0 ? "pt-2" : ""}>
 							<div className="relative">
 								<DayRow
 									n={n}
 									day={day}
-									event={dayEvent(trip.stops, index, day, trip.closed ? null : today)}
+									event={dayEvent(trip, index, day, trip.closed ? null : today)}
 									outing={outing}
 									state={trip.closed || day > today ? null : day === today ? "today" : "past"}
 									onOpen={trip.closed || outing ? undefined : () => onOpen(day)}
@@ -209,7 +209,7 @@ function Days({
 				})}
 				{next && (
 					<li key="next" className={days.at(-1)?.here.length ? "pt-2" : ""}>
-						<NextStop tripId={trip.id} stop={next} />
+						<NextStop trip={trip} stop={next} />
 					</li>
 				)}
 			</ol>
@@ -268,11 +268,16 @@ function DayRow({
 }
 
 /** Dove porta la strada: la città dopo, col mezzo con cui ci si arriva. */
-function NextStop({ tripId, stop }: { tripId: string; stop: TripStop }) {
+function NextStop({ trip, stop }: { trip: Trip; stop: TripStop }) {
 	const words = useStopWords();
 	const arrival = words.arrival(stop);
 	return (
-		<Link href={sightsHref(tripId, stop.id)} className={`flex items-start gap-3.5 w-full min-h-11 px-5 text-left text-foreground ${SIGHT_PRESS}`}>
+		<Link
+			href={sightsHref(trip.id, stop.id)}
+			// Lo scheletro della città sa già ciò che questa riga dice.
+			onClick={() => useUIStore.getState().setTripPreview(trip)}
+			className={`flex items-start gap-3.5 w-full min-h-11 px-5 text-left text-foreground ${SIGHT_PRESS}`}
+		>
 			<span aria-hidden className="mt-2 w-7 h-7 shrink-0 flex items-center justify-center text-muted">
 				{stop.arrival_mode ? <ModeIcon mode={stop.arrival_mode} size={18} /> : <Route size={18} strokeWidth={1.5} />}
 			</span>

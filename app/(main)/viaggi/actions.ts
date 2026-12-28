@@ -427,10 +427,15 @@ export async function deleteTripFlight(id: string): Promise<Result> {
 	return error ? { error: tripError("viaggio: volo, eliminazione", error, t) } : done();
 }
 
-/** Il rifiuto di un posto. Se la tappa ha cambiato i suoi giorni altrove la pagina torna con quelli veri, da cui scegliere. */
+/**
+ * Il rifiuto di un posto. Se altrove la tappa ha cambiato i suoi giorni, o uno dei due è stato tolto, la
+ * pagina torna com'è davvero: se no si riproverebbe per sempre.
+ */
 function sightError(scope: string, error: { code?: string; message: string }, t: T): Result {
-	if (error.code === "SR414") done();
-	return { error: tripError(scope, error, t) };
+	// La chiave esterna è la tappa; `22023` viene solo da `arrange_trip_sights()`.
+	const gone = error.code === "23503" ? t.trips.sights.stopGone : error.code === "22023" ? t.trips.sights.gone : null;
+	if (gone || error.code === "SR414") done();
+	return { error: gone ?? tripError(scope, error, t) };
 }
 
 /** Un posto nuovo (#378): se ne scrive il nome. Riprovato con lo stesso id non se ne fa un altro, né torna com'era. */
@@ -458,17 +463,21 @@ export async function saveTripSight({ id, name, visit_time, notes }: Pick<TripSi
 	return updateSight("viaggio: posto, modifica", id, { name: written, visit_time, notes: note });
 }
 
-export async function setTripSightSeen(id: string, seen: boolean): Promise<Result> {
-	return updateSight("viaggio: posto visto", id, { seen });
+/** Si spunta fino a oggi, che è quello di chi scrive: mandato intanto a domani da un altro dispositivo, un posto non ha più la casella. */
+export async function setTripSightSeen(id: string, seen: boolean, today: string): Promise<Result> {
+	return updateSight("viaggio: posto visto", id, { seen }, seen ? today : undefined);
 }
 
-/** Zero righe non è un errore per il database: il posto è stato tolto da un altro dispositivo. */
-async function updateSight(scope: string, id: string, change: Partial<Pick<TripSight, "name" | "visit_time" | "notes" | "seen">>): Promise<Result> {
+/** Zero righe non è un errore per il database: il posto è stato tolto altrove, o non è più entro `until`. */
+async function updateSight(scope: string, id: string, change: Partial<Pick<TripSight, "name" | "visit_time" | "notes" | "seen">>, until?: string): Promise<Result> {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
-	const { data, error } = await supabase.from("trip_sights").update(change).eq("user_id", user.id).eq("id", id).select("id");
+	if (until !== undefined && !isISODate(until)) return { error: t.trips.errors.saveFailed };
+	const rows = supabase.from("trip_sights").update(change).eq("user_id", user.id).eq("id", id);
+	const { data, error } = await (until === undefined ? rows : rows.lte("day", until)).select("id");
 	if (error) return sightError(scope, error, t);
-	return data.length === 0 ? { error: t.trips.errors.saveFailed } : done();
+	const result = done();
+	return data.length > 0 ? result : { error: until === undefined ? t.trips.sights.gone : t.trips.sights.changed };
 }
 
 /** Un posto in un altro giorno, o più su: l'ordine di tutta la tappa, e il giorno di quello solo. `today` è quello di chi scrive. */

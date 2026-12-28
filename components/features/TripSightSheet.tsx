@@ -12,7 +12,7 @@ import TextArea from "@/components/UI/TextArea";
 import { finishTime } from "@/lib/clock-input";
 import { fill, parseDate, weekdayInitials } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
-import { sendSight, SIGHT_NAME_MAX, SIGHT_NOTES_MAX, sightDay, sightTime, stopDays, type TripSight } from "@/lib/trip-sights";
+import { sendSight, SIGHT_NAME_MAX, SIGHT_NOTES_MAX, sightTime, stopDays, type TripSight } from "@/lib/trip-sights";
 import { mapsHref, nightsOf, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
@@ -48,10 +48,10 @@ export default function TripSightSheet({
 	const { t } = useI18n();
 	const words = useSightWords();
 	const [editing, setEditing] = useState(false);
-	if (editing) return <SightForm stop={stop} sight={sight} onClose={onClose} />;
+	if (editing) return <SightForm stop={stop} sight={sight} actions={actions} onClose={onClose} />;
 
 	const outing = nightsOf(stop) === 0;
-	const day = sightDay(stop, sight);
+	const { day } = sight;
 	const when =
 		day === null
 			? [trip.closed ? t.trips.sights.noDay : t.trips.sights.dayMissing]
@@ -153,7 +153,7 @@ function DayPicker({ stop, day, today, onPick }: { stop: TripStop; day: string |
 	);
 }
 
-function SightForm({ stop, sight, onClose }: { stop: TripStop; sight: TripSight; onClose: () => void }) {
+function SightForm({ stop, sight, actions, onClose }: { stop: TripStop; sight: TripSight; actions: SightActions; onClose: () => void }) {
 	const { t } = useI18n();
 	const labels = t.trips.sights;
 	const [name, setName] = useState(sight.name);
@@ -183,7 +183,11 @@ function SightForm({ stop, sight, onClose }: { stop: TripStop; sight: TripSight;
 				inline
 				editing
 				valid={name.trim() !== "" && !tooLong && (time.trim() === "" || at !== null)}
-				save={() => saveTripSight({ id: sight.id, name, visit_time: at, notes })}
+				save={async () => {
+					const result = await saveTripSight({ id: sight.id, name, visit_time: at, notes });
+					actions.report(result.error ?? null);
+					return result;
+				}}
 				remove={() => deleteTripSight(sight.id)}
 				labels={{ save: labels.save, delete: labels.delete, saved: labels.saved, deleted: labels.deleted }}
 				onClose={onClose}

@@ -1466,6 +1466,9 @@ export const it = {
 			none: "Nessun posto segnato",
 			/** Al posto della pagina di una città, tolta intanto da un altro dispositivo. */
 			stopGone: "Questa tappa non c'è più.",
+			/** Lo stesso di un posto, e di uno che si spunta mentre altrove cambia giorno. */
+			gone: "Questo posto non c'è più.",
+			changed: "Nel frattempo questo posto è stato spostato o tolto.",
 			count: { one: "{n} posto", other: "{n} posti" },
 			/** Nell'elenco delle tappe, dove accanto non c'è scritto di cosa si parla. */
 			toSee: { one: "{n} posto da vedere", other: "{n} posti da vedere" },

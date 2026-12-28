@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type { TestAccount } from "./support/accounts";
 import { expect, login, open, test } from "./support/fixtures";
 import { seedBasic } from "./support/seed";
-import { day, seedSight, seedStop, seedStopsTrip, stopId } from "./support/stops";
+import { day, seedRoundTrip, seedSight, seedStop, seedStopsTrip, stopId } from "./support/stops";
 
 /**
  * I posti da vedere dentro una tappa, giorno per giorno (#378, scheda `viaggi.md`).
@@ -23,7 +23,13 @@ import { day, seedSight, seedStop, seedStopsTrip, stopId } from "./support/stops
  *   p10 · `ignoreDuplicates` tolto da `addTripSight()`: cade «rifiutato», che lo riscrive com'era;
  *   p11 · `deleteHintSights` mai mostrato: cade «una tappa eliminata»;
  *   p12 · i comandi anche a viaggio chiuso: cade «chiuso»;
- *   p13 · `TaskProblems` di `TripToday` solo dentro una sezione: cade «l'ultimo di oggi».
+ *   p13 · `TaskProblems` di `TripToday` solo dentro una sezione: cade «l'ultimo di oggi»;
+ *   p14 · `useFocusBack()` tolto: cadono «dal suo pannello» e «l'ultimo di oggi», sul fuoco;
+ *   p15 · `setTripPreview()` tolto da `NextStop`: cade «si scrivono», sullo scheletro di Kyoto;
+ *   p16 · `sightError()` che rivalida solo per `SR414`: cade «tolto da un altro dispositivo»;
+ *   p17 · la spunta senza `until`: cade lo stesso, su quello mandato a domani;
+ *   p18 · `actions.report()` tolto da `SightForm`: cade lo stesso, sul modulo che si chiude;
+ *   p19 · `TripToday` sotto le tappe nei giorni di volo: cade «nei giorni di volo».
  */
 test.use({ timezoneId: "UTC" });
 
@@ -65,7 +71,7 @@ async function refuse(page: Page, path: string) {
 }
 
 test("si scrivono prima, e il giorno si sceglie dopo: dalla tappa ai suoi giorni", async ({ page, account }) => {
-	const { id } = await japan(account, -10);
+	const { id, kyoto } = await japan(account, -10);
 	await login(page, account);
 	await open(page, `/viaggi/${id}/tappe`);
 	await page.getByRole("button", { name: /Tokyo/ }).click();
@@ -105,8 +111,16 @@ test("si scrivono prima, e il giorno si sceglie dopo: dalla tappa ai suoi giorni
 	await expect(page.getByText("Tocca un giorno per metterci un posto.")).toHaveCount(0);
 
 	// La strada porta alla città dopo, e indietro alle tappe, che dicono quanti sono.
+	let arrive = () => {};
+	const held = new Promise<void>((resolve) => (arrive = resolve));
+	await page.route(`**/tappe/${kyoto}?_rsc=*`, async (route) => {
+		if (route.request().headers()["next-router-prefetch"] === undefined) await held;
+		await route.continue();
+	});
 	await page.getByRole("link", { name: /Kyoto/ }).click();
-	await expect(page.getByRole("heading", { name: "Kyoto", level: 1 })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Kyoto", level: 1 }), "lo scheletro sa già dove si va").toBeVisible();
+	await expect(dayRow(page, 1)).toHaveCount(0);
+	arrive();
 	await expect(dayRow(page, 2)).toHaveAccessibleName(/Nara in giornata$/);
 	await expect(dayRow(page, 4)).toHaveAccessibleName(/si torna a casa$/);
 	await page.getByRole("link", { name: "Indietro" }).click();
@@ -134,6 +148,11 @@ test("dal suo pannello un posto cambia giorno, ora e nota, torna da decidere e s
 	await expect(said(page)).toHaveText("Museo Ghibli: Da decidere.");
 	await days.nth(1).click();
 	await expectSaved(account, -10, ["Akihabara 2", "Museo Ghibli 1"]);
+	// La riga da cui si è aperto era in un altro giorno: il fuoco va a quella di adesso.
+	await page.keyboard.press("Escape");
+	await expect(place).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Museo Ghibli" })).toBeFocused();
+	await page.keyboard.press("Enter");
 
 	await place.getByRole("button", { name: "Modifica" }).click();
 	const form = sheet(page, "Modifica posto");
@@ -249,8 +268,9 @@ test("mandato a domani l'ultimo di oggi, ciò che poi non si salva lo dice la pa
 	const refused = "Non è stato possibile salvare. Riprova.";
 	await expect(place.getByRole("alert")).toHaveText(refused);
 	await expect(place.getByText(/^Giorno 4 · /), "torna dov'era").toBeVisible();
-	await place.getByRole("button", { name: "Chiudi" }).click();
+	await page.keyboard.press("Escape");
 	await expect(place).toHaveCount(0);
+	await expect(page.getByRole("link", { name: "Vedi tutte e 3" }), "la sezione non c'è più: il fuoco va a ciò che segue").toBeFocused();
 	// Per ruolo: la copia del pannello che esce ha lo stesso testo, ma è muta.
 	await expect(page.getByRole("alert").filter({ hasText: refused })).toBeVisible();
 });
@@ -298,6 +318,59 @@ test("rifiutato, un posto non si perde: si riprova, e i giorni sono quelli di ad
 	await days.nth(2).click();
 	await expect(place.getByRole("alert")).toHaveCount(0);
 	await expectSaved(account, -10, ["Ueno 1", "Ginza 2"]);
+});
+
+test("tolto da un altro dispositivo, o mandato a domani, lo si dice e la pagina torna com'è", async ({ page, account }) => {
+	const { id, tokyo } = await japan(account, 2);
+	for (const name of ["Shibuya", "Ginza", "Ueno", "Akihabara"]) await seedSight(account, id, tokyo, name, 0);
+	await login(page, account);
+	await open(page, `/viaggi/${id}/tappe/${tokyo}`);
+	const other = (name: string) => `trip_sights?name=eq.${name}`;
+	const problem = (text: string) => page.getByRole("alert").filter({ hasText: text });
+	const box = (name: string) => page.getByRole("checkbox", { name: `Visto: ${name}` });
+
+	await account.rest("PATCH", other("Shibuya"), { day: day(-1) });
+	await box("Shibuya").click();
+	await expect(problem("Nel frattempo questo posto è stato spostato o tolto.")).toBeVisible();
+	await expect(inDay(page, 4)).toHaveText(["Shibuya"]);
+	expect((await saved(account)).filter((r) => r.seen)).toEqual([]);
+
+	await page.getByRole("button", { name: "Ginza" }).click();
+	await account.rest("DELETE", other("Ginza"));
+	await sheet(page, "Ginza").getByRole("group", { name: "Che giorno" }).getByRole("button").nth(4).click();
+	await expect(sheet(page, "Ginza")).toHaveCount(0);
+	await expect(problem("Questo posto non c'è più.")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Ginza" })).toHaveCount(0);
+	// Una modifica riuscita toglie l'avviso di prima.
+	await box("Akihabara").click();
+	await expect(problem("Questo posto non c'è più.")).toHaveCount(0);
+
+	await page.getByRole("button", { name: "Ueno" }).click();
+	await sheet(page, "Ueno").getByRole("button", { name: "Modifica" }).click();
+	const form = sheet(page, "Modifica posto");
+	await form.getByLabel("Nota").fill("Il parco");
+	await account.rest("DELETE", other("Ueno"));
+	await form.getByRole("button", { name: "Salva posto" }).click();
+	await expect(form).toHaveCount(0);
+	await expect(problem("Questo posto non c'è più.")).toBeVisible();
+
+	await account.rest("DELETE", `trip_stops?id=eq.${tokyo}`);
+	await add(page).fill("Asakusa");
+	await add(page).press("Enter");
+	await expect(page.getByText("Questa tappa non c'è più.")).toBeVisible();
+	await expect(add(page)).toHaveCount(0);
+});
+
+test("nei giorni di volo i posti di oggi salgono con le tappe, sopra di loro", async ({ page, account }) => {
+	const { id, tokyo } = await japan(account, 0);
+	await seedRoundTrip(account, id, 0, -8);
+	await seedSight(account, id, tokyo, "Shibuya", 0);
+	await login(page, account);
+	await open(page, `/viaggi/${id}`);
+	const top = async (name: string) => (await page.getByRole("heading", { name, exact: true }).boundingBox())!.y;
+	await expect(page.getByRole("region", { name: "Oggi a Tokyo" })).toHaveCount(1);
+	expect(await top("Oggi a Tokyo")).toBeLessThan(await top("Tappe"));
+	expect(await top("Tappe")).toBeLessThan((await page.getByRole("button", { name: "Aggiungi spesa" }).filter({ visible: true }).first().boundingBox())!.y);
 });
 
 test("una gita ha un giorno solo, e niente da decidere", async ({ page, account }) => {

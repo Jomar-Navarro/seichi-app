@@ -9,7 +9,7 @@ import { applySightChange, sightsAt, sightsToday } from "@/lib/trip-sights";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
-import { SightRow, sightsHref, useSightActions } from "./TripSightPieces";
+import { SightRow, sightsHref, useFocusBack, useSightActions } from "./TripSightPieces";
 import TripSightSheet from "./TripSightSheet";
 import { TaskProblems } from "./TripTaskRows";
 
@@ -25,6 +25,8 @@ export default function TripToday({ trip, today }: { trip: Trip; today: string }
 	const [sights, change] = useOptimistic(trip.sights, applySightChange);
 	const actions = useSightActions(trip, today, change);
 	const [opened, setOpened] = useState<string | null>(null);
+	// Mandato a domani non è più qui: resta un altro di oggi, o le tappe che seguono.
+	useFocusBack(opened, `[data-sight], a[href^="/viaggi/${trip.id}/tappe"]`);
 	if (trip.closed) return null;
 
 	const shown = sights.find(({ id }) => id === opened);
@@ -41,7 +43,6 @@ export default function TripToday({ trip, today }: { trip: Trip; today: string }
 							<SightRow
 								key={sight.id}
 								sight={sight}
-								day={today}
 								today={today}
 								closed={false}
 								onToggle={() => actions.toggle(sight)}

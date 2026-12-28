@@ -1038,6 +1038,8 @@ export const en: Dictionary = {
 			hint: "What to see, day by day",
 			none: "No places written",
 			stopGone: "This stop is no longer here.",
+			gone: "This place is no longer here.",
+			changed: "Meanwhile, this place was moved or removed.",
 			count: { one: "{n} place", other: "{n} places" },
 			toSee: { one: "{n} place to see", other: "{n} places to see" },
 			seenOf: { one: "{n} of {total} seen", other: "{n} of {total} seen" },

@@ -1,7 +1,7 @@
 -- I posti da vedere in una tappa (#378): chi li scrive, i loro giorni, l'ordine, un viaggio chiuso.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(62);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -96,12 +96,12 @@ select pg_temp.disponi(1, '{1,3,6,2,4}', 3, '03');
 select lives_ok($$ select pg_temp.giorni(1, '05', '10') $$, 'la tappa si sposta di due giorni');
 select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli 06', 'e i suoi posti con lei');
 select is(pg_temp.elenco(2), 'Gion 08', 'quelli delle altre no');
-select pg_temp.giorni(1, '05', '05');
-select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli ?', 'accorciandola, un giorno che non c''è più torna da decidere');
+select pg_temp.giorni(1, '04', '10');
+select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli 06', 'arrivando prima, ognuno resta nel suo giorno');
 select pg_temp.giorni(1, '04', '05');
-select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli ?', 'arrivando prima, ognuno resta nel suo giorno');
+select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli ?', 'accorciandola, un giorno che non c''è più torna da decidere');
 select pg_temp.giorni(1, '04', '09');
-select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli ?', 'e partendo dopo anche');
+select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli ?', 'e allungandola ci resta');
 select public.move_trip_stops(pg_temp.id('d000', 1), (
 	select jsonb_agg(jsonb_build_object('id', id, 'was_start', start_date, 'was_end', end_date, 'start_date', start_date + 1, 'end_date', end_date + 1)) from public.trip_stops where trip_id = pg_temp.id('d000', 1)
 ));
@@ -123,6 +123,24 @@ select is(pg_temp.visti(1), 'nessuno', 'spostandola in avanti no');
 select pg_temp.giorni(1, '05', '10');
 update public.trip_stops set place = 'Edo' where id = pg_temp.id('e000', 1);
 select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 06, Akihabara 06, Museo Ghibli ?', 'cambiarle nome non sposta niente');
+
+-- Una gita, che adesso è dell'11: ha un giorno solo, e non c'è niente da decidere
+select lives_ok($$ select pg_temp.posto(8, 3, 1, 'Cervi'), pg_temp.posto(9, 3, 1, 'Todaiji', '11') $$, 'un posto in una gita');
+select is(pg_temp.elenco(3), 'Cervi 11, Todaiji 11', 'prende il suo giorno');
+select pg_temp.disponi(3, '{9,8}', 8, null);
+select is(pg_temp.elenco(3), 'Todaiji 11, Cervi 11', 'e non torna da decidere');
+select pg_temp.giorni(3, '11', '13');
+select pg_temp.disponi(3, '{9,8}', 8, null);
+select is(pg_temp.elenco(3), 'Todaiji 11, Cervi ?', 'con delle notti sì');
+select pg_temp.disponi(3, '{9,8}', 9, '13');
+select pg_temp.giorni(3, '12', '12');
+select is(pg_temp.elenco(3), 'Todaiji 12, Cervi 12', 'una tappa che diventa una gita li porta tutti in quel giorno');
+update public.trip_sights set seen = true where stop_id = pg_temp.id('e000', 3);
+update public.trip_stops set start_date = current_date + 30, end_date = current_date + 30 where id = pg_temp.id('e000', 3);
+select is(pg_temp.visti(3), 'nessuno', 'spostata in avanti, non se n''è visto nessuno');
+select throws_ok($$ select pg_temp.posto(18, 99, 1, 'x', '05') $$, '23503',
+	'insert or update on table "trip_sights" violates foreign key constraint "trip_sights_stop_owner_fkey"', 'una tappa tolta altrove, anche con un giorno');
+delete from public.trip_sights where stop_id = pg_temp.id('e000', 3);
 
 -- Eliminare una tappa
 select lives_ok($$ delete from public.trip_stops where id = pg_temp.id('e000', 2) $$, 'una tappa si elimina');

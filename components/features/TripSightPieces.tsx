@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addTripSight, arrangeTripSights, setTripSightSeen } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import { CheckMark } from "@/components/UI/Checkbox";
 import { capitalize, fill, formatDate, plural } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
-import { canTick, SIGHT_NAME_MAX, sightDay, sightsOn, sightTime, stopDays, type DayEvent, type SightChange, type SightMove, type TripSight } from "@/lib/trip-sights";
+import { canTick, SIGHT_NAME_MAX, sightsOn, sightTime, stopDays, type DayEvent, type SightChange, type SightMove, type TripSight } from "@/lib/trip-sights";
 import type { TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
@@ -62,6 +62,8 @@ export function useSightActions(trip: Trip, today: string, change: (change: Sigh
 
 	return {
 		error,
+		/** Il rifiuto di chi salva da un modulo: se il posto non c'è più il modulo si chiude, e lo dice la pagina. */
+		report: setError,
 		failed: failed.map((sight) => sight.name),
 		/** Falso se il testo non si può salvare: chi scrive lo tiene nel campo. */
 		add(text: string, stop: TripStop, day: string | null): boolean {
@@ -84,15 +86,15 @@ export function useSightActions(trip: Trip, today: string, change: (change: Sigh
 			}
 		},
 		toggle(sight: TripSight) {
-			run({ kind: "seen", id: sight.id, seen: !sight.seen }, () => setTripSightSeen(sight.id, !sight.seen), "[viaggio] posto visto:");
+			run({ kind: "seen", id: sight.id, seen: !sight.seen }, () => setTripSightSeen(sight.id, !sight.seen, today), "[viaggio] posto visto:");
 		},
 		/** `sights` sono quelli della tappa. Si annuncia il giorno se cambia, se no il posto che ha preso in quello. */
 		arrange(stop: TripStop, sights: readonly TripSight[], move: SightMove) {
 			const sight = sights.find(({ id }) => id === move.moved);
 			if (!sight) return;
 			const { name } = sight;
-			if (sightDay(stop, sight) === move.day) {
-				const same = sightsOn(stop, sights, move.day).map(({ id }) => id);
+			if (sight.day === move.day) {
+				const same = sightsOn(sights, move.day).map(({ id }) => id);
 				const n = move.ids.filter((id) => same.includes(id)).indexOf(sight.id) + 1;
 				announce(fill(t.common.moved, { name, n, total: same.length }));
 			} else announce(fill(t.trips.sights.moved, { name, day: move.day === null ? t.trips.sights.undecided : words.date(move.day) }));
@@ -102,6 +104,22 @@ export function useSightActions(trip: Trip, today: string, change: (change: Sigh
 }
 
 export type SightActions = ReturnType<typeof useSightActions>;
+
+/**
+ * Chiuso il pannello di un posto, il fuoco torna alla sua riga anche se intanto è un'altra: cambiando giorno
+ * rinasce altrove, e quella da cui si era aperto non c'è più. `rest` è dove va se la riga non c'è affatto.
+ */
+export function useFocusBack(opened: string | null, rest?: string) {
+	const last = useRef(opened);
+	useEffect(() => {
+		const closed = last.current;
+		last.current = opened;
+		// Gira dopo `useDialog`, che lo ha già ridato a chi c'è ancora.
+		if (closed === null || opened !== null || document.activeElement !== document.body) return;
+		const live = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((el) => !el.closest("[inert]"));
+		(live(`[data-sight="${closed}"]`) ?? (rest ? live(rest) : undefined))?.focus({ preventScroll: true });
+	}, [opened, rest]);
+}
 
 /** I segni della strada: il sasso di un giorno, il cerchietto di un posto, la casella di uno da spuntare. */
 type Mark = "day" | "sight" | "tick";
@@ -128,8 +146,8 @@ export const SIGHT_PRESS =
 	"cursor-pointer hover:bg-selected active:bg-selected hover:[--text-muted:var(--text-secondary)] active:[--text-muted:var(--text-secondary)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
 
 /** Che segno ha un posto: la casella c'è solo quando serve, e uno già visto ieri torna un cerchietto, che si tocca ancora. */
-export function sightMark(sight: TripSight, day: string | null, today: string, closed: boolean): Mark {
-	return canTick(day, today, closed) && !(sight.seen && day !== null && day < today) ? "tick" : "sight";
+export function sightMark({ seen, day }: TripSight, today: string, closed: boolean): Mark {
+	return canTick(day, today, closed) && !(seen && day !== null && day < today) ? "tick" : "sight";
 }
 
 /**
@@ -138,22 +156,19 @@ export function sightMark(sight: TripSight, day: string | null, today: string, c
  */
 export function SightRow({
 	sight,
-	day,
 	today,
 	closed,
 	onToggle,
 	onOpen,
 }: {
 	sight: TripSight;
-	/** Il suo giorno (`sightDay()`). */
-	day: string | null;
 	today: string;
 	closed: boolean;
 	onToggle: () => void;
 	onOpen: () => void;
 }) {
 	const { t } = useI18n();
-	const ticks = canTick(day, today, closed);
+	const ticks = canTick(sight.day, today, closed);
 	const time = sightTime(sight);
 	return (
 		<div className="flex items-stretch min-h-11">
@@ -166,7 +181,7 @@ export function SightRow({
 					onClick={onToggle}
 					className={`${MARK_COLUMN} cursor-pointer active:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground`}
 				>
-					{sightMark(sight, day, today, closed) === "tick" ? (
+					{sightMark(sight, today, closed) === "tick" ? (
 						<span className="mt-2.5">
 							<CheckMark checked={sight.seen} />
 						</span>
@@ -181,6 +196,7 @@ export function SightRow({
 			)}
 			<button
 				type="button"
+				data-sight={sight.id}
 				onClick={onOpen}
 				// Dove non c'è una casella anche il segno apre il posto: toccarlo a vuoto sembrerebbe un guasto.
 				className={`relative flex-1 min-w-0 pr-5 py-2.75 flex items-baseline gap-3 text-left text-foreground ${SIGHT_PRESS} ${

@@ -38,8 +38,8 @@ export default function TripSightDay({
 	const labelId = useId();
 	const root = useRef<HTMLDivElement>(null);
 	const stop = trip.stops[index];
-	const undecided = sightsOn(stop, sights, null);
-	const event = dayEvent(trip.stops, index, day, today);
+	const undecided = sightsOn(sights, null);
+	const event = dayEvent(trip, index, day, today);
 	const n = stopDays(stop).indexOf(day) + 1;
 
 	/** Il chip toccato sparisce: con la tastiera il fuoco passa al prossimo, o al campo se era l'ultimo. */
@@ -61,7 +61,7 @@ export default function TripSightDay({
 		>
 			<div ref={root} tabIndex={-1} role="group" aria-label={capitalize(words.date(day))} className="mt-3 shrink-0 flex flex-col gap-5 outline-none">
 				<StoneGroup divider="number" className="py-1">
-					{sightsOn(stop, sights, day).map((sight) => (
+					{sightsOn(sights, day).map((sight) => (
 						<div key={sight.id}>{row(sight)}</div>
 					))}
 					<AddSight key="add" onAdd={(text) => actions.add(text, stop, day)} />

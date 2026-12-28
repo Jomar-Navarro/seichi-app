@@ -212,7 +212,7 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
   da 1 in ogni città. Sotto ogni giorno i suoi posti, un cerchietto l'uno, con la nota e l'ora. La strada
   finisce nella città dopo.
 - **Da decidere** sta in cima prima di partire: si scrive un posto dopo l'altro, e il giorno si sceglie
-  quando si vuole. In viaggio conta la giornata, e scende sotto i giorni.
+  quando si vuole. In viaggio conta la giornata, e scende sotto i giorni appena uno ha un posto.
 - **Un giorno** è un pannello: i suoi posti, il campo per scriverne altri, e quelli da decidere, che con un
   tocco finiscono lì.
 - **Un posto** è un pannello che si legge: «Apri in Google Maps», la nota, e «Che giorno», un calendario coi

@@ -96,17 +96,21 @@ create trigger trip_sights_guard_closed before insert or update or delete on pub
 -- Dal lato del posto: chi scrive da una pagina rimasta indietro sceglie un giorno che non c'è più.
 -- `for share`: se la tappa sta cambiando i giorni in quel momento, prima finisce lei. Senza, passano
 -- tutti e due, e resta un posto in un giorno che non c'è.
+-- Una gita ha un giorno solo: un posto senza prende quello. Una tappa che non c'è la ferma la chiave.
 create or replace function public.guard_sight_day()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
+declare
+	v_start date;
+	v_end date;
 begin
-	if new.day is not null and not exists (
-		select 1 from public.trip_stops s
-		where s.id = new.stop_id and new.day between s.start_date and s.end_date
-		for share
-	) then
+	select start_date, end_date into v_start, v_end from public.trip_stops where id = new.stop_id for share;
+	if v_start = v_end then
+		new.day := coalesce(new.day, v_start);
+	end if;
+	if new.day not between v_start and v_end then
 		raise exception 'il giorno non è della tappa' using errcode = 'SR414';
 	end if;
 	return new;
@@ -119,7 +123,8 @@ create trigger trip_sights_guard_day before insert or update of day, stop_id on 
 
 -- Dal lato della tappa, comunque le cambino i giorni. Se si sposta (le stesse notti, o giorni tutti
 -- nuovi) i posti si spostano con lei; se si allunga o si accorcia restano nel loro giorno, che può
--- avere un biglietto. Un giorno che non c'è più torna da decidere: il posto non si perde.
+-- avere un biglietto. Un giorno che non c'è più torna da decidere: il posto non si perde. Se diventa
+-- una gita, sono tutti di quel giorno.
 -- La spunta resta solo in un giorno che c'è già stato: `current_date` è in UTC, e da qualche parte è
 -- già domani.
 create or replace function public.follow_stop_days()
@@ -130,11 +135,15 @@ as $$
 declare
 	v_moved boolean := new.end_date - new.start_date = old.end_date - old.start_date or new.start_date > old.end_date or new.end_date < old.start_date;
 	v_shift int := case when v_moved then new.start_date - old.start_date else 0 end;
+	v_only date := case when new.start_date = new.end_date then new.start_date end;
 begin
-	update public.trip_sights
-	set day = case when day + v_shift between new.start_date and new.end_date then day + v_shift end,
-		seen = seen and day + v_shift between new.start_date and least(new.end_date, current_date + 1)
-	where stop_id = new.id and day is not null;
+	update public.trip_sights s
+	set day = d.day, seen = s.seen and coalesce(d.day <= current_date + 1, false)
+	from (
+		select id, case when day + v_shift between new.start_date and new.end_date then day + v_shift else v_only end as day
+		from public.trip_sights where stop_id = new.id
+	) d
+	where s.id = d.id;
 	return null;
 end $$;
 revoke all on function public.follow_stop_days() from public, anon, authenticated;

@@ -72,11 +72,20 @@ se era ciò che aveva in mente.
   sessioni vere sul database locale, col blocco e senza: pgTAP ne ha una sola.
 - **Dalla mappa a tutto schermo «Da vedere» aspettava un secondo**, e lasciava nella cronologia una voce di troppo.
 - **Un rifiuto in «Oggi a …» poteva non dirlo nessuno**: l'avviso stava nella sezione che se ne va.
+- **«Si torna a casa» diceva il falso anche pianificando**: con la sola prima tappa scritta, il viaggio finiva lì.
+- **Tolti altrove un posto o la sua tappa, si riprovava per sempre**: l'errore era generico e la pagina restava
+  quella di prima. Ora si aggiorna, e dice che cosa non c'è più.
+- **Una pagina rimasta indietro spuntava un posto mandato a domani**, e una gita spostata teneva le spunte di chi
+  non aveva un giorno. In una gita il giorno ora c'è sempre: lo mette il database, e l'app non fa eccezioni.
+- **Cambiato giorno dal pannello, la tastiera ricominciava dall'inizio della pagina**: la riga da cui si era aperto
+  rinasce altrove. Ora il fuoco va a quella.
+- **Nei giorni di volo «Oggi a …» finiva in fondo**, sotto «Aggiungi spesa», e dalla strada lo scheletro della città
+  dopo non sapeva dove si andava.
 
 ### Collaudo
 
-- `supabase/tests/posti.test.sql` (55 prove) e `lib/trip-sights.test.ts`.
-- `tests/e2e/viaggi-posti.spec.ts`, nove scenari, con le controprove p1–p13 tutte viste rosse; uno in più in
+- `supabase/tests/posti.test.sql` (62 prove) e `lib/trip-sights.test.ts`.
+- `tests/e2e/viaggi-posti.spec.ts`, undici scenari, con le controprove p1–p19 tutte viste rosse; uno in più in
   `viaggi-mappa`, p49. Il primo tentativo di p13 restava verde: nel giorno in cui si cambia città c'era ancora
   un'altra sezione a dirlo, e poi la copia del pannello che esce aveva lo stesso testo.
 - Le schermate vere confrontate col prototipo, telefono e computer, scuro e chiaro.

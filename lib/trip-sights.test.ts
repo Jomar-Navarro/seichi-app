@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { applySightChange, canTick, dayEvent, dropSight, orderRows, sendSight, sightDay, sightsAt, sightsOn, sightsToday, sightTime, stopAfter, stopDays, type TripSight } from "./trip-sights";
+import { applySightChange, canTick, dayEvent, dropSight, orderRows, sendSight, sightsAt, sightsOn, sightsToday, sightTime, stopAfter, stopDays, type TripSight } from "./trip-sights";
 
 /* I posti da vedere (#378), nel viaggio della scheda: Tokyo 3–8, Kyoto 8–13 con Nara il 10, Osaka 13–16. */
 const day = (d: string) => `2026-11-${d}`;
 const stop = (id: string, start: string, end: string) => ({ id, place: id, start_date: day(start), end_date: day(end) });
 const [TOKYO, KYOTO, NARA, OSAKA] = [stop("Tokyo", "03", "08"), stop("Kyoto", "08", "13"), stop("Nara", "10", "10"), stop("Osaka", "13", "16")];
 const STOPS = [TOKYO, KYOTO, NARA, OSAKA];
+const TRIP = { stops: STOPS, end_date: day("16") };
 const sight = (id: string, stop_id: string, d: string | null, over: Partial<TripSight> = {}): TripSight => ({
 	id,
 	stop_id,
@@ -33,14 +34,9 @@ describe("i giorni di una tappa", () => {
 	});
 
 	it("i posti si leggono sotto il loro, nell'ordine in cui sono", () => {
-		expect(ids(sightsOn(TOKYO, TOKYO_SIGHTS, day("04")))).toEqual(["ghibli", "ueno"]);
-		expect(ids(sightsOn(TOKYO, TOKYO_SIGHTS, null))).toEqual(["torre"]);
-		expect(ids(sightsOn(TOKYO, TOKYO_SIGHTS, day("08")))).toEqual([]);
-	});
-
-	it("in una gita sono tutti del suo giorno, anche uno rimasto da decidere", () => {
-		expect(sightDay(NARA, { day: null })).toBe(day("10"));
-		expect(sightDay(TOKYO, { day: null })).toBeNull();
+		expect(ids(sightsOn(TOKYO_SIGHTS, day("04")))).toEqual(["ghibli", "ueno"]);
+		expect(ids(sightsOn(TOKYO_SIGHTS, null))).toEqual(["torre"]);
+		expect(ids(sightsOn(TOKYO_SIGHTS, day("08")))).toEqual([]);
 	});
 });
 
@@ -54,7 +50,7 @@ it.each([
 });
 
 describe("cosa succede quel giorno", () => {
-	const event = (index: number, d: string, today: string | null = day("01")) => dayEvent(STOPS, index, day(d), today);
+	const event = (index: number, d: string, today: string | null = day("01")) => dayEvent(TRIP, index, day(d), today);
 	it.each([
 		["si arriva", 0, "03", { kind: "arrive" }],
 		["in mezzo niente", 0, "05", null],
@@ -65,6 +61,13 @@ describe("cosa succede quel giorno", () => {
 		["in una gita non si arriva e non si parte", 2, "10", null],
 	])("%s", (_, index, d, expected) => {
 		expect(event(index, d)).toEqual(expected);
+	});
+
+	it("a casa si torna quando finisce il viaggio, non dopo l'ultima tappa scritta fin lì", () => {
+		expect(dayEvent({ stops: [TOKYO], end_date: day("16") }, 0, day("08"), day("01"))).toEqual({ kind: "leave" });
+		expect(dayEvent({ stops: [TOKYO], end_date: null }, 0, day("08"), day("01"))).toEqual({ kind: "leave" });
+		expect(dayEvent({ stops: [TOKYO], end_date: day("08") }, 0, day("08"), day("01"))).toEqual({ kind: "home" });
+		expect(dayEvent({ stops: [TOKYO], end_date: day("07") }, 0, day("08"), day("01"))).toEqual({ kind: "home" });
 	});
 
 	it("oggi vince, e di un giorno passato non si dice più niente", () => {
@@ -88,13 +91,13 @@ describe("cosa succede quel giorno", () => {
 		const stops = [KYOTO, stop("Uji", "13", "13"), OSAKA, stop("Kobe", "16", "16")];
 		expect(stopAfter(stops, 0)).toBe(OSAKA);
 		expect(stopAfter(stops, 2)).toBeNull();
-		expect(dayEvent(stops, 2, day("16"), day("01"))).toEqual({ kind: "home" });
+		expect(dayEvent({ stops, end_date: day("16") }, 2, day("16"), day("01"))).toEqual({ kind: "home" });
 	});
 
 	it("da una tappa dentro un'altra si torna nella prima, che può essere cominciata prima", () => {
 		const stops = [TOKYO, stop("Hakone", "05", "06"), KYOTO];
 		expect(stopAfter(stops, 1)).toBe(TOKYO);
-		expect(dayEvent(stops, 1, day("06"), day("01"))).toEqual({ kind: "leave" });
+		expect(dayEvent({ stops, end_date: day("16") }, 1, day("06"), day("01"))).toEqual({ kind: "leave" });
 		expect(stopAfter(stops, 0)).toBe(KYOTO);
 	});
 
@@ -168,7 +171,7 @@ describe("riordinare", () => {
 describe("ciò che si vede subito", () => {
 	it("un posto mandato in un giorno va dopo gli altri, e cambia giorno solo lui", () => {
 		const after = applySightChange(SIGHTS, { kind: "move", today: day("04"), ...sendSight(TOKYO_SIGHTS, "torre", day("04")) });
-		expect(ids(sightsOn(TOKYO, sightsAt(after, TOKYO), day("04")))).toEqual(["ghibli", "ueno", "torre"]);
+		expect(ids(sightsOn(sightsAt(after, TOKYO), day("04")))).toEqual(["ghibli", "ueno", "torre"]);
 		expect(ids(sightsAt(after, KYOTO))).toEqual(["gion"]);
 		expect(after.find(({ id }) => id === "shibuya")?.day).toBe(day("03"));
 		expect(after.length).toBe(SIGHTS.length);

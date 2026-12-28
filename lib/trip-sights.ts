@@ -2,17 +2,13 @@ import { addDaysISO } from "@/lib/dates";
 import { moveItem } from "@/lib/reorder";
 import { nightsOf, type TripStop } from "@/lib/trip-stops";
 
-/**
- * I posti da vedere in una tappa (#378), giorno per giorno. Funzioni pure, senza testo.
- *
- * ⚠️ Il giorno di un posto si chiede a `sightDay()`, mai alla colonna: in una gita è sempre il suo.
- */
+/** I posti da vedere in una tappa (#378), giorno per giorno. Funzioni pure, senza testo. */
 
 export interface TripSight {
 	id: string;
 	stop_id: string;
 	name: string;
-	/** `YYYY-MM-DD`, un giorno della tappa; `null` = da decidere. */
+	/** `YYYY-MM-DD`, un giorno della tappa; `null` = da decidere. In una gita c'è sempre: lo mette il database. */
 	day: string | null;
 	/** `HH:MM:SS`, l'ora del posto; `null` = non detta. Si mostra soltanto: l'ordine lo sceglie chi scrive. */
 	visit_time: string | null;
@@ -32,11 +28,6 @@ export function stopDays(stop: Dated): string[] {
 	return Array.from({ length: nightsOf(stop) + 1 }, (_, i) => addDaysISO(stop.start_date, i));
 }
 
-/** Il giorno di un posto. In una gita non c'è niente da decidere: è quello, anche se la tappa era più lunga. */
-export function sightDay(stop: Dated, sight: Pick<TripSight, "day">): string | null {
-	return nightsOf(stop) === 0 ? stop.start_date : sight.day;
-}
-
 /** «9:30», come si dice, dall'ora del database; vuoto se non è detta. */
 export const sightTime = ({ visit_time }: Pick<TripSight, "visit_time">): string => visit_time?.slice(0, 5).replace(/^0/, "") ?? "";
 
@@ -44,7 +35,7 @@ export const sightTime = ({ visit_time }: Pick<TripSight, "visit_time">): string
 export const sightsAt = (sights: readonly TripSight[], stop: Pick<TripStop, "id">): TripSight[] => sights.filter((sight) => sight.stop_id === stop.id);
 
 /** I posti di un giorno, o quelli da decidere (`null`). `sights` sono quelli della tappa. */
-export const sightsOn = (stop: Dated, sights: readonly TripSight[], day: string | null): TripSight[] => sights.filter((sight) => sightDay(stop, sight) === day);
+export const sightsOn = (sights: readonly TripSight[], day: string | null): TripSight[] => sights.filter((sight) => sight.day === day);
 
 /**
  * Se la casella «visto» serve: in viaggio, fino a oggi compreso. Prima non c'è niente da spuntare, e
@@ -66,13 +57,16 @@ export function stopAfter<T extends Dated>(stops: readonly T[], index: number): 
 /** Ciò che succede in un giorno oltre ai posti: si ricava dalle tappe, e non si scrive. */
 export type DayEvent = { kind: "today" | "arrive" | "leave" | "home" } | { kind: "outing"; place: string };
 
-/** `today` è `null` a viaggio chiuso: non si è più da nessuna parte. Di un giorno passato non c'è più niente da dire. */
-export function dayEvent(stops: readonly Stop[], index: number, day: string, today: string | null): DayEvent | null {
+/**
+ * `today` è `null` a viaggio chiuso: non si è più da nessuna parte. Di un giorno passato non c'è più niente da dire.
+ * A casa si torna quando finisce il viaggio: prima, manca una tappa che nessuno ha ancora scritto.
+ */
+export function dayEvent({ stops, end_date }: { stops: readonly Stop[]; end_date: string | null }, index: number, day: string, today: string | null): DayEvent | null {
 	const stop = stops[index];
 	if (day === today) return { kind: "today" };
 	if (today === null || day < today || nightsOf(stop) === 0) return null;
 	if (day === stop.start_date) return { kind: "arrive" };
-	if (day === stop.end_date) return { kind: stopAfter(stops, index) ? "leave" : "home" };
+	if (day === stop.end_date) return { kind: stopAfter(stops, index) || end_date === null || day < end_date ? "leave" : "home" };
 	const outing = stops.find((other) => other.id !== stop.id && nightsOf(other) === 0 && other.start_date === day);
 	return outing ? { kind: "outing", place: outing.place } : null;
 }
@@ -80,7 +74,7 @@ export function dayEvent(stops: readonly Stop[], index: number, day: string, tod
 /** I posti di oggi, tappa per tappa: il giorno in cui si cambia città sono di due, quello di una gita anche. */
 export function sightsToday<T extends Stop>(stops: readonly T[], sights: readonly TripSight[], today: string): { stop: T; sights: TripSight[] }[] {
 	return stops.flatMap((stop) => {
-		const here = today >= stop.start_date && today <= stop.end_date ? sightsOn(stop, sightsAt(sights, stop), today) : [];
+		const here = sightsOn(sightsAt(sights, stop), today);
 		return here.length > 0 ? [{ stop, sights: here }] : [];
 	});
 }
@@ -91,7 +85,7 @@ export type OrderRow = { day: string | null } | { sight: TripSight };
 /** Tutti i posti di una tappa sotto il loro giorno, quelli da decidere per primi. */
 export function orderRows(stop: Dated, sights: readonly TripSight[]): OrderRow[] {
 	const days = nightsOf(stop) === 0 ? [stop.start_date] : [null, ...stopDays(stop)];
-	return days.flatMap((day) => [{ day }, ...sightsOn(stop, sights, day).map((sight) => ({ sight }))]);
+	return days.flatMap((day) => [{ day }, ...sightsOn(sights, day).map((sight) => ({ sight }))]);
 }
 
 /**
