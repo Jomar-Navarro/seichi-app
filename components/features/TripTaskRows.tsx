@@ -139,6 +139,7 @@ export function TaskAddRow({
 	onAdd,
 	onFocus,
 	inputRef,
+	wide = false,
 }: {
 	label: string;
 	placeholder?: string;
@@ -147,6 +148,8 @@ export function TaskAddRow({
 	onAdd: () => void;
 	onFocus?: () => void;
 	inputRef?: Ref<HTMLInputElement>;
+	/** Sotto righe col segno largo 28, come i numeri (#378): il testo comincia dove comincia il loro. */
+	wide?: boolean;
 }) {
 	const { t } = useI18n();
 	function submit(e: FormEvent) {
@@ -155,7 +158,7 @@ export function TaskAddRow({
 	}
 	return (
 		<form onSubmit={submit} className="flex items-center gap-3.5 min-h-14 pl-5 pr-3">
-			<Plus size={22} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
+			<Plus size={22} strokeWidth={1.5} aria-hidden className={`shrink-0 text-muted ${wide ? "w-7" : ""}`} />
 			<input
 				ref={inputRef}
 				value={value}

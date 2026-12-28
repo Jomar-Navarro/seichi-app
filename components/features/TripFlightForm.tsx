@@ -5,7 +5,7 @@ import { deleteTripFlight, saveTripFlight } from "@/app/(main)/viaggi/actions";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
 import TextArea from "@/components/UI/TextArea";
-import { finishTime, parseTime, typeTime } from "@/lib/clock-input";
+import { finishTime, parseTime } from "@/lib/clock-input";
 import { addDaysISO, daysBetweenISO } from "@/lib/dates";
 import { fill } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
@@ -33,6 +33,7 @@ import { STOP_NOTES_MAX, STOP_PLACE_MAX } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
+import TimeField from "./TimeField";
 import { useFlightWords } from "./TripFlightPieces";
 import { EntryFooter } from "./TripPieces";
 import TripPlaceField, { type Spot } from "./TripPlaceField";
@@ -234,31 +235,5 @@ function DayField({ id, label, value, openAt, onChange }: { id: string; label: s
 				onChange={onChange}
 			/>
 		</div>
-	);
-}
-
-/** L'ora, a 24 ore. Sullo schermo tutte e due si chiamano «alle»: `name` dice quale. */
-function TimeField({ name, hint, value, onChange }: { name: string; hint: string; value: string; onChange: (text: string) => void }) {
-	const { t } = useI18n();
-	/** L'errore aspetta che si esca dal campo: a metà, «10:5» non è uno sbaglio. */
-	const [left, setLeft] = useState(false);
-	return (
-		<Field
-			label={t.trips.flights.time}
-			aria-label={name}
-			placeholder={hint}
-			inputMode="numeric"
-			autoComplete="off"
-			value={value}
-			onChange={(e) => {
-				setLeft(false);
-				onChange(typeTime(e.target.value));
-			}}
-			onBlur={() => {
-				setLeft(true);
-				onChange(finishTime(value) ?? value);
-			}}
-			error={left && value !== "" && finishTime(value) === null ? t.trips.flights.timeInvalid : undefined}
-		/>
 	);
 }

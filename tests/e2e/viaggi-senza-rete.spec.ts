@@ -179,9 +179,11 @@ test("già salva in un altro viaggio aperto lo si dice, e qui si toglie solo l'a
 	const first = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
 	const second = await seedTrip(account, s.accounts.principale, s.cat("Ristoranti"), todayNoon(1));
 	await login(page, account);
-	// La conferma nel primo viaggio è riuscita, ma la risposta si è persa.
-	await jot(page, account.id, [{ ...ramen(await dayOf(page)), id: first.expense }]);
+	// La conferma nel primo viaggio è riuscita, ma la risposta si è persa. Si annota da qui: la home sa
+	// che è già salvata, e la toglierebbe da sola.
 	await open(page, `/viaggi/${second.trip}`);
+	await jot(page, account.id, [{ ...ramen(await dayOf(page)), id: first.expense }]);
+	await page.reload();
 	await toConfirm(page).click();
 	const expense = sheet(page, "Nuova spesa");
 	await expense.getByRole("button", { name: "Salva spesa" }).click();

@@ -54,6 +54,7 @@ import TripSpending from "./TripSpending";
 import TripStopsSection from "./TripStopsSection";
 import TripTasks from "./TripTasks";
 import TripTaskSheet from "./TripTaskSheet";
+import TripToday from "./TripToday";
 import { useClientClock, useClientToday } from "./useClientNow";
 import { usePendingNotes } from "./useOfflineNotes";
 
@@ -340,7 +341,12 @@ export default function TripDetailClient({
 						<TripBudgetCard trip={trip} clock={clock} onSetBudget={() => setPanel({ kind: "trip", budget: true })} />
 						{(flying || before) && (
 							<div className={`my-5 flex flex-col gap-8 ${flying ? "" : "lg:hidden"}`}>
-								{flying && <TripStopsSection trip={trip} clock={clock} />}
+								{flying && (
+									<>
+										<TripToday trip={trip} today={day} />
+										<TripStopsSection trip={trip} clock={clock} />
+									</>
+								)}
 								{before && tasks("flex lg:hidden")}
 							</div>
 						)}
@@ -393,7 +399,12 @@ export default function TripDetailClient({
 							</>
 						)}
 					</div>
-					{!flying && <TripStopsSection trip={trip} clock={clock} />}
+					{!flying && (
+						<>
+							<TripToday trip={trip} today={day} />
+							<TripStopsSection trip={trip} clock={clock} />
+						</>
+					)}
 					{tasks("hidden lg:flex")}
 				</div>
 

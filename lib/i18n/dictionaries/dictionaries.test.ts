@@ -64,6 +64,7 @@ const SAME_IN_BOTH = new Set<string>([
 	// Solo segnaposto e punteggiatura: «{name}: {value}», «{country}: {currency}».
 	"transactions.filterChipLabel",
 	"trips.currencies.missing",
+	"trips.sights.moved",
 	"presetCategories.freelance.title",
 	"presetCategories.bonus.title",
 	"presetCategories.streaming.title",

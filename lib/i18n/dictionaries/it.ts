@@ -1449,11 +1449,79 @@ export const it = {
 			save: "Salva tappa",
 			delete: "Elimina tappa",
 			deleteHint: "Le spese del viaggio restano",
+			/** Se ha dei posti da vedere (#378): se ne vanno con lei. */
+			deleteHintSights: "Anche i suoi posti da vedere. Le spese restano",
 			placeInvalid: "Scrivi dove, al massimo {max} caratteri.",
 			tooLong: "Al massimo {max} caratteri.",
 			datesOrder: "La fine viene prima dell'inizio",
 			saved: "Tappa salvata.",
 			deleted: "Tappa eliminata.",
+		},
+
+		/** I posti da vedere in una tappa (#378): sempre «posto», mai «tappa», che è la città. */
+		sights: {
+			/** La riga nel pannello di una tappa, e cosa ci si trova. */
+			title: "Da vedere",
+			hint: "I posti, giorno per giorno",
+			none: "Nessun posto segnato",
+			/** Al posto della pagina di una città, tolta intanto da un altro dispositivo. */
+			stopGone: "Questa tappa non c'è più.",
+			/** Lo stesso di un posto, e di uno che si spunta mentre altrove cambia giorno. */
+			gone: "Questo posto non c'è più.",
+			changed: "Nel frattempo questo posto è stato spostato o tolto.",
+			count: { one: "{n} posto", other: "{n} posti" },
+			/** Nell'elenco delle tappe, dove accanto non c'è scritto di cosa si parla. */
+			toSee: { one: "{n} posto da vedere", other: "{n} posti da vedere" },
+			/** In viaggio e dopo: `{n}` sono i visti. */
+			seenOf: { one: "{n} visto su {total}", other: "{n} visti su {total}" },
+			/** I posti ancora senza un giorno, e come si chiamano a viaggio chiuso. */
+			undecided: "Da decidere",
+			noDay: "Senza un giorno",
+			byDay: "Giorno per giorno",
+			startHint: "Scrivi i posti adesso, il giorno lo scegli quando vuoi.",
+			dayHint: "Tocca un giorno per metterci un posto.",
+			add: "Un posto da vedere",
+			added: "Posto aggiunto: {name}.",
+			/** Il giorno 1 è quello in cui si arriva: si ricomincia in ogni città. */
+			day: "Giorno {n}",
+			dayAt: "Giorno {n} a {place}",
+			/** Accanto a un giorno. Minuscole: stanno anche in mezzo a una frase, la maiuscola la mette chi le mostra. */
+			events: {
+				today: "oggi",
+				arrive: "si arriva",
+				leave: "si parte",
+				home: "si torna a casa",
+				outing: "{place} in giornata",
+			},
+			/** Nella pagina del viaggio. */
+			today: "Oggi a {place}",
+			/** Il nome della casella, e di un posto già visto dove la casella non c'è. */
+			tick: "Visto: {name}",
+			seen: "visto",
+			/** Nel pannello di un posto. */
+			dayMissing: "Giorno da decidere",
+			whichDay: "Che giorno",
+			unset: "Rimetti fra quelli da decidere",
+			editTitle: "Modifica posto",
+			name: "Che posto",
+			time: "A che ora",
+			notes: "Nota",
+			optional: "Facoltativa",
+			save: "Salva posto",
+			delete: "Elimina posto",
+			nameInvalid: "Scrivi un posto, al massimo {max} caratteri.",
+			saved: "Posto salvato.",
+			deleted: "Posto eliminato.",
+			/** Riordinarli trascinando: le righe dei giorni restano ferme. */
+			order: {
+				open: "Riordina",
+				title: "Riordina i posti",
+				hint: "Trascina ogni posto nel suo giorno",
+				/** Accanto al giorno in cui cadrebbe il posto che si trascina. */
+				here: "lascialo qui",
+			},
+			/** Ciò che si annuncia quando un posto cambia giorno. */
+			moved: "{name}: {day}.",
 		},
 
 		/** I voli (#340), con le ore del biglietto. Gli scali non si scrivono: si ricavano da due voli. */
@@ -1561,6 +1629,8 @@ export const it = {
 			closed: "Questo viaggio è chiuso: riaprilo per cambiarlo.",
 			/** Riordinando: un altro dispositivo ne ha spostata o tolta una. */
 			stopsChanged: "Nel frattempo le tappe sono cambiate. Chiudi e riapri «Riordina» per vederle.",
+			/** Un posto messo in un giorno che la tappa non ha più: la pagina mostra già quelli nuovi. */
+			stopDaysChanged: "Nel frattempo i giorni di questa tappa sono cambiati. Scegli fra quelli di adesso.",
 			notEven: "Non siete ancora pari: segna prima i rimborsi.",
 			/** Un'annotazione già confermata da un altro viaggio aperto (#309). */
 			savedElsewhere: "È già salvata in un altro viaggio: qui puoi eliminare l'annotazione.",
@@ -3257,6 +3327,7 @@ export const it = {
 						"data/budget_plan_rows.json — le cifre di ogni piano. In un piano con un mese, side «soldi» sono le entrate previste e «voci» come si vogliono dividere; nel piano di un viaggio, «soldi» è quanto si vuole spendere e «voci» il limite di una categoria, al giorno se per_day è vero.",
 					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali, con per chi sono e se si portano all'andata o si riportano al ritorno (leg).",
 					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, note, e il punto sulla mappa col suo paese, per quelle scelte dalla ricerca.",
+					trip_sights: "data/trip_sights.json — i posti da vedere in ogni tappa: nome, giorno (vuoto: da decidere), ora, note, se li hai visti e in che ordine li hai messi.",
 					trip_flights: "data/trip_flights.json — i voli di ogni viaggio: da dove a dove, quando si parte e quando si arriva (ore del posto, come sul biglietto), numero, note, e i punti sulla mappa col loro paese, per quelli scelti dalla ricerca.",
 					gift_people: "data/gift_people.json — le persone a cui fai i regali, le stesse per ogni viaggio.",
 				},

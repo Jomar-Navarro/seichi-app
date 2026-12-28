@@ -58,7 +58,7 @@ export function TripPanel({
 					<h2 id={titleId} className="text-section break-words">
 						{title}
 					</h2>
-					{subtitle && <p className="text-note text-muted truncate">{subtitle}</p>}
+					{subtitle && <p className="text-note text-muted line-clamp-2 break-words">{subtitle}</p>}
 				</div>
 				{action}
 				<button

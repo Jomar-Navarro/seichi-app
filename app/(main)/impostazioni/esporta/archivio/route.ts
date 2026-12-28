@@ -124,7 +124,7 @@ export async function GET(req: NextRequest) {
 	 * non deve diventare quello di tutti.
 	 */
 	const uid = user.id;
-	const [profileRes, accounts, categories, transactions, rules, budgets, notifications, imports, attachments, trips, tripPeople, tripExpenses, tripShares, plans, planRows, tripTasks, tripStops, tripFlights, giftPeople] =
+	const [profileRes, accounts, categories, transactions, rules, budgets, notifications, imports, attachments, trips, tripPeople, tripExpenses, tripShares, plans, planRows, tripTasks, tripStops, tripSights, tripFlights, giftPeople] =
 		await Promise.all([
 			// ⚠️ `*` e non un elenco di colonne: una colonna aggiunta domani deve
 			// entrare nell'archivio da sola, non uscirne in silenzio perché nessuno
@@ -146,6 +146,7 @@ export async function GET(req: NextRequest) {
 			readAll((from, to) => supabase.from("budget_plan_rows").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: voci dei piani"),
 			readAll((from, to) => supabase.from("trip_tasks").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: promemoria"),
 			readAll((from, to) => supabase.from("trip_stops").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: tappe"),
+			readAll((from, to) => supabase.from("trip_sights").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: posti da vedere"),
 			readAll((from, to) => supabase.from("trip_flights").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: voli"),
 			readAll((from, to) => supabase.from("gift_people").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: persone dei regali"),
 		]);
@@ -168,6 +169,7 @@ export async function GET(req: NextRequest) {
 		planRows.error,
 		tripTasks.error,
 		tripStops.error,
+		tripSights.error,
 		tripFlights.error,
 		giftPeople.error,
 	].filter(Boolean);
@@ -243,6 +245,7 @@ export async function GET(req: NextRequest) {
 		["budget_plan_rows", jsonBytes(withoutOwner(planRows.rows))],
 		["trip_tasks", jsonBytes(withoutOwner(tripTasks.rows))],
 		["trip_stops", jsonBytes(withoutOwner(tripStops.rows))],
+		["trip_sights", jsonBytes(withoutOwner(tripSights.rows))],
 		["trip_flights", jsonBytes(withoutOwner(tripFlights.rows))],
 		["gift_people", jsonBytes(withoutOwner(giftPeople.rows))],
 	];
@@ -342,6 +345,7 @@ export async function GET(req: NextRequest) {
 			budget_plan_rows: planRows.rows.length,
 			trip_tasks: tripTasks.rows.length,
 			trip_stops: tripStops.rows.length,
+			trip_sights: tripSights.rows.length,
 			trip_flights: tripFlights.rows.length,
 			gift_people: giftPeople.rows.length,
 		};

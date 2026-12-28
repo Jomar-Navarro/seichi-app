@@ -2,8 +2,8 @@ import TripStopsClient from "@/components/features/TripStopsClient";
 import LoadError from "@/components/UI/LoadError";
 import PageHeader from "@/components/UI/PageHeader";
 import { getDictionary } from "@/lib/i18n/server";
-import { TRIP_STOPS_COLUMN, TRIP_PAGE } from "../../page-frame";
-import { loadTrip } from "../../trips-data";
+import { TRIP_STOPS_COLUMN, TRIP_PAGE } from "../../../page-frame";
+import { loadTrip } from "../../../trips-data";
 
 /** Le tappe di un viaggio (#319). */
 export default async function TappePage({ params }: { params: Promise<{ id: string }> }) {
