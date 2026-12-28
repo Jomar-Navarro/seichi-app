@@ -25,17 +25,20 @@ Storia: `docs/storia/fase-viaggi-budget` (i promemoria), `fase-viaggi-ordine` (t
    pagina del viaggio e la pagina dei promemoria devono contare le stesse righe.
 2. **`leg` NULL vuol dire «non detto»**, e il regalo sta in «Da smistare» finché non lo si tocca. Mai un
    verso proposto o dedotto, né nella migration né a schermo.
-3. **Un regalo che cambia verso va in fondo alla sezione nuova**: a `saveTripTask()` si passa `after`, gli
-   id che là ci sono già. Perché: la sua `position` è di un altro elenco, e senza `after` finirebbe in un
-   punto a caso.
+3. **Un regalo che cambia verso va in fondo alla sezione nuova**: a `sortTripGift()` e a `saveTripTask()`
+   si passa `after`, gli id che là ci sono già. Perché: la sua `position` è di un altro elenco, e senza
+   `after` finirebbe in un punto a caso.
+   - Da un elenco si scrive solo il campo che cambia, con `update` e il conto delle righe; l'`upsert` è di
+     chi scrive o corregge. Perché: un regalo tolto altrove tornava.
 4. **`gift_people` non è `trip_people`**: la prima è un elenco dell'account da cui scegliere un nome, la
    seconda sono le persone che dividono le spese. Il regalo tiene il **testo** del nome
    (`trip_tasks.person`), non un id. Perché: togliere una persona dall'elenco non deve cambiare i regali
    già scritti.
 5. **Due nomi si confrontano con `samePerson()`**, che ignora le maiuscole come l'indice del database.
 6. **Un nome scritto e non confermato vale**: chi salva passa da `settle()`. Perché: chi scrive «Ada» e
-   tocca «Salva» crede di averla messa.
+   tocca «Salva» crede di averla messa. Toccare un nome dopo lo annulla (`pick()`): vince l'ultima scelta.
 7. **Scegliere un nome non toglie il fuoco dal campo** (`onMouseDown` con `preventDefault`). Perché: la
    tastiera del telefono scende, e Invio non aggiunge più.
 8. **Ciò che si scrive di getto e il server rifiuta resta a schermo, tutto**, con «Riprova» e gli stessi
-   id (`useTaskActions()`). L'errore vive in chi resta montato, mai nel gruppo che può svuotarsi.
+   id (`useTaskActions()`, `useGiftPeople()`). L'errore vive in chi resta montato, mai nel gruppo che può
+   svuotarsi.

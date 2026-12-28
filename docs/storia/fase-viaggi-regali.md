@@ -55,11 +55,31 @@ ripassarla con le skill di design. La seconda, approvata:
 - **Le prime prove del viaggio chiuso passavano senza guardare niente**: cercavano dentro un elemento che
   nell'app non esiste. Ora le stesse ricerche trovano i comandi a viaggio riaperto.
 
+### Trovato dalla revisione
+
+Code review e lettura indipendente, prima del merge. Ogni caso ha la sua prova.
+
+- **Un nome lasciato a metà vinceva su quello toccato dopo**: scritto «Ad» e poi toccata Yuki, il regalo era
+  per «Ad», che entrava anche nell'elenco di tutti i viaggi.
+- **Il campo del nome si riprendeva il fuoco** tornando alla riga di prima, e il regalo scritto dopo diventava
+  una persona.
+- **Smistare un regalo tolto da un altro dispositivo lo rimetteva**, con il testo di prima: l'`upsert` dei
+  promemoria lo inseriva di nuovo. Lo smistamento ha la sua action, che cambia solo il verso.
+- **Un nome rifiutato dal server si perdeva**: ora si riprova, come un regalo.
+- **Chi si toglieva dall'elenco restava scelto** per il regalo dopo. Nel pannello è il contrario: chi non è più
+  in elenco resta fra le scelte, o toccandone un altro per sbaglio non si tornava indietro.
+- **L'Invio che conferma i caratteri giapponesi** aggiungeva il nome a metà. Per la ricerca dei posti il caso era
+  già risolto: ora la condizione è una sola, `isComposing()`.
+- **Il fuoco andava perso** smistando, togliendo un nome, confermandone uno o annullando con Esc.
+
+Resta: cambiando verso dal pannello, alla chiusura il fuoco non torna alla riga, che è rinata nell'altra sezione.
+Succede già a chi elimina qualcosa da un pannello, in tutta l'app.
+
 ### Collaudo
 
 - `supabase/tests/regali.test.sql` (24 prove), con quattro difese tolte una alla volta; la migration provata
   anche su dati di prima (due utenti, un viaggio chiuso, lo stesso nome scritto in due modi) e rieseguita.
 - `lib/trips.test.ts` per `taskList()` e `samePerson()`.
-- `tests/e2e/viaggi-regali.spec.ts`, sei scenari, con le controprove r1–r10 tutte viste rosse; `viaggi-budget`,
+- `tests/e2e/viaggi-regali.spec.ts`, otto scenari, con le controprove r1–r20 tutte viste rosse; `viaggi-budget`,
   `viaggi-ordine` e `archivio` adeguati.
 - Le schermate vere confrontate con le tavole, telefono e computer, scuro e chiaro.
