@@ -23,8 +23,7 @@ import { day, seedSight, seedStop, seedStopsTrip, stopId } from "./support/stops
  *   p10 · `ignoreDuplicates` tolto da `addTripSight()`: cade «rifiutato», che lo riscrive com'era;
  *   p11 · `deleteHintSights` mai mostrato: cade «una tappa eliminata»;
  *   p12 · i comandi anche a viaggio chiuso: cade «chiuso»;
- *   p13 · `seen` intatto cambiando giorno, in `applySightChange()` e in `arrange_trip_sights()`: cade «in viaggio», alla fine;
- *   p14 · `TaskProblems` di `TripToday` solo dentro una sezione: cade «in viaggio», dopo il rifiuto.
+ *   p13 · `TaskProblems` di `TripToday` solo dentro una sezione: cade «l'ultimo di oggi».
  */
 test.use({ timezoneId: "UTC" });
 
@@ -220,16 +219,9 @@ test("in viaggio si spunta ciò che si è visto, anche dalla pagina del viaggio"
 	await place.getByRole("group", { name: "Che giorno" }).getByRole("button").nth(1).click();
 	await expect(place.getByText(/^Giorno 2 · /)).toBeVisible();
 	await expect.poll(async () => (await saved(account)).find((r) => r.name === "Fushimi Inari")).toMatchObject({ day: day(-1), seen: false });
-	// Rifiutato adesso, l'errore non ha più la sezione in cui stava: lo dice la pagina.
-	const restore = await refuse(page, `/viaggi/${id}`);
-	await place.getByRole("group", { name: "Che giorno" }).getByRole("button").nth(2).click();
-	await expect(place.getByRole("alert")).toHaveText("Non è stato possibile salvare. Riprova.");
-	await expect(place.getByText(/^Giorno 2 · /)).toBeVisible();
 	await place.getByRole("button", { name: "Chiudi" }).click();
 	await expect(place).toHaveCount(0);
 	await expect(today).toHaveCount(0);
-	await expect(page.getByRole("alert").filter({ hasText: "Non è stato possibile salvare. Riprova." })).toBeVisible();
-	await restore();
 
 	await page.getByRole("link", { name: "Vedi tutto" }).click();
 	await expect(page.getByRole("heading", { name: "Tokyo", level: 1 })).toBeVisible();
@@ -238,6 +230,29 @@ test("in viaggio si spunta ciò che si è visto, anche dalla pagina del viaggio"
 	await expect(page.getByRole("checkbox"), "domani e da decidere non si spuntano").toHaveCount(0);
 	await expect(page.getByRole("heading", { level: 2 }), "in viaggio prima la giornata").toHaveText(["Giorno per giorno", "Da decidere"]);
 	await expect(page.getByText(/3 posti$/), "mandato a domani non è più visto").toBeVisible();
+});
+
+test("mandato a domani l'ultimo di oggi, ciò che poi non si salva lo dice la pagina", async ({ page, account }) => {
+	const { id, tokyo } = await japan(account, 2);
+	await seedSight(account, id, tokyo, "Ginza", 0);
+	await login(page, account);
+	await open(page, `/viaggi/${id}`);
+	const today = page.getByRole("region", { name: "Oggi a Tokyo" });
+	await today.getByRole("button", { name: "Ginza" }).click();
+	const place = sheet(page, "Ginza");
+	const days = place.getByRole("group", { name: "Che giorno" }).getByRole("button");
+	await days.nth(3).click();
+	await expect(today).toHaveCount(0);
+	await expectSaved(account, 2, ["Ginza 3"]);
+	await refuse(page, `/viaggi/${id}`);
+	await days.nth(4).click();
+	const refused = "Non è stato possibile salvare. Riprova.";
+	await expect(place.getByRole("alert")).toHaveText(refused);
+	await expect(place.getByText(/^Giorno 4 · /), "torna dov'era").toBeVisible();
+	await place.getByRole("button", { name: "Chiudi" }).click();
+	await expect(place).toHaveCount(0);
+	// Per ruolo: la copia del pannello che esce ha lo stesso testo, ma è muta.
+	await expect(page.getByRole("alert").filter({ hasText: refused })).toBeVisible();
 });
 
 test("rifiutato, un posto non si perde: si riprova, e i giorni sono quelli di adesso", async ({ page, account }) => {
