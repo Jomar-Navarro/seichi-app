@@ -27,14 +27,14 @@
   "dependencies": {
     "@serwist/turbopack": "^9.6.0",
     "@supabase/ssr": "^0.12.0",
-    "@supabase/supabase-js": "^2.120.1",
-    "lucide-react": "^1.94.0",
+    "@supabase/supabase-js": "^2.121.0",
+    "lucide-react": "^1.96.0",
     "maplibre-gl": "^6.23.1",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",
-    "zustand": "^5.0.14"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -50,7 +50,7 @@
     "espree": "^11.2.0",
     "playwright": "^1.62.1",
     "serwist": "^9.5.12",
-    "supabase": "^3.7.0",
+    "supabase": "^3.8.0",
     "tailwindcss": "^4",
     "typescript": "^6",
     "vitest": "^5.1.2"
