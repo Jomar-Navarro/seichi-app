@@ -11,7 +11,7 @@ import type { StopMove } from "@/lib/stops-order";
 import { cleanFlightNumber, FLIGHT_NUMBER_MAX, isStorableFlight, type TripFlight } from "@/lib/trip-flights";
 import { isTripCurrency } from "@/lib/trip-money";
 import { isStorablePoint, STOP_MODES, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
-import { TASK_PERSON_MAX, TASK_TITLE_MAX, type TripTask } from "@/lib/trips";
+import { type GiftPerson, TASK_PERSON_MAX, TASK_TITLE_MAX, type TripTask } from "@/lib/trips";
 
 /**
  * Le scritture dei viaggi (#305). Ogni regola sui soldi sta nelle funzioni del database
@@ -242,8 +242,14 @@ export async function deleteTripLimit(id: string): Promise<Result> {
 
 export type TripTaskInput = Omit<TripTask, "done"> & { tripId: string };
 
-/** Un promemoria nuovo, o corretto (#312). La spunta non passa di qui: `upsert` la lascia com'è. */
-export async function saveTripTask(input: TripTaskInput): Promise<Result> {
+/**
+ * Un promemoria nuovo, o corretto (#312). La spunta non passa di qui: `upsert` la lascia com'è.
+ *
+ * `after`: i regali della sezione in cui questo arriva, se la cambia (#372). Ci va in fondo: la sua
+ * `position` è di quella che lascia, e lo infilerebbe in mezzo. Prima l'ordine e poi il verso, così
+ * un errore non dice «non salvato» di un regalo che si è già spostato.
+ */
+export async function saveTripTask(input: TripTaskInput, after?: string[]): Promise<Result> {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 	const title = input.title.trim();
@@ -251,9 +257,13 @@ export async function saveTripTask(input: TripTaskInput): Promise<Result> {
 	if (!title || notesLength(title) > TASK_TITLE_MAX) return { error: fill(t.trips.tasks.titleInvalid, { max: TASK_TITLE_MAX }) };
 	if (person && notesLength(person) > TASK_PERSON_MAX) return { error: fill(t.trips.tasks.titleInvalid, { max: TASK_PERSON_MAX }) };
 
+	if (after) {
+		const { error } = await supabase.rpc("order_trip_tasks", { p_ids: [...after, input.id] });
+		if (error) return { error: tripError("viaggio: regalo, ordine", error, t) };
+	}
 	const { error } = await supabase
 		.from("trip_tasks")
-		.upsert({ id: input.id, user_id: user.id, trip_id: input.tripId, kind: input.kind, title, person, due_date: input.due_date });
+		.upsert({ id: input.id, user_id: user.id, trip_id: input.tripId, kind: input.kind, title, leg: input.leg, person, due_date: input.due_date });
 	return error ? { error: tripError("viaggio: promemoria", error, t) } : done();
 }
 
@@ -279,6 +289,26 @@ export async function orderTripTasks(ids: string[]): Promise<Result> {
 	if (!user) return { error: t.errors.notAuthenticated };
 	const { error } = await supabase.rpc("order_trip_tasks", { p_ids: ids });
 	return error ? { error: tripError("viaggio: promemoria, ordine", error, t) } : done();
+}
+
+/** Una persona a cui si fanno i regali (#372), da scegliere poi con un tocco. */
+export async function addGiftPerson({ id, name }: GiftPerson): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const clean = name.trim();
+	if (!clean || notesLength(clean) > TASK_PERSON_MAX) return { error: fill(t.trips.tasks.titleInvalid, { max: TASK_PERSON_MAX }) };
+	const { error } = await supabase.from("gift_people").insert({ id, user_id: user.id, name: clean });
+	// C'è già, aggiunta altrove o al primo tentativo: è ciò che si voleva.
+	if (error && error.code !== "23505") return { error: tripError("regali: persona", error, t) };
+	return done();
+}
+
+/** Tolta dall'elenco, non dai regali: quelli hanno il nome scritto. */
+export async function removeGiftPerson(id: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.from("gift_people").delete().eq("user_id", user.id).eq("id", id);
+	return error ? { error: tripError("regali: persona, eliminazione", error, t) } : done();
 }
 
 export type TripStopInput = TripStop & { tripId: string };
