@@ -5,6 +5,8 @@ import { ChipRow } from "@/components/UI/Chip";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { DividedRows, StoneGroup } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
+import { focusAfter } from "@/components/UI/focus-after";
+import { SORT_ROW_ATTR } from "@/components/UI/useSortable";
 import { isComposing } from "@/lib/composing";
 import { fill } from "@/lib/i18n/format";
 import { type TaskList, taskList, type Trip, TRIP_LEGS, type TripLeg, type TripTask } from "@/lib/trips";
@@ -32,6 +34,7 @@ export default function TripGifts({
 }) {
 	const { t } = useI18n();
 	const titleId = useId();
+	const section = useRef<HTMLElement>(null);
 	const people = useGiftPeople(trip.giftPeople);
 	/** La sezione in cui si è scritto per ultimo: lì restano i nomi. Chiuderli al tocco altrove sposterebbe ciò che si tocca. */
 	const [writing, setWriting] = useState<TripLeg | null>(null);
@@ -41,8 +44,19 @@ export default function TripGifts({
 	const inList = (list: TaskList) => gifts.filter((gift) => taskList(gift) === list);
 	const unsorted = inList("smistare");
 	const legs = TRIP_LEGS.filter((leg) => !trip.closed || inList(leg).length > 0);
+
+	/** Il fuoco passa al prossimo da smistare; smistato l'ultimo, lo segue nella sua sezione. */
+	function sort(gift: TripTask, leg: TripLeg) {
+		const i = unsorted.indexOf(gift);
+		const next = unsorted[i + 1] ?? unsorted[i - 1] ?? gift;
+		focusAfter(
+			() => sorting.sort(gift, leg, inList(leg)),
+			() => section.current?.querySelector<HTMLElement>(`[${SORT_ROW_ATTR}="${next.id}"] button`),
+		);
+	}
+
 	return (
-		<section aria-labelledby={titleId}>
+		<section ref={section} aria-labelledby={titleId}>
 			<SectionTitle
 				id={titleId}
 				action={
@@ -68,7 +82,7 @@ export default function TripGifts({
 									end={
 										<span className="shrink-0 flex items-center pr-3">
 											{TRIP_LEGS.map((leg) => (
-												<TextAction key={leg} onClick={() => sorting.sort(gift, leg, inList(leg))} className="px-2">
+												<TextAction key={leg} onClick={() => sort(gift, leg)} className="px-2">
 													<span aria-hidden>{t.trips.tasks.legs[leg]}</span>
 													<span className="sr-only">{fill(t.trips.tasks.moveTo[leg], { title: gift.title })}</span>
 												</TextAction>
@@ -188,7 +202,11 @@ function GiftWriter({ leg, actions, people, open, onOpen }: { leg: TripLeg; acti
 				value={text}
 				onChange={setText}
 				onAdd={add}
-				onFocus={onOpen}
+				onFocus={() => {
+					// Riaprendo la riga, un campo del nome rimasto vuoto si riprenderebbe il fuoco.
+					if (!open && !naming?.trim()) choice.setNaming(null);
+					onOpen();
+				}}
 				inputRef={input}
 			/>
 			{open && (
@@ -212,9 +230,11 @@ function GiftWriter({ leg, actions, people, open, onOpen }: { leg: TripLeg; acti
 								value={naming}
 								onChange={(e) => choice.setNaming(e.target.value)}
 								onKeyDown={(e) => {
-									if (e.key === "Escape" && !isComposing(e)) choice.setNaming(null);
+									if (e.key !== "Escape" || isComposing(e)) return;
+									choice.setNaming(null);
+									input.current?.focus();
 								}}
-								autoFocus
+								autoFocus={naming === ""}
 								aria-label={t.trips.tasks.newPersonLabel}
 								placeholder={t.trips.tasks.newPerson}
 								enterKeyHint="done"

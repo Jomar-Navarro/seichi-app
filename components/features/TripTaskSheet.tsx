@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { deleteTripTask, saveTripTask } from "@/app/(main)/viaggi/actions";
 import Button from "@/components/UI/Button";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
 import SegmentedControl from "@/components/UI/SegmentedControl";
+import { focusAfter } from "@/components/UI/focus-after";
 import { isComposing } from "@/lib/composing";
 import { fill } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
@@ -94,9 +95,19 @@ export default function TripTaskSheet({ trip, task, onClose }: { trip: Trip; tas
 function PersonField({ choice, error }: { choice: GiftPersonChoice; error?: string }) {
 	const { t } = useI18n();
 	const labelId = useId();
+	const group = useRef<HTMLDivElement>(null);
 	const { naming, setNaming, settle } = choice;
+
+	/** Il campo si chiude, e il fuoco passa al nome scelto. Se non si può salvare resta aperto. */
+	function confirm() {
+		focusAfter(settle, (name) => {
+			if (name === undefined) return null;
+			return group.current?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? group.current?.querySelector("button");
+		});
+	}
+
 	return (
-		<div role="group" aria-labelledby={labelId} className="flex flex-col gap-1">
+		<div ref={group} role="group" aria-labelledby={labelId} className="flex flex-col gap-1">
 			<p id={labelId} className="text-note font-medium text-foreground">
 				{t.trips.tasks.person}
 			</p>
@@ -115,11 +126,11 @@ function PersonField({ choice, error }: { choice: GiftPersonChoice; error?: stri
 						onKeyDown={(e) => {
 							if (e.key !== "Enter" || isComposing(e)) return;
 							e.preventDefault();
-							settle();
+							confirm();
 						}}
 						className="flex-1 min-w-0"
 					/>
-					<Button variant="secondary" onClick={() => settle()} className="shrink-0">
+					<Button variant="secondary" onClick={confirm} className="shrink-0">
 						{t.trips.tasks.addPerson}
 					</Button>
 				</div>

@@ -35,6 +35,8 @@ export function useGiftPeople(saved: GiftPerson[]) {
 	}
 
 	return {
+		/** Come li ha il server, senza ciò che si sta aggiungendo o togliendo. */
+		saved,
 		people,
 		error,
 		failed: failed.map((person) => person.name),
@@ -75,6 +77,13 @@ export function useGiftPerson(people: GiftPeople, initial: string | null) {
 	function setNaming(text: string | null) {
 		people.forgive();
 		writeName(text);
+	}
+	// Tolto dall'elenco mentre era scelto: il regalo dopo non è per lui. Quello che si sta correggendo lo tiene.
+	const [listed, setListed] = useState(people.saved);
+	if (listed !== people.saved) {
+		setListed(people.saved);
+		const has = (list: GiftPerson[]) => list.some((other) => samePerson(other.name, person ?? ""));
+		if (person !== initial && has(listed) && !has(people.saved)) setPerson(null);
 	}
 	const names = people.people.map(({ name }) => name);
 	// Chi non è più in elenco resta fra le scelte: toccandone un'altra per sbaglio, si deve poter tornare a lui.

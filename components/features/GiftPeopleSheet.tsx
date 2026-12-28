@@ -3,6 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { StoneGroup } from "@/components/UI/Surface";
+import { focusAfter } from "@/components/UI/focus-after";
 import { fill } from "@/lib/i18n/format";
 import type { GiftPerson } from "@/lib/trips";
 import { useGiftPeople } from "./GiftPeople";
@@ -20,6 +21,7 @@ export default function GiftPeopleSheet({ saved, onClose }: { saved: GiftPerson[
 	const { people, add, remove } = actions;
 	const [text, setText] = useState("");
 	const input = useRef<HTMLInputElement>(null);
+	const list = useRef<HTMLDivElement>(null);
 
 	function submit(e: FormEvent) {
 		e.preventDefault();
@@ -29,12 +31,23 @@ export default function GiftPeopleSheet({ saved, onClose }: { saved: GiftPerson[
 
 	return (
 		<TripPanel title={t.trips.tasks.peopleTitle} onClose={onClose}>
-			<div className="mt-3 shrink-0">
+			<div ref={list} className="mt-3 shrink-0">
 				<StoneGroup divider="text">
-					{people.map((person) => (
+					{people.map((person, i) => (
 						<div key={person.id} className="flex items-center min-h-14 pl-5 pr-1.5">
 							<span className="flex-1 min-w-0 py-2 text-body font-medium break-words">{person.name}</span>
-							<button type="button" onClick={() => remove(person)} aria-label={fill(t.trips.tasks.removePerson, { name: person.name })} className={ICON_BUTTON}>
+							<button
+								type="button"
+								// Il fuoco va al nome che prende il suo posto; tolto l'ultimo, al comando per aggiungerne.
+								onClick={() =>
+									focusAfter(
+										() => remove(person),
+										() => list.current?.querySelectorAll("button")[i],
+									)
+								}
+								aria-label={fill(t.trips.tasks.removePerson, { name: person.name })}
+								className={ICON_BUTTON}
+							>
 								<X size={20} strokeWidth={1.75} aria-hidden />
 							</button>
 						</div>
