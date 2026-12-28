@@ -52,8 +52,8 @@ Una pagina sola, dall'alto in basso:
   cifra con cui confrontarla la barra non c'è: sarebbe sempre piena. Toccare una categoria apre il
   suo limite.
 - **Promemoria**: una riga per elenco con quante cose sono fatte, che porta alla loro pagina: da
-  ricordare, regali per l'andata, regali per il ritorno, e da smistare finché ce n'è. Una riga vuota
-  non c'è. Prima di partire gli elenchi stanno interi subito sotto il vetro.
+  ricordare, regali per l'andata, regali per il ritorno, e da smistare finché ce n'è. A viaggio chiuso
+  una riga vuota non c'è. Prima di partire gli elenchi stanno interi subito sotto il vetro.
 - **Ultime spese**: le prime tre, poi «Vedi tutte e 10», per giorno (D3). A destra la **mia
   parte**, sotto l'importo di cui è una parte.
 - **Altro**: «Chiudi il viaggio», dal giorno della partenza, attivo solo da pari; altrimenti
