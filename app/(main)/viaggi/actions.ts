@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isStorableAmount } from "@/lib/amount";
 import { requireUser } from "@/lib/auth";
+import { parseTime } from "@/lib/clock-input";
 import { isISODate } from "@/lib/dates";
 import { genericError } from "@/lib/errors";
 import { fill } from "@/lib/i18n/format";
@@ -10,6 +11,7 @@ import { isStorableNotes, NOTES_MAX, notesLength } from "@/lib/notes";
 import type { StopMove } from "@/lib/stops-order";
 import { cleanFlightNumber, FLIGHT_NUMBER_MAX, isStorableFlight, type TripFlight } from "@/lib/trip-flights";
 import { isTripCurrency } from "@/lib/trip-money";
+import { SIGHT_NAME_MAX, SIGHT_NOTES_MAX, type SightMove, type TripSight } from "@/lib/trip-sights";
 import { isStorablePoint, STOP_MODES, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
 import { type GiftPerson, TASK_PERSON_MAX, TASK_TITLE_MAX, type TripLeg, type TripTask } from "@/lib/trips";
 
@@ -31,6 +33,7 @@ function tripError(scope: string, error: { code?: string; message: string }, t: 
 	if (error.code === "SR411") return t.trips.errors.notEven;
 	if (error.code === "SR412") return t.trips.errors.accountLocked;
 	if (error.code === "SR413") return t.trips.errors.otherCurrency;
+	if (error.code === "SR414") return t.trips.errors.stopDaysChanged;
 	// Una persona tolta che ha già pagato o partecipato: la chiave esterna la trattiene.
 	if (scope === "viaggi: salvataggio" && error.code === "23503") return t.trips.errors.personHasExpenses;
 	return genericError(scope, error, t);
@@ -422,6 +425,66 @@ export async function deleteTripFlight(id: string): Promise<Result> {
 	if (!user) return { error: t.errors.notAuthenticated };
 	const { error } = await supabase.from("trip_flights").delete().eq("user_id", user.id).eq("id", id);
 	return error ? { error: tripError("viaggio: volo, eliminazione", error, t) } : done();
+}
+
+/** Il rifiuto di un posto. Se la tappa ha cambiato i suoi giorni altrove la pagina torna con quelli veri, da cui scegliere. */
+function sightError(scope: string, error: { code?: string; message: string }, t: T): Result {
+	if (error.code === "SR414") done();
+	return { error: tripError(scope, error, t) };
+}
+
+/** Un posto nuovo (#378): se ne scrive il nome. Riprovato con lo stesso id non se ne fa un altro, né torna com'era. */
+export async function addTripSight({ id, stop_id, name, day }: Pick<TripSight, "id" | "stop_id" | "name" | "day">, tripId: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const written = name.trim();
+	if (!written || notesLength(written) > SIGHT_NAME_MAX) return { error: fill(t.trips.sights.nameInvalid, { max: SIGHT_NAME_MAX }) };
+	if (day !== null && !isISODate(day)) return { error: t.trips.errors.saveFailed };
+	const { error } = await supabase
+		.from("trip_sights")
+		.upsert({ id, user_id: user.id, trip_id: tripId, stop_id, name: written, day }, { onConflict: "id", ignoreDuplicates: true });
+	return error ? sightError("viaggio: posto", error, t) : done();
+}
+
+/** Ciò che si corregge di un posto. Il giorno no: passa da `arrangeTripSights()`, che lo mette anche in ordine. */
+export async function saveTripSight({ id, name, visit_time, notes }: Pick<TripSight, "id" | "name" | "visit_time" | "notes">): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const written = name.trim();
+	const note = notes?.trim() || null;
+	if (!written || notesLength(written) > SIGHT_NAME_MAX) return { error: fill(t.trips.sights.nameInvalid, { max: SIGHT_NAME_MAX }) };
+	if (note !== null && notesLength(note) > SIGHT_NOTES_MAX) return { error: fill(t.trips.stops.tooLong, { max: SIGHT_NOTES_MAX }) };
+	if (visit_time !== null && parseTime(visit_time) === null) return { error: t.trips.flights.timeInvalid };
+	return updateSight("viaggio: posto, modifica", id, { name: written, visit_time, notes: note });
+}
+
+export async function setTripSightSeen(id: string, seen: boolean): Promise<Result> {
+	return updateSight("viaggio: posto visto", id, { seen });
+}
+
+/** Zero righe non è un errore per il database: il posto è stato tolto da un altro dispositivo. */
+async function updateSight(scope: string, id: string, change: Partial<Pick<TripSight, "name" | "visit_time" | "notes" | "seen">>): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { data, error } = await supabase.from("trip_sights").update(change).eq("user_id", user.id).eq("id", id).select("id");
+	if (error) return sightError(scope, error, t);
+	return data.length === 0 ? { error: t.trips.errors.saveFailed } : done();
+}
+
+/** Un posto in un altro giorno, o più su: l'ordine di tutta la tappa, e il giorno di quello solo. */
+export async function arrangeTripSights(stopId: string, { ids, moved, day }: SightMove): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	if (day !== null && !isISODate(day)) return { error: t.trips.errors.saveFailed };
+	const { error } = await supabase.rpc("arrange_trip_sights", { p_stop_id: stopId, p_ids: ids, p_moved: moved, p_day: day });
+	return error ? sightError("viaggio: posti, ordine", error, t) : done();
+}
+
+export async function deleteTripSight(id: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.from("trip_sights").delete().eq("user_id", user.id).eq("id", id);
+	return error ? { error: tripError("viaggio: posto, eliminazione", error, t) } : done();
 }
 
 export async function deleteTripStop(id: string): Promise<Result> {

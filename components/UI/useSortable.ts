@@ -109,11 +109,12 @@ export interface GripProps {
 /**
  * `keys`: le chiavi delle righe, nell'ordine in cui si vedono. `onMove` mette la riga `from` al posto
  * `to` e cambia lo stato subito, perché le righe si misurano appena torna. `over` è dove cadrebbe la
- * riga adesso, finché è alzata.
+ * riga adesso, finché è alzata. Sopra la riga `first` non si va: in cima può esserci un titolo (#378).
  */
 export function useSortable(
 	keys: readonly string[],
 	onMove: (from: number, to: number) => void,
+	first = 0,
 ): { list: RefObject<HTMLDivElement | null>; over: Over | null; grip: (index: number) => GripProps } {
 	const list = useRef<HTMLDivElement>(null);
 	const drag = useRef<Drag | null>(null);
@@ -136,9 +137,9 @@ export function useSortable(
 		if (!now) return;
 		const { rows, heights, from } = now;
 		const furthest = (to: number) => rowShift(heights, from, from, to);
-		const offset = Math.min(Math.max(fingerIn(now) - now.grabbed, furthest(0) - SLACK_PX), furthest(rows.length - 1) + SLACK_PX);
+		const offset = Math.min(Math.max(fingerIn(now) - now.grabbed, furthest(first) - SLACK_PX), furthest(rows.length - 1) + SLACK_PX);
 		rows[from].style.translate = `0 ${offset}px`;
-		const to = placeAt(heights, from, offset);
+		const to = Math.max(first, placeAt(heights, from, offset));
 		if (to === now.to) return;
 		now.to = to;
 		makeRoom(now);
@@ -252,7 +253,7 @@ export function useSortable(
 				const to = index + (e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
 				if (!root || drag.current || to === index || e.altKey || e.ctrlKey || e.metaKey) return;
 				e.preventDefault();
-				if (to < 0 || to >= keys.length) return;
+				if (to < first || to >= keys.length) return;
 				const grip = e.currentTarget;
 				settle(root, keys[index], () => onMove(index, to));
 				grip.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
