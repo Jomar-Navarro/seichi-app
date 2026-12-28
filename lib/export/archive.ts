@@ -58,6 +58,7 @@ export const ARCHIVE_TABLES = [
 	"trip_tasks",
 	"trip_stops",
 	"trip_flights",
+	"gift_people",
 ] as const;
 export type ArchiveTable = (typeof ARCHIVE_TABLES)[number];
 

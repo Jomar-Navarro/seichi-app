@@ -85,7 +85,8 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 			p_category_id: null,
 			p_label: "Budget",
 		});
-		await account.rest("POST", "trip_tasks", { user_id: account.id, trip_id: trip, kind: "regalo", title: "Caffè in grani" });
+		await account.rest("POST", "trip_tasks", { user_id: account.id, trip_id: trip, kind: "regalo", title: "Caffè in grani", leg: "andata" });
+		await account.rest("POST", "gift_people", { user_id: account.id, name: "Yuki" });
 		// E una tappa (#319).
 		await account.rest("POST", "trip_stops", {
 			user_id: account.id,
@@ -138,7 +139,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 				"manifest.json",
 				"movimenti.csv",
 				`ricevute/${receiptDate}_${kept.id}.png`,
-				...["profile", "accounts", "categories", "transactions", "recurring_rules", "budgets", "notifications", "imports", "attachments", "trips", "trip_people", "trip_expenses", "trip_shares", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops", "trip_flights"].map(
+				...["profile", "accounts", "categories", "transactions", "recurring_rules", "budgets", "notifications", "imports", "attachments", "trips", "trip_people", "trip_expenses", "trip_shares", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops", "trip_flights", "gift_people"].map(
 					(t) => `data/${t}.json`,
 				),
 			].sort(),
@@ -146,7 +147,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 		expect(Buffer.compare(byName.get(`ricevute/${receiptDate}_${kept.id}.png`)!, PNG_1X1)).toBe(0);
 
 		// Ogni tabella: le righe del database, una per una, senza `user_id`.
-		for (const table of ["accounts", "categories", "transactions", "budgets", "attachments", "trips", "trip_people", "trip_expenses", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops", "trip_flights"]) {
+		for (const table of ["accounts", "categories", "transactions", "budgets", "attachments", "trips", "trip_people", "trip_expenses", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops", "trip_flights", "gift_people"]) {
 			const db = await account.rest<{ id: string }[]>("GET", `${table}?select=id&order=id`);
 			const rows = json<Record<string, unknown>[]>(`data/${table}.json`);
 			expect(rows.map((r) => r.id).sort(), table).toEqual(db.map((r) => r.id).sort());
