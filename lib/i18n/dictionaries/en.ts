@@ -888,7 +888,7 @@ export const en: Dictionary = {
 			},
 			groups: { smistare: "To sort", andata: "To take there", ritorno: "To bring back" },
 			legs: { andata: "Take", ritorno: "Bring back" },
-			moveTo: { andata: "{title}: take it there", ritorno: "{title}: bring it back" },
+			moveTo: { andata: "{title}: take there", ritorno: "{title}: bring back" },
 			progress: "{done} of {total}",
 			addRemember: "Add something",
 			addGift: { andata: "Add a gift to take there", ritorno: "Add a gift to bring back" },
