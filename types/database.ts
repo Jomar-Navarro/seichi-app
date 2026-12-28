@@ -1478,6 +1478,7 @@ export type Database = {
 					"p_ids": (string)[];
 					"p_moved": string;
 					"p_stop_id": string;
+					"p_today": string;
 				};
 				Returns: undefined;
 			};

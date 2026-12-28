@@ -471,12 +471,12 @@ async function updateSight(scope: string, id: string, change: Partial<Pick<TripS
 	return data.length === 0 ? { error: t.trips.errors.saveFailed } : done();
 }
 
-/** Un posto in un altro giorno, o più su: l'ordine di tutta la tappa, e il giorno di quello solo. */
-export async function arrangeTripSights(stopId: string, { ids, moved, day }: SightMove): Promise<Result> {
+/** Un posto in un altro giorno, o più su: l'ordine di tutta la tappa, e il giorno di quello solo. `today` è quello di chi scrive. */
+export async function arrangeTripSights(stopId: string, { ids, moved, day }: SightMove, today: string): Promise<Result> {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
-	if (day !== null && !isISODate(day)) return { error: t.trips.errors.saveFailed };
-	const { error } = await supabase.rpc("arrange_trip_sights", { p_stop_id: stopId, p_ids: ids, p_moved: moved, p_day: day });
+	if ((day !== null && !isISODate(day)) || !isISODate(today)) return { error: t.trips.errors.saveFailed };
+	const { error } = await supabase.rpc("arrange_trip_sights", { p_stop_id: stopId, p_ids: ids, p_moved: moved, p_day: day, p_today: today });
 	return error ? sightError("viaggio: posti, ordine", error, t) : done();
 }
 

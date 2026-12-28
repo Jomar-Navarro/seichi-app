@@ -70,6 +70,8 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 		// Lo scheletro della città sa già il nome, le date e quanti posti sono.
 		useUIStore.getState().setTripPreview(trip);
 		close();
+		// Scelta sulla mappa a tutto schermo, sotto c'è ancora lei, con la sua voce nella cronologia.
+		map.setFull(false);
 		await whenModalEntryGone();
 		router.push(sightsHref(trip.id, stop.id));
 	}

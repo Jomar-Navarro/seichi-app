@@ -45,7 +45,7 @@ export function useSightWords() {
 }
 
 /** Le modifiche che si vedono subito, con ciò che non si è potuto salvare. */
-export function useSightActions(trip: Trip, change: (change: SightChange) => void) {
+export function useSightActions(trip: Trip, today: string, change: (change: SightChange) => void) {
 	const { t } = useI18n();
 	const words = useSightWords();
 	const { error, setError, run } = useInstantChange(change);
@@ -96,7 +96,7 @@ export function useSightActions(trip: Trip, change: (change: SightChange) => voi
 				const n = move.ids.filter((id) => same.includes(id)).indexOf(sight.id) + 1;
 				announce(fill(t.common.moved, { name, n, total: same.length }));
 			} else announce(fill(t.trips.sights.moved, { name, day: move.day === null ? t.trips.sights.undecided : words.date(move.day) }));
-			run({ kind: "move", ...move }, () => arrangeTripSights(stop.id, move), "[viaggio] posto spostato:");
+			run({ kind: "move", today, ...move }, () => arrangeTripSights(stop.id, move, today), "[viaggio] posto spostato:");
 		},
 	};
 }

@@ -94,6 +94,8 @@ create trigger trip_sights_guard_closed before insert or update or delete on pub
 -- 3. Il giorno è della tappa
 -- ----------------------------------------------------------------------------
 -- Dal lato del posto: chi scrive da una pagina rimasta indietro sceglie un giorno che non c'è più.
+-- `for share`: se la tappa sta cambiando i giorni in quel momento, prima finisce lei. Senza, passano
+-- tutti e due, e resta un posto in un giorno che non c'è.
 create or replace function public.guard_sight_day()
 returns trigger
 language plpgsql
@@ -103,6 +105,7 @@ begin
 	if new.day is not null and not exists (
 		select 1 from public.trip_stops s
 		where s.id = new.stop_id and new.day between s.start_date and s.end_date
+		for share
 	) then
 		raise exception 'il giorno non è della tappa' using errcode = 'SR414';
 	end if;
@@ -114,19 +117,23 @@ drop trigger if exists trip_sights_guard_day on public.trip_sights;
 create trigger trip_sights_guard_day before insert or update of day, stop_id on public.trip_sights
 	for each row execute function public.guard_sight_day();
 
--- Dal lato della tappa, comunque le cambino i giorni. Se si sposta, i posti si spostano con lei; se
--- si allunga o si accorcia da un capo solo restano nel loro giorno, che può avere un biglietto. Un
--- giorno che non c'è più torna da decidere: il posto non si perde.
+-- Dal lato della tappa, comunque le cambino i giorni. Se si sposta (le stesse notti, o giorni tutti
+-- nuovi) i posti si spostano con lei; se si allunga o si accorcia restano nel loro giorno, che può
+-- avere un biglietto. Un giorno che non c'è più torna da decidere: il posto non si perde.
+-- La spunta resta solo in un giorno che c'è già stato: `current_date` è in UTC, e da qualche parte è
+-- già domani.
 create or replace function public.follow_stop_days()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 declare
-	v_shift int := case when new.end_date = old.end_date then 0 else new.start_date - old.start_date end;
+	v_moved boolean := new.end_date - new.start_date = old.end_date - old.start_date or new.start_date > old.end_date or new.end_date < old.start_date;
+	v_shift int := case when v_moved then new.start_date - old.start_date else 0 end;
 begin
 	update public.trip_sights
-	set day = case when day + v_shift between new.start_date and new.end_date then day + v_shift end
+	set day = case when day + v_shift between new.start_date and new.end_date then day + v_shift end,
+		seen = seen and day + v_shift between new.start_date and least(new.end_date, current_date + 1)
 	where stop_id = new.id and day is not null;
 	return null;
 end $$;
@@ -144,7 +151,9 @@ create trigger trip_stops_move_sights after update of start_date, end_date on pu
 -- `p_ids` sono i posti della tappa nell'ordine in cui si vedranno. Il giorno cambia solo a
 -- `p_moved`: quello degli altri può essere cambiato altrove, e chi manda la lista non lo sa. Uno
 -- tolto intanto si salta; se è proprio quello da spostare, non si sposta niente.
-create or replace function public.arrange_trip_sights(p_stop_id uuid, p_ids uuid[], p_moved uuid, p_day date)
+-- Mandato a domani, o fra quelli da decidere, non è più visto: la sua casella non c'è, e la spunta
+-- non si potrebbe togliere. `p_today` è il giorno di chi scrive, che il database non sa.
+create or replace function public.arrange_trip_sights(p_stop_id uuid, p_ids uuid[], p_moved uuid, p_day date, p_today date)
 returns void
 language plpgsql
 set search_path = ''
@@ -153,7 +162,10 @@ begin
 	if auth.uid() is null then
 		raise exception 'not authenticated' using errcode = '28000';
 	end if;
-	update public.trip_sights set day = p_day where id = p_moved and stop_id = p_stop_id;
+	-- Prima la tappa e poi i posti, come fa lei quando cambia i giorni: al contrario si aspetterebbero a vicenda.
+	perform 1 from public.trip_stops where id = p_stop_id for share;
+	update public.trip_sights set day = p_day, seen = seen and coalesce(p_day <= p_today, false)
+	where id = p_moved and stop_id = p_stop_id;
 	if not found or p_moved <> all (p_ids) then
 		raise exception 'richiesta impossibile' using errcode = '22023';
 	end if;
@@ -161,5 +173,5 @@ begin
 	from unnest(p_ids) with ordinality as o (id, place)
 	where s.id = o.id and s.stop_id = p_stop_id;
 end $$;
-revoke all on function public.arrange_trip_sights(uuid, uuid[], uuid, date) from public, anon;
-grant execute on function public.arrange_trip_sights(uuid, uuid[], uuid, date) to authenticated;
+revoke all on function public.arrange_trip_sights(uuid, uuid[], uuid, date, date) from public, anon;
+grant execute on function public.arrange_trip_sights(uuid, uuid[], uuid, date, date) to authenticated;

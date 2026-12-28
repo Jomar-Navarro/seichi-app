@@ -22,7 +22,9 @@ import { day, seedSight, seedStop, seedStopsTrip, stopId } from "./support/stops
  *   p9 · `SR414` senza rivalidare la pagina: cade «rifiutato», sui giorni di prima;
  *   p10 · `ignoreDuplicates` tolto da `addTripSight()`: cade «rifiutato», che lo riscrive com'era;
  *   p11 · `deleteHintSights` mai mostrato: cade «una tappa eliminata»;
- *   p12 · i comandi anche a viaggio chiuso: cade «chiuso».
+ *   p12 · i comandi anche a viaggio chiuso: cade «chiuso»;
+ *   p13 · `seen` intatto cambiando giorno, in `applySightChange()` e in `arrange_trip_sights()`: cade «in viaggio», alla fine;
+ *   p14 · `TaskProblems` di `TripToday` solo dentro una sezione: cade «in viaggio», dopo il rifiuto.
  */
 test.use({ timezoneId: "UTC" });
 
@@ -54,12 +56,13 @@ async function japan(account: TestAccount, from: number) {
 	return { id, tokyo, kyoto, nara };
 }
 
-async function refuse(page: Page, id: string) {
-	await page.route(`**/viaggi/${id}/**`, async (route) => {
+/** `path` è la pagina da cui si salva: le sue action rispondono con un guasto, finché non si toglie. */
+async function refuse(page: Page, path: string) {
+	await page.route(`**${path}`, async (route) => {
 		if (route.request().method() === "POST") await route.fulfill({ status: 500, body: "guasto" });
 		else await route.continue();
 	});
-	return () => page.unroute(`**/viaggi/${id}/**`);
+	return () => page.unroute(`**${path}`);
 }
 
 test("si scrivono prima, e il giorno si sceglie dopo: dalla tappa ai suoi giorni", async ({ page, account }) => {
@@ -216,10 +219,17 @@ test("in viaggio si spunta ciò che si è visto, anche dalla pagina del viaggio"
 	const place = sheet(page, "Fushimi Inari");
 	await place.getByRole("group", { name: "Che giorno" }).getByRole("button").nth(1).click();
 	await expect(place.getByText(/^Giorno 2 · /)).toBeVisible();
-	await expect.poll(async () => (await saved(account)).find((r) => r.name === "Fushimi Inari")?.day).toBe(day(-1));
+	await expect.poll(async () => (await saved(account)).find((r) => r.name === "Fushimi Inari")).toMatchObject({ day: day(-1), seen: false });
+	// Rifiutato adesso, l'errore non ha più la sezione in cui stava: lo dice la pagina.
+	const restore = await refuse(page, `/viaggi/${id}`);
+	await place.getByRole("group", { name: "Che giorno" }).getByRole("button").nth(2).click();
+	await expect(place.getByRole("alert")).toHaveText("Non è stato possibile salvare. Riprova.");
+	await expect(place.getByText(/^Giorno 2 · /)).toBeVisible();
 	await place.getByRole("button", { name: "Chiudi" }).click();
 	await expect(place).toHaveCount(0);
 	await expect(today).toHaveCount(0);
+	await expect(page.getByRole("alert").filter({ hasText: "Non è stato possibile salvare. Riprova." })).toBeVisible();
+	await restore();
 
 	await page.getByRole("link", { name: "Vedi tutto" }).click();
 	await expect(page.getByRole("heading", { name: "Tokyo", level: 1 })).toBeVisible();
@@ -227,14 +237,15 @@ test("in viaggio si spunta ciò che si è visto, anche dalla pagina del viaggio"
 	await open(page, `/viaggi/${id}/tappe/${kyoto}`);
 	await expect(page.getByRole("checkbox"), "domani e da decidere non si spuntano").toHaveCount(0);
 	await expect(page.getByRole("heading", { level: 2 }), "in viaggio prima la giornata").toHaveText(["Giorno per giorno", "Da decidere"]);
-	await expect(page.getByText(/1 visto su 3$/)).toBeVisible();
+	await expect(page.getByText(/3 posti$/), "mandato a domani non è più visto").toBeVisible();
 });
 
 test("rifiutato, un posto non si perde: si riprova, e i giorni sono quelli di adesso", async ({ page, account }) => {
 	const { id, tokyo } = await japan(account, -10);
 	await login(page, account);
 	await open(page, `/viaggi/${id}/tappe/${tokyo}`);
-	const restore = await refuse(page, id);
+	const path = `/viaggi/${id}/tappe/${tokyo}`;
+	const restore = await refuse(page, path);
 	await add(page).fill("Ginza");
 	await add(page).press("Enter");
 	await expect(page.getByText("Non salvati: Ginza")).toBeVisible();
@@ -246,7 +257,7 @@ test("rifiutato, un posto non si perde: si riprova, e i giorni sono quelli di ad
 	await expectSaved(account, -10, ["Ginza ?"]);
 
 	// Salvato davvero, ma la risposta si perde; intanto un altro dispositivo gli dà un giorno, che resta suo.
-	await page.route(`**/viaggi/${id}/**`, async (route) => {
+	await page.route(`**${path}`, async (route) => {
 		if (route.request().method() !== "POST") return route.continue();
 		await route.fetch();
 		await route.fulfill({ status: 500, body: "guasto" });

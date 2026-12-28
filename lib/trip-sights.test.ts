@@ -83,6 +83,30 @@ describe("cosa succede quel giorno", () => {
 		expect(stopAfter(STOPS, 2)).toBeNull();
 		expect(stopAfter(STOPS, 3)).toBeNull();
 	});
+
+	it("neanche quella fatta il giorno in cui si parte", () => {
+		const stops = [KYOTO, stop("Uji", "13", "13"), OSAKA, stop("Kobe", "16", "16")];
+		expect(stopAfter(stops, 0)).toBe(OSAKA);
+		expect(stopAfter(stops, 2)).toBeNull();
+		expect(dayEvent(stops, 2, day("16"), day("01"))).toEqual({ kind: "home" });
+	});
+
+	it("da una tappa dentro un'altra si torna nella prima, che può essere cominciata prima", () => {
+		const stops = [TOKYO, stop("Hakone", "05", "06"), KYOTO];
+		expect(stopAfter(stops, 1)).toBe(TOKYO);
+		expect(dayEvent(stops, 1, day("06"), day("01"))).toEqual({ kind: "leave" });
+		expect(stopAfter(stops, 0)).toBe(KYOTO);
+	});
+
+	it("se due si sovrappongono è quella dove si dorme quella notte, non la prima che comincia dopo", () => {
+		const stops = [TOKYO, stop("Nikko", "07", "10"), stop("Osaka", "10", "16")];
+		expect(stopAfter(stops, 0)).toBe(stops[1]);
+		expect(stopAfter(stops, 1)).toBe(stops[2]);
+	});
+
+	it("con dei giorni liberi in mezzo è la prima che viene", () => {
+		expect(stopAfter([TOKYO, stop("Osaka", "10", "13"), stop("Kobe", "13", "16")], 0)?.id).toBe("Osaka");
+	});
 });
 
 describe("la casella", () => {
@@ -143,11 +167,23 @@ describe("riordinare", () => {
 
 describe("ciò che si vede subito", () => {
 	it("un posto mandato in un giorno va dopo gli altri, e cambia giorno solo lui", () => {
-		const after = applySightChange(SIGHTS, { kind: "move", ...sendSight(TOKYO_SIGHTS, "torre", day("04")) });
+		const after = applySightChange(SIGHTS, { kind: "move", today: day("04"), ...sendSight(TOKYO_SIGHTS, "torre", day("04")) });
 		expect(ids(sightsOn(TOKYO, sightsAt(after, TOKYO), day("04")))).toEqual(["ghibli", "ueno", "torre"]);
 		expect(ids(sightsAt(after, KYOTO))).toEqual(["gion"]);
 		expect(after.find(({ id }) => id === "shibuya")?.day).toBe(day("03"));
 		expect(after.length).toBe(SIGHTS.length);
+	});
+	it.each([
+		["oggi resta visto", "05", true],
+		["a domani non lo è più", "06", false],
+		["né fra quelli da decidere", null, false],
+	])("mandato %s", (_, d, seen) => {
+		const sights = [sight("ghibli", "Tokyo", "04", { seen: true }), sight("ueno", "Tokyo", "04", { seen: true })];
+		const after = applySightChange(sights, { kind: "move", today: day("05"), ...sendSight(sights, "ghibli", d && day(d)) });
+		expect(after.map((s) => [s.id, s.seen])).toEqual([
+			["ueno", true],
+			["ghibli", seen],
+		]);
 	});
 	it("uno aggiunto non raddoppia quando arriva quello vero", () => {
 		const added = sight("ginza", "Tokyo", null);

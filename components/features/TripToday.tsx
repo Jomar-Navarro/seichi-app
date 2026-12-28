@@ -17,24 +17,27 @@ import { TaskProblems } from "./TripTaskRows";
  * I posti di oggi nella pagina del viaggio (#378): «Oggi a Tokyo», e il giorno in cui si cambia città
  * anche quelli dell'altra. Senza posti oggi non c'è niente da dire, e non c'è nemmeno la sezione.
  *
- * Il pannello di un posto sta qui e non nella sezione: spostandolo a domani la sezione se ne va, e il
- * pannello deve restare.
+ * Il pannello di un posto e ciò che non si è salvato stanno qui e non nella sezione: spostando a domani
+ * l'ultimo la sezione se ne va, e loro devono restare.
  */
 export default function TripToday({ trip, today }: { trip: Trip; today: string }) {
 	const { t } = useI18n();
 	const [sights, change] = useOptimistic(trip.sights, applySightChange);
-	const actions = useSightActions(trip, change);
+	const actions = useSightActions(trip, today, change);
 	const [opened, setOpened] = useState<string | null>(null);
 	if (trip.closed) return null;
 
 	const shown = sights.find(({ id }) => id === opened);
 	const stop = shown && trip.stops.find(({ id }) => id === shown.stop_id);
+	const here = sightsToday(trip.stops, sights, today);
+	const problems = !shown && <TaskProblems actions={actions} className={here.length > 0 ? "mt-3" : ""} />;
 	return (
 		<>
-			{sightsToday(trip.stops, sights, today).map((here, i) => (
-				<Today key={here.stop.id} trip={trip} title={fill(t.trips.sights.today, { place: here.stop.place })} href={sightsHref(trip.id, here.stop.id)}>
+			{here.length === 0 && problems}
+			{here.map(({ stop, sights }, i) => (
+				<Today key={stop.id} trip={trip} title={fill(t.trips.sights.today, { place: stop.place })} href={sightsHref(trip.id, stop.id)}>
 					<StoneGroup divider="number" className="py-1">
-						{here.sights.map((sight) => (
+						{sights.map((sight) => (
 							<SightRow
 								key={sight.id}
 								sight={sight}
@@ -46,7 +49,7 @@ export default function TripToday({ trip, today }: { trip: Trip; today: string }
 							/>
 						))}
 					</StoneGroup>
-					{i === 0 && !shown && <TaskProblems actions={actions} className="mt-3" />}
+					{i === 0 && problems}
 				</Today>
 			))}
 			{shown && stop && (

@@ -46,16 +46,14 @@ se era ciò che aveva in mente.
 - `useSortable` ha una riga sopra cui non si va: in «Riordina» i giorni sono righe dell'elenco, e sopra il primo
   non c'è niente.
 - Il campo dell'ora dei voli è diventato `TimeField`, lo stesso per i posti.
-- L'archivio dei dati porta i posti nel file del viaggio.
+- L'elenco delle tappe ha un gruppo di rotte suo, `tappe/(elenco)`: il suo scheletro, in `tappe/`, coprirebbe
+  anche la pagina di una città.
+- In «Oggi a …» il pannello di un posto sta fuori dalla sezione: spostando a domani l'ultimo, la sezione se ne va.
+- Un posto mandato due volte non si riscrive: salvato davvero ma senza risposta, e messo intanto in un giorno da
+  un altro dispositivo, la riprova glielo toglierebbe.
 
 ### Trovato lavorandoci
 
-- **Lo scheletro dell'elenco copriva la pagina di una città**: `loading.tsx` stava in `tappe/`, che è il segmento
-  padre. Ora l'elenco ha il suo gruppo, `tappe/(elenco)`.
-- **Spostando a domani l'ultimo posto di oggi spariva il pannello** da cui lo si spostava: stava dentro la sezione
-  che si svuotava.
-- **Una riprova poteva togliere il giorno a un posto.** Salvato davvero, ma senza risposta, e messo in un giorno da
-  un altro dispositivo: l'`upsert` lo riscriveva com'era nato.
 - **Il sottotitolo dei pannelli si troncava** proprio sull'ora, a 320 punti e quasi a 414: ora va a capo.
 - **Una gita senza alloggio aveva una riga vuota** nell'elenco delle tappe, sopra il conto dei posti.
 - **Una prova del trascinamento passava anche senza la difesa**: guardava dove finiva il posto, che un altro

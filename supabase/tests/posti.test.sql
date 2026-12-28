@@ -1,7 +1,7 @@
 -- I posti da vedere in una tappa (#378): chi li scrive, i loro giorni, l'ordine, un viaggio chiuso.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(55);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -34,7 +34,11 @@ create function pg_temp.elenco(tappa int) returns text language sql as $$
 $$;
 create function pg_temp.disponi(tappa int, numeri int[], mosso int, giorno text) returns void language sql as $$
 	select public.arrange_trip_sights(pg_temp.id('e000', tappa), (select array_agg(pg_temp.id('f000', n) order by i) from unnest(numeri) with ordinality as x (n, i)),
-		pg_temp.id('f000', mosso), ('2026-11-' || giorno)::date)
+		pg_temp.id('f000', mosso), ('2026-11-' || giorno)::date, '2026-11-04')
+$$;
+-- Quelli già visti di una tappa.
+create function pg_temp.visti(tappa int) returns text language sql as $$
+	select coalesce(string_agg(name, ', ' order by name), 'nessuno') from public.trip_sights where stop_id = pg_temp.id('e000', tappa) and seen
 $$;
 create function pg_temp.vincolo(comando text, nome text, perche text) returns text language sql as $$
 	select throws_ok(comando, '23514', format('new row for relation "trip_sights" violates check constraint "trip_sights_%s_check"', nome), perche)
@@ -75,6 +79,19 @@ select throws_ok($$ select pg_temp.disponi(2, '{1}', 1, '08') $$, '22023', 'rich
 select throws_ok($$ select pg_temp.disponi(1, '{3,1}', 1, '09') $$, 'SR414', 'il giorno non è della tappa', 'né in un giorno che non è suo');
 select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 03, Akihabara 03, Museo Ghibli 04', 'e tutto resta com''era');
 
+-- Ciò che si è visto: oggi è il 4
+update public.trip_sights set seen = true where id = pg_temp.id('f000', 3);
+select pg_temp.disponi(1, '{1,6,3,2}', 3, '03');
+select is(pg_temp.visti(1), 'Shibuya', 'cambiando solo ordine resta visto');
+select pg_temp.disponi(1, '{1,6,2,3}', 3, '04');
+select is(pg_temp.visti(1), 'Shibuya', 'e anche in un giorno fino a oggi');
+select pg_temp.disponi(1, '{1,6,2,3}', 3, '05');
+select is(pg_temp.visti(1), 'nessuno', 'mandato a domani non lo è più');
+update public.trip_sights set seen = true where id = pg_temp.id('f000', 3);
+select pg_temp.disponi(1, '{3,1,6,2}', 3, null);
+select is(pg_temp.visti(1), 'nessuno', 'né fra quelli da decidere');
+select pg_temp.disponi(1, '{1,3,6,2,4}', 3, '03');
+
 -- I giorni della tappa
 select lives_ok($$ select pg_temp.giorni(1, '05', '10') $$, 'la tappa si sposta di due giorni');
 select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli 06', 'e i suoi posti con lei');
@@ -89,6 +106,21 @@ select public.move_trip_stops(pg_temp.id('d000', 1), (
 	select jsonb_agg(jsonb_build_object('id', id, 'was_start', start_date, 'was_end', end_date, 'start_date', start_date + 1, 'end_date', end_date + 1)) from public.trip_stops where trip_id = pg_temp.id('d000', 1)
 ));
 select is(pg_temp.elenco(1) || ' | ' || pg_temp.elenco(2), 'Torre di Tokyo ?, Shibuya 06, Akihabara 06, Museo Ghibli ? | Gion 09', 'riordinando le tappe, ogni posto va con la sua');
+-- Da tutti e due i capi: spostata o no lo dicono le notti, e i giorni che restano.
+select pg_temp.giorni(1, '06', '09');
+select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 06, Akihabara 06, Museo Ghibli ?', 'più corta da tutti e due i capi, ognuno resta nel suo giorno');
+select pg_temp.giorni(1, '14', '16');
+select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 14, Akihabara 14, Museo Ghibli ?', 'tutta in altri giorni, e più corta, si sposta coi suoi posti');
+select pg_temp.giorni(1, '05', '10');
+select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 05, Akihabara 05, Museo Ghibli ?', 'anche tornando indietro');
+select pg_temp.disponi(1, '{1,3,6,2}', 3, '06'), pg_temp.disponi(1, '{1,3,6,2}', 6, '06');
+-- Spostandola in avanti, ciò che deve ancora venire non è visto.
+update public.trip_sights set seen = true where id = pg_temp.id('f000', 3);
+update public.trip_stops set start_date = start_date + 1, end_date = end_date + 1 where id = pg_temp.id('e000', 1);
+select is(pg_temp.visti(1), 'Shibuya', 'spostando la tappa nel passato resta visto');
+update public.trip_stops set start_date = current_date + 30, end_date = current_date + 35 where id = pg_temp.id('e000', 1);
+select is(pg_temp.visti(1), 'nessuno', 'spostandola in avanti no');
+select pg_temp.giorni(1, '05', '10');
 update public.trip_stops set place = 'Edo' where id = pg_temp.id('e000', 1);
 select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Shibuya 06, Akihabara 06, Museo Ghibli ?', 'cambiarle nome non sposta niente');
 

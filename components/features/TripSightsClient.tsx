@@ -38,10 +38,10 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 	const words = useSightWords();
 	const dates = useTripDates();
 	const [all, change] = useOptimistic(trip.sights, applySightChange);
-	const actions = useSightActions(trip, change);
+	const today = dayOf(useClientClock() ?? `${serverToday}T00:00`);
+	const actions = useSightActions(trip, today, change);
 	const [panel, setPanel] = useState<Panel | null>(null);
 	const close = () => setPanel(null);
-	const today = dayOf(useClientClock() ?? `${serverToday}T00:00`);
 	useEffect(() => useUIStore.getState().consumeTripPreview(trip.id), [trip.id]);
 
 	const index = trip.stops.findIndex(({ id }) => id === stopId);

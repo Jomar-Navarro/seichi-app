@@ -52,10 +52,15 @@ export const sightsOn = (stop: Dated, sights: readonly TripSight[], day: string 
  */
 export const canTick = (day: string | null, today: string, closed: boolean): boolean => !closed && day !== null && day <= today;
 
-/** La tappa dopo, quella in cui si dorme lasciando questa. Una gita non ne ha: si torna in città. */
+/**
+ * La tappa dopo: dove si dorme la notte in cui si lascia questa, o la prima che viene. Può cominciare
+ * prima, se questa le sta dentro. Una gita non ne ha, e non lo è: si torna in città.
+ */
 export function stopAfter<T extends Dated>(stops: readonly T[], index: number): T | null {
 	const stop = stops[index];
-	return nightsOf(stop) === 0 ? null : (stops.find((other, i) => i > index && other.start_date >= stop.end_date) ?? null);
+	if (nightsOf(stop) === 0) return null;
+	const later = stops.filter((other) => nightsOf(other) > 0 && other.end_date > stop.end_date);
+	return later.findLast((other) => other.start_date <= stop.end_date) ?? later[0] ?? null;
 }
 
 /** Ciò che succede in un giorno oltre ai posti: si ricava dalle tappe, e non si scrive. */
@@ -89,7 +94,10 @@ export function orderRows(stop: Dated, sights: readonly TripSight[]): OrderRow[]
 	return days.flatMap((day) => [{ day }, ...sightsOn(stop, sights, day).map((sight) => ({ sight }))]);
 }
 
-/** Un posto che cambia giorno o posto: l'ordine di tutta la tappa, e il giorno solo suo (`arrange_trip_sights()`). */
+/**
+ * Un posto che cambia giorno o posto: l'ordine di tutta la tappa, e il giorno solo suo
+ * (`arrange_trip_sights()`). Mandato a domani, o fra quelli da decidere, non è più visto.
+ */
 export interface SightMove {
 	ids: string[];
 	moved: string;
@@ -114,7 +122,7 @@ export function sendSight(sights: readonly TripSight[], id: string, day: string 
 }
 
 /** Ciò che si vede subito, prima che il server risponda. */
-export type SightChange = { kind: "add"; sight: TripSight } | { kind: "seen"; id: string; seen: boolean } | ({ kind: "move" } & SightMove);
+export type SightChange = { kind: "add"; sight: TripSight } | { kind: "seen"; id: string; seen: boolean } | ({ kind: "move"; today: string } & SightMove);
 
 export function applySightChange(sights: TripSight[], change: SightChange): TripSight[] {
 	switch (change.kind) {
@@ -123,9 +131,9 @@ export function applySightChange(sights: TripSight[], change: SightChange): Trip
 		case "seen":
 			return sights.map((sight) => (sight.id === change.id ? { ...sight, seen: change.seen } : sight));
 		case "move": {
-			const { ids, moved, day } = change;
+			const { ids, moved, day, today } = change;
 			const placed = ids.flatMap((id) => sights.filter((sight) => sight.id === id));
-			return [...placed.map((sight) => (sight.id === moved ? { ...sight, day } : sight)), ...sights.filter((sight) => !ids.includes(sight.id))];
+			return [...placed.map((sight) => (sight.id === moved ? { ...sight, day, seen: sight.seen && canTick(day, today, false) } : sight)), ...sights.filter((sight) => !ids.includes(sight.id))];
 		}
 	}
 }

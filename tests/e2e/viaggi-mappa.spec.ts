@@ -59,7 +59,8 @@ import { day, POINT, seedRoundTrip, seedStop, seedStopsTrip } from "./support/st
  *         basta, perché lo lascia l'altro;
  *   p46 · il volo tenuto da `choose(null)` e da `setRoute()`: cade lo stesso, eliminandolo;
  *   p47 · un cerchietto che prende il puntatore: cade lo stesso;
- *   p48 · fra quelli da scegliere anche i voli senza un punto (`TripStopsClient`): cade lo stesso, su Nagoya–Naha.
+ *   p48 · fra quelli da scegliere anche i voli senza un punto (`TripStopsClient`): cade lo stesso, su Nagoya–Naha;
+ *   p49 · `map.setFull(false)` tolto da `openSights()` (`TripStopsClient`): cade «i posti da vedere si aprono subito».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -220,6 +221,26 @@ test("dalla mappa a tutto schermo la spesa dell'alloggio si apre subito, e Indie
 	await page.goBack();
 	await expect(full(page)).toHaveCount(0);
 	await expect(page).toHaveURL(new RegExp(`/viaggi/${id}/tappe$`));
+});
+
+test("dalla mappa a tutto schermo i posti da vedere si aprono subito, e Indietro torna alle tappe", async ({ page, account }) => {
+	const id = await japan(account);
+	await openStops(page, account, id);
+	await ready(page);
+	await opener(page).click();
+	await full(page).getByRole("button", { name: "Tappa 1, Tokyo, oggi" }).click();
+	await full(page).getByRole("button", { name: /^1 Tokyo/ }).click();
+	await page.evaluate(() => {
+		const real = window.setTimeout;
+		window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) => real(run, ms === 1000 ? 30_000 : ms, ...rest)) as typeof window.setTimeout;
+	});
+	await page.getByRole("dialog", { name: "Tokyo", exact: true }).getByRole("button", { name: /Da vedere/ }).click();
+	await expect(page.getByRole("heading", { name: "Tokyo", level: 1 }), "senza aspettare la rete").toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(new RegExp(`/viaggi/${id}/tappe$`));
+	await expect(full(page)).toHaveCount(0);
+	await page.goBack();
+	await expect(page, "la mappa non ha lasciato una voce").not.toHaveURL(/tappe/);
 });
 
 test("trascinando da un numero si trascina la mappa, e i numeri restano sotto il dito", async ({ page, account }) => {
