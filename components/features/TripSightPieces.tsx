@@ -112,7 +112,7 @@ const ROAD_TO: Record<Mark, string> = { day: "-bottom-1", sight: "-bottom-3.25",
 
 /** La strada fino al segno dopo. `gap`: prima di lui c'è lo spazio che stacca un giorno dai posti di quello prima. */
 export function SightRoad({ from, to, gap = false }: { from: Mark; to: Mark; gap?: boolean }) {
-	return <span aria-hidden className={`absolute z-10 left-8 w-1 pointer-events-none stop-path ${ROAD_FROM[from]} ${gap ? "-bottom-3" : ROAD_TO[to]}`} />;
+	return <span aria-hidden className={`absolute z-10 left-8 w-1 pointer-events-none stop-path bg-repeat-space ${ROAD_FROM[from]} ${gap ? "-bottom-3" : ROAD_TO[to]}`} />;
 }
 
 /** La colonna dei segni: 28 al centro fra i 20 del bordo e i 14 prima del testo, come i numeri delle tappe. */

@@ -85,6 +85,8 @@ export default function TripStopsList({
 		const current = here?.kind === "stop" && here.index === index;
 		// Il volo che la precede ha già detto «in aereo»: resta ciò che si è scritto.
 		const flown = before?.kind === "flight" && stop.arrival_mode === "aereo";
+		const lodging = stop.lodging ?? (!trip.closed && lodgingMissing(stop, day) ? t.trips.stops.noLodging : null);
+		const sights = sightWords.toSee(sightsAt(trip.sights, stop), trip.closed);
 		return (
 			<li key={stop.id} {...{ [ROW_KEY_ATTR]: stop.id }}>
 				{before && (
@@ -99,9 +101,10 @@ export default function TripStopsList({
 						current={current}
 						name={stop.place}
 						when={words.short(stop)}
-						detail={stop.lodging ?? (!trip.closed && lodgingMissing(stop, day) ? t.trips.stops.noLodging : "")}
+						// Una gita non ha dove dormire: i suoi posti salgono, o la riga avrebbe un vuoto in mezzo.
+						detail={lodging ?? sights ?? ""}
 						aside={current ? words.tonight(stop, day) : words.nights(stop)}
-						sights={sightWords.toSee(sightsAt(trip.sights, stop), trip.closed)}
+						sights={lodging ? sights : null}
 						warnings={stopWarnings(stop)}
 					/>
 				</Row>

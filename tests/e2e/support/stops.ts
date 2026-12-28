@@ -34,6 +34,14 @@ export const POINT = {
 export const seedStop = (a: TestAccount, tripId: string, place: string, from: number, to: number, rest: Record<string, string | number> = {}) =>
 	a.rest("POST", "trip_stops", { user_id: a.id, trip_id: tripId, place, start_date: day(from), end_date: day(to), ...rest });
 
+/** L'id di una tappa, dal suo nome. */
+export const stopId = async (a: TestAccount, place: string) =>
+	(await a.rest<{ id: string }[]>("GET", `trip_stops?select=id&place=eq.${encodeURIComponent(place)}`))[0].id;
+
+/** Un posto da vedere scritto dal database (#378); `null` = da decidere. */
+export const seedSight = (a: TestAccount, tripId: string, stop: string, name: string, at: number | null, rest: Record<string, string | number | boolean> = {}) =>
+	a.rest("POST", "trip_sights", { user_id: a.id, trip_id: tripId, stop_id: stop, name, day: at === null ? null : day(at), ...rest });
+
 /** Un volo scritto dal database: le ore sono quelle del posto, senza fuso. */
 export const seedFlight = (a: TestAccount, tripId: string, from: string, to: string, departs_at: string, arrives_at: string, flight_number: string) => {
 	const end = (name: "from" | "to", place: string) => {
