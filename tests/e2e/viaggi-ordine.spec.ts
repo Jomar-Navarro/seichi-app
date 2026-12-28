@@ -166,7 +166,7 @@ test("le cose da ricordare e i regali restano dove si mettono, col mouse e con l
 	const s = await seedBasic(account);
 	const id = await seedStopsTrip(account, s.accounts.principale, 2, -10);
 	for (const [kind, title] of [["ricordare", "Passaporto"], ["ricordare", "Medicine"], ["ricordare", "Adattatore"], ["regalo", "Tè verde"], ["regalo", "Bacchette"]])
-		await account.rest("POST", "trip_tasks", { user_id: account.id, trip_id: id, kind, title });
+		await account.rest("POST", "trip_tasks", { user_id: account.id, trip_id: id, kind, title, leg: kind === "regalo" ? "ritorno" : null });
 	await login(page, account);
 	await open(page, `/viaggi/${id}/promemoria`);
 	await expectOrder(page, ["Passaporto", "Medicine", "Adattatore", "Tè verde", "Bacchette"]);

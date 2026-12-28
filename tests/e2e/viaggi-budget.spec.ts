@@ -13,9 +13,9 @@ import { seedBasic, seedTrip, todayNoon } from "./support/seed";
  *   b1 · `trip.spent` che somma `amount` e non la mia parte: cade il primo test su 880;
  *   b2 · `allowance()` che divide per i giorni meno uno: cade su «al giorno»;
  *   b3 · `spendingScale()` che ignora i limiti: cade sulla tacca;
- *   b4 · `setTripTaskDone` rifiutata e nessun `setError`: cade «una spunta rifiutata»;
+ *   b4 · `useInstantChange()` rifiutata e nessun `setError`: cade «una spunta rifiutata»;
  *   b5 · `before` sempre falso in `TripDetailClient`: cade «prima di partire»;
- *   b6 · `undo()` senza `setFailed`: cade «ciò che il server rifiuta»;
+ *   b6 · `send()` senza `lost`: cade «ciò che il server rifiuta»;
  *   b7 · `trip.closed ? trip.start_date` tolto da `TripSpending`: cade «chiuso senza ritorno»;
  *   b8 · `done()` solo senza errori in `saveTrip()`: cade «salvato il viaggio ma non il budget»;
  *   b9 · `hasComparison()` che conta tutte le righe, o sempre vera: cade «una categoria sola»;
@@ -116,16 +116,17 @@ test("prima di partire si scrivono le cose da ricordare e i regali, uno dopo l'a
 	await expect(remember).toHaveValue("");
 	await remember.fill("Adattatore");
 	await page.keyboard.press("Enter");
-	await page.getByRole("textbox", { name: "Aggiungi un regalo" }).filter({ visible: true }).fill("Caffè in grani");
+	await page.getByRole("textbox", { name: "Aggiungi un regalo per l'andata" }).filter({ visible: true }).fill("Caffè in grani");
 	await visible(page, "button", "Aggiungi").click();
 	await expect(visible(page, "checkbox", "Caffè in grani")).toBeVisible();
 	await visible(page, "checkbox", "Passaporto").click();
 	await expect(visible(page, "checkbox", "Passaporto")).toBeChecked();
 
-	// A chi va il regalo, dal suo pannello.
+	// A chi va il regalo, dal suo pannello: un nome scritto e non confermato vale.
 	await visible(page, "button", "Caffè in grani").click();
 	const gift = sheet(page, "Regalo");
-	await gift.getByLabel("Per chi").fill("Yuki");
+	await gift.getByRole("button", { name: "Aggiungi un nome" }).click();
+	await gift.getByLabel("Nome", { exact: true }).fill("Yuki");
 	await gift.getByRole("button", { name: "Salva modifiche" }).click();
 	await expect(gift).toHaveCount(0);
 	await expect(page.getByText("Per Yuki").filter({ visible: true })).toBeVisible();
