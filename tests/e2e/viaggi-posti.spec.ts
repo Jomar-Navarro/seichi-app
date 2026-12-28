@@ -15,7 +15,7 @@ import { day, seedSight, seedStop, seedStopsTrip, stopId } from "./support/stops
  *   p2 · `sendSight()` che mette in cima: cade «si scrivono», sull'ordine del giorno;
  *   p3 · `visit_time` tolto da `saveTripSight()`: cade «dal suo pannello»;
  *   p4 · `focusAfter()` tolto da «Rimetti»: cade «dal suo pannello», sul fuoco;
- *   p5 · `first` ignorato da `useSortable`: cade «si trascinano», sopra «Da decidere»;
+ *   p5 · `first` a zero in `TripSightsOrder`: cade «si trascinano», su «lascialo qui» sopra il primo titolo;
  *   p6 · `canTick()` sempre vero: cadono «in viaggio» e «chiuso»;
  *   p7 · il pannello di un posto dentro la sezione di oggi: cade «in viaggio», che lo perde;
  *   p8 · `lost` tolto da `useSightActions()`: cade «rifiutato»;
@@ -184,6 +184,7 @@ test("si trascinano da un giorno all'altro, e con le frecce si sente dove finisc
 	await page.mouse.move(x, first.y + first.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(x, first.y - 120, { steps: 6 });
+	await expect(order.getByText("lascialo qui").filter({ visible: true }), "tenuto lassù, resta sotto il primo titolo").toHaveCount(1);
 	await page.mouse.up();
 	await expect(order.locator("[data-sort-row]").first()).toContainText("Da decidere");
 	await grip(page, "Ginza").press("ArrowUp");
