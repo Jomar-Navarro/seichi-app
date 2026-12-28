@@ -325,6 +325,29 @@ export type Database = {
 				Relationships: [
 				];
 			};
+			"gift_people": {
+				Row: {
+					"created_at": string;
+					"id": string;
+					"name": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"created_at"?: string;
+					"id"?: string;
+					"name": string;
+					"user_id": string;
+				};
+				Update: {
+					"created_at"?: string;
+					"id"?: string;
+					"name"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+				];
+			};
 			"imports": {
 				Row: {
 					"account_id": string;
@@ -1212,6 +1235,7 @@ export type Database = {
 					"due_date": string | null;
 					"id": string;
 					"kind": string;
+					"leg": string | null;
 					"person": string | null;
 					"position": number | null;
 					"title": string;
@@ -1225,6 +1249,7 @@ export type Database = {
 					"due_date"?: string | null;
 					"id"?: string;
 					"kind": string;
+					"leg"?: string | null;
 					"person"?: string | null;
 					"position"?: number | null;
 					"title": string;
@@ -1237,6 +1262,7 @@ export type Database = {
 					"due_date"?: string | null;
 					"id"?: string;
 					"kind"?: string;
+					"leg"?: string | null;
 					"person"?: string | null;
 					"position"?: number | null;
 					"title"?: string;
