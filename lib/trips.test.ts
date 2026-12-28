@@ -10,6 +10,7 @@ import {
 	likelyTripTwins,
 	pickCurrency,
 	proposeAmount,
+	samePerson,
 	settleUp,
 	TASK_LISTS,
 	taskList,
@@ -328,6 +329,14 @@ describe("likelyTripTwins — l'estratto conto che riporta una spesa di viaggio"
 		const later = { ...dinner, date: "2026-11-06T11:00:00" };
 		expect(twins([out("2026-11-06"), out("2026-11-03")], [dinner, later]).sort()).toEqual([0, 1]);
 		expect(twins([out("2026-11-06"), out("2026-11-03")], [later, dinner]).sort()).toEqual([0, 1]);
+	});
+});
+
+describe("samePerson — un nome scritto in due modi (#372)", () => {
+	it("le maiuscole non fanno un'altra persona, gli accenti sì", () => {
+		expect(samePerson("Nonna Rosa", "nonna rosa")).toBe(true);
+		expect(samePerson("ÈVE", "ève")).toBe(true);
+		expect(samePerson("Eve", "Ève")).toBe(false);
 	});
 });
 

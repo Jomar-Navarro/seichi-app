@@ -26,7 +26,12 @@ import { seedStopsTrip } from "./support/stops";
  *   r12 · `isComposing()` tolto dal pannello: cade «dal pannello», sul campo che si chiude;
  *   r13 · chi non è in elenco fra le scelte solo da scelto: cade «dal pannello», su Marco che sparisce;
  *   r14 · `lost` tolto da `useGiftPeople()`: cade «un nome rifiutato»;
- *   r15 · `forgive()` che non fa niente: cade «un nome rifiutato», sull'avviso che resta.
+ *   r15 · `forgive()` che non fa niente: cade «un nome rifiutato», sull'avviso che resta;
+ *   r16 · il campo del nome vuoto che non si chiude tornando alla riga, e `autoFocus` sempre: cade «si scrive nella sua sezione»;
+ *   r17 · `sortTripGift()` che passa da `upsert`: cade «tolto altrove», che lo ricrea;
+ *   r18 · `focusAfter()` che non mette il fuoco: cadono «smistare», «dal pannello» e «tolta una persona»;
+ *   r19 · chi è tolto dall'elenco che resta scelto: cade «tolta una persona»;
+ *   r20 · le righe con la maniglia anche a viaggio chiuso (`readOnly` ignorato da `TaskRow`): cade «chiuso».
  */
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 const group = (page: Page, name: string) => page.getByRole("group", { name, exact: true }).filter({ visible: true });
@@ -87,6 +92,11 @@ test("un regalo si scrive nella sua sezione, e il nome di chi lo riceve si mette
 	await expect(names).toHaveCount(0);
 	const out = group(page, "Per l'andata").getByRole("group", { name: "Per chi" }).getByRole("button", { name: "Yuki" });
 	await expect(out).toHaveAttribute("aria-pressed", "false");
+	// Un campo del nome lasciato vuoto non si riprende il fuoco: ciò che si scrive dopo è un regalo.
+	await group(page, "Per l'andata").getByRole("button", { name: "Aggiungi un nome" }).click();
+	await field(page, "il ritorno").click();
+	await field(page, "l'andata").click();
+	await expect(field(page, "l'andata")).toBeFocused();
 	await out.click();
 	await page.keyboard.type("Caffè in grani");
 	await page.keyboard.press("Enter");
@@ -130,6 +140,7 @@ test("i regali scritti prima si smistano con un tocco, e i conteggi li seguono",
 	await expect(unsorted.getByRole("button", { name: /^Sposta/ })).toHaveCount(0);
 	await unsorted.getByRole("button", { name: "Ventaglio: per l'andata" }).click();
 	await expect(said(page)).toHaveText("Ventaglio: per l'andata");
+	await expect(unsorted.getByRole("checkbox", { name: "Biscotti" }), "il fuoco passa al prossimo").toBeFocused();
 	await expectGifts(page, "Per l'andata", ["Cioccolatini", "Olio", "Ventaglio"], "in fondo, non al posto che aveva");
 
 	// L'ultimo, rifiutato: il gruppo torna, e dice perché.
@@ -142,6 +153,7 @@ test("i regali scritti prima si smistano con un tocco, e i conteggi li seguono",
 	await unsorted.getByRole("button", { name: "Biscotti: per il ritorno" }).click();
 	await expectGifts(page, "Per il ritorno", ["Biscotti"]);
 	await expect(unsorted).toHaveCount(0);
+	await expect(page.getByRole("checkbox", { name: "Biscotti" }), "smistato l'ultimo, il fuoco lo segue").toBeFocused();
 
 	await page.reload();
 	await expectGifts(page, "Per l'andata", ["Cioccolatini", "Olio", "Ventaglio"], "riaprendo");
@@ -150,6 +162,19 @@ test("i regali scritti prima si smistano con un tocco, e i conteggi li seguono",
 	await expect(row("Regali per l'andata")).toContainText("1 su 3");
 	await expect(row("Regali per il ritorno")).toContainText("0 su 1");
 	await expect(row("Regali da smistare")).toHaveCount(0);
+});
+
+test("un regalo tolto altrove non torna, smistandolo da una pagina rimasta aperta", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -10);
+	await seedGift(account, id, "Biscotti", { person: "Yuki" });
+	await seedGift(account, id, "Olio", { leg: "andata" });
+	await login(page, account);
+	await open(page, `/viaggi/${id}/promemoria`);
+	await account.rest("DELETE", "trip_tasks?title=eq.Biscotti");
+	await page.getByRole("button", { name: "Biscotti: per l'andata" }).click();
+	await expect(page.getByRole("alert").filter({ hasText: "Non è stato possibile salvare" })).toBeVisible();
+	expect(await saved(account)).toEqual([{ title: "Olio", leg: "andata", person: null, done: false }]);
 });
 
 test("dal pannello un regalo passa dall'andata al ritorno, e cambia persona", async ({ page, account }) => {
@@ -174,6 +199,11 @@ test("dal pannello un regalo passa dall'andata al ritorno, e cambia persona", as
 	await gift.getByRole("button", { name: "Ada" }).click();
 	await expect(gift.getByRole("button", { name: "Ada" })).toHaveAttribute("aria-pressed", "true");
 	await expect(name).toHaveCount(0);
+	// Confermato con Invio il campo se ne va, e il fuoco passa al nome scelto.
+	await gift.getByRole("button", { name: "Aggiungi un nome" }).click();
+	await name.fill("ada");
+	await page.keyboard.press("Enter");
+	await expect(gift.getByRole("button", { name: "Ada" })).toBeFocused();
 	// Toccato un altro nome, a Marco si può ancora tornare.
 	await expect(gift.getByRole("button", { name: "Marco" })).toHaveAttribute("aria-pressed", "false");
 	await expect(gift.getByRole("button", { name: "Andata" })).toHaveAttribute("aria-pressed", "true");
@@ -181,6 +211,7 @@ test("dal pannello un regalo passa dall'andata al ritorno, e cambia persona", as
 	await gift.getByRole("button", { name: "Salva modifiche" }).click();
 	await expect(gift).toHaveCount(0);
 	await expectGifts(page, "Per il ritorno", ["Ventaglio", "Bacchette", "Tè verde"], "in fondo, non al posto che aveva");
+	await expect(group(page, "Per l'andata")).toBeVisible();
 	await expectGifts(page, "Per l'andata", []);
 	expect((await saved(account)).at(0)).toEqual({ title: "Bacchette", leg: "ritorno", person: null, done: false });
 	expect((await saved(account)).at(1)).toEqual({ title: "Tè verde", leg: "ritorno", person: "Ada", done: true });
@@ -195,11 +226,16 @@ test("tolta una persona i suoi regali tengono il nome, e l'elenco è lo stesso i
 	await seedGift(account, id, "Tè verde", { leg: "ritorno", person: "Ada" });
 	await login(page, account);
 	await open(page, `/viaggi/${id}/promemoria`);
+	await field(page, "l'andata").click();
+	const names = page.getByRole("group", { name: "Per chi" }).filter({ visible: true }).getByRole("button");
+	await names.filter({ hasText: "Ada" }).click();
+	await expect(names.filter({ hasText: "Ada" })).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: "Persone" }).click();
 	const people = sheet(page, "A chi fai i regali");
 	await people.getByRole("button", { name: "Togli Ada" }).click();
 	await expect(said(page)).toHaveText("Nome tolto: Ada.");
 	await expect(people.getByRole("button", { name: "Togli Ada" })).toHaveCount(0);
+	await expect(people.getByRole("button", { name: "Aggiungi un nome" }), "tolto l'ultimo della fila, il fuoco va al comando dopo").toBeFocused();
 	// Lo stesso nome scritto in un altro modo non fa un'altra persona.
 	const add = people.getByRole("textbox", { name: "Un altro nome" });
 	for (const name of ["yuki", "Nonna Rosa"]) {
@@ -211,10 +247,11 @@ test("tolta una persona i suoi regali tengono il nome, e l'elenco è lo stesso i
 	await expect.poll(async () => account.rest("GET", "gift_people?select=name&order=created_at")).toEqual([{ name: "Yuki" }, { name: "Nonna Rosa" }]);
 	await people.getByRole("button", { name: "Chiudi" }).click();
 	await expect(page.getByRole("button", { name: "Tè verde Per Ada" })).toBeVisible();
+	// Era scelta per il regalo dopo: tolta, non lo è più.
+	await expect(names).toHaveText(["Yuki", "Nonna Rosa", "Nome"]);
 
 	await open(page, `/viaggi/${other}`);
 	await field(page, "l'andata").click();
-	const names = page.getByRole("group", { name: "Per chi" }).filter({ visible: true }).getByRole("button");
 	await expect(names).toHaveText(["Yuki", "Nonna Rosa", "Nome"]);
 });
 
@@ -254,6 +291,7 @@ test("un nome rifiutato si riprova, e l'avviso di uno troppo lungo se ne va camb
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: "Yuki", exact: true })).toBeVisible();
 	await expect(alert).toHaveCount(0);
+	await expect(field(page, "il ritorno")).toBeFocused();
 
 	const works = await refuse(page, `/viaggi/${id}/promemoria`);
 	await page.getByRole("button", { name: "Persone" }).click();
@@ -276,10 +314,11 @@ test("a viaggio chiuso i regali si leggono soltanto", async ({ page, account }) 
 	await seedPeople(account, "Yuki");
 	await seedGift(account, id, "Biscotti", { person: "Yuki" });
 	await seedGift(account, id, "Tè verde", { leg: "ritorno", person: "Yuki" });
+	await seedGift(account, id, "Ventaglio", { leg: "ritorno" });
 	await account.rest("POST", "rpc/close_trip", { p_trip_id: id, p_closed: true });
 	await login(page, account);
 	await open(page, `/viaggi/${id}`);
-	await expect(page.getByRole("link", { name: /^Regali/ })).toHaveText([/^Regali da smistare0 su 1/, /^Regali per il ritorno0 su 1/]);
+	await expect(page.getByRole("link", { name: /^Regali/ })).toHaveText([/^Regali da smistare0 su 1/, /^Regali per il ritorno0 su 2/]);
 	await page.getByRole("link", { name: /^Regali per il ritorno/ }).click();
 	await expect(group(page, "Per il ritorno").getByText("Tè verde")).toBeVisible();
 	await expect(group(page, "Da smistare").getByText("Per Yuki")).toBeVisible();
@@ -292,6 +331,6 @@ test("a viaggio chiuso i regali si leggono soltanto", async ({ page, account }) 
 	await account.rest("POST", "rpc/close_trip", { p_trip_id: id, p_closed: false });
 	await page.reload();
 	await expect(page.getByRole("textbox")).toHaveCount(3);
-	await expect(page.getByRole("checkbox")).toHaveCount(2);
-	await expect(commands).toHaveCount(3);
+	await expect(page.getByRole("checkbox")).toHaveCount(3);
+	await expect(commands).toHaveCount(5);
 });
