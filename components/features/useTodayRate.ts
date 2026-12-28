@@ -35,7 +35,8 @@ export function useTodayRate(currency: string, home: string, needed: boolean, cl
 		const before = asked.current.get(currency);
 		if (!needed || (before !== undefined && !(missing && before !== clock))) return;
 		asked.current.set(currency, clock);
-		const arrive = (rate: number | null) => setRates((prev) => ({ ...prev, [currency]: rate }));
+		// Due richieste possono essere in viaggio insieme: quella andata male non toglie il cambio dell'altra.
+		const arrive = (rate: number | null) => setRates((prev) => ({ ...prev, [currency]: rate ?? prev[currency] ?? null }));
 		const patience = AbortSignal.timeout(PATIENCE_MS);
 		askTodayRate(currency, home, patience).then(arrive, (error: unknown) => {
 			// Una rete lenta non è un guasto, e quelli del servizio li registra già il server.

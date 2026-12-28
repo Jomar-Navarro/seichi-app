@@ -23,9 +23,12 @@ di oggi solo se manca; e sotto, da dove viene.
 
 `currencyHere()` parte dal paese dove si è (`whereNow()`), non dal viaggio:
 
-- in volo vale il paese d'arrivo. In aeroporto, prima di uno scalo, quello dello scalo: lì si compra
-  adesso. Partendo da casa no, perché lì si spende la mia valuta e non c'è niente da tradurre;
-- prima di partire, dopo, o in una tappa senza un punto sulla mappa, quella del viaggio;
+- in volo vale il paese d'arrivo. Durante uno scalo quello dello scalo: lì si compra adesso. Se però lì
+  si spende la mia valuta, come partendo da casa, vale già quello dove si va;
+- atterrati senza una tappa si è ancora lì: di solito è casa, la sera del ritorno, e la riga non c'è;
+- passando il cambio di data non si sa se si deve partire o si è arrivati: vale come in volo, come nel
+  resto del viaggio;
+- prima di partire, fra due tappe, o in una senza un punto sulla mappa, quella del viaggio;
 - in un paese con più valute vince quella già spesa, poi quella del viaggio, la mia, la sua;
 - se è la mia, o Seichi non la scrive (il dinaro giordano ha tre decimali), la riga non c'è.
 
@@ -35,12 +38,19 @@ di oggi solo se manca; e sotto, da dove viene.
   converte» resta vero per i soldi segnati.
 - **Si parte da ciò che resta, non dai 53,33**, che sono già arrotondati. Per difetto anche qui, e con un
   margine sul virgola mobile: 8.000 esatti uscivano 7.999.
-- **Un rimborso non dà un cambio**: è sempre nella mia valuta.
+- **Un rimborso non dà un cambio**: è sempre nella mia valuta. Nemmeno una voce sotto i 50 centesimi:
+  1.000 rupie segnate € 0,06 sono un cambio sbagliato fino all'8%, moltiplicato per tutto ciò che resta.
+  Vale la voce prima, che si legge ancora «come l'ultima spesa», o il cambio di oggi. Nel pannello della
+  spesa la soglia non c'è: lì l'errore resta di una spesa.
+- **Un cambio non arrivato si richiede tornando all'app**, non prima. Il pannello della spesa ripartiva
+  da capo a ogni apertura; il vetro resta a schermo, e la rete debole di un momento gli toglieva la riga
+  fino a domani.
 - **Il cambio di oggi si chiede aprendo il viaggio**, ma solo con un budget, un ritorno, e nessuna voce in
   quella valuta. È una richiesta in più allo stesso servizio, con le stesse due valute e lo stesso giorno
   (`fase-viaggi-cambio-di-oggi`).
 - **Finché può arrivare la riga tiene il posto, invisibile.** Vale anche per il primo disegno, quando il
   server non sa che giorno è per chi guarda. Se non arriva si chiude, senza un errore: gli euro bastano.
+  Misurato da 360 in su con yen, won, rupie e dong; a 320 il cambio va a capo quando arriva, e il vetro cresce.
 - **Le parole sono quelle del pannello della spesa**: «come l'ultima spesa», «come l'ultimo cambio»,
   «cambio di oggi». In inglese a 390 vanno su tre righe: accettato, perché ci sono fin dall'inizio.
 

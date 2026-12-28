@@ -15,11 +15,15 @@ import { day, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   d3 · la riga che non aspetta (`rate === null` da solo): cade «il vetro non cresce»;
  *   d4 · la riga tolta finché non si sa il giorno del browser: cade «il vetro non cresce»;
  *   d5 · `todayRate === null` tolto: cade «se il cambio non arriva»;
- *   d6 · la valuta sempre quella del viaggio: cadono «in un altro paese» e «dove si spende la mia valuta».
+ *   d6 · la valuta sempre quella del viaggio: cadono «in un altro paese» e «dove si spende la mia valuta»;
+ *   d7 · un cambio non arrivato che non si richiede: cade «tornando all'app».
  */
 const glass = (page: Page) => page.getByRole("region", { name: "Puoi ancora spendere", exact: true }).filter({ visible: true });
 const flat = (text: string) => text.replace(/\s+/g, " ");
 const reads = (page: Page) => expect.poll(async () => flat(await glass(page).innerText()));
+
+/** Mezzogiorno del giorno da cui si contano gli altri: intorno a mezzanotte il browser ne avrebbe un altro. */
+test.beforeEach(({ page }) => page.clock.setFixedTime(new Date(`${day(0)}T12:00:00`)));
 
 const budget = (a: TestAccount, trip: string) =>
 	a.rest("POST", "rpc/save_trip_plan_row", { p_trip_id: trip, p_id: randomUUID(), p_side: "soldi", p_amount: 900, p_per_day: false, p_category_id: null, p_label: "Budget" });
@@ -120,6 +124,31 @@ test("se il cambio non arriva resta la cifra in euro, senza un errore", async ({
 	await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
 });
 
+test("un cambio che non è arrivato si richiede tornando all'app", async ({ page, account }) => {
+	const trip = await inJapan(account);
+	await login(page, account);
+	const asked = ratesFromPage(page);
+	const rates: Record<string, number> = {};
+	await answerRates(page, rates);
+	await open(page, `/viaggi/${trip}`);
+	await expect(glass(page).getByText("circa")).toHaveCount(0);
+	expect(asked).toHaveLength(1);
+
+	const back = (minutes: number) =>
+		page.clock
+			.setFixedTime(new Date(new Date(`${day(0)}T12:00:00`).getTime() + minutes * 60_000))
+			.then(() => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))));
+	rates.JPY = 0.00625;
+	await back(5);
+	await reads(page).toMatch(/€ 180,00 1 € = 160 JPY cambio di oggi circa JPY 28\.800$/);
+	// Arrivato, non si richiede più: la cifra non cambia sotto gli occhi.
+	rates.JPY = 0.005;
+	await back(10);
+	await page.waitForTimeout(500);
+	expect(asked).toHaveLength(2);
+	await expect(glass(page)).toContainText("1 € = 160 JPY");
+});
+
 test("in un altro paese la valuta è la sua, dal giorno della tappa", async ({ page, account }) => {
 	const trip = await inJapan(account);
 	await seedStop(account, trip, "Tokyo", 3, -1, POINT.tokyo);
@@ -142,6 +171,8 @@ test("dove si spende la mia valuta non compare niente, e non si chiede niente", 
 	const asked = ratesFromPage(page);
 	await answerRates(page, { JPY: 0.00625 });
 	await open(page, `/viaggi/${trip}`);
+	await expect(glass(page)).toContainText("€ 180,00");
+	await expect(glass(page).getByText("circa"), "nemmeno il posto tenuto").toHaveCount(0);
 	await reads(page).toMatch(/Al giorno, fino al \d+ \p{L}+ € 180,00$/u);
 	expect(asked).toEqual([]);
 

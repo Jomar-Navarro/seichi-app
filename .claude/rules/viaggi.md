@@ -84,9 +84,9 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 10. **La valuta proposta e quelle a un tocco vengono da `currenciesInPlay()`**, mai da un
     rimborso, e «l'ultima» da `lastEntry()`. Perché: un rimborso è nella mia valuta ovunque, e un
     albergo col giorno del check-in resterebbe il primo fino ad allora.
-11. **Il cambio di oggi è l'ultimo gradino di `proposeAmount()`**: si chiede solo se non c'è un
-    contante né una voce col suo prezzo, non si salva, e ciò che si scrive a mano vince anche se
-    arriva dopo. Perché: è un cambio di riferimento, non ciò che si è pagato.
+11. **Il cambio di oggi è l'ultimo gradino**, in `proposeAmount()` e nel vetro (`lastRate()`): si
+    chiede solo se niente di segnato dà un cambio, non si salva, e ciò che si scrive a mano vince
+    anche se arriva dopo. Perché: è un cambio di riferimento, non ciò che si è pagato.
 12. ⚠️ **Al servizio dei cambi vanno due valute dei nostri elenchi e un giorno, dal server**: mai un
     importo, il viaggio, l'indirizzo di chi chiede. Una richiesta diversa entra in
     `viaggi-cambio.spec.ts`, che la legge intera, e nell'inventario dei dati (#135).

@@ -36,7 +36,7 @@ function countryNow({ stops, flights }: Place, homeCurrency: string, clock: stri
 	if (here.kind === "stop") return stops[here.index].country;
 	const { from, to, departs_at, arrives_at } = here.flight;
 	// In volo si pensa a dove si atterra. In aeroporto, prima, si è ancora lì: a uno scalo i prezzi sono
-	// i suoi. Se lì si spende la mia valuta, come partendo da casa, non c'è niente da tradurre.
+	// i suoi. Se lì si spende la mia valuta, come partendo da casa, serve di più quella dove si va.
 	const ahead = clock < departs_at && clock < arrives_at;
 	const waiting = ahead && from.country !== null && !BY_COUNTRY.get(from.country)?.includes(homeCurrency);
 	return waiting ? from.country : to.country;
