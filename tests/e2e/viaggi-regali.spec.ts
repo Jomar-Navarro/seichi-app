@@ -21,7 +21,12 @@ import { seedStopsTrip } from "./support/stops";
  *   r7 · `removeGiftPerson()` che non toglie niente: cade «tolta una persona»;
  *   r8 · i comandi anche a viaggio chiuso: cade «chiuso»;
  *   r9 · `preventDefault()` tolto dai nomi: cade «si scrive nella sua sezione», su Invio dopo il tocco;
- *   r10 · `-inset-x-1` anche da ferma in `SortRow`: cade «si scrive nella sua sezione», sul foglio che scivola.
+ *   r10 · `-inset-x-1` anche da ferma in `SortRow`: cade «si scrive nella sua sezione», sul foglio che scivola;
+ *   r11 · `pick: setPerson` senza chiudere il nome a metà: cade «dal pannello», che salva «Ad»;
+ *   r12 · `isComposing()` tolto dal pannello: cade «dal pannello», sul campo che si chiude;
+ *   r13 · chi non è in elenco fra le scelte solo da scelto: cade «dal pannello», su Marco che sparisce;
+ *   r14 · `lost` tolto da `useGiftPeople()`: cade «un nome rifiutato»;
+ *   r15 · `forgive()` che non fa niente: cade «un nome rifiutato», sull'avviso che resta.
  */
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 const group = (page: Page, name: string) => page.getByRole("group", { name, exact: true }).filter({ visible: true });
@@ -160,8 +165,17 @@ test("dal pannello un regalo passa dall'andata al ritorno, e cambia persona", as
 	const gift = sheet(page, "Regalo");
 	// Marco non è in elenco, e il suo regalo lo dice lo stesso.
 	await expect(gift.getByRole("button", { name: "Marco" })).toHaveAttribute("aria-pressed", "true");
+	// Un nome a metà: l'Invio che conferma i caratteri non è per noi, e la scelta fatta dopo vince.
+	await gift.getByRole("button", { name: "Aggiungi un nome" }).click();
+	const name = gift.getByRole("textbox", { name: "Nome" });
+	await name.fill("Ad");
+	await name.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+	await expect(name).toHaveValue("Ad");
 	await gift.getByRole("button", { name: "Ada" }).click();
 	await expect(gift.getByRole("button", { name: "Ada" })).toHaveAttribute("aria-pressed", "true");
+	await expect(name).toHaveCount(0);
+	// Toccato un altro nome, a Marco si può ancora tornare.
+	await expect(gift.getByRole("button", { name: "Marco" })).toHaveAttribute("aria-pressed", "false");
 	await expect(gift.getByRole("button", { name: "Andata" })).toHaveAttribute("aria-pressed", "true");
 	await gift.getByRole("button", { name: "Ritorno" }).click();
 	await gift.getByRole("button", { name: "Salva modifiche" }).click();
@@ -170,6 +184,7 @@ test("dal pannello un regalo passa dall'andata al ritorno, e cambia persona", as
 	await expectGifts(page, "Per l'andata", []);
 	expect((await saved(account)).at(0)).toEqual({ title: "Bacchette", leg: "ritorno", person: null, done: false });
 	expect((await saved(account)).at(1)).toEqual({ title: "Tè verde", leg: "ritorno", person: "Ada", done: true });
+	expect(await account.rest("GET", "gift_people?select=name&order=created_at")).toEqual([{ name: "Yuki" }, { name: "Ada" }]);
 });
 
 test("tolta una persona i suoi regali tengono il nome, e l'elenco è lo stesso in ogni viaggio", async ({ page, account }) => {
@@ -221,6 +236,38 @@ test("un regalo rifiutato resta a schermo, e riparte con la sua sezione e la sua
 	await page.getByRole("button", { name: "Riprova" }).click();
 	await expectGifts(page, "Per il ritorno", ["Tè verde"]);
 	await expect.poll(() => saved(account)).toEqual([{ title: "Tè verde", leg: "ritorno", person: "Yuki", done: false }]);
+});
+
+test("un nome rifiutato si riprova, e l'avviso di uno troppo lungo se ne va cambiando scelta", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, 2, -10);
+	await seedPeople(account, "Yuki");
+	await login(page, account);
+	await open(page, `/viaggi/${id}/promemoria`);
+	await field(page, "il ritorno").click();
+	await page.getByRole("button", { name: "Aggiungi un nome" }).click();
+	const name = page.getByRole("textbox", { name: "Aggiungi un nome" });
+	await name.fill("N".repeat(51));
+	await page.keyboard.press("Enter");
+	const alert = page.getByRole("alert").filter({ hasText: "50" });
+	await expect(alert).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: "Yuki", exact: true })).toBeVisible();
+	await expect(alert).toHaveCount(0);
+
+	const works = await refuse(page, `/viaggi/${id}/promemoria`);
+	await page.getByRole("button", { name: "Persone" }).click();
+	const people = sheet(page, "A chi fai i regali");
+	const add = people.getByRole("textbox", { name: "Un altro nome" });
+	for (const person of ["Ada", "Nonna Rosa"]) {
+		await add.fill(person);
+		await page.keyboard.press("Enter");
+	}
+	await expect(people.getByText("Non salvati: Ada, Nonna Rosa")).toBeVisible();
+	await works();
+	await people.getByRole("button", { name: "Riprova" }).click();
+	await expect.poll(async () => ((await account.rest("GET", "gift_people?select=name")) as { name: string }[]).map((row) => row.name).sort()).toEqual(["Ada", "Nonna Rosa", "Yuki"]);
+	await expect(people.getByText(/Non salvati/)).toHaveCount(0);
 });
 
 test("a viaggio chiuso i regali si leggono soltanto", async ({ page, account }) => {
