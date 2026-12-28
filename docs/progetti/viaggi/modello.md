@@ -276,7 +276,7 @@ persona. Le tappe sono della #319 (`20261128_trip_stops.sql`), il mezzo della #3
 (`20261129_trip_stop_mode.sql`), il punto sulla mappa della #320
 (`20261130_trip_stop_point.sql`), i voli della #340 (`20261201_trip_flights.sql`), l'ordine scelto
 trascinando della #345 (`20261202_trip_order.sql`), il verso dei regali e le persone a cui si fanno della
-#372 (`20261203_trip_gifts.sql`).
+#372 (`20261203_trip_gifts.sql`), i posti da vedere della #378 (`20261204_trip_sights.sql`).
 
 ```sql
 trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
@@ -291,6 +291,11 @@ trip_flights   id, user_id, trip_id, created_at,
                to_place varchar(80), to_latitude, to_longitude, to_country,
                departs_at timestamp, arrives_at timestamp,  -- senza fuso: le ore del posto
                flight_number varchar(10) null, notes varchar(1000) null
+
+trip_sights    id, user_id, trip_id, stop_id, name varchar(120),
+               day date null,          -- uno di quelli della tappa; NULL = da decidere
+               visit_time time(0) null, notes varchar(1000) null, seen boolean, created_at,
+               position integer null   -- come trip_tasks
 
 trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
                title varchar(120), person varchar(50) null, due_date date null,
@@ -315,6 +320,9 @@ gift_people    id, user_id, name varchar(50), created_at  -- unico per utente, m
 - **`gift_people` è dell'account, non di un viaggio**, e non è `trip_people`: chi riceve un regalo non
   divide le spese. Il regalo tiene il testo del nome, senza chiave esterna: togliere una persona
   dall'elenco non cambia ciò che è già scritto.
+- **Un posto** (#378) è di una tappa, e se ne va con lei. Il suo giorno segue la tappa: se si sposta, si
+  sposta; se si accorcia da un capo resta dov'è, o torna da decidere quando il giorno non c'è più. L'ora
+  non mette in ordine.
 - **Un volo** (#340) non è legato a una tappa: il suo posto lo dicono le date. **Lo scalo** non si
   scrive: sono due voli di seguito dallo stesso posto, a meno di 24 ore. L'arrivo può venire prima
   della partenza, sull'orologio: un `check` rifiuta solo ciò che nessun fuso spiega.

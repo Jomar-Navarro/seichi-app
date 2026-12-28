@@ -16,6 +16,7 @@
 > 13-17 del § 8 sono superate.
 > **Tappe e mappa hanno le loro tavole**, approvate da Jomar il 2026-12-23 con l'ingresso
 > **B** (la sezione nella pagina del viaggio): le 20-24 del § 8 sono superate.
+> **I posti da vedere** (#378) hanno un prototipo da usare, approvato da Jomar il 2026-12-28.
 > **Come si muovono**, il mezzo fra due tappe e il 3D: `viaggi-movimento.md`, dal prototipo
 > approvato lo stesso giorno.
 
@@ -52,6 +53,8 @@ Una pagina sola, dall'alto in basso:
 - **Tappe** (#319): quella di oggi e la prossima, con l'alloggio, e «Vedi tutte e 3». Coi voli (#340)
   sotto il titolo c'è il conto, «3 tappe · 4 voli · 2 scali», e fra le righe i voli da prendere. Senza
   tappe né voli una riga, «Aggiungi tappe e voli». **Nei giorni di volo sale subito sotto il vetro.**
+- **Oggi a Tokyo** (#378), sopra le tappe: i posti di oggi da spuntare, e «Vedi tutto». Nel giorno in cui si
+  cambia città ce ne sono due. Se per oggi non c'è niente, la sezione non c'è.
 - **Le tue spese**: una colonna per giorno, con la linea di quanto si può spendere al giorno;
   sotto, le categorie su una scala sola, e il limite come tacca. Se non c'è un'altra
   cifra con cui confrontarla la barra non c'è: sarebbe sempre piena. Toccare una categoria apre il
@@ -198,6 +201,29 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
 - **Una tappa nuova** ha le date già proposte, e una frase che dice da dove vengono.
 - **Vuoto**: «Dove si va?», «Aggiungi la prima tappa» e, sotto, «Aggiungi un volo».
 
+### I posti da vedere (#378)
+
+> Prototipo approvato da Jomar il 2026-12-28, alla quarta versione. Il riferimento che ha dato è Stippl.
+
+- **Ci si arriva dalla tappa**: nel suo pannello la riga «Da vedere», col conto, apre la pagina di quella
+  città. Nell'elenco delle tappe il conto sta sotto l'alloggio: «4 posti da vedere», poi «3 visti su 7».
+- **La pagina è la strada delle tappe, un giorno alla volta**: il sasso col numero del giorno, il giorno della
+  settimana, la data, e sotto cosa succede («Si arriva», «Nara in giornata», «Si parte»). I numeri ripartono
+  da 1 in ogni città. Sotto ogni giorno i suoi posti, un cerchietto l'uno, con la nota e l'ora. La strada
+  finisce nella città dopo.
+- **Da decidere** sta in cima prima di partire: si scrive un posto dopo l'altro, e il giorno si sceglie
+  quando si vuole. In viaggio conta la giornata, e scende sotto i giorni.
+- **Un giorno** è un pannello: i suoi posti, il campo per scriverne altri, e quelli da decidere, che con un
+  tocco finiscono lì.
+- **Un posto** è un pannello che si legge: «Apri in Google Maps», la nota, e «Che giorno», un calendario coi
+  soli giorni in cui si è lì. «Modifica» per il nome, l'ora e la nota; l'ora è facoltativa.
+- **«Riordina»** mette i giorni e i posti in un elenco solo: un posto prende il giorno che ha sopra, e mentre
+  lo si tiene quel giorno dice «lascialo qui».
+- **In viaggio** i posti fino a oggi hanno una casella. Quelli visti nei giorni passati tornano un
+  cerchietto, pieno, che si può ancora toccare.
+- **Una gita** ha un giorno solo: niente «Da decidere», niente calendario.
+- **A viaggio chiuso** si legge: solo i giorni in cui c'è qualcosa, e in fondo «Senza un giorno».
+
 ### I voli e gli scali (#340)
 
 > Mockup approvato da Jomar il 2026-12-24, con una sua correzione: nei giorni di volo prima il
@@ -308,6 +334,7 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
 | siete pari | saldato | si legge senza sapere di contabilità |
 | annotata, da confermare | bozza, in sospeso | dice che non è ancora una spesa, e cosa resta da fare |
 | Spese (la mia parte) | spese totali | regola del glossario |
+| posto, da vedere | attività, attrazione, tappa | è quello che si dice; una tappa è dove si dorme |
 | volo, scalo | tratta, connessione, stopover | è la parola del biglietto; uno scalo non è una tappa |
 
 L'inglese nasce insieme all'italiano. I nomi dei partecipanti entrano in frasi

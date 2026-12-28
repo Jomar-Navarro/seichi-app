@@ -79,6 +79,8 @@ gift_people      id, user_id, name (unico per utente, senza distinguere le maius
 trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival_mode (il mezzo;
                  NULL = non detto), arrival, notes, latitude + longitude (insieme o NULL = non è
                  sulla mappa), country: l'ordine è quello delle date, non c'è una position
+trip_sights      id, user_id, trip_id, stop_id, name, day (uno di quelli della tappa; NULL = da
+                 decidere), visit_time (non mette in ordine), notes, seen, position (come trip_tasks)
 trip_flights     id, user_id, trip_id, from_place + to_place, coi loro punti e paesi, departs_at +
                  arrives_at (timestamp SENZA fuso: le ore del posto), flight_number, notes: non è
                  legato a una tappa, e lo scalo non si scrive
@@ -102,6 +104,7 @@ rate_events      id, user_id, action (receipt|import|export|avatar|archive) — 
   `delete_trip()`: l'unica via per scrivere un viaggio; `save_trip_plan_row()` il suo
   budget. `trip_positions` (vista, `security_invoker`): chi ha pagato, chi deve.
 - `order_trip_tasks()` e `move_trip_stops()`: un ordine scelto trascinando, scritto tutto o niente.
+  `arrange_trip_sights()` scrive l'ordine dei posti di una tappa, e il giorno di uno solo.
 
 ## Le invarianti che il database impone
 
@@ -124,7 +127,8 @@ L'app ci conta.
   (`SR412`); chiuso solo da pari (`SR411`), e chiuso non si tocca (`SR410`); con un
   viaggio aperto la valuta del profilo non cambia (`SR413`). `move_trip_stops()` vuole tutte
   le tappe del viaggio, e si ferma se una non ha più i giorni che si vedevano, o ne manca una (`SR409`);
-  lo stesso ordine mandato due volte passa, perché la prima risposta può essersi persa.
+  lo stesso ordine mandato due volte passa, perché la prima risposta può essersi persa. Un posto sta in
+  un giorno della sua tappa (`SR414`), e se la tappa si sposta la segue: un giorno che non c'è più torna NULL.
 - **Deduplica**: `transactions` è unica su `(user_id, import_key)`, con i NULL
   distinti; `budgets` è unica con `NULLS NOT DISTINCT`.
 
