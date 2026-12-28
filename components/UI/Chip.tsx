@@ -90,9 +90,9 @@ export function moveInRadioGroup(e: KeyboardEvent<HTMLDivElement>) {
  * margine ai lati, ripresi con un margine negativo, perché il contorno del
  * fuoco del primo e dell'ultimo chip non venga tagliato.
  *
- * Una scelta esclusiva (`radiogroup`) si apre sul chip scelto: aprendo un
- * abbonamento il suo tipo, l'ultimo della riga, stava fuori dal bordo, e
- * sembrava che nessuno fosse scelto (#147).
+ * Una scelta esclusiva (`radiogroup`, o `group` di `aria-pressed` se può anche
+ * mancare) si apre sul chip scelto: aprendo un abbonamento il suo tipo, l'ultimo
+ * della riga, stava fuori dal bordo, e sembrava che nessuno fosse scelto (#147).
  */
 export function ChipRow({
 	children,
@@ -117,7 +117,7 @@ export function ChipRow({
 	const rowRef = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {
 		const row = rowRef.current;
-		const chosen = row?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+		const chosen = row?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"], [role="group"] > [aria-pressed="true"]');
 		const first = row?.firstElementChild;
 		if (!row || !chosen || !(first instanceof HTMLElement)) return;
 		// `scrollLeft` e non `scrollIntoView`, che farebbe scorrere anche il
