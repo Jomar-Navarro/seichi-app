@@ -841,6 +841,7 @@ export const en: Dictionary = {
 			perDayBefore: { one: "A day, for {n} day", other: "A day, for {n} days" },
 			perDayUntil: "A day, until {date}",
 			perDayLast: "For today, the last day",
+			about: "about",
 			set: "Decide how much to spend",
 			leftShort: "left to spend",
 			overShort: "over budget",

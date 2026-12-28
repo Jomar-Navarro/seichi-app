@@ -1236,6 +1236,8 @@ export const it = {
 			perDayBefore: { one: "Al giorno, per {n} giorno", other: "Al giorno, per {n} giorni" },
 			perDayUntil: "Al giorno, fino al {date}",
 			perDayLast: "Per oggi, l'ultimo giorno",
+			/** Prima della stessa cifra nella valuta del posto: «circa JPY 8.533». */
+			about: "circa",
 			set: "Decidi quanto spendere",
 			/** In un elenco di viaggi, sotto la cifra. */
 			leftShort: "ancora da spendere",

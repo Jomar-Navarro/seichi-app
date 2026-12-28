@@ -337,7 +337,7 @@ export default function TripDetailClient({
 			<div className="mt-6 flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:items-start">
 				<div className="flex flex-col gap-8">
 					<div className="flex flex-col gap-3">
-						<TripBudgetCard trip={trip} onSetBudget={() => setPanel({ kind: "trip", budget: true })} />
+						<TripBudgetCard trip={trip} clock={clock} onSetBudget={() => setPanel({ kind: "trip", budget: true })} />
 						{(flying || before) && (
 							<div className={`my-5 flex flex-col gap-8 ${flying ? "" : "lg:hidden"}`}>
 								{flying && <TripStopsSection trip={trip} clock={clock} />}
