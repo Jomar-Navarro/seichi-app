@@ -89,7 +89,8 @@ Se un caso non è coperto, decidi in base al perché. Il dettaglio è nelle rego
    `isStorableAmount()` nelle action.
 2. **La valuta è quella del profilo, per tutto l'account, e Seichi non converte** (#171):
    cambiarla cambia il simbolo, non i numeri. Decide anche i decimali: lo yen non ne ha.
-   Unica eccezione le spese di un viaggio, convertite una volta sola, alla scrittura.
+   Unica eccezione le spese di un viaggio, convertite una volta sola, alla scrittura. Quanto al
+   giorno nella valuta del posto è un'indicazione a schermo, non un importo (`viaggi.md`).
 3. **Un numero mostrato in due posti viene dalla stessa funzione** (`lib/totals.ts`,
    `periodWindow()`). Una differenza di ambito è ammessa solo se la pagina la dichiara («su
    tutti i conti»).

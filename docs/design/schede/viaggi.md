@@ -40,6 +40,11 @@ Una pagina sola, dall'alto in basso:
   giorni». Un comando solo: «Modifica».
 - **Il vetro** (D12): «Puoi ancora spendere», la cifra, la barra con speso e budget, e quanto
   al giorno. Senza budget «Hai speso» e «Decidi quanto spendere».
+  - **Quanto al giorno, nel posto** (#374): sotto gli euro la stessa cifra nella valuta del paese dove
+    si è, «circa **JPY 8.533**», in colonna e con lo stesso peso. Alla sua sinistra, in piccolo e sempre
+    su due righe, il cambio e da dove viene: «1 € = 160 JPY», «come l'ultimo cambio». La valuta si
+    legge solo lì: niente «in yen giapponesi». Dove si spende la mia valuta, o se il cambio non
+    arriva, la riga non c'è.
 - **Contanti** e **Con il gruppo**, una riga l'uno. La prima dice quanti ne restano e segna un
   cambio; la seconda apre i conti («Devi al gruppo», «Per pareggiare») e in fondo ha «Manda il
   riepilogo». Da soli non c'è.

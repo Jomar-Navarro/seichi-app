@@ -201,6 +201,9 @@ categoria. Lo speso non si salva: è la mia parte delle spese.
   giorni sono tutti; senza una data di ritorno non si calcola.
 - Nel caso di prova, con 900,00 di budget: ne restano 640,00, e il 5 novembre sono 53,33 al
   giorno per 12 giorni.
+- Nella valuta del posto (#374) si riparte da ciò che resta, non dai 53,33 già arrotondati, col
+  cambio dell'ultima voce in quella valuta o quello di oggi, e di nuovo per difetto: a 160 yen per
+  euro sono 8.533. Si calcola a schermo e non si salva.
 
 ### Una sola porta per scrivere
 
