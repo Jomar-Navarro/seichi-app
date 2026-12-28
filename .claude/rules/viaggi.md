@@ -10,6 +10,7 @@ paths:
   - "components/UI/StepSheet.tsx"
   - "lib/trips.ts"
   - "lib/trip-money.ts"
+  - "lib/trip-here*.ts"
   - "lib/currency-*.ts"
   - "lib/today-rate*.ts"
   - "lib/trip-summary.ts"
@@ -37,7 +38,7 @@ paths:
 
 Storia: `docs/storia/fase-viaggi-nucleo`, `fase-viaggi-contanti`, `fase-viaggi-cambio-di-oggi`,
 `fase-viaggi-riepilogo`, `issue-344-valuta-per-paese`, `fase-viaggi-budget`, `fase-viaggi-tappe`,
-`fase-viaggi-movimento`, `fase-viaggi-ordine` e `fase-viaggi-senza-rete`. Il contratto sui soldi è
+`fase-viaggi-movimento`, `fase-viaggi-ordine`, `fase-viaggi-senza-rete` e `fase-viaggi-al-giorno`. Il contratto sui soldi è
 `docs/progetti/viaggi/modello.md`, le schermate `docs/design/schede/viaggi.md`. La mappa delle
 tappe ha le sue regole in `mappa.md`, i voli in `voli.md`, le spese annotate senza rete in `pwa.md`.
 
@@ -83,9 +84,9 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 10. **La valuta proposta e quelle a un tocco vengono da `currenciesInPlay()`**, mai da un
     rimborso, e «l'ultima» da `lastEntry()`. Perché: un rimborso è nella mia valuta ovunque, e un
     albergo col giorno del check-in resterebbe il primo fino ad allora.
-11. **Il cambio di oggi è l'ultimo gradino di `proposeAmount()`**: si chiede solo se non c'è un
-    contante né una voce col suo prezzo, non si salva, e ciò che si scrive a mano vince anche se
-    arriva dopo. Perché: è un cambio di riferimento, non ciò che si è pagato.
+11. **Il cambio di oggi è l'ultimo gradino**, in `proposeAmount()` e nel vetro (`lastRate()`): si
+    chiede solo se niente di segnato dà un cambio, non si salva, e ciò che si scrive a mano vince
+    anche se arriva dopo. Perché: è un cambio di riferimento, non ciò che si è pagato.
 12. ⚠️ **Al servizio dei cambi vanno due valute dei nostri elenchi e un giorno, dal server**: mai un
     importo, il viaggio, l'indirizzo di chi chiede. Una richiesta diversa entra in
     `viaggi-cambio.spec.ts`, che la legge intera, e nell'inventario dei dati (#135).
@@ -95,7 +96,8 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 1. **Lo speso di un viaggio è la mia parte** (`trip_positions.owed`), mai ciò che ho pagato.
    Perché: i soldi anticipati per il gruppo tornano, e il budget è di una persona sola.
 2. **I calcoli stanno in `lib/plan.ts`** e nessun risultato si salva. «Al giorno» conta oggi
-   compreso e si arrotonda per difetto, o la somma dei giorni supera il budget.
+   compreso e si arrotonda per difetto, o la somma dei giorni supera il budget. **Nella valuta del
+   posto** (`lib/trip-here.ts`) è un'indicazione: nessun altro numero parte da lì.
 3. **Le barre delle categorie hanno una scala sola, in euro** (`spendingScale()`); il limite è
    una tacca. Perché: con due scale, due spese uguali avevano barre diverse.
 4. **Budget e limiti si scrivono con `save_trip_plan_row()`**; i promemoria direttamente, con
