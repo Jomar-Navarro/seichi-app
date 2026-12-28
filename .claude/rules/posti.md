@@ -21,6 +21,10 @@ tappa (dove si dorme, o si va in giornata), e non è una spesa. A schermo la sez
    database da tutti e due i lati: un giorno di fuori è `SR414`, e spostando la tappa i posti la
    seguono (`follow_stop_days()`). Perché: le date della tappa sono l'unica verità, e un posto in un giorno
    che non c'è non si vedrebbe da nessuna parte.
+   - Spostata vuol dire le stesse notti, o giorni tutti nuovi. Allungata o accorciata, i posti restano nel
+     loro giorno: può esserci un biglietto.
+   - Chi scrive un giorno blocca prima la tappa (`for share`), poi i posti. Perché: due scritture insieme si
+     vedevano a vicenda com'erano prima, e passavano tutte e due.
 2. **Il giorno si legge con `sightDay()`**, mai da `sight.day`. Perché: una gita ha un giorno solo, e lì un
    posto senza giorno è comunque di quello.
 3. **Il numero del giorno riparte da 1 in ogni tappa** (`stopDays()`), e il giorno in cui si cambia città è
@@ -31,13 +35,16 @@ tappa (dove si dorme, o si va in giornata), e non è una spesa. A schermo la sez
    giorno solo di quello spostato. Perché: il giorno degli altri può essere cambiato altrove, e
    rimandarlo lo riporterebbe indietro.
 6. **Si spunta solo fino a oggi** (`canTick()`): domani non si è ancora visto niente. A viaggio chiuso non si
-   spunta più, e la casella torna un cerchietto.
+   spunta più, e la casella torna un cerchietto. Un posto mandato a domani, o rimesso da decidere, perde la
+   spunta, a schermo e nel database. Perché: la casella lì non c'è, e non si potrebbe più togliere.
 7. **Un `SR414` rivalida la pagina** (`sightError()`). Perché: chi lo riceve guarda giorni che non ci sono
    più, e l'errore gli dice di scegliere fra quelli di adesso.
-8. **Un pannello aperto da un gruppo che può svuotarsi sta fuori da quel gruppo** (`TripToday`). Perché:
-   spostato a domani l'ultimo posto di oggi, la sezione se ne va, e portava via il pannello.
-9. **Lo scheletro dell'elenco delle tappe sta in `tappe/(elenco)`**, non in `tappe/`. Perché: da lì
+8. **Un pannello aperto da un gruppo che può svuotarsi sta fuori da quel gruppo** (`TripToday`), e così ciò
+   che non si è salvato. Perché: spostato a domani l'ultimo posto di oggi, la sezione se ne va.
+9. **La città dopo è quella in cui si dorme lasciando questa** (`stopAfter()`), mai la riga che segue. Perché:
+   può esserci in mezzo una gita, e due tappe possono sovrapporsi: «Si torna a casa» era falso.
+10. **Lo scheletro dell'elenco delle tappe sta in `tappe/(elenco)`**, non in `tappe/`. Perché: da lì
    coprirebbe anche la pagina di una città (`movimento.md` 21).
-10. **Un posto scritto di getto e rifiutato si riprova con lo stesso id**, e l'inserimento non riscrive una
+11. **Un posto scritto di getto e rifiutato si riprova con lo stesso id**, e l'inserimento non riscrive una
     riga che c'è già (`ignoreDuplicates`). Perché: se era stato salvato e intanto ha preso un giorno, la
     riprova glielo toglierebbe.

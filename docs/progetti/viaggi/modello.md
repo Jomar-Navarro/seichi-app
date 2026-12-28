@@ -321,7 +321,7 @@ gift_people    id, user_id, name varchar(50), created_at  -- unico per utente, m
   divide le spese. Il regalo tiene il testo del nome, senza chiave esterna: togliere una persona
   dall'elenco non cambia ciò che è già scritto.
 - **Un posto** (#378) è di una tappa, e se ne va con lei. Il suo giorno segue la tappa: se si sposta, si
-  sposta; se si accorcia da un capo resta dov'è, o torna da decidere quando il giorno non c'è più. L'ora
+  sposta; se si allunga o si accorcia resta dov'è, o torna da decidere quando il giorno non c'è più. L'ora
   non mette in ordine.
 - **Un volo** (#340) non è legato a una tappa: il suo posto lo dicono le date. **Lo scalo** non si
   scrive: sono due voli di seguito dallo stesso posto, a meno di 24 ore. L'arrivo può venire prima

@@ -19,7 +19,7 @@ giorni che si passano in quella città.
   in cui ci si sposta è di tutte e due.
 - **L'ora è facoltativa e non mette in ordine.** Serve per un biglietto a orario. L'ordine è quello scelto
   trascinando.
-- **Spostata la tappa, i posti la seguono**; accorciata da un capo, restano nel loro giorno, che può avere un
+- **Spostata la tappa, i posti la seguono**; allungata o accorciata, restano nel loro giorno, che può avere un
   biglietto. Un giorno che non c'è più non butta il posto: torna da decidere. Lo fa il database, perché le
   tappe si spostano anche riordinandole.
 - **Eliminata la tappa, i posti se ne vanno**, e la riga che elimina lo dice prima.
@@ -60,3 +60,23 @@ se era ciò che aveva in mente.
   controllo rimetteva a posto. Ora guarda ciò che si legge mentre lo si tiene.
 - **`viaggi-senza-rete` cadeva circa una volta su due**, da prima: annotava una spesa già salvata mentre la home si
   caricava, e la home, giustamente, la toglieva.
+
+### Trovato dalla revisione
+
+- **La spunta seguiva un posto mandato a domani**: la casella lì non c'è, e la pagina diceva «1 visto su 3» senza
+  dire quale né lasciarlo correggere.
+- **«Si torna a casa» poteva essere falso**: con una gita il giorno della partenza la strada portava alla gita, e
+  da una tappa dentro un'altra il viaggio sembrava finito.
+- **Accorciando una tappa da tutti e due i capi i posti slittavano**, e un biglietto cambiava giorno in silenzio.
+- **Due scritture insieme lasciavano un posto in un giorno che non c'è**, contato e invisibile. Provato con due
+  sessioni vere sul database locale, col blocco e senza: pgTAP ne ha una sola.
+- **Dalla mappa a tutto schermo «Da vedere» aspettava un secondo**, e lasciava nella cronologia una voce di troppo.
+- **Un rifiuto in «Oggi a …» poteva non dirlo nessuno**: l'avviso stava nella sezione che se ne va.
+
+### Collaudo
+
+- `supabase/tests/posti.test.sql` (55 prove) e `lib/trip-sights.test.ts`.
+- `tests/e2e/viaggi-posti.spec.ts`, nove scenari, con le controprove p1–p13 tutte viste rosse; uno in più in
+  `viaggi-mappa`, p49. Il primo tentativo di p13 restava verde: nel giorno in cui si cambia città c'era ancora
+  un'altra sezione a dirlo, e poi la copia del pannello che esce aveva lo stesso testo.
+- Le schermate vere confrontate col prototipo, telefono e computer, scuro e chiaro.
