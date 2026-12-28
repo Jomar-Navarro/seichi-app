@@ -111,6 +111,9 @@ test("si scrivono prima, e il giorno si sceglie dopo: dalla tappa ai suoi giorni
 	await expect(page.getByText("Tocca un giorno per metterci un posto.")).toHaveCount(0);
 
 	// La strada porta alla città dopo, e indietro alle tappe, che dicono quanti sono.
+	// Dopo un salvataggio Next richiede da capo le pagine pronte: toccata in quel momento, Kyoto non ha ancora uno scheletro.
+	await page.reload();
+	await page.waitForLoadState("networkidle");
 	let arrive = () => {};
 	const held = new Promise<void>((resolve) => (arrive = resolve));
 	await page.route(`**/tappe/${kyoto}?_rsc=*`, async (route) => {
