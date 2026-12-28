@@ -60,7 +60,7 @@ export function useTaskActions(tripId: string, change: (change: TaskChange) => v
 
 	return {
 		error,
-		failed,
+		failed: failed.map((task) => task.title),
 		/** Falso se il testo non si può salvare: chi scrive lo tiene nel campo. */
 		add(text: string, about: Pick<TripTask, "kind" | "leg" | "person">): boolean {
 			const title = text.trim();
@@ -108,7 +108,7 @@ export function useTaskSort(tasks: TripTask[], actions: TaskActions) {
 }
 
 /** Cosa non si è salvato, e «Riprova». */
-export function TaskProblems({ actions: { error, failed, retry }, className = "" }: { actions: TaskActions; className?: string }) {
+export function TaskProblems({ actions: { error, failed, retry }, className = "" }: { actions: Pick<TaskActions, "error" | "failed" | "retry">; className?: string }) {
 	const { t } = useI18n();
 	if (!error && failed.length === 0) return null;
 	return (
@@ -120,7 +120,7 @@ export function TaskProblems({ actions: { error, failed, retry }, className = ""
 			)}
 			{failed.length > 0 && (
 				<div className="flex items-center justify-between gap-3">
-					<p className="min-w-0 text-note text-muted break-words">{fill(t.trips.tasks.notSaved, { titles: failed.map((task) => task.title).join(", ") })}</p>
+					<p className="min-w-0 text-note text-muted break-words">{fill(t.trips.tasks.notSaved, { titles: failed.join(", ") })}</p>
 					<TextAction onClick={retry} className="shrink-0">
 						{t.common.retry}
 					</TextAction>

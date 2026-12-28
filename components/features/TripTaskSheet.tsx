@@ -6,6 +6,7 @@ import Button from "@/components/UI/Button";
 import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
 import SegmentedControl from "@/components/UI/SegmentedControl";
+import { isComposing } from "@/lib/composing";
 import { fill } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
 import { TASK_PERSON_MAX, TASK_TITLE_MAX, taskList, type Trip, TRIP_LEGS, type TripLeg, type TripTask } from "@/lib/trips";
@@ -112,7 +113,7 @@ function PersonField({ choice, error }: { choice: GiftPersonChoice; error?: stri
 						autoComplete="off"
 						onChange={(e) => setNaming(e.target.value)}
 						onKeyDown={(e) => {
-							if (e.key !== "Enter") return;
+							if (e.key !== "Enter" || isComposing(e)) return;
 							e.preventDefault();
 							settle();
 						}}

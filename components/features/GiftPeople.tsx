@@ -24,12 +24,30 @@ export function useGiftPeople(saved: GiftPerson[]) {
 	const { t } = useI18n();
 	const [people, change] = useOptimistic(saved, apply);
 	const { error, setError, run } = useInstantChange(change);
+	/** Scritti e rifiutati: restano qui, tutti, finché non si salvano. */
+	const [failed, setFailed] = useState<GiftPerson[]>([]);
+
+	function send(person: GiftPerson) {
+		run({ add: person }, () => addGiftPerson(person), "[regali] persona:", {
+			saved: fill(t.trips.tasks.personAdded, { name: person.name }),
+			lost: () => setFailed((prev) => [...prev, person]),
+		});
+	}
+
 	return {
 		people,
 		error,
+		failed: failed.map((person) => person.name),
+		retry() {
+			setFailed([]);
+			failed.forEach(send);
+		},
+		/** Chi ricomincia a scegliere non legge più l'errore di prima. */
+		forgive: () => setError(null),
 		/** Il nome da usare: quello già in elenco, se c'è. `null` = non si può salvare, e `error` lo dice. */
 		add(text: string): string | null {
 			const name = text.trim();
+			setError(null);
 			if (!name) return null;
 			const known = people.find((person) => samePerson(person.name, name));
 			if (known) return known.name;
@@ -37,8 +55,9 @@ export function useGiftPeople(saved: GiftPerson[]) {
 				setError(fill(t.trips.tasks.titleInvalid, { max: TASK_PERSON_MAX }));
 				return null;
 			}
-			const person = { id: newUuid(), name };
-			run({ add: person }, () => addGiftPerson(person), "[regali] persona:", { saved: fill(t.trips.tasks.personAdded, { name }) });
+			// Riscritto invece di «Riprova»: una volta sola.
+			setFailed((prev) => prev.filter((person) => !samePerson(person.name, name)));
+			send({ id: newUuid(), name });
 			return name;
 		},
 		remove({ id, name }: GiftPerson) {
@@ -52,23 +71,34 @@ export type GiftPeople = ReturnType<typeof useGiftPeople>;
 /** Per chi è un regalo: un nome scelto fra i chip, nessuno, o uno nuovo che si sta scrivendo (`naming`). */
 export function useGiftPerson(people: GiftPeople, initial: string | null) {
 	const [person, setPerson] = useState(initial);
-	const [naming, setNaming] = useState<string | null>(null);
+	const [naming, writeName] = useState<string | null>(null);
+	function setNaming(text: string | null) {
+		people.forgive();
+		writeName(text);
+	}
+	const names = people.people.map(({ name }) => name);
+	// Chi non è più in elenco resta fra le scelte: toccandone un'altra per sbaglio, si deve poter tornare a lui.
+	for (const name of [initial, person]) if (name !== null && !names.some((other) => samePerson(other, name))) names.push(name);
 	return {
-		people,
+		names,
 		person,
 		naming,
-		pick: setPerson,
+		/** L'ultima scelta vince: un nome lasciato a metà non prende il posto di quello toccato dopo. */
+		pick(name: string | null) {
+			setNaming(null);
+			setPerson(name);
+		},
 		setNaming,
 		/** Un nome scritto e non confermato vale: chi salva lo dà per messo. `undefined` = non si può salvare. */
 		settle(): string | null | undefined {
 			if (!naming?.trim()) {
-				setNaming(null);
+				writeName(null);
 				return person;
 			}
 			const name = people.add(naming);
 			if (name === null) return undefined;
 			setPerson(name);
-			setNaming(null);
+			writeName(null);
 			return name;
 		},
 	};
@@ -76,11 +106,9 @@ export function useGiftPerson(people: GiftPeople, initial: string | null) {
 
 export type GiftPersonChoice = ReturnType<typeof useGiftPerson>;
 
-/** I nomi da toccare. Quello scelto si vede anche se nell'elenco non c'è più. */
-export function GiftPersonChips({ choice: { people, person, naming, pick, setNaming } }: { choice: GiftPersonChoice }) {
+/** I nomi da toccare. */
+export function GiftPersonChips({ choice: { names, person, naming, pick, setNaming } }: { choice: GiftPersonChoice }) {
 	const { t } = useI18n();
-	const names = people.people.map(({ name }) => name);
-	if (person !== null && !names.some((name) => samePerson(name, person))) names.push(person);
 	return (
 		<>
 			{names.map((name) => {

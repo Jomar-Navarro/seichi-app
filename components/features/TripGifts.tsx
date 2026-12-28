@@ -5,6 +5,7 @@ import { ChipRow } from "@/components/UI/Chip";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { DividedRows, StoneGroup } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
+import { isComposing } from "@/lib/composing";
 import { fill } from "@/lib/i18n/format";
 import { type TaskList, taskList, type Trip, TRIP_LEGS, type TripLeg, type TripTask } from "@/lib/trips";
 import { GiftPersonChips, type GiftPeople, useGiftPeople, useGiftPerson } from "./GiftPeople";
@@ -211,7 +212,7 @@ function GiftWriter({ leg, actions, people, open, onOpen }: { leg: TripLeg; acti
 								value={naming}
 								onChange={(e) => choice.setNaming(e.target.value)}
 								onKeyDown={(e) => {
-									if (e.key === "Escape") choice.setNaming(null);
+									if (e.key === "Escape" && !isComposing(e)) choice.setNaming(null);
 								}}
 								autoFocus
 								aria-label={t.trips.tasks.newPersonLabel}
@@ -225,11 +226,7 @@ function GiftWriter({ leg, actions, people, open, onOpen }: { leg: TripLeg; acti
 					)}
 				</div>
 			)}
-			{open && people.error && (
-				<p role="alert" className="px-5 pb-1 text-note text-aka-ink">
-					{people.error}
-				</p>
-			)}
+			{open && <TaskProblems actions={people} className="px-5 pb-1" />}
 		</div>
 	);
 }

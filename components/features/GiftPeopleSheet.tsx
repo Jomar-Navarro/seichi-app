@@ -8,6 +8,7 @@ import type { GiftPerson } from "@/lib/trips";
 import { useGiftPeople } from "./GiftPeople";
 import { useI18n } from "./I18nProvider";
 import { TripPanel } from "./TripPieces";
+import { TaskProblems } from "./TripTaskRows";
 
 const ICON_BUTTON =
 	"shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-muted cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground";
@@ -15,7 +16,8 @@ const ICON_BUTTON =
 /** A chi si fanno i regali (#372): da qui si toglie un nome. Un tocco solo, senza conferma: si riscrive in un attimo. */
 export default function GiftPeopleSheet({ saved, onClose }: { saved: GiftPerson[]; onClose: () => void }) {
 	const { t } = useI18n();
-	const { people, error, add, remove } = useGiftPeople(saved);
+	const actions = useGiftPeople(saved);
+	const { people, add, remove } = actions;
 	const [text, setText] = useState("");
 	const input = useRef<HTMLInputElement>(null);
 
@@ -54,11 +56,7 @@ export default function GiftPeopleSheet({ saved, onClose }: { saved: GiftPerson[
 					</form>
 				</StoneGroup>
 			</div>
-			{error && (
-				<p role="alert" className="mt-3 text-note text-aka-ink">
-					{error}
-				</p>
-			)}
+			<TaskProblems actions={actions} className="mt-3" />
 			<p className="mt-3 text-note text-muted">{t.trips.tasks.peopleHint}</p>
 		</TripPanel>
 	);
