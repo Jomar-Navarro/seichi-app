@@ -37,6 +37,9 @@ export function sightDay(stop: Dated, sight: Pick<TripSight, "day">): string | n
 	return nightsOf(stop) === 0 ? stop.start_date : sight.day;
 }
 
+/** «9:30», come si dice, dall'ora del database; vuoto se non è detta. */
+export const sightTime = ({ visit_time }: Pick<TripSight, "visit_time">): string => visit_time?.slice(0, 5).replace(/^0/, "") ?? "";
+
 /** I posti di una tappa, nell'ordine in cui si leggono. */
 export const sightsAt = (sights: readonly TripSight[], stop: Pick<TripStop, "id">): TripSight[] => sights.filter((sight) => sight.stop_id === stop.id);
 

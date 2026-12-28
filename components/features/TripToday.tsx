@@ -1,0 +1,83 @@
+"use client";
+
+import { useId, useOptimistic, useState, type ReactNode } from "react";
+import SectionTitle from "@/components/UI/SectionTitle";
+import { StoneGroup } from "@/components/UI/Surface";
+import TextAction from "@/components/UI/TextAction";
+import { fill } from "@/lib/i18n/format";
+import { applySightChange, sightsAt, sightsToday } from "@/lib/trip-sights";
+import type { Trip } from "@/lib/trips";
+import { useUIStore } from "@/store/useUIStore";
+import { useI18n } from "./I18nProvider";
+import { SightRow, sightsHref, useSightActions } from "./TripSightPieces";
+import TripSightSheet from "./TripSightSheet";
+import { TaskProblems } from "./TripTaskRows";
+
+/**
+ * I posti di oggi nella pagina del viaggio (#378): «Oggi a Tokyo», e il giorno in cui si cambia città
+ * anche quelli dell'altra. Senza posti oggi non c'è niente da dire, e non c'è nemmeno la sezione.
+ *
+ * Il pannello di un posto sta qui e non nella sezione: spostandolo a domani la sezione se ne va, e il
+ * pannello deve restare.
+ */
+export default function TripToday({ trip, today }: { trip: Trip; today: string }) {
+	const { t } = useI18n();
+	const [sights, change] = useOptimistic(trip.sights, applySightChange);
+	const actions = useSightActions(trip, change);
+	const [opened, setOpened] = useState<string | null>(null);
+	if (trip.closed) return null;
+
+	const shown = sights.find(({ id }) => id === opened);
+	const stop = shown && trip.stops.find(({ id }) => id === shown.stop_id);
+	return (
+		<>
+			{sightsToday(trip.stops, sights, today).map((here, i) => (
+				<Today key={here.stop.id} trip={trip} title={fill(t.trips.sights.today, { place: here.stop.place })} href={sightsHref(trip.id, here.stop.id)}>
+					<StoneGroup divider="number" className="py-1">
+						{here.sights.map((sight) => (
+							<SightRow
+								key={sight.id}
+								sight={sight}
+								day={today}
+								today={today}
+								closed={false}
+								onToggle={() => actions.toggle(sight)}
+								onOpen={() => setOpened(sight.id)}
+							/>
+						))}
+					</StoneGroup>
+					{i === 0 && !shown && <TaskProblems actions={actions} className="mt-3" />}
+				</Today>
+			))}
+			{shown && stop && (
+				<TripSightSheet key={shown.id} trip={trip} stop={stop} sights={sightsAt(sights, stop)} sight={shown} today={today} actions={actions} onClose={() => setOpened(null)} />
+			)}
+		</>
+	);
+}
+
+function Today({ trip, title, href, children }: { trip: Trip; title: string; href: string; children: ReactNode }) {
+	const { t } = useI18n();
+	const id = useId();
+	return (
+		<section
+			aria-labelledby={id}
+			// «Vedi tutto»: lo scheletro della città sa già come si chiama.
+			onClickCapture={(event) => {
+				if ((event.target as Element).closest("a")) useUIStore.getState().setTripPreview(trip);
+			}}
+		>
+			<SectionTitle
+				id={id}
+				action={
+					<TextAction href={href} className="-my-3">
+						{t.trips.flights.seeAll}
+					</TextAction>
+				}
+			>
+				{title}
+			</SectionTitle>
+			{children}
+		</section>
+	);
+}

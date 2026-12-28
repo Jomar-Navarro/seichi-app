@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applySightChange, canTick, dayEvent, dropSight, orderRows, sendSight, sightDay, sightsAt, sightsOn, sightsToday, stopAfter, stopDays, type TripSight } from "./trip-sights";
+import { applySightChange, canTick, dayEvent, dropSight, orderRows, sendSight, sightDay, sightsAt, sightsOn, sightsToday, sightTime, stopAfter, stopDays, type TripSight } from "./trip-sights";
 
 /* I posti da vedere (#378), nel viaggio della scheda: Tokyo 3–8, Kyoto 8–13 con Nara il 10, Osaka 13–16. */
 const day = (d: string) => `2026-11-${d}`;
@@ -42,6 +42,15 @@ describe("i giorni di una tappa", () => {
 		expect(sightDay(NARA, { day: null })).toBe(day("10"));
 		expect(sightDay(TOKYO, { day: null })).toBeNull();
 	});
+});
+
+it.each([
+	["09:30:00", "9:30"],
+	["14:05:00", "14:05"],
+	["00:15:00", "0:15"],
+	[null, ""],
+])("l'ora %s si legge «%s»", (visit_time, expected) => {
+	expect(sightTime({ visit_time })).toBe(expected);
 });
 
 describe("cosa succede quel giorno", () => {

@@ -1,11 +1,12 @@
 "use client";
 
 import { MapPin, Plane, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import PageHeader from "@/components/UI/PageHeader";
 import TextAction from "@/components/UI/TextAction";
-import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
+import { beforeNextPanel, whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { countLabel } from "@/lib/flight-words";
 import { stopBlocks } from "@/lib/stops-order";
 import { dayOf, hereNow, tripCount, type TripFlight } from "@/lib/trip-flights";
@@ -19,6 +20,7 @@ import TripFlightSheet from "./TripFlightSheet";
 import { useTripDates } from "./TripPieces";
 import TripMap, { useTripMap } from "./TripMap";
 import { MapNote } from "./TripMapPieces";
+import { sightsHref } from "./TripSightPieces";
 import { TripStopsFrame } from "./TripStopPieces";
 import TripStopSheet from "./TripStopSheet";
 import TripStopsList from "./TripStopsList";
@@ -36,6 +38,7 @@ type Panel =
 export default function TripStopsClient({ trip, serverToday }: { trip: Trip; serverToday: string }) {
 	const { t, locale } = useI18n();
 	const dates = useTripDates();
+	const router = useRouter();
 	const clock = useClientClock() ?? `${serverToday}T00:00`;
 	const [panel, setPanel] = useState<Panel | null>(null);
 	const close = () => setPanel(null);
@@ -61,6 +64,14 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 		close();
 		await beforeNextPanel();
 		setPanel({ kind: "expense", draft: { notes: stop.lodging ?? stop.place, date: lodgingDate(stop, dayOf(clock)) } });
+	}
+
+	async function openSights(stop: TripStop) {
+		// Lo scheletro della città sa già il nome, le date e quanti posti sono.
+		useUIStore.getState().setTripPreview(trip);
+		close();
+		await whenModalEntryGone();
+		router.push(sightsHref(trip.id, stop.id));
 	}
 
 	return (
@@ -140,6 +151,7 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 					trip={trip}
 					stop={panel.stop}
 					onRecordLodging={(stop) => void recordLodging(stop)}
+					onOpenSights={(stop) => void openSights(stop)}
 					onClose={close}
 				/>
 			)}

@@ -448,7 +448,7 @@ export async function addTripSight({ id, stop_id, name, day }: Pick<TripSight, "
 
 /** Ciò che si corregge di un posto. Il giorno no: passa da `arrangeTripSights()`, che lo mette anche in ordine. */
 export async function saveTripSight({ id, name, visit_time, notes }: Pick<TripSight, "id" | "name" | "visit_time" | "notes">): Promise<Result> {
-	const { supabase, user, t } = await requireUser();
+	const { user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 	const written = name.trim();
 	const note = notes?.trim() || null;

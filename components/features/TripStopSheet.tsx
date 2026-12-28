@@ -1,6 +1,6 @@
 "use client";
 
-import { Bed, MapPin, Receipt, Route, TextAlignStart } from "lucide-react";
+import { Bed, Binoculars, MapPin, Receipt, Route, TextAlignStart } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { deleteTripStop, saveTripStop } from "@/app/(main)/viaggi/actions";
 import CommandRow from "@/components/UI/CommandRow";
@@ -12,6 +12,7 @@ import TextArea from "@/components/UI/TextArea";
 import { fill } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
 import { countryName } from "@/lib/places";
+import { sightsAt } from "@/lib/trip-sights";
 import { directionsFrom, mapsHref, nightsOf, proposeStop, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
@@ -19,6 +20,7 @@ import { useI18n } from "./I18nProvider";
 import { EntryFooter, TripPanel, useTripDates } from "./TripPieces";
 import TripDirections from "./TripDirections";
 import TripPlaceField, { type Spot } from "./TripPlaceField";
+import { useSightWords } from "./TripSightPieces";
 import { ModeIcon, ModePicker, useStopWords } from "./TripStopPieces";
 
 interface TripStopSheetProps {
@@ -26,6 +28,8 @@ interface TripStopSheetProps {
 	/** `null` = una tappa nuova, che si apre già da scrivere. */
 	stop: TripStop | null;
 	onRecordLodging: (stop: TripStop) => void;
+	/** Apre la pagina dei suoi posti da vedere (#378). */
+	onOpenSights: (stop: TripStop) => void;
 	onClose: () => void;
 }
 
@@ -35,16 +39,18 @@ interface TripStopSheetProps {
  *
  * ⚠️ Chi lo usa lo monta e lo smonta: montare è l'azzeramento (`react.md`).
  */
-export default function TripStopSheet({ trip, stop, onRecordLodging, onClose }: TripStopSheetProps) {
+export default function TripStopSheet({ trip, stop, onRecordLodging, onOpenSights, onClose }: TripStopSheetProps) {
 	const { t, locale } = useI18n();
 	const dates = useTripDates();
 	const words = useStopWords();
+	const sightWords = useSightWords();
 	const [editing, setEditing] = useState(false);
 
 	if (stop === null || editing) return <StopForm trip={trip} stop={stop} focusOnMount={editing} onClose={onClose} />;
 
 	/** «Kyoto, Giappone»: due città con lo stesso nome non si confondono, qui e in Google Maps. */
 	const place = [stop.place, countryName(stop.country, locale)].filter(Boolean).join(", ");
+	const sights = sightWords.count(sightsAt(trip.sights, stop));
 	const from = directionsFrom(trip.stops, trip.stops.findIndex((other) => other.id === stop.id));
 
 	return (
@@ -62,6 +68,18 @@ export default function TripStopSheet({ trip, stop, onRecordLodging, onClose }: 
 		>
 			{/* I `div`: figlio diretto del pannello, un gruppo che ritaglia si stringe a zero. */}
 			<div className="mt-3 shrink-0 flex flex-col gap-5">
+				{(!trip.closed || sights) && (
+					<StoneGroup>
+						<CommandRow
+							icon={<Binoculars size={22} strokeWidth={1.5} />}
+							label={t.trips.sights.title}
+							subtitle={sights ? undefined : t.trips.sights.hint}
+							value={sights}
+							trailing="page"
+							onClick={() => onOpenSights(stop)}
+						/>
+					</StoneGroup>
+				)}
 				<StoneGroup>
 					<CommandRow
 						wrap
@@ -237,7 +255,7 @@ function StopForm({ trip, stop, focusOnMount, onClose }: { trip: Trip; stop: Tri
 				labels={{
 					save: t.trips.stops.save,
 					delete: t.trips.stops.delete,
-					deleteHint: t.trips.stops.deleteHint,
+					deleteHint: trip.sights.some((sight) => sight.stop_id === id) ? t.trips.stops.deleteHintSights : t.trips.stops.deleteHint,
 					saved: t.trips.stops.saved,
 					deleted: t.trips.stops.deleted,
 				}}

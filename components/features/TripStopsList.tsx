@@ -7,10 +7,12 @@ import { part } from "@/components/UI/stops-motion";
 import { plural } from "@/lib/i18n/format";
 import { dayOf, flightOutsideTrip, layover, missesConnection, roadOf, whereNow, type RoadItem, type TripFlight } from "@/lib/trip-flights";
 import { hasPoint } from "@/lib/trip-map";
+import { sightsAt } from "@/lib/trip-sights";
 import { lodgingMissing, outsideTrip, type StopMode, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
 import { FlightMark, useFlightWords } from "./TripFlightPieces";
+import { useSightWords } from "./TripSightPieces";
 import { ModeIcon, StopNumber, useStopWords } from "./TripStopPieces";
 
 const FOCUS = "cursor-pointer hover:bg-selected active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
@@ -49,6 +51,7 @@ export default function TripStopsList({
 	const { t, locale } = useI18n();
 	const words = useStopWords();
 	const flightWords = useFlightWords();
+	const sightWords = useSightWords();
 	const { stops, flights } = trip;
 	const day = dayOf(clock);
 	// Un viaggio chiuso è finito: non si è più da nessuna parte.
@@ -98,6 +101,7 @@ export default function TripStopsList({
 						when={words.short(stop)}
 						detail={stop.lodging ?? (!trip.closed && lodgingMissing(stop, day) ? t.trips.stops.noLodging : "")}
 						aside={current ? words.tonight(stop, day) : words.nights(stop)}
+						sights={sightWords.toSee(sightsAt(trip.sights, stop), trip.closed)}
 						warnings={stopWarnings(stop)}
 					/>
 				</Row>
@@ -173,8 +177,26 @@ function Road({ from, to, mode = null, layover = false, text }: { from: RoadItem
 	);
 }
 
-/** Le due linee di una riga: il nome e quando, sotto il dettaglio e il resto. */
-function RowText({ id, current, name, when, detail, aside, warnings }: { id: string; current: boolean; name: string; when: string; detail: string; aside: string; warnings: string[] }) {
+/** Le due linee di una riga: il nome e quando, sotto il dettaglio e il resto. Poi, se ci sono, i posti da vedere e gli avvisi. */
+function RowText({
+	id,
+	current,
+	name,
+	when,
+	detail,
+	aside,
+	sights = null,
+	warnings,
+}: {
+	id: string;
+	current: boolean;
+	name: string;
+	when: string;
+	detail: string;
+	aside: string;
+	sights?: string | null;
+	warnings: string[];
+}) {
 	return (
 		<span {...part("text")} className="flex-1 min-w-0 flex flex-col">
 			<span className="flex items-baseline justify-between gap-3 text-body">
@@ -189,6 +211,11 @@ function RowText({ id, current, name, when, detail, aside, warnings }: { id: str
 				<span className="min-w-0 line-clamp-2 break-words tabular-nums">{detail}</span>
 				<span className="shrink-0 tabular-nums">{aside}</span>
 			</span>
+			{sights && (
+				<span {...part("detail")} className="text-note text-muted tabular-nums">
+					{sights}
+				</span>
+			)}
 			{warnings.map((warning) => (
 				<span key={warning} {...part("detail")} className="mt-1 flex items-center gap-1.5 text-note">
 					<CircleAlert size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />

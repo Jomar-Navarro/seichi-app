@@ -54,6 +54,7 @@ import TripSpending from "./TripSpending";
 import TripStopsSection from "./TripStopsSection";
 import TripTasks from "./TripTasks";
 import TripTaskSheet from "./TripTaskSheet";
+import TripToday from "./TripToday";
 import { useClientClock, useClientToday } from "./useClientNow";
 import { usePendingNotes } from "./useOfflineNotes";
 
@@ -393,6 +394,7 @@ export default function TripDetailClient({
 							</>
 						)}
 					</div>
+					<TripToday trip={trip} today={day} />
 					{!flying && <TripStopsSection trip={trip} clock={clock} />}
 					{tasks("hidden lg:flex")}
 				</div>
