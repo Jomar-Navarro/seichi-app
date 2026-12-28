@@ -29,7 +29,8 @@ Si apre per tre ragioni, in quest'ordine di frequenza:
 2. **Registrare una spesa appena fatta**, in piedi, con una mano, spesso con la rete lenta.
 3. **Fare i conti col gruppo**, di solito una volta, alla fine.
 
-Prima di partire la ragione è un'altra: le cose da ricordare e i regali da portare.
+Prima di partire la ragione è un'altra: le cose da ricordare e i regali, quelli da portare e quelli da
+riportare.
 
 ## 2. Un viaggio (telefono, 414 px)
 
@@ -50,8 +51,9 @@ Una pagina sola, dall'alto in basso:
   sotto, le categorie su una scala sola, e il limite come tacca. Se non c'è un'altra
   cifra con cui confrontarla la barra non c'è: sarebbe sempre piena. Toccare una categoria apre il
   suo limite.
-- **Promemoria**: due righe con quante cose sono fatte, che portano alla loro pagina. Prima
-  di partire le due liste stanno intere subito sotto il vetro.
+- **Promemoria**: una riga per elenco con quante cose sono fatte, che porta alla loro pagina: da
+  ricordare, regali per l'andata, regali per il ritorno, e da smistare finché ce n'è. A viaggio chiuso
+  una riga vuota non c'è. Prima di partire gli elenchi stanno interi subito sotto il vetro.
 - **Ultime spese**: le prime tre, poi «Vedi tutte e 10», per giorno (D3). A destra la **mia
   parte**, sotto l'importo di cui è una parte.
 - **Altro**: «Chiudi il viaggio», dal giorno della partenza, attivo solo da pari; altrimenti
@@ -119,9 +121,25 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 
 ### I promemoria (#312)
 
-«Da ricordare» e «Regali da portare». Si scrive e si preme Invio, uno dopo l'altro; toccando
-una riga si aggiunge entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato. Si mettono in
-ordine trascinandoli (più sotto, «Riordinare»), e uno nuovo va in fondo.
+«Da ricordare» e «Regali». Si scrive e si preme Invio, uno dopo l'altro; toccando una riga si aggiunge
+entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato. Si mettono in ordine trascinandoli
+(più sotto, «Riordinare»), e uno nuovo va in fondo.
+
+### I regali (#372)
+
+Tavole approvate da Jomar il 2026-12-28, sul canvas «Seichi · Regali d'andata e di ritorno».
+
+- **Un foglio solo, due gruppi**: «Per l'andata» e «Per il ritorno», ognuno con la sua riga per scrivere
+  («Cosa porti», «Cosa riporti»). Il nome di chi lo riceve sta a destra, in colonna, senza «Per».
+- **Mentre si scrive** sotto la riga la frase continua: «Per», e i nomi da toccare. Quello scelto resta per
+  il regalo dopo. «+ Nome» lascia il posto a un campo sulla stessa riga: niente pannelli.
+- **I nomi sono gli stessi in ogni viaggio.** «Persone», accanto al titolo, apre l'elenco, da cui si toglie
+  un nome con un tocco e senza conferma: i regali già scritti lo tengono.
+- **«Da smistare»** sta in cima finché c'è un regalo scritto prima delle due sezioni: su ogni riga «Andata» e
+  «Ritorno». Con l'ultimo sparisce, e non torna.
+- **Nel pannello di un regalo** «Per chi» sono gli stessi nomi, e «Per quando» sceglie il verso; cambiandolo
+  il regalo va in fondo all'altra sezione.
+- **A viaggio chiuso** si leggono soltanto, e una sezione vuota non c'è.
 
 ### Il riepilogo per il gruppo (#308)
 
@@ -210,6 +228,7 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
 - **Lasciandola** compare sotto l'elenco ciò che può non valere più: «Per Osaka e Kyoto controlla l'alloggio e
   come ci arrivi. I voli non si spostano.» «Salva l'ordine» le scrive tutte insieme, o nessuna.
 - **Le cose da ricordare e i regali** si trascinano nella lista dove stanno, e l'ordine si salva al rilascio.
+  Dall'andata al ritorno un regalo si sposta dal suo pannello, non trascinandolo.
 - **Con la tastiera** si fa con le frecce, sulla maniglia. A viaggio chiuso, o con una riga sola, la maniglia
   non c'è.
 

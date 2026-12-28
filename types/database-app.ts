@@ -86,10 +86,10 @@ type BudgetPlanRowsTable = Override<
 	}
 >;
 
-/** `trip_tasks_kind_check`. */
+/** `trip_tasks_kind_check` e `trip_tasks_leg_check`, con NULL: un regalo da smistare (#372). */
 type TripTasksTable = Override<
 	Tables["trip_tasks"],
-	{ Row: Override<Tables["trip_tasks"]["Row"], { kind: "ricordare" | "regalo" }> }
+	{ Row: Override<Tables["trip_tasks"]["Row"], { kind: "ricordare" | "regalo"; leg: "andata" | "ritorno" | null }> }
 >;
 
 /** `trip_stops_arrival_mode_check`, con NULL: il mezzo non detto (#326). */

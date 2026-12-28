@@ -111,6 +111,8 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
    dizionario), e `aria-pressed` o `aria-expanded` dicono ciò che si vede.
 2. **Sotto un velo si usa `inert`, non `aria-hidden`**: il secondo lascia libero
    il fuoco della tastiera.
+   - Chi toglie da schermo l'elemento a fuoco usa `focusAfter()`: lo passa a un
+     bottone che resta. A un campo no, o sul telefono si alza la tastiera.
 3. **Niente `capitalize` sul testo italiano**: maiuscolizza ogni parola. La
    maiuscola sta nel dizionario.
 4. **Un pannello modale passa da `useDialog`, uno strato ancorato a un comando

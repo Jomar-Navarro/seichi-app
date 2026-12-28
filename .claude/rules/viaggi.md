@@ -152,8 +152,7 @@ sta in un pannello o in fondo.
    al conto della voce, mai alla proposta. Perché: un tocco di troppo spostava la spesa.
 5. **Da soli (`people.length === 1`) il gruppo sparisce**, e ciò che dipende da lui va forzato,
    non solo nascosto. Perché: una divisione rimasta sotto bloccava «Salva» in silenzio.
-6. **Ciò che si scrive di getto e il server rifiuta resta a schermo, tutto**, con «Riprova» e
-   gli stessi id (`TripTasks`).
+6. **Promemoria e regali** hanno le loro regole in `promemoria.md`.
 7. **Il riepilogo per il gruppo (`tripSummary()`) lo legge chi non ha Seichi**: mai «Tu», mai
    l'indirizzo email. Una voce nuova che muove le posizioni si elenca anche lì. Perché: parte e
    pagato da soli non spiegano più «Per pareggiare».

@@ -272,7 +272,8 @@ Non toccano conti, posizioni né budget. Le cose da fare sono i **promemoria** d
 persona. Le tappe sono della #319 (`20261128_trip_stops.sql`), il mezzo della #326
 (`20261129_trip_stop_mode.sql`), il punto sulla mappa della #320
 (`20261130_trip_stop_point.sql`), i voli della #340 (`20261201_trip_flights.sql`), l'ordine scelto
-trascinando della #345 (`20261202_trip_order.sql`).
+trascinando della #345 (`20261202_trip_order.sql`), il verso dei regali e le persone a cui si fanno della
+#372 (`20261203_trip_gifts.sql`).
 
 ```sql
 trip_stops     id, user_id, trip_id, place varchar(80), start_date, end_date,
@@ -291,7 +292,10 @@ trip_flights   id, user_id, trip_id, created_at,
 trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
                title varchar(120), person varchar(50) null, due_date date null,
                done boolean, created_at,
-               position integer null  -- mai messo in ordine: sta in fondo
+               position integer null,  -- mai messo in ordine: sta in fondo
+               leg varchar(10) null    -- andata | ritorno, solo di un regalo; NULL = non detto
+
+gift_people    id, user_id, name varchar(50), created_at  -- unico per utente, maiuscole a parte
 ```
 
 - L'ordine delle tappe è quello delle date: nessuna `position` da tenere allineata. **Riordinarle** (#345)
@@ -303,6 +307,11 @@ trip_tasks     id, user_id, trip_id, kind varchar(10),   -- ricordare | regalo
 - **Il punto** (#320) lo sceglie chi scrive la tappa, dai posti trovati. NULL = non è sulla mappa, e
   la migration non prova a indovinare quelli delle tappe che ci sono già: un nome da solo non dice
   quale. Mezzo punto lo rifiutano un `check` e `isStorablePoint()`.
+- **Il verso di un regalo** (`leg`, #372) non ha un default e la migration non lo indovina: quelli scritti
+  prima sono «da smistare».
+- **`gift_people` è dell'account, non di un viaggio**, e non è `trip_people`: chi riceve un regalo non
+  divide le spese. Il regalo tiene il testo del nome, senza chiave esterna: togliere una persona
+  dall'elenco non cambia ciò che è già scritto.
 - **Un volo** (#340) non è legato a una tappa: il suo posto lo dicono le date. **Lo scalo** non si
   scrive: sono due voli di seguito dallo stesso posto, a meno di 24 ore. L'arrivo può venire prima
   della partenza, sull'orologio: un `check` rifiuta solo ciò che nessun fuso spiega.

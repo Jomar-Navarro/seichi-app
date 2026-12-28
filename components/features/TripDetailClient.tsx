@@ -31,12 +31,15 @@ import {
 	EXPENSE_PARAM,
 	NEW_EXPENSE,
 	settleUp,
+	TASK_LISTS,
+	taskList,
 	type Payment,
 	type Trip,
 	type TripExpense,
 	type TripTask,
 } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
+import GiftPeopleSheet from "./GiftPeopleSheet";
 import NotedSheet from "./NotedSheet";
 import TripBudgetCard from "./TripBudgetCard";
 import TripCashSheet from "./TripCashSheet";
@@ -66,7 +69,9 @@ type Panel =
 	| { kind: "cash"; exchange: TripExpense | null }
 	| { kind: "group" }
 	| { kind: "limit"; categoryId: string | null }
-	| { kind: "task"; task: TripTask };
+	| { kind: "task"; task: TripTask }
+	/** A chi si fanno i regali (#372). */
+	| { kind: "people" };
 
 const CASH_ICON = (
 	<span className="flex text-midori">
@@ -166,7 +171,10 @@ export default function TripDetailClient({
 			: !trip.closed && leavesToday(trip.start_date, trip.flights, clock)
 				? t.trips.flights.leavingToday
 				: dates(trip);
-	const remindersOf = (kind: TripTask["kind"]) => trip.tasks.filter((task) => task.kind === kind);
+	/** Come li divide la loro pagina: vuoto si legge solo dove si può ancora scrivere, e «da smistare» lì non si scrive. */
+	const reminders = TASK_LISTS.map((list) => ({ list, tasks: trip.tasks.filter((task) => taskList(task) === list) })).filter(
+		({ list, tasks }) => tasks.length > 0 || (!trip.closed && list !== "smistare"),
+	);
 
 	/** ⚠️ `?spesa=` si toglie alla chiusura, o ricaricando il pannello tornerebbe (#222). */
 	async function closePanel() {
@@ -277,7 +285,9 @@ export default function TripDetailClient({
 		</Button>
 	);
 
-	const tasks = (className: string) => <TripTasks trip={trip} onEdit={(task) => setPanel({ kind: "task", task })} className={className} />;
+	const tasks = (className: string) => (
+		<TripTasks trip={trip} onEdit={(task) => setPanel({ kind: "task", task })} onPeople={() => setPanel({ kind: "people" })} className={className} />
+	);
 	const openCash = () => setPanel({ kind: "cash", exchange: null });
 	/** La riga dei contanti è anche il posto dove si segna un cambio. */
 	const cashRow = cash.length > 0 || (abroad && !trip.closed);
@@ -393,15 +403,14 @@ export default function TripDetailClient({
 						<section aria-labelledby="trip-reminders-title" className="lg:hidden">
 							<SectionTitle id="trip-reminders-title">{t.trips.tasks.titleAll}</SectionTitle>
 							<StoneGroup>
-								{(["ricordare", "regalo"] as const).map((kind) => {
-									const list = remindersOf(kind);
-									const Icon = kind === "regalo" ? Gift : ListChecks;
+								{reminders.map(({ list, tasks }) => {
+									const Icon = list === "ricordare" ? ListChecks : Gift;
 									return (
 										<CommandRow
-											key={kind}
+											key={list}
 											icon={<Icon size={22} strokeWidth={1.5} />}
-											label={kind === "regalo" ? t.trips.tasks.gifts : t.trips.tasks.remember}
-											value={list.length === 0 ? undefined : fill(t.trips.tasks.progress, { done: list.filter((task) => task.done).length, total: list.length })}
+											label={t.trips.tasks.lists[list]}
+											value={tasks.length === 0 ? undefined : fill(t.trips.tasks.progress, { done: tasks.filter((task) => task.done).length, total: tasks.length })}
 											trailing="page"
 											href={`/viaggi/${trip.id}/promemoria`}
 										/>
@@ -527,7 +536,8 @@ export default function TripDetailClient({
 			{hydrated && panel?.kind === "refund" && <TripRefundSheet trip={trip} refund={panel.refund} onClose={closePanel} />}
 			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} myName={myName} onSettle={(p) => void swapPanel({ kind: "refund", refund: p })} onClose={closePanel} />}
 			{hydrated && panel?.kind === "limit" && <TripLimitSheet trip={trip} categoryId={panel.categoryId} onClose={closePanel} />}
-			{hydrated && panel?.kind === "task" && <TripTaskSheet tripId={trip.id} task={panel.task} onClose={closePanel} />}
+			{hydrated && panel?.kind === "task" && <TripTaskSheet trip={trip} task={panel.task} onClose={closePanel} />}
+			{hydrated && panel?.kind === "people" && <GiftPeopleSheet saved={trip.giftPeople} onClose={closePanel} />}
 		</>
 	);
 }

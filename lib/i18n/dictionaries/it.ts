@@ -1275,15 +1275,29 @@ export const it = {
 			deleted: "Limite tolto.",
 		},
 
-		/** I promemoria: cose da ricordare e regali da portare. */
+		/** I promemoria: cose da ricordare e regali, da portare o da riportare (#372). */
 		tasks: {
-			remember: "Da ricordare",
-			gifts: "Regali da portare",
 			titleAll: "Promemoria",
+			gifts: "Regali",
+			/** Un elenco col suo conto, nella pagina del viaggio. */
+			lists: {
+				ricordare: "Da ricordare",
+				smistare: "Regali da smistare",
+				andata: "Regali per l'andata",
+				ritorno: "Regali per il ritorno",
+			},
+			/** Gli stessi elenchi dentro «Regali». */
+			groups: { smistare: "Da smistare", andata: "Per l'andata", ritorno: "Per il ritorno" },
+			legs: { andata: "Andata", ritorno: "Ritorno" },
+			/** Il nome del comando che smista un regalo, e ciò che si annuncia dopo. */
+			moveTo: { andata: "{title}: per l'andata", ritorno: "{title}: per il ritorno" },
 			progress: "{done} su {total}",
 			addRemember: "Aggiungi una cosa",
-			addGift: "Aggiungi un regalo",
+			addGift: { andata: "Aggiungi un regalo per l'andata", ritorno: "Aggiungi un regalo per il ritorno" },
+			giftHint: { andata: "Cosa porti", ritorno: "Cosa riporti" },
 			add: "Aggiungi",
+			/** Sotto ciò che si scrive: «Per», e i nomi da toccare. */
+			giftFor: "Per",
 			dueBy: "Entro il {date}",
 			forPerson: "Per {name}",
 			editRemember: "Da ricordare",
@@ -1293,7 +1307,17 @@ export const it = {
 			noDue: "Nessuna data",
 			clearDue: "Togli la data",
 			person: "Per chi",
-			personPlaceholder: "Facoltativo",
+			when: "Per quando",
+			people: "Persone",
+			peopleTitle: "A chi fai i regali",
+			peopleHint: "Valgono per tutti i viaggi. Se togli un nome, i regali già scritti lo tengono.",
+			newPerson: "Nome",
+			newPersonLabel: "Aggiungi un nome",
+			addPerson: "Aggiungi nome",
+			otherPerson: "Un altro nome",
+			removePerson: "Togli {name}",
+			personAdded: "Nome aggiunto: {name}.",
+			personRemoved: "Nome tolto: {name}.",
 			save: "Salva modifiche",
 			delete: "Elimina",
 			titleInvalid: "Scrivi qualcosa, al massimo {max} caratteri.",
@@ -3229,9 +3253,10 @@ export const it = {
 					budget_plans: "data/budget_plans.json — i piani di spesa: di un viaggio (trip_id) o di un mese (month).",
 					budget_plan_rows:
 						"data/budget_plan_rows.json — le cifre di ogni piano. In un piano con un mese, side «soldi» sono le entrate previste e «voci» come si vogliono dividere; nel piano di un viaggio, «soldi» è quanto si vuole spendere e «voci» il limite di una categoria, al giorno se per_day è vero.",
-					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali da portare.",
+					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali, con per chi sono e se si portano all'andata o si riportano al ritorno (leg).",
 					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, note, e il punto sulla mappa col suo paese, per quelle scelte dalla ricerca.",
 					trip_flights: "data/trip_flights.json — i voli di ogni viaggio: da dove a dove, quando si parte e quando si arriva (ore del posto, come sul biglietto), numero, note, e i punti sulla mappa col loro paese, per quelli scelti dalla ricerca.",
+					gift_people: "data/gift_people.json — le persone a cui fai i regali, le stesse per ogni viaggio.",
 				},
 				notesHeading: "Come leggere i numeri",
 				notes: {

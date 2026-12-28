@@ -357,12 +357,18 @@ export interface TripExpense {
 	trip_shares: { person_id: string; amount: number; original_amount: number | null }[];
 }
 
-/** Una cosa da ricordare, o un regalo da portare (#312). */
+/** Quando viaggia un regalo (#372): si porta all'andata, o si riporta al ritorno. */
+export const TRIP_LEGS = ["andata", "ritorno"] as const;
+export type TripLeg = (typeof TRIP_LEGS)[number];
+
+/** Una cosa da ricordare, o un regalo (#312). */
 export interface TripTask {
 	id: string;
 	kind: "ricordare" | "regalo";
 	title: string;
-	/** Per chi è un regalo. */
+	/** Solo di un regalo; `null` = non detto, da smistare. */
+	leg: TripLeg | null;
+	/** Per chi è un regalo: il nome com'era, anche se poi la persona è stata tolta da `giftPeople`. */
 	person: string | null;
 	/** Entro quando, `YYYY-MM-DD`. */
 	due_date: string | null;
@@ -373,6 +379,24 @@ export interface TripTask {
 export const TASK_TITLE_MAX = 120;
 export const TASK_PERSON_MAX = 50;
 
+/** Gli elenchi in cui si leggono i promemoria, nell'ordine della pagina. */
+export const TASK_LISTS = ["ricordare", "smistare", ...TRIP_LEGS] as const;
+export type TaskList = (typeof TASK_LISTS)[number];
+
+/** L'elenco di un promemoria: la pagina e i suoi conteggi dividono da qui, o un regalo mancherebbe da uno dei due. */
+export function taskList(task: Pick<TripTask, "kind" | "leg">): TaskList {
+	return task.kind === "ricordare" ? "ricordare" : (task.leg ?? "smistare");
+}
+
+/** Una persona a cui si fanno i regali (#372): dell'account, la stessa per ogni viaggio. Non divide le spese. */
+export interface GiftPerson {
+	id: string;
+	name: string;
+}
+
+/** «Anna» e «anna» sono la stessa persona, come nel database. */
+export const samePerson = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
 export interface Trip extends TripSummary {
 	currency: string;
 	pay_account_id: string | null;
@@ -380,8 +404,10 @@ export interface Trip extends TripSummary {
 	/** Dalla più recente. */
 	expenses: TripExpense[];
 	limits: TripLimit[];
-	/** Nell'ordine in cui sono state scritte. */
+	/** Nell'ordine in cui si leggono: ogni elenco (`taskList()`) è una parte di questo. */
 	tasks: TripTask[];
+	/** Di tutti i viaggi, dalla prima aggiunta. */
+	giftPeople: GiftPerson[];
 	/** In ordine di data (#319). */
 	stops: TripStop[];
 	/** In ordine, voli e coincidenze (#340). */
