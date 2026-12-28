@@ -3257,6 +3257,7 @@ export const it = {
 						"data/budget_plan_rows.json — le cifre di ogni piano. In un piano con un mese, side «soldi» sono le entrate previste e «voci» come si vogliono dividere; nel piano di un viaggio, «soldi» è quanto si vuole spendere e «voci» il limite di una categoria, al giorno se per_day è vero.",
 					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali, con per chi sono e se si portano all'andata o si riportano al ritorno (leg).",
 					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, note, e il punto sulla mappa col suo paese, per quelle scelte dalla ricerca.",
+					trip_sights: "data/trip_sights.json — i posti da vedere in ogni tappa: nome, giorno (vuoto: da decidere), ora, note, se li hai visti e in che ordine li hai messi.",
 					trip_flights: "data/trip_flights.json — i voli di ogni viaggio: da dove a dove, quando si parte e quando si arriva (ore del posto, come sul biglietto), numero, note, e i punti sulla mappa col loro paese, per quelli scelti dalla ricerca.",
 					gift_people: "data/gift_people.json — le persone a cui fai i regali, le stesse per ogni viaggio.",
 				},

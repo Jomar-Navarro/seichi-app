@@ -1162,6 +1162,65 @@ export type Database = {
 					}
 				];
 			};
+			"trip_sights": {
+				Row: {
+					"created_at": string;
+					"day": string | null;
+					"id": string;
+					"name": string;
+					"notes": string | null;
+					"position": number | null;
+					"seen": boolean;
+					"stop_id": string;
+					"trip_id": string;
+					"user_id": string;
+					"visit_time": string | null;
+				};
+				ComputedFields: never;
+				Insert: {
+					"created_at"?: string;
+					"day"?: string | null;
+					"id"?: string;
+					"name": string;
+					"notes"?: string | null;
+					"position"?: number | null;
+					"seen"?: boolean;
+					"stop_id": string;
+					"trip_id": string;
+					"user_id": string;
+					"visit_time"?: string | null;
+				};
+				Update: {
+					"created_at"?: string;
+					"day"?: string | null;
+					"id"?: string;
+					"name"?: string;
+					"notes"?: string | null;
+					"position"?: number | null;
+					"seen"?: boolean;
+					"stop_id"?: string;
+					"trip_id"?: string;
+					"user_id"?: string;
+					"visit_time"?: string | null;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_sights_stop_owner_fkey";
+						columns: [
+							"stop_id",
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trip_stops";
+						referencedColumns: [
+							"id",
+							"trip_id",
+							"user_id"
+						];
+					}
+				];
+			};
 			"trip_stops": {
 				Row: {
 					"arrival": string | null;
@@ -1413,6 +1472,15 @@ export type Database = {
 			};
 		};
 		Functions: {
+			"arrange_trip_sights": {
+				Args: {
+					"p_day": string;
+					"p_ids": (string)[];
+					"p_moved": string;
+					"p_stop_id": string;
+				};
+				Returns: undefined;
+			};
 			"budget_period_end": {
 				Args: {
 					"p_period": string;

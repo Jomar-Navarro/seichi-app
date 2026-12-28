@@ -141,6 +141,11 @@ type AppFunctions = Override<
 			Functions["save_trip_plan_row"],
 			{ Args: Override<Functions["save_trip_plan_row"]["Args"], { p_category_id: string | null; p_label: string | null }> }
 		>;
+		/** `p_day` NULL = il posto torna da decidere (#378). */
+		arrange_trip_sights: Override<
+			Functions["arrange_trip_sights"],
+			{ Args: Override<Functions["arrange_trip_sights"]["Args"], { p_day: string | null }> }
+		>;
 		/** Le righe di `budgets`: `category_id` NULL = il globale, `amount` NULL = la lapide. */
 		budgets_at: Override<
 			Functions["budgets_at"],

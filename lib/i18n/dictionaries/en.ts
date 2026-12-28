@@ -2055,6 +2055,7 @@ export const en: Dictionary = {
 						"data/budget_plan_rows.json — the figures of each plan. In a plan with a month, side “soldi” is the income you expect and “voci” how you want to split it; in a trip's plan, “soldi” is how much you want to spend and “voci” a category's limit, per day when per_day is true.",
 					trip_tasks: "data/trip_tasks.json — each trip's reminders: things to remember and gifts, with who they are for and whether you take them there (andata) or bring them back (ritorno) in leg.",
 					trip_stops: "data/trip_stops.json — each trip's stops: place, dates, where you stay, how you get there (means and details), notes, and the point on the map with its country, for the ones you picked from the search.",
+					trip_sights: "data/trip_sights.json — the places to see at each stop: name, day (empty: not decided), time, notes, whether you have seen them and the order you gave them.",
 					trip_flights: "data/trip_flights.json — each trip's flights: from where to where, when you leave and when you land (local times, as on the ticket), number, notes, and the points on the map with their countries, for the ones you picked from the search.",
 					gift_people: "data/gift_people.json — the people you give gifts to, the same for every trip.",
 				},
