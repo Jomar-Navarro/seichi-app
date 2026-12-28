@@ -14,6 +14,7 @@ const PLACES = {
 	helsinki: { latitude: 60.17, longitude: 24.94, country: "FI" },
 	pechino: { latitude: 39.9, longitude: 116.4, country: "CN" },
 	tokyo: { latitude: 35.69, longitude: 139.69, country: "JP" },
+	honolulu: { latitude: 21.31, longitude: -157.86, country: "US" },
 	seul: { latitude: 37.57, longitude: 126.98, country: "KR" },
 	panama: { latitude: 8.98, longitude: -79.52, country: "PA" },
 	amman: { latitude: 31.95, longitude: 35.93, country: "JO" },
@@ -92,6 +93,22 @@ describe("currencyHere — la valuta del posto dove si è", () => {
 		const t = trip({ stops: [stop("tokyo", "04", "10")], flights: [flight("tokyo", "roma", at("10", "10:00"), at("10", "18:00"))] });
 		expect(currencyHere(t, "EUR", at("10", "09:00"))).toBe("JPY");
 		expect(currencyHere(t, "EUR", at("10", "12:00"))).toBeNull();
+		expect(currencyHere(t, "EUR", at("10", "20:00")), "la sera, a casa").toBeNull();
+		expect(currencyHere(t, "EUR", at("12")), "e i giorni dopo").toBeNull();
+	});
+
+	it("atterrati senza una tappa si è ancora lì, finché non ne comincia una", () => {
+		const flights = [flight("roma", "seul", at("03", "10:00"), at("04", "06:00"))];
+		expect(currencyHere(trip({ flights }), "EUR", at("06"))).toBe("KRW");
+		const stops = [stop("seul", "04", "06"), stop("tokyo", "06", "08")];
+		expect(currencyHere(trip({ flights, stops, currency: "CNY" }), "EUR", at("09")), "a Tokyo non si è arrivati in volo: non si sa").toBe("CNY");
+	});
+
+	it("passando il cambio di data il volo è in corso per tutto il tempo in cui non si sa", () => {
+		const t = trip({ stops: [stop("tokyo", "04", "10")], flights: [flight("tokyo", "honolulu", at("10", "17:00"), at("10", "05:00"))] });
+		expect(currencyHere(t, "EUR", at("10", "04:00"))).toBe("JPY");
+		expect(currencyHere(t, "EUR", at("10", "08:00"))).toBe("USD");
+		expect(currencyHere(t, "EUR", at("10", "20:00"))).toBe("USD");
 	});
 
 	it("in un paese con più valute vince quella già spesa, poi quella del viaggio, poi la mia, poi la sua", () => {
@@ -111,15 +128,30 @@ describe("currencyHere — la valuta del posto dove si è", () => {
 describe("lastRate — il cambio vero dell'ultima voce", () => {
 	it("la più recente in quella valuta, soldi cambiati o spesa, e dice quale", () => {
 		const entries = [entry("spesa", "CNY", 78, 10, "06"), entry("cambio", "JPY", 32000, 200, "05"), entry("spesa", "JPY", 1000, 6.5, "04")];
-		expect(lastRate(entries, "JPY", day("06"))).toEqual({ original: 32000, amount: 200, kind: "cambio" });
-		expect(lastRate(entries.slice(2), "JPY", day("06"))).toEqual({ original: 1000, amount: 6.5, kind: "spesa" });
+		expect(lastRate(entries, "JPY", "EUR", day("06"))).toEqual({ original: 32000, amount: 200, kind: "cambio" });
+		expect(lastRate(entries.slice(2), "JPY", "EUR", day("06"))).toEqual({ original: 1000, amount: 6.5, kind: "spesa" });
 	});
 
 	it("una segnata per dopo non è l'ultima, un rimborso non ha un cambio, e senza voci non c'è", () => {
 		const entries = [entry("spesa", "JPY", 9000, 50, "12"), entry("spesa", "JPY", 1000, 6.5, "04")];
-		expect(lastRate(entries, "JPY", day("06"))?.original).toBe(1000);
-		expect(lastRate([entry("rimborso", "JPY", 100, 100)], "JPY", day("06"))).toBeNull();
-		expect(lastRate(entries, "KRW", day("06"))).toBeNull();
+		expect(lastRate(entries, "JPY", "EUR", day("06"))?.original).toBe(1000);
+		expect(lastRate([entry("rimborso", "JPY", 100, 100)], "JPY", "EUR", day("06"))).toBeNull();
+		expect(lastRate(entries, "KRW", "EUR", day("06"))).toBeNull();
+	});
+});
+
+describe("lastRate — le voci da pochi centesimi", () => {
+	const water = entry("spesa", "IDR", 1000, 0.06, "06");
+	const dinner = entry("spesa", "IDR", 350_000, 20, "05");
+	it("non dicono il cambio: vale la voce prima, o quello di oggi", () => {
+		expect(lastRate([water, dinner], "IDR", "EUR", day("06"))?.original).toBe(350_000);
+		expect(lastRate([water], "IDR", "EUR", day("06"))).toBeNull();
+		expect(lastRate([entry("spesa", "IDR", 8750, 0.5)], "IDR", "EUR", day("06"))?.original).toBe(8750);
+	});
+
+	it("il minimo è della mia valuta: in yen sono 50 yen, non mezzo", () => {
+		expect(lastRate([entry("spesa", "KRW", 100, 11)], "KRW", "JPY", day("06"))).toBeNull();
+		expect(lastRate([entry("spesa", "KRW", 1000, 108)], "KRW", "JPY", day("06"))?.original).toBe(1000);
 	});
 });
 

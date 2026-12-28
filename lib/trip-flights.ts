@@ -203,6 +203,10 @@ function boarded(gap: readonly TripFlight[]): TripFlight[] {
 	return gap.filter((flight) => !missed.has(flight));
 }
 
+/** Tutti i voli che si prendono, in ordine, ognuno con le tappe fra cui sta. */
+const taken = (stops: readonly TripStop[], flights: readonly TripFlight[]) =>
+	flightsByGap(stops, flights).flatMap((gap, i) => boarded(gap).map((flight) => ({ flight, gap: i })));
+
 /**
  * Dove si è adesso, con l'orologio del telefono («2026-11-02T10:35»): il volo in corso; durante uno
  * scalo quello che riparte; la tappa, finché non parte il volo dopo. Da casa, il giorno della
@@ -212,7 +216,7 @@ function boarded(gap: readonly TripFlight[]): TripFlight[] {
 export function whereNow(stops: readonly TripStop[], flights: readonly TripFlight[], clock: string | null): RoadItem | null {
 	if (clock === null) return null;
 	const today = dayOf(clock);
-	const road = flightsByGap(stops, flights).flatMap((gap, i) => boarded(gap).map((flight) => ({ flight, gap: i })));
+	const road = taken(stops, flights);
 	const now = road.findLast(({ flight }) => begins(flight) <= clock && clock < ends(flight));
 	if (now) return flightItem(now.flight);
 
@@ -228,6 +232,12 @@ export function whereNow(stops: readonly TripStop[], flights: readonly TripFligh
 	const back = last ? stops.findLastIndex((s) => s.start_date <= today && today <= s.end_date && samePlace(s, last.flight.to)) : -1;
 	if (back >= 0) return stopItem(back);
 	return next && firstDay(next.flight) === today ? flightItem(next.flight) : null;
+}
+
+/** Dove si è atterrati l'ultima volta, se da allora non è cominciata una tappa: finché `whereNow()` non sa altro, si è lì. */
+export function landedAt(stops: readonly TripStop[], flights: readonly TripFlight[], clock: string): FlightEnd | null {
+	const last = taken(stops, flights).findLast(({ flight }) => ends(flight) <= clock);
+	return last && !stops.slice(last.gap).some((s) => s.start_date <= dayOf(clock)) ? last.flight.to : null;
 }
 
 /** L'id della tappa dove si è, o del volo che si prende. Un viaggio chiuso è finito: non si è da nessuna parte. */

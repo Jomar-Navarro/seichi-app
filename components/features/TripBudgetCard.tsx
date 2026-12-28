@@ -21,8 +21,8 @@ import { useTodayRate } from "./useTodayRate";
 function PerDayHere({ trip, left, days, clock }: { trip: Trip; left: number; days: number | null; clock: string }) {
 	const { t, locale, currency: home } = useI18n();
 	const here = currencyHere(trip, home, clock);
-	const last = here === null ? null : lastRate(trip.expenses, here, clock.slice(0, 10));
-	const todayRate = useTodayRate(here ?? home, home, here !== null && last === null && days !== null);
+	const last = here === null ? null : lastRate(trip.expenses, here, home, clock.slice(0, 10));
+	const todayRate = useTodayRate(here ?? home, home, here !== null && last === null && days !== null, clock);
 	const rate = last ?? (todayRate ? { original: 1, amount: todayRate } : null);
 	if (here === null || (rate === null && todayRate === null)) return null;
 

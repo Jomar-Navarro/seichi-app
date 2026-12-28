@@ -1,6 +1,6 @@
 import { CURRENCY_COUNTRIES } from "@/lib/currency-countries";
 import { currencyDecimals } from "@/lib/i18n/format";
-import { whereNow } from "@/lib/trip-flights";
+import { landedAt, whereNow } from "@/lib/trip-flights";
 import { lastEntry, type Trip, type TripExpense } from "@/lib/trips";
 
 /**
@@ -28,15 +28,17 @@ const inCurrency = (entries: readonly Rated[], currencies: readonly string[], to
 		today,
 	);
 
-/** Il paese dove si spende adesso. `null` = non si sa: prima, dopo, o in un posto senza un punto sulla mappa. */
+/** Il paese dove si spende adesso. `null` = non si sa: prima, fra due tappe, o in un posto senza un punto sulla mappa. */
 function countryNow({ stops, flights }: Place, homeCurrency: string, clock: string): string | null {
 	const here = whereNow(stops, flights, clock);
-	if (here === null) return null;
+	// La sera del ritorno si è a casa, e a casa non c'è una tappa.
+	if (here === null) return landedAt(stops, flights, clock)?.country ?? null;
 	if (here.kind === "stop") return stops[here.index].country;
-	const { from, to, departs_at } = here.flight;
+	const { from, to, departs_at, arrives_at } = here.flight;
 	// In volo si pensa a dove si atterra. In aeroporto, prima, si è ancora lì: a uno scalo i prezzi sono
 	// i suoi. Se lì si spende la mia valuta, come partendo da casa, non c'è niente da tradurre.
-	const waiting = clock < departs_at && from.country !== null && !BY_COUNTRY.get(from.country)?.includes(homeCurrency);
+	const ahead = clock < departs_at && clock < arrives_at;
+	const waiting = ahead && from.country !== null && !BY_COUNTRY.get(from.country)?.includes(homeCurrency);
 	return waiting ? from.country : to.country;
 }
 
@@ -61,9 +63,15 @@ export interface Rate {
 	amount: number;
 }
 
-/** Il cambio vero dell'ultima voce in quella valuta, soldi cambiati o spesa; `null` se non ce n'è una. */
-export function lastRate(entries: readonly Rated[], currency: string, today: string): (Rate & { kind: "cambio" | "spesa" }) | null {
-	const entry = inCurrency(entries, [currency], today);
+/**
+ * Il cambio vero dell'ultima voce in quella valuta, soldi cambiati o spesa; `null` se non ce n'è una.
+ *
+ * Una voce da pochi centesimi non lo dice: € 0,06 sono fra 0,055 e 0,065, l'8% in più o in meno, e qui
+ * si moltiplica per tutto ciò che resta. Da 50 centesimi in su l'arrotondamento pesa l'1% al massimo.
+ */
+export function lastRate(entries: readonly Rated[], currency: string, home: string, today: string): (Rate & { kind: "cambio" | "spesa" }) | null {
+	const enough = 50 / 10 ** currencyDecimals(home);
+	const entry = inCurrency(entries.filter((e) => e.amount >= enough), [currency], today);
 	return entry ? { original: entry.original_amount, amount: entry.amount, kind: entry.kind === "cambio" ? "cambio" : "spesa" } : null;
 }
 
