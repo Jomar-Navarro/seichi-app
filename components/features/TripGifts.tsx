@@ -196,7 +196,7 @@ function GiftWriter({ leg, actions, people, open, onOpen }: { leg: TripLeg; acti
 						{t.trips.tasks.giftFor}
 					</span>
 					{naming === null ? (
-						<ChipRow role="group" aria-label={t.trips.tasks.person} className="flex-1 min-w-0 pr-5">
+						<ChipRow role="group" aria-label={t.trips.tasks.person} className="flex-1 min-w-0 mr-0 pr-5">
 							<GiftPersonChips choice={choice} />
 						</ChipRow>
 					) : (

@@ -74,7 +74,7 @@ export function useGiftPerson(people: GiftPeople, initial: string | null) {
 export type GiftPersonChoice = ReturnType<typeof useGiftPerson>;
 
 /** I nomi da toccare. Quello scelto si vede anche se nell'elenco non c'è più. */
-export function GiftPersonChips({ choice: { people, person, pick, setNaming } }: { choice: GiftPersonChoice }) {
+export function GiftPersonChips({ choice: { people, person, naming, pick, setNaming } }: { choice: GiftPersonChoice }) {
 	const { t } = useI18n();
 	const names = people.people.map(({ name }) => name);
 	if (person !== null && !names.some((name) => samePerson(name, person))) names.push(person);
@@ -96,10 +96,12 @@ export function GiftPersonChips({ choice: { people, person, pick, setNaming } }:
 					</Chip>
 				);
 			})}
-			<Chip aria-label={t.trips.tasks.newPersonLabel} onClick={() => setNaming("")}>
-				<Plus size={14} strokeWidth={1.75} aria-hidden />
-				{t.trips.tasks.newPerson}
-			</Chip>
+			{naming === null && (
+				<Chip aria-label={t.trips.tasks.newPersonLabel} onClick={() => setNaming("")}>
+					<Plus size={14} strokeWidth={1.75} aria-hidden />
+					{t.trips.tasks.newPerson}
+				</Chip>
+			)}
 		</>
 	);
 }
