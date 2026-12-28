@@ -1,0 +1,41 @@
+---
+paths:
+  - "app/(main)/viaggi/**"
+  - "components/features/TripTask*.tsx"
+  - "components/features/TripReminders*.tsx"
+  - "components/features/TripGifts.tsx"
+  - "components/features/GiftPeople*.tsx"
+  - "components/features/useInstantChange.ts"
+  - "supabase/migrations/*trip_tasks*.sql"
+  - "supabase/migrations/*trip_gifts*.sql"
+  - "supabase/tests/promemoria.test.sql"
+  - "supabase/tests/regali.test.sql"
+  - "tests/e2e/viaggi-budget.spec.ts"
+  - "tests/e2e/viaggi-regali.spec.ts"
+---
+
+# Promemoria e regali di un viaggio
+
+Storia: `docs/storia/fase-viaggi-budget` (i promemoria), `fase-viaggi-ordine` (trascinarli),
+`fase-viaggi-regali`. Il resto del viaggio è in `viaggi.md`, le schermate in
+`docs/design/schede/viaggi.md`.
+
+1. **In quale elenco sta una cosa lo dice `taskList()`** (`lib/trips.ts`): da ricordare, da smistare,
+   andata, ritorno. Mai un confronto su `kind` o su `leg` in una schermata. Perché: i conteggi della
+   pagina del viaggio e la pagina dei promemoria devono contare le stesse righe.
+2. **`leg` NULL vuol dire «non detto»**, e il regalo sta in «Da smistare» finché non lo si tocca. Mai un
+   verso proposto o dedotto, né nella migration né a schermo.
+3. **Un regalo che cambia verso va in fondo alla sezione nuova**: a `saveTripTask()` si passa `after`, gli
+   id che là ci sono già. Perché: la sua `position` è di un altro elenco, e senza `after` finirebbe in un
+   punto a caso.
+4. **`gift_people` non è `trip_people`**: la prima è un elenco dell'account da cui scegliere un nome, la
+   seconda sono le persone che dividono le spese. Il regalo tiene il **testo** del nome
+   (`trip_tasks.person`), non un id. Perché: togliere una persona dall'elenco non deve cambiare i regali
+   già scritti.
+5. **Due nomi si confrontano con `samePerson()`**, che ignora le maiuscole come l'indice del database.
+6. **Un nome scritto e non confermato vale**: chi salva passa da `settle()`. Perché: chi scrive «Ada» e
+   tocca «Salva» crede di averla messa.
+7. **Scegliere un nome non toglie il fuoco dal campo** (`onMouseDown` con `preventDefault`). Perché: la
+   tastiera del telefono scende, e Invio non aggiunge più.
+8. **Ciò che si scrive di getto e il server rifiuta resta a schermo, tutto**, con «Riprova» e gli stessi
+   id (`useTaskActions()`). L'errore vive in chi resta montato, mai nel gruppo che può svuotarsi.

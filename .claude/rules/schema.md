@@ -72,7 +72,10 @@ budget_plans     id, user_id, month O trip_id: il piano di un viaggio, o di un m
 budget_plan_rows id, plan_id, trip_id, user_id, side (soldi = il budget | voci = un limite), type,
                  category_id, label, amount, per_day, position
 trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, due_date, done,
-                 position (NULL = mai messo in ordine: sta in fondo, da quello scritto prima)
+                 position (NULL = mai messo in ordine: sta in fondo, da quello scritto prima),
+                 leg (andata|ritorno, solo di un regalo; NULL = non detto)
+gift_people      id, user_id, name (unico per utente, senza distinguere le maiuscole): a chi si fanno i
+                 regali, per ogni viaggio. Non è trip_people, e un regalo ne tiene solo il nome
 trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival_mode (il mezzo;
                  NULL = non detto), arrival, notes, latitude + longitude (insieme o NULL = non è
                  sulla mappa), country: l'ordine è quello delle date, non c'è una position
