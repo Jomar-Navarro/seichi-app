@@ -4,6 +4,7 @@ import { MapPin, Search, TextAlignStart } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import Field from "@/components/UI/Field";
 import { useDismissLayer } from "@/components/UI/useDialog";
+import { isComposing } from "@/lib/composing";
 import { fill, plural } from "@/lib/i18n/format";
 import { logClientError } from "@/lib/client-errors";
 import { countryName, PLACE_QUERY_MIN, PLACE_WAIT_MS, searchPlaces, stillFits, type Place } from "@/lib/places";
@@ -155,8 +156,7 @@ export default function TripPlaceField({
 		close();
 	};
 	const onKeyDown = (event: KeyboardEvent) => {
-		// 229: Safari manda l'Invio che conferma i caratteri giapponesi e cinesi quando la composizione è già finita.
-		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+		if (isComposing(event)) return;
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
 			if (keys.length === 0) setOpen(true);
