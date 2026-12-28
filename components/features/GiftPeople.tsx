@@ -13,8 +13,11 @@ import { useInstantChange } from "./useInstantChange";
 
 type Change = { add: GiftPerson } | { remove: string };
 
-const apply = (people: GiftPerson[], change: Change) =>
-	"add" in change ? [...people, change.add] : people.filter((person) => person.id !== change.remove);
+function apply(people: GiftPerson[], change: Change): GiftPerson[] {
+	if ("remove" in change) return people.filter((person) => person.id !== change.remove);
+	// Riletto dal server mentre un'altra modifica è in corso, c'è già.
+	return people.some((person) => samePerson(person.name, change.add.name)) ? people : [...people, change.add];
+}
 
 /** Le persone a cui si fanno i regali (#372), le stesse per ogni viaggio: si aggiungono e si tolgono subito. */
 export function useGiftPeople(saved: GiftPerson[]) {
