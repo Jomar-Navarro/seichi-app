@@ -11,7 +11,7 @@ import { isStorableNotes, NOTES_MAX, notesLength } from "@/lib/notes";
 import type { StopMove } from "@/lib/stops-order";
 import { cleanFlightNumber, FLIGHT_NUMBER_MAX, isStorableFlight, type TripFlight } from "@/lib/trip-flights";
 import { isTripCurrency } from "@/lib/trip-money";
-import { SIGHT_NAME_MAX, SIGHT_NOTES_MAX, type SightMove, type TripSight } from "@/lib/trip-sights";
+import { SIGHT_NAME_MAX, SIGHT_NOTES_MAX, type SightMove, type SightPoint, type TripSight } from "@/lib/trip-sights";
 import { isStorablePoint, STOP_MODES, STOP_NOTES_MAX, STOP_PLACE_MAX, STOP_TEXT_MAX, type TripStop } from "@/lib/trip-stops";
 import { type GiftPerson, TASK_PERSON_MAX, TASK_TITLE_MAX, type TripLeg, type TripTask } from "@/lib/trips";
 
@@ -468,8 +468,16 @@ export async function setTripSightSeen(id: string, seen: boolean, today: string)
 	return updateSight("viaggio: posto visto", id, { seen }, seen ? today : undefined);
 }
 
+/** Dove sta un posto (#378), scelto fra quelli trovati. */
+export async function placeTripSight(id: string, { latitude, longitude }: SightPoint): Promise<Result> {
+	const { user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	if (!isStorablePoint({ latitude, longitude, country: null })) return { error: t.trips.errors.saveFailed };
+	return updateSight("viaggio: posto sulla mappa", id, { latitude, longitude });
+}
+
 /** Zero righe non è un errore per il database: il posto è stato tolto altrove, o non è più entro `until`. */
-async function updateSight(scope: string, id: string, change: Partial<Pick<TripSight, "name" | "visit_time" | "notes" | "seen">>, until?: string): Promise<Result> {
+async function updateSight(scope: string, id: string, change: Partial<Pick<TripSight, "name" | "visit_time" | "notes" | "seen" | "latitude" | "longitude">>, until?: string): Promise<Result> {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 	if (until !== undefined && !isISODate(until)) return { error: t.trips.errors.saveFailed };

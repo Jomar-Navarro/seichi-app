@@ -3,7 +3,7 @@ import type { TestAccount } from "./support/accounts";
 import { expect, login, open, test } from "./support/fixtures";
 import { SOFTWARE_WEBGL } from "./support/maps";
 import { seedBasic } from "./support/seed";
-import { day, POINT, seedRoundTrip, seedStop, seedStopsTrip } from "./support/stops";
+import { day, POINT, seedRoundTrip, seedSight, seedStop, seedStopsTrip, stopId } from "./support/stops";
 
 /**
  * La mappa delle tappe (#320, scheda `viaggi.md` § 3): la card e lo schermo intero, il tipo di mappa,
@@ -60,7 +60,8 @@ import { day, POINT, seedRoundTrip, seedStop, seedStopsTrip } from "./support/st
  *   p46 · il volo tenuto da `choose(null)` e da `setRoute()`: cade lo stesso, eliminandolo;
  *   p47 · un cerchietto che prende il puntatore: cade lo stesso;
  *   p48 · fra quelli da scegliere anche i voli senza un punto (`TripStopsClient`): cade lo stesso, su Nagoya–Naha;
- *   p49 · `map.setFull(false)` tolto da `openSights()` (`TripStopsClient`): cade «i posti da vedere si aprono subito».
+ *   p49 · `map.close()` tolto da `openSights()` (`TripStopsClient`): cade «i posti da vedere si aprono subito»;
+ *   p50 · `no-referrer` anche in `searchSights()`, che deve dire quale app chiede: cade «che cosa esce».
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -904,17 +905,39 @@ test("che cosa esce verso i servizi: la zona e il testo cercato, mai il viaggio,
 
 	const services = new Set(maps.asked.map((a) => a.service));
 	expect([...services].sort()).toEqual(["base", "photos", "search"]);
+
+	// Un posto da vedere (#378): il suo nome e la zona della città, non il giorno, l'ora, la nota né gli altri posti.
+	const tokyo = await stopId(account, "Tokyo");
+	await seedSight(account, id, tokyo, "Museo Ghibli", 1, { visit_time: "09:45", notes: "Biglietti presi da Anna" });
+	await seedSight(account, id, tokyo, "Giardino privato", 0, { latitude: 35.7, longitude: 139.7 });
+	await open(page, `/viaggi/${id}/tappe/${tokyo}`);
+	await page.getByRole("button", { name: "Cercalo" }).click();
+	await expect(page.getByRole("heading", { name: "Nessun posto trovato" })).toBeVisible();
+	const sights = maps.asked.filter((a) => a.service === "sights").map((a) => new URL(a.url));
+	expect(sights.map((url) => [...url.searchParams])).toEqual([
+		[
+			["q", "Museo Ghibli"],
+			["format", "jsonv2"],
+			["accept-language", "it,en"],
+			["addressdetails", "1"],
+			["extratags", "1"],
+			["limit", "20"],
+			["viewbox", "139.076,36.190,140.307,35.190"],
+			["bounded", "1"],
+		],
+	]);
 	const searches = maps.asked.filter((a) => a.service === "search").map((a) => new URL(a.url));
 	for (const url of searches) {
 		expect([...url.searchParams.keys()].sort()).toEqual(["count", "format", "language", "name"]);
 		expect("Nara").toContain(url.searchParams.get("name")!);
 	}
-	for (const { url, headers } of maps.asked) {
+	for (const { service, url, headers } of maps.asked) {
 		const said = decodeURIComponent(url);
-		for (const secret of ["Giappone", "Anna", "Tokyo", "Osaka", "Ueno", "Ryokan", "Roma", "Helsinki", "AY", "10:35", day(3), day(2), day(-3), id]) expect(said).not.toContain(secret);
+		for (const secret of ["Giappone", "Anna", "Tokyo", "Osaka", "Ueno", "Ryokan", "Roma", "Helsinki", "AY", "10:35", "9:45", "Biglietti", "Giardino", day(3), day(2), day(-3), id]) expect(said).not.toContain(secret);
 		// Le foto le chiede un'immagine, che non prende `referrerPolicy` e porta il dominio: come `Origin`, mai la pagina.
 		// Le quote del rilievo, `.webp` anche loro, le chiede la libreria leggendole: niente da dove si viene.
-		expect(headers.referer ?? "").toBe(url.includes("imagery") && url.endsWith(".webp") ? `${new URL(page.url()).origin}/` : "");
+		// Chi trova i posti da vedere vuole sapere quale app chiede: il dominio, e mai la pagina.
+		expect(headers.referer ?? "").toBe(service === "sights" || (url.includes("imagery") && url.endsWith(".webp")) ? `${new URL(page.url()).origin}/` : "");
 	}
 });
 

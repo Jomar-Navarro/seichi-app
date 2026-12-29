@@ -19,11 +19,11 @@ import { seedBasic } from "./support/seed";
 
 const MARCH = "/pianifica?mese=2027-03";
 
-/** Le action concluse: un ricaricamento troppo presto le taglierebbe. */
+/** I salvataggi del piano conclusi, o un ricaricamento li taglia. Non il login: la sua POST può finire dopo `login()`. */
 function watchSaves(page: Page) {
 	const seen = { done: 0 };
 	page.on("requestfinished", (request) => {
-		if (request.method() === "POST" && request.headers()["next-action"]) seen.done += 1;
+		if (request.headers()["next-action"] && new URL(request.url()).pathname === "/pianifica") seen.done += 1;
 	});
 	return seen;
 }

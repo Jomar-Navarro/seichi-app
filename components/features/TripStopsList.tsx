@@ -172,7 +172,7 @@ function Road({ from, to, mode = null, layover = false, text }: { from: RoadItem
 				)}
 			</span>
 			{text && (
-				<p {...part("said")} className="min-w-0 self-center py-1 text-note text-muted tabular-nums break-words">
+				<p {...part("said")} className="min-w-0 self-center py-1 text-note text-muted tabular-nums wrap-break-word">
 					{text}
 				</p>
 			)}
@@ -203,7 +203,7 @@ function RowText({
 	return (
 		<span {...part("text")} className="flex-1 min-w-0 flex flex-col">
 			<span className="flex items-baseline justify-between gap-3 text-body">
-				<span {...{ [ROW_NAME_ATTR]: id }} className={`min-w-0 break-words ${current ? "font-semibold" : "font-medium"}`}>
+				<span {...{ [ROW_NAME_ATTR]: id }} className={`min-w-0 wrap-break-word ${current ? "font-semibold" : "font-medium"}`}>
 					{name}
 				</span>
 				<span {...part("when")} className="shrink-0 tabular-nums">
@@ -211,7 +211,7 @@ function RowText({
 				</span>
 			</span>
 			<span {...part("detail")} className="flex items-baseline justify-between gap-3 text-note text-muted">
-				<span className="min-w-0 line-clamp-2 break-words tabular-nums">{detail}</span>
+				<span className="min-w-0 line-clamp-2 wrap-break-word tabular-nums">{detail}</span>
 				<span className="shrink-0 tabular-nums">{aside}</span>
 			</span>
 			{sights && (

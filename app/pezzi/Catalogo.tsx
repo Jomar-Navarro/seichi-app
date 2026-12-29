@@ -67,7 +67,7 @@ function Tema({ dark = false }: { dark?: boolean }) {
 		<div
 			className={`${dark ? "dark" : ""} text-foreground [background:var(--background)] px-5 pt-8 pb-12 lg:px-10`}
 		>
-			<div className="max-w-[414px] mx-auto flex flex-col gap-8">
+			<div className="max-w-103.5 mx-auto flex flex-col gap-8">
 				<PageHeader title={dark ? "Pezzi · sumi" : "Pezzi · chiaro"} backHref="/" action={<TextAction href="/">Home →</TextAction>} />
 
 				<section>

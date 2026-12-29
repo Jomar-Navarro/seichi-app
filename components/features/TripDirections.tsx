@@ -21,7 +21,7 @@ export default function TripDirections({ from, to }: { from: TripStop; to: TripS
 	const [travel, setTravel] = useState(() => travelBy(to.arrival_mode));
 	return (
 		<div>
-			<p className="mb-2 text-note font-medium break-words">{fill(words.from, { from: from.place, to: to.place })}</p>
+			<p className="mb-2 text-note font-medium wrap-break-word">{fill(words.from, { from: from.place, to: to.place })}</p>
 			<SegmentedControl
 				label={words.travel}
 				options={TRAVELS.map((value) => ({ value, label: words.by[value], icon: <ModeIcon mode={ICONS[value]} size={18} /> }))}

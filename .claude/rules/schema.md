@@ -80,7 +80,8 @@ trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arr
                  NULL = non detto), arrival, notes, latitude + longitude (insieme o NULL = non è
                  sulla mappa), country: l'ordine è quello delle date, non c'è una position
 trip_sights      id, user_id, trip_id, stop_id, name, day (uno di quelli della tappa; NULL = da
-                 decidere), visit_time (non mette in ordine), notes, seen, position (come trip_tasks)
+                 decidere), visit_time (non mette in ordine), notes, seen, position (come trip_tasks),
+                 latitude + longitude (insieme o NULL = non è sulla mappa)
 trip_flights     id, user_id, trip_id, from_place + to_place, coi loro punti e paesi, departs_at +
                  arrives_at (timestamp SENZA fuso: le ore del posto), flight_number, notes: non è
                  legato a una tappa, e lo scalo non si scrive

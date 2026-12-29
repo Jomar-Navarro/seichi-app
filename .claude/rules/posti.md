@@ -4,15 +4,15 @@ paths:
   - "components/features/TripSight*.tsx"
   - "components/features/TripToday.tsx"
   - "lib/trip-sights*.ts"
-  - "supabase/migrations/*trip_sights*.sql"
+  - "supabase/migrations/*trip_sight*.sql"
   - "supabase/tests/posti.test.sql"
-  - "tests/e2e/viaggi-posti.spec.ts"
+  - "tests/e2e/viaggi-posti*.spec.ts"
 ---
 
 # I posti da vedere in una tappa
 
-Storia: `docs/storia/fase-viaggi-posti`. Il resto del viaggio è in `viaggi.md`, le schermate in
-`docs/design/schede/viaggi.md`.
+Storia: `docs/storia/fase-viaggi-posti`, e `fase-viaggi-posti-mappa`. Il resto del viaggio è in `viaggi.md`, dove
+stanno sulla mappa in `mappa.md`, le schermate in `docs/design/schede/viaggi.md`.
 
 Un **posto** è ciò che si va a vedere dentro una tappa: un museo, un quartiere, un mercato. Non è una
 tappa (dove si dorme, o si va in giornata), e non è una spesa. A schermo la sezione è «Da vedere».
@@ -52,3 +52,6 @@ tappa (dove si dorme, o si va in giornata), e non è una spesa. A schermo la sez
 11. **Un posto scritto di getto e rifiutato si riprova con lo stesso id**, e l'inserimento non riscrive una
     riga che c'è già (`ignoreDuplicates`). Perché: se era stato salvato e intanto ha preso un giorno, la
     riprova glielo toglierebbe.
+12. **Il conto di una città è quello di tutti i suoi posti**, nell'elenco e nel pannello della mappa; quanti
+    siano sulla mappa lo dice solo la città, «4 posti su 6». Perché: accanto a «6 posti da vedere» c'era «Da
+    vedere · 4 posti».

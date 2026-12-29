@@ -65,6 +65,7 @@ const SAME_IN_BOTH = new Set<string>([
 	"transactions.filterChipLabel",
 	"trips.currencies.missing",
 	"trips.sights.moved",
+	"trips.sights.map.kinds.zoo",
 	"presetCategories.freelance.title",
 	"presetCategories.bonus.title",
 	"presetCategories.streaming.title",

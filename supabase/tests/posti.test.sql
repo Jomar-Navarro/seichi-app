@@ -1,7 +1,7 @@
 -- I posti da vedere in una tappa (#378): chi li scrive, i loro giorni, l'ordine, un viaggio chiuso.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(71);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -63,6 +63,18 @@ select pg_temp.vincolo($$ select pg_temp.posto(13, 1, 1, '  ') $$, 'name', 'un p
 select pg_temp.vincolo($$ select pg_temp.posto(14, 1, 1, 'x', null, null, ' ') $$, 'notes', 'una nota vuota');
 select throws_ok($$ select pg_temp.posto(15, 4, 1, 'x') $$, '23503',
 	'insert or update on table "trip_sights" violates foreign key constraint "trip_sights_stop_owner_fkey"', 'una tappa di un altro viaggio');
+
+-- Il punto sulla mappa: tutto o niente, dentro il mondo
+select results_eq($$ select latitude, longitude from public.trip_sights where id = pg_temp.id('f000', 2) $$, $$ values (null::numeric, null::numeric) $$, 'senza un punto, finché non lo si sceglie');
+select results_eq($$ update public.trip_sights set latitude = 35.696252, longitude = 139.570451 where id = pg_temp.id('f000', 2) returning latitude, longitude $$,
+	$$ values (35.69625, 139.57045) $$, 'un punto, al metro');
+select is((select day from public.trip_sights where id = pg_temp.id('f000', 2)), '2026-11-04'::date, 'e il suo giorno resta');
+select lives_ok($$ update public.trip_sights set latitude = -90, longitude = 180 where id = pg_temp.id('f000', 3) $$, 'gli estremi');
+select lives_ok($$ update public.trip_sights set latitude = null, longitude = null where id = pg_temp.id('f000', 3) $$, 'e un punto si toglie');
+select pg_temp.vincolo($$ update public.trip_sights set latitude = 35 where id = pg_temp.id('f000', 3) $$, 'point', 'la latitudine da sola');
+select pg_temp.vincolo($$ update public.trip_sights set longitude = 139 where id = pg_temp.id('f000', 3) $$, 'point', 'la longitudine da sola');
+select pg_temp.vincolo($$ update public.trip_sights set latitude = 90.1, longitude = 0 where id = pg_temp.id('f000', 3) $$, 'point', 'oltre il polo');
+select pg_temp.vincolo($$ update public.trip_sights set latitude = 0, longitude = -180.1 where id = pg_temp.id('f000', 3) $$, 'point', 'oltre il giro del mondo');
 
 -- L'ordine e il giorno
 select is(pg_temp.elenco(1), 'Torre di Tokyo ?, Museo Ghibli 04, Shibuya 03, Ginza 08', 'si leggono da quello scritto prima');

@@ -126,7 +126,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 			.order("id"),
 		supabase
 			.from("trip_sights")
-			.select("id, stop_id, name, day, visit_time, notes, seen")
+			.select("id, stop_id, name, day, visit_time, notes, seen, latitude, longitude")
 			.eq("user_id", user.id)
 			.eq("trip_id", id)
 			// Come i promemoria: chi non è mai stato messo in ordine sta in fondo.

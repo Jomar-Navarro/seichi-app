@@ -234,7 +234,7 @@ export function mapStyle({ kind, dark, locale, hide }: MapLook, taken: readonly 
 			label("mare", "water_name", ["==", ["geometry-type"], "Point"], 12, c.sea, { "text-halo-width": 0 }, { "text-font": ["Noto Sans Italic"] }),
 			...stations,
 			label("paesi", "place", classIs("town", "village"), grows(9, 11, 14, 14), c.minor),
-			label("quartieri", "place", classIs("suburb", "neighbourhood", "quarter"), 12, c.minor),
+			label("quartieri", "place", ["all", classIs("suburb", "neighbourhood", "quarter"), notOurs], 12, c.minor),
 			label("citta", "place", ["all", classIs("city"), notOurs], grows(5, 12, 12, 17), c.text, {}, { "symbol-sort-key": ["get", "rank"] }),
 			// In cima, perché i posti si assegnano da qui in giù: un nome della mappa che finirebbe sotto un
 			// numero, e spunterebbe a metà, si sposta o non si scrive.

@@ -42,7 +42,7 @@ export default function TripSightsOrder({ stop, sights, actions, onClose }: { st
 					{rows.map((row, i) =>
 						"sight" in row ? (
 							<SortRow key={row.sight.id} id={row.sight.id} className="flex items-center min-h-12 pl-5 pr-2">
-								<span className="flex-1 min-w-0 py-1 text-body break-words">{row.sight.name}</span>
+								<span className="flex-1 min-w-0 py-1 text-body wrap-break-word">{row.sight.name}</span>
 								<SortGrip name={row.sight.name} {...grip(i)} />
 							</SortRow>
 						) : (

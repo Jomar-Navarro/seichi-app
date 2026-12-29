@@ -56,6 +56,8 @@ export interface MapGlEvents {
 	grabbed: () => void;
 	/** La mappa si è fermata dopo un gesto. */
 	settled: () => void;
+	/** Un tocco sulla mappa, dove non c'è un numero. */
+	tapped: () => void;
 	/**
 	 * `base`: non c'è mappa. `extra`: mancano le foto o il rilievo del tipo scelto, il resto sì.
 	 * `relief`: la mappa è inclinata, ma senza montagne.
@@ -331,16 +333,31 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 		expectAll();
 		restyle(false);
 	});
-	map.on("movestart", (event) => {
-		if (!("originalEvent" in event && event.originalEvent)) return;
+	/** Un gesto la tiene, finché non si ferma. */
+	let inHand = false;
+	const byHand = (event: object) => "originalEvent" in event && Boolean(event.originalEvent);
+	const grab = () => {
+		inHand = true;
 		if (relief !== null) {
 			rest();
 			map.setCenterClampedToGround(true);
 		}
 		events.grabbed();
+	};
+	map.on("movestart", (event) => {
+		if (byHand(event)) grab();
 	});
+	// ⚠️ Il primo scatto della rotella la libreria lo annuncia senza l'evento che lo ha causato, come se la mappa
+	// si muovesse da sola: chi la guarda non saprebbe che è in mano a qualcuno.
+	map.on("wheel", grab);
 	map.on("moveend", (event) => {
-		if ("originalEvent" in event && event.originalEvent) events.settled();
+		if (!inHand && !byHand(event)) return;
+		inHand = false;
+		events.settled();
+	});
+	// Un numero sta nello stesso contenitore, e il suo tocco arriva anche qui.
+	map.on("click", ({ originalEvent }) => {
+		if (originalEvent.target === canvas) events.tapped();
 	});
 
 	// Due tocchi svelti su un numero lo scelgono e basta: la mappa sta già andando lì, e ingrandirebbe altrove.

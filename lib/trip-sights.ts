@@ -14,6 +14,15 @@ export interface TripSight {
 	visit_time: string | null;
 	notes: string | null;
 	seen: boolean;
+	/** Dove sta, scelto fra i posti trovati; insieme o `null`, e allora non è sulla mappa. */
+	latitude: number | null;
+	longitude: number | null;
+}
+
+/** Un punto sulla mappa. */
+export interface SightPoint {
+	latitude: number;
+	longitude: number;
 }
 
 /** Quanto ci sta, contato come Postgres (`notesLength`): le colonne di `trip_sights`. */
@@ -116,7 +125,11 @@ export function sendSight(sights: readonly TripSight[], id: string, day: string 
 }
 
 /** Ciò che si vede subito, prima che il server risponda. */
-export type SightChange = { kind: "add"; sight: TripSight } | { kind: "seen"; id: string; seen: boolean } | ({ kind: "move"; today: string } & SightMove);
+export type SightChange =
+	| { kind: "add"; sight: TripSight }
+	| { kind: "seen"; id: string; seen: boolean }
+	| ({ kind: "place"; id: string } & SightPoint)
+	| ({ kind: "move"; today: string } & SightMove);
 
 export function applySightChange(sights: TripSight[], change: SightChange): TripSight[] {
 	switch (change.kind) {
@@ -124,6 +137,8 @@ export function applySightChange(sights: TripSight[], change: SightChange): Trip
 			return sights.some((sight) => sight.id === change.sight.id) ? sights : [...sights, change.sight];
 		case "seen":
 			return sights.map((sight) => (sight.id === change.id ? { ...sight, seen: change.seen } : sight));
+		case "place":
+			return sights.map((sight) => (sight.id === change.id ? { ...sight, latitude: change.latitude, longitude: change.longitude } : sight));
 		case "move": {
 			const { ids, moved, day, today } = change;
 			const placed = ids.flatMap((id) => sights.filter((sight) => sight.id === id));

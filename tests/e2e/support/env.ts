@@ -36,7 +36,7 @@ export const TEST_EMAIL_DOMAIN = "e2e.seichi.test";
 export type LocalSupabase = { url: string; publishableKey: string; secretKey: string };
 
 /**
- * Letto una volta dal processo principale (in `playwright.config.ts`) e passato
+ * Letto una volta dal processo principale (nel `globalSetup`) e passato
  * ai worker per ambiente: `supabase status` passa da `npx` e costa un secondo.
  */
 export function localSupabase(): LocalSupabase {

@@ -87,7 +87,7 @@ export default function LoadError({
 
 	return (
 		<div role="alert" className={`flex flex-col items-center text-center gap-4 px-6 py-10 ${className}`}>
-			<p className="text-[13.5px] leading-relaxed text-secondary max-w-[300px]">{message}</p>
+			<p className="text-[13.5px] leading-relaxed text-secondary max-w-75">{message}</p>
 			<button
 				type="button"
 				onClick={retry}

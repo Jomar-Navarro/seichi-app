@@ -236,6 +236,8 @@
 	--map-edge: #fdfbf6;
 	--map-rim: rgba(74, 66, 50, 0.45);
 	--map-road: #33373d;
+	/* Un posto già visto (#378): il testo secondario, com'è pieno il suo cerchietto nell'elenco. */
+	--map-seen: #6b6558;
 	--map-note: rgba(253, 251, 246, 0.88);
 	--map-ink: #33373d;
 	/* Il treno e l'aereo di carta, e la traccia a terra di chi vola. Li legge la
@@ -397,6 +399,7 @@
 	--map-edge: #1b1a18;
 	--map-rim: rgba(236, 230, 218, 0.55);
 	--map-road: #ece6da;
+	--map-seen: #a59d8e;
 	--map-note: rgba(27, 26, 24, 0.8);
 	--map-ink: #ece6da;
 	--map-paper: #fffcf4;
@@ -476,6 +479,7 @@
 	--color-map-note: var(--map-note);
 	--color-map-ink: var(--map-ink);
 	--color-map-road: var(--map-road);
+	--color-map-seen: var(--map-seen);
 
 	/*
 	 * D1 — Geist, applicato davvero. `app/layout.tsx` carica il font e mette
@@ -848,6 +852,7 @@ body {
 	--map-rim: rgba(236, 230, 218, 0.55);
 	--map-edge: rgba(20, 24, 27, 0.75);
 	--map-road: #ffffff;
+	--map-seen: #a59d8e;
 	--map-note: rgba(20, 24, 27, 0.82);
 	--map-ink: #ece6da;
 	--map-paper: #fffcf4;
@@ -866,8 +871,12 @@ body {
 	[data-chosen] > & {
 		--map-reach: 29px;
 	}
-	[data-map-dot] > & {
+	[data-map-dot] > &,
+	[data-map-sight] > & {
 		--map-reach: 14px;
+	}
+	[data-map-sight][data-chosen] > & {
+		--map-reach: 19px;
 	}
 	&[data-side="right"] {
 		left: calc(50% + var(--map-reach));

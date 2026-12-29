@@ -267,6 +267,13 @@ function whenDownTo(floor: number, timeoutMs = 1000): Promise<void> {
 	});
 }
 
+/**
+ * Si risolve quando se n'è andata la voce del pannello in cima, che si sta chiudendo adesso: chi chiama ha
+ * appena chiesto di chiuderlo, e React non l'ha ancora smontato. Per chi salva chiudendo e non aspetta la
+ * risposta: per Next quel passo è un ritorno, e scarterebbe i dati nuovi che l'action porta con sé (#378).
+ */
+export const whenTopEntryGone = (): Promise<void> => whenDownTo(Math.max(0, wantedDepth() - 1));
+
 /** Una rete: i tocchi tornano anche se il pannello nuovo non si monta. */
 const TAPS_BACK_MS = 500;
 let tapsBack: ReturnType<typeof setTimeout> | undefined;
@@ -300,7 +307,6 @@ function releaseTaps() {
 export async function beforeNextPanel(): Promise<void> {
 	clearTimeout(tapsBack);
 	window.addEventListener("click", stopTap, true);
-	// Chi chiama ha appena chiesto di chiuderlo: React non l'ha ancora smontato, ed è quello in cima.
-	await whenDownTo(Math.max(0, wantedDepth() - 1));
+	await whenTopEntryGone();
 	tapsBack = setTimeout(releaseTaps, TAPS_BACK_MS);
 }

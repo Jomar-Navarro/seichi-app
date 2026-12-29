@@ -120,7 +120,7 @@ export function TaskProblems({ actions: { error, failed, retry }, className = ""
 			)}
 			{failed.length > 0 && (
 				<div className="flex items-center justify-between gap-3">
-					<p className="min-w-0 text-note text-muted break-words">{fill(t.trips.tasks.notSaved, { titles: failed.join(", ") })}</p>
+					<p className="min-w-0 text-note text-muted wrap-break-word">{fill(t.trips.tasks.notSaved, { titles: failed.join(", ") })}</p>
 					<TextAction onClick={retry} className="shrink-0">
 						{t.common.retry}
 					</TextAction>
@@ -209,11 +209,11 @@ export function TaskRow({
 	const shape = aside ? "items-center justify-between gap-3" : "flex-col justify-center";
 	const text = (
 		<>
-			<span className={`min-w-0 max-w-full text-body font-medium break-words ${task.done ? "text-muted line-through" : ""}`}>{task.title}</span>
+			<span className={`min-w-0 max-w-full text-body font-medium wrap-break-word ${task.done ? "text-muted line-through" : ""}`}>{task.title}</span>
 			{note && <span className="text-note text-muted">{note}</span>}
 			{aside && (
 				<>
-					<span aria-hidden className="shrink-0 max-w-2/5 text-right text-body text-muted break-words">
+					<span aria-hidden className="shrink-0 max-w-2/5 text-right text-body text-muted wrap-break-word">
 						{task.person}
 					</span>
 					<span className="sr-only">{forPerson}</span>

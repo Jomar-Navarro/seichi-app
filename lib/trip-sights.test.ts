@@ -16,6 +16,8 @@ const sight = (id: string, stop_id: string, d: string | null, over: Partial<Trip
 	visit_time: null,
 	notes: null,
 	seen: false,
+	latitude: null,
+	longitude: null,
 	...over,
 });
 const SIGHTS = [sight("torre", "Tokyo", null), sight("ghibli", "Tokyo", "04"), sight("shibuya", "Tokyo", "03"), sight("gion", "Kyoto", "08"), sight("ueno", "Tokyo", "04"), sight("cervi", "Nara", "10")];
@@ -193,6 +195,10 @@ describe("ciò che si vede subito", () => {
 		const once = applySightChange(SIGHTS, { kind: "add", sight: added });
 		expect(ids(once).at(-1)).toBe("ginza");
 		expect(applySightChange(once, { kind: "add", sight: added })).toBe(once);
+	});
+	it("il punto è di uno solo", () => {
+		const placed = applySightChange(SIGHTS, { kind: "place", id: "ueno", latitude: 35.71183, longitude: 139.77611 });
+		expect(placed.filter(({ latitude }) => latitude !== null).map(({ id, longitude }) => [id, longitude])).toEqual([["ueno", 139.77611]]);
 	});
 	it("la spunta è di uno solo", () => {
 		expect(ids(applySightChange(SIGHTS, { kind: "seen", id: "ueno", seen: true }).filter(({ seen }) => seen))).toEqual(["ueno"]);

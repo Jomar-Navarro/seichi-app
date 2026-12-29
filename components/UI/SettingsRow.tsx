@@ -69,7 +69,7 @@ export function SettingsGroup({ children, label, tone, className = "mb-6" }: Set
 				className={`rounded-[22px] bg-card card-shadow-ring overflow-hidden [&>*+*]:border-t [&>*+*]:border-subtle ${
 					// Da `lg:` la card d'enfasi è anche TINTA, come nel mockup desktop.
 					// Sotto resta il vetro di sempre: il layout mobile non cambia.
-					tone ? "lg:bg-[color:var(--group-tint)]" : ""
+					tone ? "lg:bg-(--group-tint)" : ""
 				}`}
 				style={toneStyle}
 			>

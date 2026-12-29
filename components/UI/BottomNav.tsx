@@ -129,7 +129,7 @@ export default function BottomNav() {
 						aria-label={t.nav.addTransaction}
 						// Il collaudo trova il «+» da qui (`newMovement`, `hold.ts`).
 						data-fab
-						className="relative justify-self-center w-14 h-14 rounded-full flex items-center justify-center bg-cta text-cta-text shadow-[var(--shadow-glass)] cursor-pointer press-small focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+						className="relative justify-self-center w-14 h-14 rounded-full flex items-center justify-center bg-cta text-cta-text shadow-(--shadow-glass) cursor-pointer press-small focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 					>
 						<Plus size={24} strokeWidth={1.75} aria-hidden />
 					</button>

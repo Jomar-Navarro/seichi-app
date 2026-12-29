@@ -3,29 +3,35 @@ paths:
   - "lib/trip-map*.ts"
   - "lib/map-*.ts"
   - "lib/places*.ts"
+  - "lib/sight-search*.ts"
+  - "lib/trip-sights-map*.ts"
   - "components/UI/trip-map-*.ts"
   - "components/UI/traveler.ts"
   - "components/features/TripMap*.tsx"
   - "components/features/TripPlaceField.tsx"
+  - "components/features/TripSightHunt.tsx"
   - "components/features/useMapGround.ts"
+  - "components/features/useTripMap.ts"
   - "tests/e2e/viaggi-mappa*.spec.ts"
+  - "tests/e2e/viaggi-posti-mappa.spec.ts"
   - "tests/e2e/support/maps.ts"
 ---
 
 # La mappa delle tappe
 
-Storia: `docs/storia/fase-viaggi-mappa`, `fase-viaggi-mappa-3d`, `fase-viaggi-mappa-giro`, e per i voli
-la seconda metà di `fase-viaggi-voli`. Le misure e i momenti sono in
+Storia: `docs/storia/fase-viaggi-mappa`, `fase-viaggi-mappa-3d`, `fase-viaggi-mappa-giro`,
+`fase-viaggi-posti-mappa`, e per i voli la seconda metà di `fase-viaggi-voli`. Le misure e i momenti sono in
 `docs/design/schede/viaggi-movimento.md` § 4 e 5, il resto dei viaggi in `viaggi.md`.
 
 1. **`maplibre-gl` lo importa solo `lib/map-gl.ts`, e quel file si carica solo con `loadMapGl()`.**
    Perché: un `import` normale porta 255 KB in ogni pagina. Numeri, strada e movimento sono nostri
    (`trip-map-stage.ts`): niente `Marker`, `Popup` né `flyTo()`.
 2. ⚠️ **Verso i servizi escono solo i riquadri della zona e il testo di «Dove»**, o di «Da» e «A» in un
-   volo: mai il nome del viaggio, le date, gli orari, le persone, l'alloggio, un importo. Una richiesta
-   nuova entra nello scenario «che cosa esce» e nell'inventario dei dati (#135).
+   volo, e il nome di un posto da vedere che si cerca, con la zona della sua città: mai il nome del viaggio, le
+   date, gli orari, le persone, l'alloggio, un importo. Una richiesta nuova entra nello scenario «che cosa esce»
+   e nell'inventario dei dati (#135).
 3. **Il punto lo sceglie chi scrive la tappa**, e cambiare il testo lo toglie. Mai cercarlo da un nome
-   già salvato. Perché: due città hanno lo stesso nome.
+   già salvato. Perché: due città hanno lo stesso nome. I posti da vedere fanno il contrario, qui sotto.
 4. **Ciò che la mappa mostra sta anche nell'elenco**, e senza mappa la pagina non perde niente. Un
    guasto ha «Riprova», un browser senza WebGL no; foto o rilievo muti lasciano la mappa semplice.
 5. **L'attribuzione si vede sempre** (`MapCredits`, e sotto i posti trovati): è la condizione per usare
@@ -46,6 +52,30 @@ la seconda metà di `fase-viaggi-voli`. Le misure e i momenti sono in
 11. **Un posto dei voli che non è una tappa ha `n: null` e sta dopo le tappe** in `Route.stops`: un
     cerchietto col nome, che non si tocca. Chi lavora per indice o cerca la tappa accanto lo salta. Perché:
     se no accanto a Osaka c'è l'aeroporto di casa, e da vicino la mappa guarda mezzo mondo.
+
+## I posti da vedere (#378)
+
+1. **Il nome di un posto è solo la prima domanda**: il punto lo sceglie la persona fra quelli trovati, e
+   correggere il nome non lo toglie. Perché: si scrive «il museo dei robot», e si cerca «Miraikan».
+2. **Nominatim si interroga con Invio o con un tocco, mai mentre si scrive**: al massimo una richiesta al
+   secondo, le risposte tenute, e la sola origine come referrer (`lib/sight-search.ts`). Dal browser, mai dal
+   server. Perché: sono le sue condizioni, e valgono per tutta l'app insieme; l'indirizzo di Vercel è di tutti,
+   e chi ne abusa farebbe rifiutare anche Seichi.
+3. **Un posto che non si trova resta nell'elenco, e lo si dice** nella sua pagina, per nome se è uno solo.
+   «Nessun posto trovato» e «La ricerca non risponde» sono due frasi. Perché: un nome italiano su sette non c'è.
+4. **Da lontano i numeri, da vicino i posti** (`nearness()`), mai tutti e due pieni. Il viaggio intero si ferma
+   prima di quella soglia (`whole()`), un'inquadratura di posti la anticipa (`earlier()`), e finché un mezzo
+   viaggia si vedono i numeri (`depart()`). Perché: con le tappe tutte in una città i numeri non si vedrebbero
+   mai, e con un posto lontano dagli altri non si vedrebbero i posti.
+5. **Dove guardare lo dice React con un `Frame`** (`stage.look()`); un gesto a mano cambia solo ciò che si legge
+   (`wander()`), e mai la città della pagina. Perché: chi trascina è già dove vuole, e sotto c'è il suo elenco.
+6. **Lo schermo intero misura `cardHost`, mai la card.** Perché: quando nascono insieme il `ref` di chi sta fuori
+   arriva dopo, e la mappa restava vuota.
+7. **Un passo dentro la mappa è un `MapStep`**: Indietro ed Esc tornano a quello di prima, e solo dal primo si
+   chiude. Chi salva e insieme lascia il passo salva dopo (`whenTopEntryGone()`). Perché: per Next quel passo è
+   un ritorno, e scarta la risposta dell'action.
+8. **La mappa è in mano a qualcuno anche se l'evento non lo dice** (`grab()` in `map-gl.ts`): la rotella si
+   ascolta a parte. Perché: il suo primo scatto la libreria lo annuncia come un movimento nostro.
 
 ## Il 3D
 

@@ -172,7 +172,7 @@ export function TripCurrencyPicker({ inPlay, selected, without, home, onSelect, 
 					</div>
 				) : (
 					nothing && (
-						<div className="text-body text-muted text-center py-8 break-words">
+						<div className="text-body text-muted text-center py-8 wrap-break-word">
 							{nothing.map((line) => (
 								<p key={line}>{line}</p>
 							))}

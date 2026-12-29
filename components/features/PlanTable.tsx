@@ -223,7 +223,7 @@ function TableRow({ row, income, draft, share, error, limit, onChange, onRemove,
 		>
 			<th scope="row" className={`${cell} pl-5 pr-2 text-left font-normal`}>
 				<div className="flex items-center gap-3">
-					<span aria-hidden className={`w-[22px] shrink-0 flex justify-center ${ICON_TONE[row.type]}`}>
+					<span aria-hidden className={`w-5.5 shrink-0 flex justify-center ${ICON_TONE[row.type]}`}>
 						{linked ? <CategoryIcon name={row.icon} /> : <span className="w-2 h-2 rounded-full bg-current" />}
 					</span>
 					<div className="min-w-0 flex-1">
@@ -305,7 +305,7 @@ function TableRow({ row, income, draft, share, error, limit, onChange, onRemove,
 			</td>
 			{!income && (
 				// «Conferma» si allarga fin qui: metà percentuale sotto la pastiglia sembrerebbe un guasto.
-				<td className={`${cell} px-2 text-right text-note text-muted tabular-nums group-has-[[data-confirming]]/riga:invisible`}>{share}</td>
+				<td className={`${cell} px-2 text-right text-note text-muted tabular-nums group-has-data-confirming/riga:invisible`}>{share}</td>
 			)}
 			<td className={`${cell} pr-3`}>
 				<div className="flex justify-end">

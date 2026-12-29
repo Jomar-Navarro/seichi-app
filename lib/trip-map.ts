@@ -17,7 +17,7 @@ const WORLD_PX = 512;
 /** Oltre, Mercatore va all'infinito: è il limite di ogni mappa a riquadri. */
 const MAX_LATITUDE = 85.05;
 /** Una tappa sola, o due vicinissime: si vede la città con ciò che ha intorno, non la via. */
-const MAX_FIT_ZOOM = 9;
+export const MAX_FIT_ZOOM = 9;
 const MAX_STOP_ZOOM = 11;
 /** Di quanto ci si avvicina, almeno, toccando una tappa: 1,9 volte. */
 const STOP_CLOSER = Math.log2(1.9);
@@ -100,6 +100,7 @@ export const nameHolder = (stops: readonly MapStop[], index: number): number => 
 type Placed = Pick<TripStop, "id" | "place" | "latitude" | "longitude" | "arrival_mode">;
 type Spot = Pick<FlightEnd, "place"> & { latitude: number; longitude: number };
 
+/** Di una tappa, di un capo di un volo, di un posto da vedere. */
 export const hasPoint = <T extends Pick<TripStop, "latitude" | "longitude">>(stop: T): stop is T & { latitude: number; longitude: number } =>
 	stop.latitude !== null && stop.longitude !== null;
 
@@ -310,15 +311,21 @@ export const visibleCenter = ({ width, height }: Size, inset: Inset): Point => (
 
 const CURVE_SAMPLES = [0.25, 0.5, 0.75];
 
-/** Tutto ciò che c'è, curve comprese. */
-export function fitRoute({ stops, legs }: Route, size: Size, inset: Inset): Camera {
+/** Ciò che si inquadra: il viaggio, un volo, i posti di una città. */
+export interface Framed {
+	stops: readonly Pick<MapStop, "at">[];
+	legs: readonly Leg[];
+}
+
+/** Tutto ciò che c'è, curve comprese. Più vicino di `closest` non si va. */
+export function fitRoute({ stops, legs }: Framed, size: Size, inset: Inset, closest = MAX_FIT_ZOOM): Camera {
 	const points = [...stops.map((stop) => stop.at), ...legs.flatMap((leg) => CURVE_SAMPLES.map((t) => curveAt(leg, t)))];
 	const xs = points.map((p) => p.x);
 	const ys = points.map((p) => p.y);
 	const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
 	const room = { width: Math.max(1, size.width - inset.left - inset.right), height: Math.max(1, size.height - inset.top - inset.bottom) };
 	const scale = Math.min(room.width / Math.max(right - left, 1e-9), room.height / Math.max(bottom - top, 1e-9));
-	const zoom = Math.min(MAX_FIT_ZOOM, Math.log2(scale / WORLD_PX));
+	const zoom = Math.min(closest, Math.log2(scale / WORLD_PX));
 	return cameraWith({ x: (left + right) / 2, y: (top + bottom) / 2 }, visibleCenter(size, inset), Math.max(zoom, Math.log2(size.height / WORLD_PX)), size);
 }
 

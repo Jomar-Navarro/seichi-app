@@ -1167,6 +1167,8 @@ export type Database = {
 					"created_at": string;
 					"day": string | null;
 					"id": string;
+					"latitude": number | null;
+					"longitude": number | null;
 					"name": string;
 					"notes": string | null;
 					"position": number | null;
@@ -1181,6 +1183,8 @@ export type Database = {
 					"created_at"?: string;
 					"day"?: string | null;
 					"id"?: string;
+					"latitude"?: number | null;
+					"longitude"?: number | null;
 					"name": string;
 					"notes"?: string | null;
 					"position"?: number | null;
@@ -1194,6 +1198,8 @@ export type Database = {
 					"created_at"?: string;
 					"day"?: string | null;
 					"id"?: string;
+					"latitude"?: number | null;
+					"longitude"?: number | null;
 					"name"?: string;
 					"notes"?: string | null;
 					"position"?: number | null;

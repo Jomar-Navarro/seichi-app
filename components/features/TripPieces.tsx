@@ -55,10 +55,10 @@ export function TripPanel({
 		<BottomSheetShell onClose={onClose} titleId={titleId} material="v2">
 			<div className="flex items-center gap-1 shrink-0">
 				<div className="flex-1 min-w-0">
-					<h2 id={titleId} className="text-section break-words">
+					<h2 id={titleId} className="text-section wrap-break-word">
 						{title}
 					</h2>
-					{subtitle && <p className="text-note text-muted line-clamp-2 break-words">{subtitle}</p>}
+					{subtitle && <p className="text-note text-muted line-clamp-2 wrap-break-word">{subtitle}</p>}
 				</div>
 				{action}
 				<button

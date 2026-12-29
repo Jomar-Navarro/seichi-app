@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { addTripSight, arrangeTripSights, setTripSightSeen } from "@/app/(main)/viaggi/actions";
+import { addTripSight, arrangeTripSights, placeTripSight, setTripSightSeen } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import { CheckMark } from "@/components/UI/Checkbox";
 import { capitalize, fill, formatDate, plural } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
-import { canTick, SIGHT_NAME_MAX, sightsOn, sightTime, stopDays, type DayEvent, type SightChange, type SightMove, type TripSight } from "@/lib/trip-sights";
+import { canTick, SIGHT_NAME_MAX, sightsOn, sightTime, stopDays, type DayEvent, type SightChange, type SightMove, type SightPoint, type TripSight } from "@/lib/trip-sights";
 import type { TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
@@ -20,6 +20,10 @@ import { useInstantChange } from "./useInstantChange";
  */
 
 export const sightsHref = (tripId: string, stopId: string) => `/viaggi/${tripId}/tappe/${stopId}`;
+
+/** La pagina di una città si apre su un posto da guardare sulla mappa, o di cui cercare il punto. */
+export const SIGHT_MAP_PARAM = "mappa";
+export const sightMapHref = (tripId: string, { id, stop_id }: TripSight) => `${sightsHref(tripId, stop_id)}?${SIGHT_MAP_PARAM}=${id}`;
 
 export function useSightWords() {
 	const { t, locale } = useI18n();
@@ -73,7 +77,7 @@ export function useSightActions(trip: Trip, today: string, change: (change: Sigh
 				setError(fill(t.trips.sights.nameInvalid, { max: SIGHT_NAME_MAX }));
 				return false;
 			}
-			send({ id: newUuid(), stop_id: stop.id, name, day, visit_time: null, notes: null, seen: false });
+			send({ id: newUuid(), stop_id: stop.id, name, day, visit_time: null, notes: null, seen: false, latitude: null, longitude: null });
 			return true;
 		},
 		retry() {
@@ -84,6 +88,16 @@ export function useSightActions(trip: Trip, today: string, change: (change: Sigh
 				const kept = stop && sight.day !== null && stopDays(stop).includes(sight.day);
 				send(kept ? sight : { ...sight, day: null });
 			}
+		},
+		/** Il punto scelto sulla mappa: ciò che si è scritto del posto non cambia. `after`: a schermo si vede subito, e si salva dopo. */
+		place(sight: TripSight, { latitude, longitude }: SightPoint, after?: Promise<void>) {
+			const save = async () => {
+				await after;
+				return placeTripSight(sight.id, { latitude, longitude });
+			};
+			run({ kind: "place", id: sight.id, latitude, longitude }, save, "[viaggio] posto sulla mappa:", {
+				saved: fill(t.trips.sights.map.placed, { name: sight.name }),
+			});
 		},
 		toggle(sight: TripSight) {
 			run({ kind: "seen", id: sight.id, seen: !sight.seen }, () => setTripSightSeen(sight.id, !sight.seen, today), "[viaggio] posto visto:");
@@ -145,6 +159,10 @@ const Dot = ({ full }: { full: boolean }) => (
 export const SIGHT_PRESS =
 	"cursor-pointer hover:bg-selected active:bg-selected hover:[--text-muted:var(--text-secondary)] active:[--text-muted:var(--text-secondary)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
 
+/** Lo stesso, ma il fondo resta finché il posto è scelto: rientra e si arrotonda, come una tappa nel suo elenco. */
+const SIGHT_CHOICE =
+	"isolate cursor-pointer after:absolute after:-z-1 after:inset-y-0 after:-left-3 after:right-2 after:rounded-inner hover:after:bg-selected active:after:bg-selected hover:[--text-muted:var(--text-secondary)] active:[--text-muted:var(--text-secondary)] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-foreground";
+
 /** Che segno ha un posto: la casella c'è solo quando serve, e uno già visto ieri torna un cerchietto, che si tocca ancora. */
 export function sightMark({ seen, day }: TripSight, today: string, closed: boolean): Mark {
 	return canTick(day, today, closed) && !(seen && day !== null && day < today) ? "tick" : "sight";
@@ -158,12 +176,15 @@ export function SightRow({
 	sight,
 	today,
 	closed,
+	chosen,
 	onToggle,
 	onOpen,
 }: {
 	sight: TripSight;
 	today: string;
 	closed: boolean;
+	/** C'è solo se la riga sceglie sulla mappa accanto, invece di aprire il suo pannello. */
+	chosen?: boolean;
 	onToggle: () => void;
 	onOpen: () => void;
 }) {
@@ -197,15 +218,16 @@ export function SightRow({
 			<button
 				type="button"
 				data-sight={sight.id}
+				aria-pressed={chosen}
 				onClick={onOpen}
 				// Dove non c'è una casella anche il segno apre il posto: toccarlo a vuoto sembrerebbe un guasto.
-				className={`relative flex-1 min-w-0 pr-5 py-2.75 flex items-baseline gap-3 text-left text-foreground ${SIGHT_PRESS} ${
+				className={`relative flex-1 min-w-0 pr-5 py-2.75 flex items-baseline gap-3 text-left text-foreground ${chosen === undefined ? SIGHT_PRESS : SIGHT_CHOICE} ${chosen ? "after:bg-selected [--text-muted:var(--text-secondary)]" : ""} ${
 					ticks ? "" : "before:absolute before:inset-y-0 before:-left-15.5 before:w-15.5"
 				}`}
 			>
 				<span className="flex-1 min-w-0 flex flex-col">
-					<span className={`text-body break-words ${ticks && sight.seen ? "text-muted" : ""}`}>{sight.name}</span>
-					{sight.notes && <span className="text-note text-muted line-clamp-2 break-words">{sight.notes}</span>}
+					<span className={`text-body wrap-break-word ${ticks && sight.seen ? "text-muted" : ""}`}>{sight.name}</span>
+					{sight.notes && <span className="text-note text-muted line-clamp-2 wrap-break-word">{sight.notes}</span>}
 					{closed && sight.seen && <span className="sr-only">{t.trips.sights.seen}</span>}
 				</span>
 				{time && <span className="shrink-0 text-note text-muted tabular-nums">{time}</span>}

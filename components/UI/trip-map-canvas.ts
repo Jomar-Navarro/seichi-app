@@ -23,7 +23,12 @@ export interface Painting {
 	route: Route;
 	/** Quanta strada di ogni tratta è già disegnata. */
 	drawn: readonly number[];
-	/** I numeri, che la strada non attraversa. */
+	/** Quanto si vede la strada del viaggio, da 0 a 1: da vicino a una città lascia il posto ai posti da vedere (#378). */
+	shown: number;
+	/** La strada di un giorno, da un posto al prossimo, e quanto si vede. */
+	day: readonly Leg[];
+	dayShown: number;
+	/** I numeri e i cerchietti, che la strada non attraversa. */
 	holes: readonly Hole[];
 	riding: Riding | null;
 }
@@ -59,7 +64,7 @@ export class TripMapCanvas {
 		this.el.height = Math.round(height * this.ratio);
 	}
 
-	paint({ eye, size, route, drawn, holes, riding }: Painting) {
+	paint({ eye, size, route, drawn, shown, day, dayShown, holes, riding }: Painting) {
 		const { pen, el } = this;
 		if (!pen) return;
 		// I colori sono del tema e del tipo di mappa: li sa il CSS, e una tela non legge `var()`.
@@ -68,9 +73,10 @@ export class TripMapCanvas {
 		pen.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
 		pen.clearRect(0, 0, size.width, size.height);
 
-		for (const [i, leg] of route.legs.entries()) {
-			const until = drawn[i] ?? 1;
-			if (until <= 0) continue;
+		const legs = [...route.legs.map((leg, i) => ({ leg, until: drawn[i] ?? 1, alpha: shown })), ...day.map((leg) => ({ leg, until: 1, alpha: dayShown }))];
+		for (const { leg, until, alpha } of legs) {
+			if (until <= 0 || alpha <= 0) continue;
+			pen.globalAlpha = alpha;
 			// ⚡ L'arco e la sua traccia passano dagli stessi punti: dove stanno a terra si chiede una volta sola.
 			const feet = new Map<number, Point>();
 			const foot = (t: number) => {
@@ -87,6 +93,7 @@ export class TripMapCanvas {
 			const arc = (t: number) => this.above(curveAt(leg, t), altitudeAt(leg, t), eye, size, () => foot(t));
 			this.dots(roadDots(arc, size, holes, until), DOT_RADIUS, ink("road"), ink("edge"));
 		}
+		pen.globalAlpha = 1;
 		if (riding) this.ride(riding, eye, size, ink);
 	}
 

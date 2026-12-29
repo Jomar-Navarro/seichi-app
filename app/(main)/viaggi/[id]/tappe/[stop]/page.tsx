@@ -2,7 +2,7 @@ import TripSightsClient from "@/components/features/TripSightsClient";
 import LoadError from "@/components/UI/LoadError";
 import PageHeader from "@/components/UI/PageHeader";
 import { getDictionary } from "@/lib/i18n/server";
-import { TRIP_COLUMN, TRIP_PAGE } from "../../../page-frame";
+import { TRIP_PAGE, TRIP_STOPS_COLUMN } from "../../../page-frame";
 import { loadTrip } from "../../../trips-data";
 
 /** I posti da vedere in una tappa, giorno per giorno (#378). */
@@ -12,7 +12,7 @@ export default async function CittaPage({ params }: { params: Promise<{ id: stri
 	const trip = "data" in result ? result.data : null;
 	return (
 		<div className={TRIP_PAGE}>
-			<div className={TRIP_COLUMN}>
+			<div className={TRIP_STOPS_COLUMN}>
 				{trip?.stops.some((other) => other.id === stop) ? (
 					<TripSightsClient key={stop} trip={trip} stopId={stop} serverToday={new Date().toISOString().slice(0, 10)} />
 				) : (

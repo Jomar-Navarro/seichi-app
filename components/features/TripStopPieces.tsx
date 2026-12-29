@@ -12,9 +12,9 @@ import { useI18n } from "./I18nProvider";
  * L'elenco e la mappa (#320). Nel codice viene prima l'elenco, che dice tutto e sul computer sta a
  * sinistra; sul telefono la mappa gli passa davanti.
  */
-export function TripStopsFrame({ children: [list, map] }: { children: [list: ReactNode, map: ReactNode] }) {
+export function TripStopsFrame({ gap = "gap-4", children: [list, map] }: { gap?: string; children: [list: ReactNode, map: ReactNode] }) {
 	return (
-		<div className="mt-5 xl:mt-6 flex flex-col gap-4 xl:has-data-trip-map:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] xl:gap-8 xl:items-start">
+		<div className={`${map ? "mt-5" : "mt-6"} xl:mt-6 flex flex-col ${gap} xl:has-data-trip-map:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] xl:gap-8 xl:items-start`}>
 			<div className="min-w-0">{list}</div>
 			{map && <div className="min-w-0 max-xl:order-first xl:h-full">{map}</div>}
 		</div>

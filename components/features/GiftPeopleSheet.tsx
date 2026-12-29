@@ -35,7 +35,7 @@ export default function GiftPeopleSheet({ saved, onClose }: { saved: GiftPerson[
 				<StoneGroup divider="text">
 					{people.map((person, i) => (
 						<div key={person.id} className="flex items-center min-h-14 pl-5 pr-1.5">
-							<span className="flex-1 min-w-0 py-2 text-body font-medium break-words">{person.name}</span>
+							<span className="flex-1 min-w-0 py-2 text-body font-medium wrap-break-word">{person.name}</span>
 							<button
 								type="button"
 								// Il fuoco va al nome che prende il suo posto; tolto l'ultimo, al comando per aggiungerne.
