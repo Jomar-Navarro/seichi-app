@@ -63,6 +63,12 @@ export const NEAR_TO = 9.2;
 /** 0 da lontano, 1 da vicino. */
 export const nearness = (zoom: number): number => Math.min(1, Math.max(0, (zoom - NEAR_FROM) / (NEAR_TO - NEAR_FROM)));
 
+/**
+ * Di quanto si anticipa il cambio, in livelli di zoom, perché a questo zoom i posti si vedano: con Nara fra quelli
+ * di Kyoto la città si inquadra da più lontano di `NEAR_FROM`.
+ */
+export const earlier = (zoom: number): number => Math.max(0, NEAR_TO - zoom);
+
 /** Quanto lontano dalla città si può guardare e starci ancora, in parti del mondo: 0,4 gradi. */
 const CITY_REACH = 0.4 / 360;
 

@@ -37,7 +37,7 @@ import {
 	type Size,
 } from "@/lib/trip-map";
 import { altitudeAt, cameraOf, eyeOf, hop, isEye, isPaper, journey, reliefOf, roadDots, see, stopEye, tiltAt, tour, wholeEye, type Eye, type Seen, type Tour, type Vehicle } from "@/lib/trip-map-depth";
-import { NEAR_FROM, nearness, sameFrame, SIGHT_GAP, type Frame } from "@/lib/trip-sights-map";
+import { earlier, NEAR_FROM, nearness, sameFrame, SIGHT_GAP, type Frame } from "@/lib/trip-sights-map";
 import { traveler } from "./traveler";
 import { TripMapCanvas, type Riding } from "./trip-map-canvas";
 
@@ -248,6 +248,11 @@ export class TripMapStage {
 	/** I posti che si guardano, e a quale richiesta risponde. */
 	private frame: Frame | null = null;
 	private framed = 0;
+	/** Di quanto i posti anticipano sui numeri adesso, e dove si sta andando (`earlier()`). */
+	private early = 0;
+	private earlyTo = 0;
+	/** Un mezzo sta andando da una tappa all'altra: anche da vicino si guardano i numeri e la strada. */
+	private travelling = false;
 	private on: { moved: (zoom: number, at: Point) => void; tapped: () => void } | null = null;
 
 	private gl: MapGl | null = null;
@@ -365,8 +370,11 @@ export class TripMapStage {
 		const before = new Set(this.sights.pins.map(({ id }) => id));
 		const first = this.sightLayer === null;
 		this.sights = sights;
+		const had = this.opened.size > 0;
 		this.opened = new Set(sights.pins.flatMap(({ stop }) => stop ?? []));
 		this.collect();
+		// Il viaggio si guarda da più lontano se da vicino ci sono dei posti (`whole()`): qui le tappe ci sono già.
+		if (had !== this.opened.size > 0 && this.aim === "all" && this.camera && !this.stopMotion) this.show(this.target());
 		if (!first && !prefersReducedMotion()) {
 			for (const { id } of sights.pins) {
 				if (!before.has(id)) this.sightPins.get(id)?.disc.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], { duration: SIGHT_IN_MS, easing: EASE_OUT });
@@ -477,7 +485,7 @@ export class TripMapStage {
 		this.aim = "free";
 	}
 
-	/** `moved`: un gesto l'ha portata altrove, a questo zoom e con questo punto in mezzo a ciò che si vede. `tapped`: un tocco dove non c'è niente. */
+	/** `moved`: un gesto l'ha portata altrove, a questo zoom (contando l'anticipo) e con questo punto in mezzo a ciò che si vede. `tapped`: un tocco dove non c'è niente. */
 	listen(on: { moved: (zoom: number, at: Point) => void; tapped: () => void }) {
 		this.on = on;
 	}
@@ -494,7 +502,7 @@ export class TripMapStage {
 		const world = worldPx(camera.zoom);
 		// Inclinata si guarda già il punto in mezzo a ciò che si vede.
 		const at = isEye(camera) ? camera : { x: camera.x + (x - size.width / 2) / world, y: camera.y + (y - size.height / 2) / world };
-		this.on?.moved(camera.zoom, at);
+		this.on?.moved(camera.zoom + this.early, at);
 	}
 
 	/** Accende e spegne il 3D, da dove si è. Vuole il fondo acceso. */
@@ -608,6 +616,7 @@ export class TripMapStage {
 		}
 
 		const backwards = leg.from === index;
+		this.depart();
 		if (isEye(from)) return this.follow(from, leg, backwards);
 		const ms = leg.mode === "aereo" ? RIDE_PLANE_MS : RIDE_MS;
 		const move = flight(from, target, this.size, { leg, backwards });
@@ -815,6 +824,7 @@ export class TripMapStage {
 		const turns = new Map(trip.rides.map(({ leg }, i) => [leg, i]));
 		let ride = -1;
 		let carrier: ReturnType<TripMapStage["carrier"]> | null = null;
+		this.depart();
 		// Da lontano i numeri sono uno sull'altro: i nomi tornano una tratta alla volta.
 		this.writeSides([]);
 		this.run(
@@ -918,7 +928,9 @@ export class TripMapStage {
 		}
 		const card = { width: to.width, height: to.height };
 		const [framed, closest] = this.whole();
-		const target = this.fromBox(fitRoute(framed, card, inset, closest), card, to);
+		const fit = fitRoute(framed, card, inset, closest);
+		this.earlyTo = frame ? earlier(fit.zoom) : 0;
+		const target = this.fromBox(fit, card, to);
 		// Inclinata si raddrizza chiudendosi: piatta davvero la rimette `dock()`.
 		const move = this.toward(isEye(from) ? eyeOf(target, this.size, { x: to.left + to.width / 2, y: to.top + to.height / 2 }) : target, CLOSE_MS, CLOSE_MS);
 		// Tengono l'ultimo fotogramma: fra la fine e lo smontaggio lo schermo intero tornerebbe a vedersi.
@@ -955,6 +967,7 @@ export class TripMapStage {
 	/** `firm`: per quanto un tocco non la ferma. Di solito il tempo del secondo clic di un doppio clic. */
 	private run(ms: number, frame: (elapsed: number) => void, end: () => void = () => {}, firm = DOUBLE_MS) {
 		const started = performance.now();
+		const [early, earlyTo] = [this.early, this.earlyTo];
 		let handle = 0;
 		let over = false;
 		const finish = () => {
@@ -963,6 +976,8 @@ export class TripMapStage {
 			cancelAnimationFrame(handle);
 			this.stopMotion = null;
 			this.firmUntil = 0;
+			this.early = earlyTo;
+			this.arrived();
 			this.rider?.remove();
 			this.rider = null;
 			this.riding = null;
@@ -972,6 +987,7 @@ export class TripMapStage {
 		};
 		const step = () => {
 			const elapsed = Math.min(ms, performance.now() - started);
+			this.early = early + ((earlyTo - early) * elapsed) / ms;
 			frame(elapsed);
 			if (over) return;
 			if (elapsed >= ms) finish();
@@ -987,6 +1003,21 @@ export class TripMapStage {
 	halt() {
 		this.stopMotion?.();
 		for (const extra of this.extras.splice(0)) extra.finish();
+	}
+
+	/** Un mezzo parte: per strada i posti non si vedono, nemmeno da vicino. */
+	private depart() {
+		const near = this.camera ? this.sightsShown(this.camera.zoom) : 0;
+		this.travelling = true;
+		// Da adesso lo strato è `hidden`: senza la visibilità scritta qui la dissolvenza non si vedrebbe.
+		if (near > 0) this.sightLayer?.animate([{ opacity: near, visibility: "visible" }, { opacity: 0, visibility: "visible" }], { duration: SIGHT_IN_MS, easing: EASE_OUT });
+	}
+
+	private arrived() {
+		if (!this.travelling) return;
+		this.travelling = false;
+		const near = this.camera ? this.sightsShown(this.camera.zoom) : 0;
+		if (near > 0) this.sightLayer?.animate([{ opacity: 0 }, { opacity: near }], { duration: SIGHT_IN_MS, easing: EASE_OUT });
 	}
 
 	/** Fermi: i nomi trovano posto accanto ai numeri. */
@@ -1027,6 +1058,12 @@ export class TripMapStage {
 	}
 
 	private target(): View {
+		const view = this.aimed();
+		this.earlyTo = this.aim === "look" && this.frame ? earlier(view.zoom) : 0;
+		return view;
+	}
+
+	private aimed(): View {
 		const { route, size, flown } = this;
 		const index = this.chosenIndex();
 		const inset = this.inset();
@@ -1089,6 +1126,7 @@ export class TripMapStage {
 	private show(camera: View) {
 		const still = this.camera !== null && sameView(this.camera, camera);
 		this.camera = camera;
+		if (!this.stopMotion) this.early = this.earlyTo;
 		if (!still) this.gl?.jump(camera);
 		// Col fondo acceso dipinge `drawnAt`, nello stesso fotogramma in cui il mondo si sposta.
 		if (still || !this.gl || !this.lit) this.paint();
@@ -1136,8 +1174,8 @@ export class TripMapStage {
 
 	/** Quanto si vedono i posti da vedere, da 0 a 1: con un volo scelto si vede solo il suo viaggio. */
 	private sightsShown(zoom: number): number {
-		if (this.flown || this.sights.pins.length === 0) return 0;
-		return this.sights.hunting ? 1 : nearness(zoom);
+		if (this.flown || this.travelling || this.sights.pins.length === 0) return 0;
+		return this.sights.hunting ? 1 : nearness(zoom + this.early);
 	}
 
 	/** Quanto si vede un numero: quello di una città sfuma quando compaiono i suoi posti, a meno che non sia scelto. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fitRoute, lngLat, mercator, toScreen } from "./trip-map";
 import { wholeEye } from "./trip-map-depth";
 import type { TripSight } from "./trip-sights";
-import { cityAt, citiesOn, dayRoad, firstDay, missingSights, nearness, placedSights, sameFrame, SIGHT_ZOOM, spotNear } from "./trip-sights-map";
+import { cityAt, citiesOn, dayRoad, earlier, firstDay, missingSights, nearness, placedSights, sameFrame, SIGHT_ZOOM, spotNear } from "./trip-sights-map";
 
 /* I posti sulla mappa (#378), a Tokyo dal 3 all'8. */
 const sight = (id: string, day: string | null, point: [number, number] | null = null): TripSight => ({
@@ -66,6 +66,9 @@ describe("la mappa mossa a mano", () => {
 
 	it("i numeri e i posti si danno il cambio, e ai capi ce n'è uno solo", () => {
 		expect([5, 8.2, 8.7, 9.2, 14].map((zoom) => Number(nearness(zoom).toFixed(2)))).toEqual([0, 0, 0.5, 1, 1]);
+		// I posti di una città sparsa si vedono anche da dove li si inquadra, e più vicino niente cambia.
+		expect([6.9, 7.55, 9.2, 14].map((zoom) => nearness(zoom + earlier(zoom)))).toEqual([1, 1, 1, 1]);
+		expect(earlier(14)).toBe(0);
 	});
 
 	it("da vicino si è nella città più vicina, da lontano nel viaggio", () => {
