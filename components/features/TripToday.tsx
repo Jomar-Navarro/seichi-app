@@ -1,15 +1,17 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useOptimistic, useState, type ReactNode } from "react";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { StoneGroup } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
+import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { fill } from "@/lib/i18n/format";
-import { applySightChange, sightsAt, sightsToday } from "@/lib/trip-sights";
+import { applySightChange, sightsAt, sightsToday, type TripSight } from "@/lib/trip-sights";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
-import { SightRow, sightsHref, useFocusBack, useSightActions } from "./TripSightPieces";
+import { sightMapHref, SightRow, sightsHref, useFocusBack, useSightActions } from "./TripSightPieces";
 import TripSightSheet from "./TripSightSheet";
 import { TaskProblems } from "./TripTaskRows";
 
@@ -22,12 +24,21 @@ import { TaskProblems } from "./TripTaskRows";
  */
 export default function TripToday({ trip, today }: { trip: Trip; today: string }) {
 	const { t } = useI18n();
+	const router = useRouter();
 	const [sights, change] = useOptimistic(trip.sights, applySightChange);
 	const actions = useSightActions(trip, today, change);
 	const [opened, setOpened] = useState<string | null>(null);
 	// Mandato a domani non è più qui: resta un altro di oggi, o le tappe che seguono.
 	useFocusBack(opened, `[data-sight], a[href^="/viaggi/${trip.id}/tappe"]`);
 	if (trip.closed) return null;
+
+	/** Qui la mappa non c'è: è nella pagina della sua città, che si apre già su di lui. */
+	async function showOnMap(sight: TripSight) {
+		useUIStore.getState().setTripPreview(trip);
+		setOpened(null);
+		await whenModalEntryGone();
+		router.push(sightMapHref(trip.id, sight));
+	}
 
 	const shown = sights.find(({ id }) => id === opened);
 	const stop = shown && trip.stops.find(({ id }) => id === shown.stop_id);
@@ -54,7 +65,17 @@ export default function TripToday({ trip, today }: { trip: Trip; today: string }
 				</Today>
 			))}
 			{shown && stop && (
-				<TripSightSheet key={shown.id} trip={trip} stop={stop} sights={sightsAt(sights, stop)} sight={shown} today={today} actions={actions} onClose={() => setOpened(null)} />
+				<TripSightSheet
+					key={shown.id}
+					trip={trip}
+					stop={stop}
+					sights={sightsAt(sights, stop)}
+					sight={shown}
+					today={today}
+					actions={actions}
+					onMap={() => void showOnMap(shown)}
+					onClose={() => setOpened(null)}
+				/>
 			)}
 		</>
 	);

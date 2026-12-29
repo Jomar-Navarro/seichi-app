@@ -21,6 +21,10 @@ import { useInstantChange } from "./useInstantChange";
 
 export const sightsHref = (tripId: string, stopId: string) => `/viaggi/${tripId}/tappe/${stopId}`;
 
+/** La pagina di una città si apre su un posto da guardare sulla mappa, o di cui cercare il punto. */
+export const SIGHT_MAP_PARAM = "mappa";
+export const sightMapHref = (tripId: string, { id, stop_id }: TripSight) => `${sightsHref(tripId, stop_id)}?${SIGHT_MAP_PARAM}=${id}`;
+
 export function useSightWords() {
 	const { t, locale } = useI18n();
 	const words = t.trips.sights;
@@ -164,12 +168,15 @@ export function SightRow({
 	sight,
 	today,
 	closed,
+	chosen,
 	onToggle,
 	onOpen,
 }: {
 	sight: TripSight;
 	today: string;
 	closed: boolean;
+	/** C'è solo se la riga sceglie sulla mappa accanto, invece di aprire il suo pannello. */
+	chosen?: boolean;
 	onToggle: () => void;
 	onOpen: () => void;
 }) {
@@ -203,9 +210,10 @@ export function SightRow({
 			<button
 				type="button"
 				data-sight={sight.id}
+				aria-pressed={chosen}
 				onClick={onOpen}
 				// Dove non c'è una casella anche il segno apre il posto: toccarlo a vuoto sembrerebbe un guasto.
-				className={`relative flex-1 min-w-0 pr-5 py-2.75 flex items-baseline gap-3 text-left text-foreground ${SIGHT_PRESS} ${
+				className={`relative flex-1 min-w-0 pr-5 py-2.75 flex items-baseline gap-3 text-left text-foreground ${SIGHT_PRESS} ${chosen ? "bg-selected [--text-muted:var(--text-secondary)]" : ""} ${
 					ticks ? "" : "before:absolute before:inset-y-0 before:-left-15.5 before:w-15.5"
 				}`}
 			>

@@ -5,16 +5,17 @@ import { useRef, useState } from "react";
 import PageHeader from "@/components/UI/PageHeader";
 import { countLabel } from "@/lib/flight-words";
 import { toLocalClock } from "@/lib/dates";
-import { hereNow, tripCount } from "@/lib/trip-flights";
+import { dayOf, hereNow, tripCount } from "@/lib/trip-flights";
 import { hasPoint } from "@/lib/trip-map";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
 import { useTripDates } from "./TripPieces";
-import TripMap, { useTripMap } from "./TripMap";
+import TripMap from "./TripMap";
 import { TripStopsFrame } from "./TripStopPieces";
 import TripStopsList from "./TripStopsList";
 import { useStopsEntry } from "./useStopsMotion";
+import { useTripMap } from "./useTripMap";
 
 /**
  * Lo scheletro delle tappe (#319). Dalla pagina del viaggio ha già l'elenco (#326): lo stesso che
@@ -63,7 +64,7 @@ function KnownStops({ trip }: { trip: Trip }) {
 	return (
 		<TripStopsFrame>
 			<TripStopsList ref={root} trip={trip} clock={clock} />
-			{onMap && <TripMap still trip={trip} today={hereNow(trip, clock)} map={map} />}
+			{onMap && <TripMap still trip={trip} today={hereNow(trip, clock)} map={map} sights={{ all: trip.sights, date: dayOf(clock) }} />}
 		</TripStopsFrame>
 	);
 }

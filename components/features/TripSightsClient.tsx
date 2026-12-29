@@ -1,28 +1,35 @@
 "use client";
 
-import { Route } from "lucide-react";
+import { Map as MapIcon, Route } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useOptimistic, useState, type ReactNode } from "react";
+import CommandRow from "@/components/UI/CommandRow";
 import PageHeader from "@/components/UI/PageHeader";
 import SectionTitle from "@/components/UI/SectionTitle";
+import { useHydrated } from "@/components/UI/SheetLayer";
 import { StoneGroup } from "@/components/UI/Surface";
 import TextAction from "@/components/UI/TextAction";
-import { beforeNextPanel } from "@/components/UI/useCloseOnBack";
-import { capitalize, fill } from "@/lib/i18n/format";
-import { dayOf } from "@/lib/trip-flights";
+import { beforeNextPanel, whenModalEntryGone } from "@/components/UI/useCloseOnBack";
+import { capitalize, fill, plural } from "@/lib/i18n/format";
+import { dayOf, hereNow } from "@/lib/trip-flights";
+import { hasPoint } from "@/lib/trip-map";
 import { applySightChange, dayEvent, sightsAt, sightsOn, stopAfter, stopDays, type TripSight } from "@/lib/trip-sights";
+import { missingSights, placedSights } from "@/lib/trip-sights-map";
 import { nightsOf, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
+import TripMap from "./TripMap";
 import { useTripDates } from "./TripPieces";
 import TripSightDay from "./TripSightDay";
-import { AddSight, SIGHT_PRESS, sightMark, SightRoad, SightRow, sightsHref, useFocusBack, useSightActions, useSightWords } from "./TripSightPieces";
+import { AddSight, SIGHT_MAP_PARAM, SIGHT_PRESS, sightMark, SightRoad, SightRow, sightsHref, useFocusBack, useSightActions, useSightWords } from "./TripSightPieces";
 import TripSightSheet from "./TripSightSheet";
 import TripSightsOrder from "./TripSightsOrder";
-import { ModeIcon, StopNumber, useStopWords } from "./TripStopPieces";
+import { ModeIcon, StopNumber, TripStopsFrame, useStopWords } from "./TripStopPieces";
 import { TaskProblems } from "./TripTaskRows";
 import { useClientClock } from "./useClientNow";
+import { useTripMap } from "./useTripMap";
 
 type Panel = { kind: "day"; day: string } | { kind: "sight"; id: string } | { kind: "order" };
 
@@ -32,13 +39,18 @@ type Panel = { kind: "day"; day: string } | { kind: "sight"; id: string } | { ki
  *
  * Prima di partire si scrive e si decide, e «Da decidere» sta in cima; in viaggio conta la giornata,
  * e scende sotto i giorni. Una gita ha un giorno solo, e niente da decidere.
+ *
+ * In cima, appena uno ha un punto, la loro mappa: sul computer sta accanto, e una riga sceglie lì.
+ * `openOnMap` è il posto con cui la pagina nasce aperta sulla mappa, da `?mappa=`.
  */
-export default function TripSightsClient({ trip, stopId, serverToday }: { trip: Trip; stopId: string; serverToday: string }) {
-	const { t } = useI18n();
+export default function TripSightsClient({ trip, stopId, openOnMap, serverToday }: { trip: Trip; stopId: string; openOnMap?: string; serverToday: string }) {
+	const { t, locale } = useI18n();
+	const router = useRouter();
 	const words = useSightWords();
 	const dates = useTripDates();
 	const [all, change] = useOptimistic(trip.sights, applySightChange);
-	const today = dayOf(useClientClock() ?? `${serverToday}T00:00`);
+	const clock = useClientClock() ?? `${serverToday}T00:00`;
+	const today = dayOf(clock);
 	const actions = useSightActions(trip, today, change);
 	const [panel, setPanel] = useState<Panel | null>(null);
 	const close = () => setPanel(null);
@@ -51,25 +63,67 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 	const outing = nightsOf(stop) === 0;
 	const undecided = sightsOn(sights, null);
 
+	const onMap = placedSights(sights).length > 0;
+	const map = useTripMap(onMap, stopId);
+	/** Senza un punto: si cercano uno alla volta, nell'ordine in cui si leggono. */
+	const lost = trip.closed ? [] : missingSights(stop, sights);
+	const located = hasPoint(stop);
+	const toMap = (sight: TripSight) => {
+		if (hasPoint(sight)) map.see(sight.id);
+		else if (!trip.closed && located) map.seek([sight.id], stopId);
+	};
+	const hydrated = useHydrated();
+	const [wanted, setWanted] = useState(openOnMap ?? null);
+	if (wanted !== null && hydrated) {
+		setWanted(null);
+		const sight = sights.find(({ id }) => id === wanted);
+		if (sight) toMap(sight);
+	}
+	// ⚠️ Il parametro si toglie quando la mappa si chiude, o ricaricando la pagina tornerebbe.
+	const busy = wanted !== null || map.full || map.hunt !== null;
+	useEffect(() => {
+		if (busy || !new URL(window.location.href).searchParams.has(SIGHT_MAP_PARAM)) return;
+		void whenModalEntryGone().then(() => router.replace(window.location.pathname, { scroll: false }));
+	}, [busy, router]);
+
 	// Tolto da un altro dispositivo, o un giorno che la tappa non ha più: il pannello non ha più di chi parlare.
 	const shown = panel?.kind === "sight" ? sights.find(({ id }) => id === panel.id) : undefined;
 	if ((panel?.kind === "sight" && !shown) || (panel?.kind === "day" && !stopDays(stop).includes(panel.day))) close();
 
-	const row = (sight: TripSight, open = () => setPanel({ kind: "sight", id: sight.id })) => (
-		<SightRow
-			sight={sight}
-			today={today}
-			closed={trip.closed}
-			onToggle={() => actions.toggle(sight)}
-			onOpen={open}
-		/>
-	);
+	const row = (sight: TripSight) => {
+		const picks = map.picks && hasPoint(sight);
+		return (
+			<SightRow
+				sight={sight}
+				today={today}
+				closed={trip.closed}
+				chosen={picks ? map.chosen === sight.id : undefined}
+				onToggle={() => actions.toggle(sight)}
+				onOpen={() => (picks ? map.see(sight.id) : setPanel({ kind: "sight", id: sight.id }))}
+			/>
+		);
+	};
 
 	/** Dal pannello di un giorno a quello di un posto. */
 	async function swap(next: Panel) {
 		close();
 		await beforeNextPanel();
 		setPanel(next);
+	}
+
+	/** Dal pannello di un posto alla mappa. */
+	async function showOnMap(sight: TripSight) {
+		close();
+		await beforeNextPanel();
+		toMap(sight);
+	}
+
+	/** Dalla mappa alla pagina di un'altra città: a tutto schermo ha la sua voce nella cronologia. */
+	async function goTo(other: TripStop) {
+		useUIStore.getState().setTripPreview(trip);
+		map.close();
+		await whenModalEntryGone();
+		router.push(sightsHref(trip.id, other.id));
 	}
 
 	const undecidedPart = !outing && (!trip.closed || undecided.length > 0) && (
@@ -97,6 +151,47 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 	/** Finché nessun posto ha un giorno la giornata è vuota: anche in viaggio si comincia da ciò che c'è da decidere. */
 	const deciding = !trip.closed && (today < trip.start_date || !dated);
 
+	const seekLost = () => map.seek(lost.map(({ id }) => id), stopId);
+	const mapPart = (map.present || lost.length > 0) && (
+		<>
+			{map.present && (
+				<TripMap
+					trip={trip}
+					today={hereNow(trip, clock)}
+					map={map}
+					city={stopId}
+					sights={{ all, date: today, actions, onOpen: (sight) => setPanel({ kind: "sight", id: sight.id }) }}
+					covered={panel !== null}
+					onOpenStop={(other) => void goTo(other)}
+				/>
+			)}
+			{lost.length > 0 &&
+				(!located ? (
+					<p className={`text-note text-muted break-words ${onMap ? "mt-3" : ""}`}>{fill(t.trips.sights.map.cityOff, { place: stop.place })}</p>
+				) : onMap ? (
+					// Sul computer lo dice il pannello della mappa.
+					<div className="xl:hidden mt-2 -mb-2 min-h-11 flex items-center justify-between gap-3">
+						<p className="min-w-0 text-note text-muted break-words">{fill(plural(t.trips.sights.map.missing, lost.length, locale), { name: lost[0].name })}</p>
+						<TextAction onClick={seekLost} className="shrink-0">
+							{plural(t.trips.sights.map.find, lost.length, locale)}
+						</TextAction>
+					</div>
+				) : (
+					!(map.wide && map.hunt) && (
+						<StoneGroup>
+							<CommandRow
+								icon={<MapIcon size={22} strokeWidth={1.5} />}
+								label={t.trips.sights.map.none}
+								subtitle={t.trips.sights.map.noneHint}
+								trailing="page"
+								onClick={seekLost}
+							/>
+						</StoneGroup>
+					)
+				))}
+		</>
+	);
+
 	return (
 		<>
 			<PageHeader
@@ -116,7 +211,10 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 			<p className="mt-1 text-note text-muted tabular-nums">{[dates(stop), words.count(sights)].filter(Boolean).join(" · ")}</p>
 			{!panel && <TaskProblems actions={actions} className="mt-3" />}
 			{trip.closed && sights.length === 0 && <p className="mt-6 text-body text-muted">{`${t.trips.sights.none}.`}</p>}
-			<div className="mt-6 flex flex-col gap-8">{deciding ? [undecidedPart, daysPart] : [daysPart, undecidedPart]}</div>
+			<TripStopsFrame gap="gap-8">
+				<div className="flex flex-col gap-8">{deciding ? [undecidedPart, daysPart] : [daysPart, undecidedPart]}</div>
+				{mapPart}
+			</TripStopsFrame>
 
 			{panel?.kind === "day" && (
 				<TripSightDay
@@ -126,11 +224,31 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 					day={panel.day}
 					today={today}
 					actions={actions}
-					row={(sight) => row(sight, () => void swap({ kind: "sight", id: sight.id }))}
+					row={(sight) => (
+						<SightRow
+							sight={sight}
+							today={today}
+							closed={trip.closed}
+							onToggle={() => actions.toggle(sight)}
+							onOpen={() => void swap({ kind: "sight", id: sight.id })}
+						/>
+					)}
 					onClose={close}
 				/>
 			)}
-			{shown && <TripSightSheet key={shown.id} trip={trip} stop={stop} sights={sights} sight={shown} today={today} actions={actions} onClose={close} />}
+			{shown && (
+				<TripSightSheet
+					key={shown.id}
+					trip={trip}
+					stop={stop}
+					sights={sights}
+					sight={shown}
+					today={today}
+					actions={actions}
+					onMap={map.chosen === shown.id ? undefined : () => void showOnMap(shown)}
+					onClose={close}
+				/>
+			)}
 			{panel?.kind === "order" && <TripSightsOrder stop={stop} sights={sights} actions={actions} onClose={close} />}
 		</>
 	);

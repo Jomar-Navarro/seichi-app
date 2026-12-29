@@ -2,7 +2,7 @@
 
 import { MapPin, Plane, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useOptimistic, useRef, useState } from "react";
 import Button from "@/components/UI/Button";
 import PageHeader from "@/components/UI/PageHeader";
 import TextAction from "@/components/UI/TextAction";
@@ -11,6 +11,7 @@ import { countLabel } from "@/lib/flight-words";
 import { stopBlocks } from "@/lib/stops-order";
 import { dayOf, hereNow, tripCount, type TripFlight } from "@/lib/trip-flights";
 import { hasPoint, tripRoute } from "@/lib/trip-map";
+import { applySightChange, sightsAt } from "@/lib/trip-sights";
 import { lodgingDate, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
@@ -18,20 +19,24 @@ import { useI18n } from "./I18nProvider";
 import TripExpenseSheet, { type ExpenseDraft } from "./TripExpenseSheet";
 import TripFlightSheet from "./TripFlightSheet";
 import { useTripDates } from "./TripPieces";
-import TripMap, { useTripMap } from "./TripMap";
+import TripMap from "./TripMap";
 import { MapNote } from "./TripMapPieces";
-import { sightsHref } from "./TripSightPieces";
+import { sightsHref, useSightActions } from "./TripSightPieces";
+import TripSightSheet from "./TripSightSheet";
 import { TripStopsFrame } from "./TripStopPieces";
 import TripStopSheet from "./TripStopSheet";
 import TripStopsList from "./TripStopsList";
 import TripStopsOrder from "./TripStopsOrder";
+import { TaskProblems } from "./TripTaskRows";
 import { useClientClock } from "./useClientNow";
 import { useStopsChange, useStopsEntry, useStopsExit } from "./useStopsMotion";
+import { useTripMap } from "./useTripMap";
 
 type Panel =
 	| { kind: "stop"; stop: TripStop | null }
 	| { kind: "flight"; flight: TripFlight | null }
 	| { kind: "expense"; draft: ExpenseDraft }
+	| { kind: "sight"; id: string }
 	| { kind: "order" };
 
 /** `/viaggi/[id]/tappe` (#319, scheda `viaggi.md` § 3): l'elenco, i suoi pannelli, e come si muove (#326). */
@@ -47,6 +52,13 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 	const empty = stops.length === 0 && flights.length === 0;
 	const onMap = stops.some(hasPoint);
 	const map = useTripMap(onMap);
+	// I posti da vedere si guardano, e si mettono al loro posto, anche da questa mappa.
+	const today = dayOf(clock);
+	const [sights, change] = useOptimistic(trip.sights, applySightChange);
+	const actions = useSightActions(trip, today, change);
+	const sight = panel?.kind === "sight" ? sights.find(({ id }) => id === panel.id) : undefined;
+	const city = sight && stops.find(({ id }) => id === sight.stop_id);
+	if (panel?.kind === "sight" && !city) close();
 	// Ciò che la mappa sa disegnare: una riga di queste lo sceglie lì, le altre aprono il loro pannello.
 	const drawn = useMemo(() => {
 		const route = tripRoute(stops, flights);
@@ -63,7 +75,7 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 	async function recordLodging(stop: TripStop) {
 		close();
 		await beforeNextPanel();
-		setPanel({ kind: "expense", draft: { notes: stop.lodging ?? stop.place, date: lodgingDate(stop, dayOf(clock)) } });
+		setPanel({ kind: "expense", draft: { notes: stop.lodging ?? stop.place, date: lodgingDate(stop, today) } });
 	}
 
 	async function openSights(stop: TripStop) {
@@ -71,7 +83,7 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 		useUIStore.getState().setTripPreview(trip);
 		close();
 		// Scelta sulla mappa a tutto schermo, sotto c'è ancora lei, con la sua voce nella cronologia.
-		map.setFull(false);
+		map.close();
 		await whenModalEntryGone();
 		router.push(sightsHref(trip.id, stop.id));
 	}
@@ -94,6 +106,8 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 			<p className="mt-1 text-note text-muted">{`${trip.name} · ${dates(trip)}`}</p>
 			{flights.length > 0 && <p className="text-note text-muted tabular-nums">{countLabel(tripCount(stops, flights), t, locale)}</p>}
 
+			{!panel && <TaskProblems actions={actions} className="mt-3" />}
+
 			{!empty && (
 				<TripStopsFrame>
 					<TripStopsList
@@ -111,6 +125,7 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 							trip={trip}
 							today={hereNow(trip, clock)}
 							map={map}
+							sights={{ all: sights, date: today, actions, onOpen: ({ id }) => setPanel({ kind: "sight", id }) }}
 							covered={panel !== null}
 							onOpenStop={(stop) => setPanel({ kind: "stop", stop })}
 							onOpenFlight={(flight) => setPanel({ kind: "flight", flight })}
@@ -157,6 +172,7 @@ export default function TripStopsClient({ trip, serverToday }: { trip: Trip; ser
 					onClose={close}
 				/>
 			)}
+			{sight && city && <TripSightSheet key={sight.id} trip={trip} stop={city} sights={sightsAt(sights, city)} sight={sight} today={today} actions={actions} onClose={close} />}
 			{panel?.kind === "flight" && <TripFlightSheet key={panel.flight?.id ?? "nuovo"} trip={trip} flight={panel.flight} onClose={close} />}
 			{panel?.kind === "order" && <TripStopsOrder trip={trip} onClose={close} />}
 			{panel?.kind === "expense" && <TripExpenseSheet trip={trip} expense={null} draft={panel.draft} onClose={close} />}

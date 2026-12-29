@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, TextAlignStart } from "lucide-react";
+import { Map as MapIcon, MapPin, TextAlignStart } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { deleteTripSight, saveTripSight } from "@/app/(main)/viaggi/actions";
 import CommandRow from "@/components/UI/CommandRow";
@@ -12,6 +12,7 @@ import TextArea from "@/components/UI/TextArea";
 import { finishTime } from "@/lib/clock-input";
 import { fill, parseDate, weekdayInitials } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
+import { hasPoint } from "@/lib/trip-map";
 import { sendSight, SIGHT_NAME_MAX, SIGHT_NOTES_MAX, sightTime, stopDays, type TripSight } from "@/lib/trip-sights";
 import { mapsHref, nightsOf, type TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
@@ -34,6 +35,7 @@ export default function TripSightSheet({
 	sight,
 	today,
 	actions,
+	onMap,
 	onClose,
 }: {
 	trip: Trip;
@@ -43,6 +45,8 @@ export default function TripSightSheet({
 	sight: TripSight;
 	today: string;
 	actions: SightActions;
+	/** Lo si guarda sulla mappa, o se ne cerca il punto se non ce l'ha. Manca se è da lì che si è aperto. */
+	onMap?: () => void;
 	onClose: () => void;
 }) {
 	const { t } = useI18n();
@@ -71,6 +75,15 @@ export default function TripSightSheet({
 		>
 			<div className="mt-3 shrink-0 flex flex-col gap-5">
 				<StoneGroup>
+					{/* Si cerca intorno alla città: se non si sa dov'è, lo dice la sua pagina. */}
+					{onMap && (hasPoint(sight) || (!trip.closed && hasPoint(stop))) && (
+						<CommandRow
+							icon={<MapIcon size={22} strokeWidth={1.5} />}
+							label={hasPoint(sight) ? t.trips.sights.map.see : t.trips.sights.map.put}
+							trailing="page"
+							onClick={onMap}
+						/>
+					)}
 					{/* ⚠️ Esce solo col tocco, e solo il posto con la sua città: mai il viaggio o le date (`mappa.md`, 2). */}
 					<CommandRow
 						icon={<MapPin size={22} strokeWidth={1.5} />}
