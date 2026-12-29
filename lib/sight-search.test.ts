@@ -59,6 +59,7 @@ describe("i posti trovati", () => {
 			row("Piazza Navona", "place/square", "41.8990", "12.4731", { city: "Roma" }),
 			row("Parco nazionale di Nikkō", "boundary/national_park", "36.8", "139.5"),
 			row("Philosopher's Path", "highway/footway", "35.0270", "135.7950", { city: "Kyoto" }),
+			row("Kappabashi", "highway/traffic_signals", "35.7110", "139.7880", { city: "Taitō" }),
 			row("Harajuku", "place/locality", "35.6702", "139.7027", { city: "Shibuya" }),
 			row("Gion", "boundary/historic", "35.0037", "135.7751", { city: "Kyoto" }),
 		];
@@ -67,6 +68,7 @@ describe("i posti trovati", () => {
 			"Piazza Navona · square · Roma",
 			"Parco nazionale di Nikkō · park",
 			"Philosopher's Path · Kyoto",
+			"Kappabashi · Taitō",
 			"Harajuku · district · Shibuya",
 			"Gion · district · Kyoto",
 		]);
@@ -184,14 +186,18 @@ describe("la richiesta", () => {
 	});
 
 	it("un servizio che rifiuta lancia, e la volta dopo si richiede", async () => {
-		const ask = vi.fn(async () => new Response("", { status: 429 }));
+		// Anche quando lo dice con un 200: non è «nessun posto trovato».
+		const answers = [new Response("", { status: 429 }), Response.json({ error: "Unable to geocode" }), Response.json([])];
+		const ask = vi.fn(async () => answers.shift()!);
 		vi.stubGlobal("fetch", ask);
-		for (let i = 0; i < 2; i++) {
-			const asked = expect(searchSights("Cinque", TOKYO, "it", signal())).rejects.toThrow("429");
+		for (const why of ["429", "elenco"]) {
+			const asked = expect(searchSights("Cinque", TOKYO, "it", signal())).rejects.toThrow(why);
 			await vi.advanceTimersByTimeAsync(3_000);
 			await asked;
 		}
-		expect(ask).toHaveBeenCalledTimes(2);
+		const asked = searchSights("Cinque", TOKYO, "it", signal());
+		await vi.advanceTimersByTimeAsync(3_000);
+		expect(await asked).toEqual([]);
 	});
 
 	it("un servizio che non arriva mai lancia anche lui, dopo un po'", async () => {

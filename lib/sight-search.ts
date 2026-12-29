@@ -160,8 +160,7 @@ function kindOf(type: string, addresstype: string | null, religion: string | nul
 	if (type === "amenity/place_of_worship" || type === "landuse/religious" || type === "building/temple") return FAITHS[religion ?? ""] ?? "worship";
 	if (KINDS[type]) return KINDS[type];
 	if (STREET.test(type)) return "street";
-	if (WALK.test(type)) return null;
-	if (/^(railway|public_transport|highway)\//.test(type)) return "stop";
+	if (/^(railway|public_transport)\/|^highway\/(bus_stop|platform)$/.test(type)) return "stop";
 	if (type.startsWith("shop/")) return "shop";
 	if (/^(boundary\/administrative|place\/)/.test(type) && /^(city|town|village|municipality|hamlet)$/.test(addresstype ?? "")) return "town";
 	// Harajuku e Dōtonbori sono `place/locality`, Gion `boundary/historic`: si toglie solo ciò che una zona non è.
@@ -219,7 +218,10 @@ let free = 0;
 async function ask(url: string, near: Spot, signal: AbortSignal): Promise<FoundSight[]> {
 	const response = await fetch(url, { signal, credentials: "omit", referrerPolicy: "strict-origin" });
 	if (!response.ok) throw new Error(`ricerca di un posto da vedere: ${response.status}`);
-	return readSights(await response.json(), near);
+	const body: unknown = await response.json();
+	// Un errore detto con un 200 non è «nessun posto», e tenuto lo sembrerebbe per sempre.
+	if (!Array.isArray(body)) throw new Error("ricerca di un posto da vedere: la risposta non è un elenco");
+	return readSights(body, near);
 }
 
 /** Lancia se il servizio non risponde: «nessun posto» e «non risponde» sono due messaggi diversi. */
