@@ -38,8 +38,21 @@ schermata li usava. Jomar ha approvato un prototipo da toccare il 2026-12-29, e 
 - **Una chiave che non c'è più** (tolta da un'altra scheda, o scaduta al tentativo di prima) apre il foglio come una
   scaduta: la frase «questo account non è su questo dispositivo» non diceva cosa fare.
 
+- ⚠️ **Ciò che è in corso non si annulla, quindi non si chiude.** Chiuso il foglio con l'accesso in volo, la pagina
+  passava all'altro account un attimo dopo, con ciò che si era cominciato a scrivere. Foglio e domande restano finché non
+  c'è l'esito. L'hanno trovato le due letture indipendenti, con gli scenari tutti verdi.
+- ⚠️ **Cambio e uscita riscrivono gli stessi cookie**, e sul computer la barra e Impostazioni sono a vista insieme: vinceva
+  chi rispondeva per ultimo. Il menu del telefono spegneva «Esci» durante il cambio, gli altri due punti no.
+- **La sessione scaduta toglie la chiave dal cookie, non dall'elenco a schermo**: «Esci» prometteva di passare a un account
+  che non c'era più. L'elenco si aggiorna alla chiusura del foglio, e non prima: nella barra laterale, se era l'ultimo
+  account, se ne andrebbe la tendina col foglio dentro.
+- **Chi entra con Google o Facebook non ha una password da scrivere.** Scaduta la sessione, il foglio lo dice invece di
+  rispondere «password sbagliata» a ogni tentativo. Aggiungerli da qui è un pezzo a parte.
+- **«Passi a …» può non avverarsi**: se la sessione del prossimo l'ha chiusa un altro dispositivo si va a quello dopo, o
+  fuori. Saperlo prima vorrebbe una richiesta per account a ogni «Esci».
+
 ### Come si prova
 
-- `lib/cambio-account.test.ts` e `lib/portachiavi.test.ts`: i token, l'etichetta, e quattro chiavi coi nomi più lunghi
+- `lib/cambio-account.test.ts` e `lib/portachiavi.test.ts`: i token, l'etichetta, e quattro chiavi lunghe quanto possono
   dentro un cookie.
 - `tests/e2e/cambio-account.spec.ts`: due, tre e cinque account veri nello stesso browser.

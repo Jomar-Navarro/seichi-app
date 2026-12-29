@@ -57,6 +57,9 @@ il denaro, «account» è chi entra: nel codice `AccountSheet` e simili sono dei
    l'altro account al posto di quello in uso, senza metterlo nel portachiavi.
 3. **Un «Esci» usa `useExit()`**, che con più account chiede da quale. Il velo del PIN usa
    `useSignOut()`. Perché: il PIN copre tutti gli account, e chi lo dimentica esce da tutti.
+   - Un comando che cambia account o esce si spegne con `switching` o `disabled`, e il suo
+     pannello non si chiude finché la richiesta è in corso. Perché: non si annulla, e due
+     insieme riscrivono gli stessi cookie.
 4. **L'elenco viene da `useDeviceAccounts()`**: lo legge il layout, dai soli cookie. Nome e
    foto sono un'etichetta di quando l'account è stato messo da parte: possono essere vecchi, e
    una foto che non c'è più torna alle iniziali.
