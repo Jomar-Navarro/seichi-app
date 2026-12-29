@@ -1,14 +1,19 @@
 "use client";
 
-import { useState, useRef, useEffect, useId, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Settings, LogOut, ChevronDown, SunMoon } from "lucide-react";
 import Avatar from "@/components/UI/Avatar";
 import MenuSurface from "@/components/UI/MenuSurface";
 import ThemePicker from "@/components/UI/ThemePicker";
-import { useDismissLayer } from "@/components/UI/useDialog";
+import { useMenuDismiss } from "@/components/UI/useMenuDismiss";
+import { AccountMenuRows } from "./DeviceAccountRow";
+import SignInSheet from "./SignInSheet";
+import { useDeviceAccounts } from "./DeviceAccountsProvider";
+import ExitDialog from "./ExitDialog";
 import { useI18n } from "./I18nProvider";
-import { useSignOut } from "./useSignOut";
+import { useAccountSwitch } from "./useAccountSwitch";
+import { useExit } from "./useExit";
 
 interface ProfileMenuProps {
 	initials: string;
@@ -24,55 +29,44 @@ interface ProfileMenuProps {
 }
 
 /**
- * Il menu del profilo, in cima alla home del telefono: tema, Impostazioni ed «Esci».
+ * Il menu del profilo, in cima alla home del telefono: gli altri account, se ce ne sono (#292), tema,
+ * Impostazioni ed «Esci».
  * Sotto `lg:` è l'unica strada per Impostazioni, che nella barra in basso non c'è (#114).
- * Sul computer le stesse tre cose stanno a vista nella barra laterale (#295).
+ * Sul computer le stesse cose stanno a vista nella barra laterale (#295).
  */
 export default function ProfileMenu({ initials, avatarUrl, name, greeting }: ProfileMenuProps) {
 	const { t } = useI18n();
+	const panelId = useId();
+	const themeId = useId();
+	const { others } = useDeviceAccounts();
 	const [open, setOpen] = useState(false);
 	const ref = useRef<HTMLDivElement>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
-	const panelId = useId();
-	const themeId = useId();
-
-	// «Esci» (#341). Lo stato dell'uscita sta qui e non nella tendina, che si
-	// smonta chiudendosi: l'esito può arrivare secondi dopo. Finché è in corso la
-	// tendina resta aperta e niente la chiude, né Esc, né un tocco fuori, né il
-	// comando che l'ha aperta. A uscita non riuscita resta, con la sua frase, e si
-	// chiude come sempre.
-	const { signOut, pending, message, dismiss } = useSignOut();
-	const shown = open || pending;
-	function toggle() {
-		if (pending) return;
-		// La frase è dell'uscita di prima: a tendina riaperta «il servizio non
-		// risponde» può non essere più vero.
-		if (!open) dismiss();
-		setOpen(!open);
-	}
-
-	// L'ascoltatore esiste SOLO a menu aperto: chiuso non c'è niente da
-	// intercettare.
-	useEffect(() => {
-		if (!shown || pending) return;
-		function onClick(e: MouseEvent) {
-			if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-		}
-		document.addEventListener("mousedown", onClick);
-		return () => document.removeEventListener("mousedown", onClick);
-	}, [shown, pending]);
-
-	// Esc chiude e riporta il fuoco sul bottone che l'ha aperto: senza, chi
-	// naviga da tastiera resterebbe con il fuoco su una voce appena smontata,
-	// cioè sul `<body>`, a ricominciare il giro dall'inizio della pagina.
-	// Dalla #165 passa dalla pila comune degli strati, come ogni altro menu: con
-	// i pannelli che ora ascoltano Esc anche loro, due ascoltatori separati
-	// chiuderebbero tutto ciò che è aperto con un tasto solo.
-	useDismissLayer(shown, () => {
-		if (pending) return;
+	function close() {
 		setOpen(false);
 		triggerRef.current?.focus();
-	});
+	}
+
+	// «Esci» (#341) e il passaggio a un altro account. Il loro stato sta qui e non nella tendina, che si
+	// smonta chiudendosi: l'esito può arrivare secondi dopo. Finché sono in corso la tendina resta aperta
+	// e niente la chiude, né Esc, né un tocco fuori, né il comando che l'ha aperta. A non riuscita
+	// resta, con la sua frase, e si chiude come sempre. Il foglio e la domanda prendono il suo posto.
+	const accounts = useAccountSwitch(close);
+	const exit = useExit(close);
+	const held = (exit.pending && !exit.asking) || accounts.goingTo !== null;
+	const shown = open || held;
+	useMenuDismiss({ ref, shown, held, onOutside: () => setOpen(false), onEscape: close });
+	function toggle() {
+		if (held) return;
+		// La frase è di prima: a tendina riaperta «il servizio non risponde» può non essere più vero.
+		if (!shown) {
+			exit.dismiss();
+			accounts.dismiss();
+		}
+		setOpen(!shown);
+	}
+	// Con le righe degli account le icone si allineano alle loro foto.
+	const iconBox = others.length ? "w-8 flex justify-center shrink-0" : "shrink-0";
 
 	return (
 		<div className="relative" ref={ref}>
@@ -109,14 +103,17 @@ export default function ProfileMenu({ initials, avatarUrl, name, greeting }: Pro
 				<MenuSurface
 					id={panelId}
 					anchor={triggerRef}
-					className="absolute left-0 top-13 z-50 w-60"
+					className={`absolute left-0 top-13 z-50 ${others.length ? "w-72" : "w-60"}`}
 					radius="rounded-2xl"
 					surface="modal-shadow-ring"
 					glass="bg-modal backdrop-blur-2xl"
 				>
+					<AccountMenuRows accounts={accounts} />
 					{/* Lo stesso controllo di Impostazioni e della barra laterale, a icone (#295). */}
-					<div className="flex items-center gap-3 pl-4 pr-2 h-14 border-b border-subtle">
-						<SunMoon size={16} className="text-secondary shrink-0" aria-hidden />
+					<div className={`flex items-center gap-3 pl-4 pr-2 h-14 border-b border-subtle ${others.length ? "border-t" : ""}`}>
+						<span className={iconBox}>
+							<SunMoon size={16} className="text-secondary" aria-hidden />
+						</span>
 						<span id={themeId} className="flex-1 text-sm font-medium">
 							{t.theme.label}
 						</span>
@@ -127,27 +124,33 @@ export default function ProfileMenu({ initials, avatarUrl, name, greeting }: Pro
 						onClick={() => setOpen(false)}
 						className="flex items-center gap-3 px-4 h-12 border-b border-subtle active:opacity-70"
 					>
-						<Settings size={16} className="text-secondary" />
+						<span className={iconBox}>
+							<Settings size={16} className="text-secondary" />
+						</span>
 						<span className="text-sm font-medium">{t.profileMenu.settings}</span>
 					</Link>
 					<button
 						type="button"
-						onClick={signOut}
-						disabled={pending}
+						onClick={exit.exit}
+						disabled={exit.disabled}
 						className="flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-70 disabled:opacity-50"
 					>
-						<LogOut size={16} style={{ color: "var(--color-aka)" }} />
+						<span className={iconBox}>
+							<LogOut size={16} style={{ color: "var(--color-aka)" }} />
+						</span>
 						<span className="text-sm font-medium" style={{ color: "var(--ink-aka)" }}>
 							{t.profileMenu.signOut}
 						</span>
 					</button>
-					{message && (
+					{exit.message && (
 						<p role="alert" className="px-4 py-3 text-note text-aka-ink">
-							{message}
+							{exit.message}
 						</p>
 					)}
 				</MenuSurface>
 			)}
+			{accounts.sheet && <SignInSheet account={accounts.sheet.account} onClose={accounts.closeSheet} />}
+			{exit.asking && <ExitDialog exit={exit} name={name} />}
 		</div>
 	);
 }

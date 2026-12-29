@@ -211,7 +211,35 @@ export const en: Dictionary = {
 		sessionExpired: "This account's session has expired: sign in again.",
 		tooMany: "You already have five accounts on this device: remove one to add another.",
 		alreadyActive: "You’re already using this account.",
-		notOnDevice: "This account isn’t on this device.",
+		offline: "Switching accounts needs a connection.",
+
+		switchTo: "Switch to",
+		wait: "One moment…",
+		switching: "One moment, switching to {name}.",
+
+		add: "Add an account",
+		signInAgain: "Sign in again",
+		expired: "{name}’s session has expired.",
+
+		providerOnly:
+			"This account signs in with Google or Facebook, which isn’t possible from here. To use it again, sign out of every account, then sign in with that service.",
+
+		others: "Other accounts",
+		full: "Five accounts is the most a device can hold: remove one to add another.",
+		remove: "Remove {name}",
+		removeTitle: "Remove {name} from this device?",
+		removeBody: "Their data stays. Coming back will take the password.",
+		removeBodyProvider: "Their data stays. Coming back will take signing in with Google or Facebook.",
+		removeConfirm: "Remove",
+		removed: "{name} is no longer on this device.",
+
+		exit: {
+			title: "Which account do you want to sign out of?",
+			using: "You’re using {name}.",
+			next: "If you sign out of this one only, you’ll switch to {name}.",
+			onlyThis: "Only this one",
+			all: { 2: "Both", 3: "All three", 4: "All four", 5: "All five" },
+		},
 	},
 
 	errors: {

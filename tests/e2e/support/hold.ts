@@ -33,7 +33,7 @@ import { BASE_URL } from "./env";
  *   `<meta id="__next-page-redirect" http-equiv="refresh">`.
  *
  * Quindi si trattiene dal primo chunk che chiude un confine aperto in un chunk
- * PRECEDENTE, o che porta quel `<meta>`, e tutto ciò che viene dopo.
+ * PRECEDENTE, o che porta quel `<meta>`, e tutto ciò che viene dopo. Un confine vuoto non conta.
  *
  * - ⚠️ Mai un confine che si apre e si chiude nello stesso chunk: in
  *   `/analisi` i tab facevano così dentro `#0` (fino alla 30j), e tagliare lì
@@ -78,7 +78,7 @@ export type HeldPage = {
 	close: () => Promise<void>;
 };
 
-const CLOSES = /\$R[CX]\("(B:\d+)"/g;
+const CLOSES = /\$R[CX]\("(B:\d+)"(?:,"(S:\d+)")?/g;
 const OPENS = /<template id="(B:\d+)"/g;
 const REDIRECT_META = '<meta id="__next-page-redirect"';
 
@@ -173,7 +173,11 @@ export async function openHeld(page: Page, path: string): Promise<HeldPage> {
 
 				const text = body.toString("latin1");
 				if (!held && !released) {
-					const closesOpen = [...text.matchAll(CLOSES)].some((m) => opened.has(m[1]));
+					// Un confine che non disegna niente (`StaleTabGuard`, #292) si chiude anche prima dei dati
+					// che danno vita alla pagina: trattenuta lì, il + non si sveglia mai.
+					const closesOpen = [...text.matchAll(CLOSES)].some(
+						(m) => opened.has(m[1]) && !text.includes(`<div hidden id="${m[2]}"></div>`),
+					);
 					if (closesOpen || text.includes(REDIRECT_META)) {
 						held = true;
 						startHolding();

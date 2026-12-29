@@ -133,9 +133,10 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
      dal gesto. Perché: un pannello che se ne va da sotto un altro (la mappa a
      tutto schermo, girando un tablet) lascia la sua voce in mezzo, e un Indietro
      andava a vuoto (#320).
-   - `onClose` chiude sempre, mai «non ora». Perché: con Indietro il pannello esce
-     dalla pila prima che `onClose` parta; se restasse aperto non avrebbe più la
-     sua voce, e l'Indietro dopo lascerebbe la pagina con ciò che c'era scritto.
+   - `onClose` chiude, o torna `false`: solo per una richiesta in corso che non si
+     annulla (#292). Perché: Indietro ha già consumato la voce del pannello, e senza
+     `false` chi resta aperto non la riavrebbe: l'Indietro dopo lascerebbe la pagina
+     con ciò che c'era scritto.
    - ⚠️ Ciò che si scrive in `history.state` non è al sicuro: Next riscrive la
      voce corrente a ogni transizione del router. Il segno si rimette prima di
      spingerne un'altra (`remarkBelow()`), o chiudendo un pannello si chiude

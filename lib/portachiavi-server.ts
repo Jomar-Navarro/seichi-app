@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { AuthSessionMissingError, isAuthRetryableFetchError, type AuthError, type Session } from "@supabase/supabase-js";
 import { ACCOUNT_COOKIE } from "@/lib/accounts";
+import { activeUserId } from "@/lib/active-user";
 import { afterSignIn } from "@/lib/after-sign-in";
 import { logServerError } from "@/lib/errors";
 import { clearCurrencyCookie } from "@/lib/i18n/server";
@@ -9,10 +10,15 @@ import {
 	isEnded,
 	KEYRING_COOKIE,
 	KEYRING_COOKIE_OPTIONS,
+	MAX_ACCOUNTS,
 	parseKeyring,
+	publicAccounts,
 	putFirst,
 	removeKey,
+	toLabel,
 	type Chiave,
+	type Etichetta,
+	type DeviceAccounts,
 } from "@/lib/portachiavi";
 import { clearRecoverySession } from "@/lib/recovery";
 import { createDisposableClient } from "@/lib/supabase/disposable";
@@ -25,9 +31,30 @@ import type { SupabaseServerClient } from "@/lib/supabase/server";
 
 /** Quanto l'uscita aspetta le revoche: chi la chiama si arrende dopo 10 secondi. */
 const REVOKE_TIMEOUT_MS = 4000;
+/** E il passaggio al prossimo account: a servizio giù auth-js ritenterebbe per mezzo minuto. */
+const NEXT_TIMEOUT_MS = 6000;
 
 export async function readKeys(): Promise<Chiave[]> {
 	return parseKeyring((await cookies()).get(KEYRING_COOKIE)?.value);
+}
+
+/**
+ * Gli altri account, per l'elenco a schermo. Senza rete: chi è attivo lo dice il cookie di sessione, e
+ * serve solo a non mostrarlo due volte, se ne fosse rimasta una chiave.
+ */
+export async function readDeviceAccounts(): Promise<DeviceAccounts> {
+	const store = await cookies();
+	const jar = store.getAll().map(({ name, value }) => `${name}=${value}`).join("; ");
+	const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+	const others = publicAccounts(await readKeys(), activeUserId(jar, url), url);
+	return { others, full: others.length >= MAX_ACCOUNTS - 1 };
+}
+
+/** Come si chiama chi si sta mettendo da parte. Se non si legge resta l'email, e il cambio va avanti. */
+export async function readLabel(supabase: SupabaseServerClient, userId: string): Promise<Etichetta> {
+	const { data, error } = await supabase.from("profiles").select("full_name, avatar_url").eq("id", userId).maybeSingle();
+	if (error) logServerError("[cambio account] etichetta:", error.message);
+	return toLabel(data?.full_name, data?.avatar_url);
 }
 
 export async function writeKeys(keys: Chiave[]) {
@@ -58,8 +85,12 @@ export async function renewKey(key: Chiave) {
 	}
 	// Ci si fida di GoTrue, non dell'etichetta nel cookie.
 	const { user, refresh_token } = renewed.session;
+	const { name, avatar, oauth } = user.id === key.userId ? key : {};
 	await writeKeys(
 		putFirst(removeKey(await readKeys(), key.userId), {
+			name,
+			avatar,
+			oauth,
 			userId: user.id,
 			email: user.email ?? "",
 			refreshToken: refresh_token,
@@ -118,9 +149,21 @@ const isServiceDown = (error: AuthError) => isAuthRetryableFetchError(error) || 
 
 /**
  * Passa al primo account del portachiavi che risponde, dopo che l'attivo è uscito. Torna dove
- * andare, o `null` se non ce n'è.
+ * andare, o `null` se non ce n'è o non risponde in tempo: chi è uscito deve saperlo comunque.
  */
 export async function switchToNextAccount(supabase: SupabaseServerClient, leavingId?: string): Promise<string | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const deadline = new AbortController();
+	const tooLate = new Promise<null>((resolve) => {
+		timer = setTimeout(() => {
+			deadline.abort();
+			resolve(null);
+		}, NEXT_TIMEOUT_MS);
+	});
+	return Promise.race([firstToAnswer(supabase, deadline.signal, leavingId), tooLate]).finally(() => clearTimeout(timer));
+}
+
+async function firstToAnswer(supabase: SupabaseServerClient, deadline: AbortSignal, leavingId?: string): Promise<string | null> {
 	// Una chiave rimasta di chi sta uscendo lo farebbe rientrare.
 	const stale = (await readKeys()).find((key) => key.userId === leavingId);
 	if (stale) {
@@ -130,6 +173,8 @@ export async function switchToNextAccount(supabase: SupabaseServerClient, leavin
 	}
 
 	for (const key of await readKeys()) {
+		// Scaduto il tempo la risposta è partita: il token nuovo di un'altra chiave non arriverebbe nel cookie.
+		if (deadline.aborted) break;
 		const renewed = await renewKey(key);
 		const result = "error" in renewed ? renewed : await activate(supabase, renewed.session, null);
 		if ("next" in result) return result.next;

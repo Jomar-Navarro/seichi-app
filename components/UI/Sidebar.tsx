@@ -1,16 +1,22 @@
 "use client";
 
-import { Suspense, use, useEffect, useRef } from "react";
+import { Suspense, use, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Plus } from "lucide-react";
+import { ChevronsUpDown, LogOut, Plus } from "lucide-react";
 import Avatar from "./Avatar";
 import Button from "./Button";
 import Enso from "./Enso";
+import MenuSurface from "./MenuSurface";
 import ThemePicker from "./ThemePicker";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "@/components/features/I18nProvider";
-import { useSignOut } from "@/components/features/useSignOut";
+import { AccountMenuRows } from "@/components/features/DeviceAccountRow";
+import SignInSheet from "@/components/features/SignInSheet";
+import { useDeviceAccounts, useFocusAfterRemoval } from "@/components/features/DeviceAccountsProvider";
+import ExitDialog from "@/components/features/ExitDialog";
+import { useAccountSwitch } from "@/components/features/useAccountSwitch";
+import { useExit } from "@/components/features/useExit";
 // Solo TIPO: cancellato in compilazione, quindi `lib/account.ts` — che importa
 // il client Supabase del server — non entra nel bundle del browser. Stesso
 // schema di `JobHealthNotice` con `lib/jobs.ts`.
@@ -20,6 +26,7 @@ import { SIDEBAR_MEDIA_QUERY, writeSidebarCookie } from "@/lib/sidebar";
 import { useNavHidden } from "./useNavVisibility";
 import { useNavTarget } from "./useNavTarget";
 import { whenModalEntryGone } from "./useCloseOnBack";
+import { useMenuDismiss } from "./useMenuDismiss";
 import { useShortcuts } from "./useShortcuts";
 import { NAV_ITEMS } from "./navItems";
 import Pebble from "./Pebble";
@@ -50,7 +57,7 @@ const slot = (index: number) => (index < FIRST_GROUP.length ? index : index + 0.
  *
  * Dalla #295 è il canvas C: marchio, «Nuovo movimento», le pagine in due
  * gruppi, e in fondo Impostazioni, chi è entrato, il tema ed «Esci», senza
- * menu da aprire.
+ * menu da aprire: ne ha uno solo chi tiene più account qui (#292).
  *
  * `profile` è una PROMISE, non un valore: la avvia il layout di `(main)` senza
  * attenderla, e qui la legge `use()` dentro un `<Suspense>` attorno alla sola
@@ -228,7 +235,7 @@ export default function Sidebar({ profile }: { profile: Promise<SidebarProfile |
 				) : (
 					<IdentitySkeleton />
 				)}
-				<ThemeAndSignOut />
+				<ThemeAndSignOut profile={profile} />
 			</div>
 		</div>
 	);
@@ -251,23 +258,91 @@ function KeyHint({ shortcut, className }: { shortcut: Shortcut; className: strin
 }
 
 /**
- * Chi è entrato, dalla promise del layout. È un'informazione, non un comando.
+ * Chi è entrato, dalla promise del layout. È un'informazione; con altri account su questo
+ * dispositivo diventa il comando per passarci (#292).
  *
  * `null` (nessun utente, o un guasto che `getSidebarProfile()` ha assorbito)
  * non disegna niente.
  */
 function Identity({ profile }: { profile: Promise<SidebarProfile | null> }) {
 	const data = use(profile);
+	const { others } = useDeviceAccounts();
+	// Uscito dall'elenco l'ultimo altro account, il nome non è più un comando: il fuoco resta qui.
+	const name = useRef<HTMLDivElement>(null);
+	useFocusAfterRemoval(name);
 
 	if (!data) return null;
+	if (others.length > 0) return <AccountMenu data={data} />;
 
 	return (
-		<div data-identity className="flex items-center gap-3 px-2 h-9">
+		<div
+			ref={name}
+			tabIndex={-1}
+			data-identity
+			className="flex items-center gap-3 px-2 h-9 rounded-inner focus-visible:outline-2 focus-visible:outline-foreground"
+		>
 			<Avatar src={data.avatarUrl} initials={data.initials} size={36} />
 			<div className="flex flex-col min-w-0">
 				<span className="text-note font-medium truncate">{data.displayName}</span>
 				{data.email && <span className="text-caption text-muted truncate">{data.email}</span>}
 			</div>
+		</div>
+	);
+}
+
+/** Il nome come comando: la tendina con gli altri account, verso l'alto. */
+function AccountMenu({ data }: { data: SidebarProfile }) {
+	const panelId = useId();
+	const [open, setOpen] = useState(false);
+	const ref = useRef<HTMLDivElement>(null);
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	function close() {
+		setOpen(false);
+		triggerRef.current?.focus();
+	}
+	const accounts = useAccountSwitch(close);
+	const held = accounts.goingTo !== null;
+	const shown = open || held;
+	useMenuDismiss({ ref, shown, held, onOutside: () => setOpen(false), onEscape: close });
+
+	return (
+		<div data-identity ref={ref} className="relative">
+			<button
+				ref={triggerRef}
+				type="button"
+				onClick={() => {
+					if (held) return;
+					if (!shown) accounts.dismiss();
+					setOpen(!shown);
+				}}
+				aria-haspopup="menu"
+				aria-expanded={shown}
+				aria-controls={shown ? panelId : undefined}
+				// 48 al tocco, ma il posto della riga resta 36: il blocco non cambia altezza.
+				className={`flex items-center gap-3 px-2 h-12 -my-1.5 w-full rounded-inner text-left cursor-pointer hover:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
+					shown ? "bg-selected" : ""
+				}`}
+			>
+				<Avatar src={data.avatarUrl} initials={data.initials} size={36} />
+				<span className="flex-1 min-w-0 flex flex-col">
+					<span className="text-note font-medium truncate">{data.displayName}</span>
+					{data.email && <span className="text-caption text-secondary truncate">{data.email}</span>}
+				</span>
+				<ChevronsUpDown size={16} strokeWidth={1.5} className="shrink-0 text-muted" aria-hidden />
+			</button>
+			{shown && (
+				<MenuSurface
+					id={panelId}
+					anchor={triggerRef}
+					className="absolute left-0 bottom-full mb-3 z-50 w-72"
+					radius="rounded-2xl"
+					surface="modal-shadow-ring"
+					glass="bg-modal backdrop-blur-2xl"
+				>
+					<AccountMenuRows accounts={accounts} />
+				</MenuSurface>
+			)}
+			{accounts.sheet && <SignInSheet account={accounts.sheet.account} onClose={accounts.closeSheet} />}
 		</div>
 	);
 }
@@ -292,11 +367,12 @@ function IdentitySkeleton() {
  * Il tema ed «Esci», a un tocco (#295). Dove «Sign out» non sta accanto alla pillola del
  * tema va a capo, con l'icona sotto quelle delle voci, senza stringere i bottoni.
  */
-function ThemeAndSignOut() {
+function ThemeAndSignOut({ profile }: { profile: Promise<SidebarProfile | null> | null }) {
 	const { t } = useI18n();
 	// Un modulo vero: la barra sta già nell'HTML del server, e toccato prima dell'idratazione
 	// un `onClick` non farebbe niente (`auth.md`).
-	const { form, pending, message } = useSignOut();
+	const exit = useExit();
+	const { form, disabled, message } = exit;
 
 	return (
 		<>
@@ -305,7 +381,7 @@ function ThemeAndSignOut() {
 				<form {...form}>
 					<button
 						type="submit"
-						disabled={pending}
+						disabled={disabled}
 						className="h-11 px-3 inline-flex items-center gap-2 rounded-full text-note font-medium text-muted hover:text-foreground active:opacity-70 enabled:cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-foreground"
 					>
 						<LogOut size={18} strokeWidth={1.5} aria-hidden />
@@ -318,6 +394,7 @@ function ThemeAndSignOut() {
 					{message}
 				</p>
 			)}
+			{exit.asking && <ExitDialog exit={exit} name={profile ?? undefined} />}
 		</>
 	);
 }

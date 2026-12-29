@@ -53,7 +53,7 @@ import { useEffect, useRef } from "react";
  */
 
 /** `inHistory`: la sua voce c'è. Non ancora, se si è montato con un passo indietro in volo. */
-type Entry = { depth: number; close: () => void; inHistory: boolean };
+type Entry = { depth: number; close: () => unknown; inHistory: boolean };
 
 /** I pannelli aperti con la loro voce, dal più basso al più alto. */
 const open: Entry[] = [];
@@ -116,11 +116,17 @@ function onPopState() {
 	// Dall'alto: un Indietro chiude il pannello in cima, e solo lui. Un salto
 	// di più voci (il menu lungo del pulsante Indietro) li chiude tutti. Chi non
 	// ha ancora una voce si è montato a passo già in volo, e quel passo non è suo.
+	let stayed = false;
 	for (const entry of open.filter((e) => e.inHistory && e.depth > landed).reverse()) {
-		open.splice(open.indexOf(entry), 1);
-		entry.close();
+		const at = open.indexOf(entry);
+		open.splice(at, 1);
+		if (entry.close() !== false) continue;
+		// Resta aperto: la sua voce l'ha consumata il browser, e `sync()` gliene dà un'altra.
+		open.splice(at, 0, entry);
+		entry.inHistory = false;
+		stayed = true;
 	}
-	if (ours) sync();
+	if (ours || stayed) sync();
 }
 
 /**
@@ -182,7 +188,11 @@ function scheduleSync() {
 	});
 }
 
-export function useCloseOnBack(onClose: () => void) {
+/**
+ * @param onClose Chiude il pannello. `false` se non si può, perché una richiesta che non si annulla è in
+ * corso (#292): il pannello resta e riprende la sua voce, o l'Indietro dopo lascerebbe la pagina.
+ */
+export function useCloseOnBack(onClose: () => unknown) {
 	const onCloseRef = useRef(onClose);
 
 	// Tiene `onCloseRef` allineata senza scrivere un ref durante il render

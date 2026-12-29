@@ -15,3 +15,11 @@ export function getDisplayName(fullName?: string | null, email?: string | null):
 	if (name) return name;
 	return (email ?? "").split("@")[0] || "Account";
 }
+
+/** Il nome di un account, o l'email se fra questi un altro si chiama uguale (#292). */
+export function distinctName(
+	account: { displayName: string; email: string },
+	among: readonly { displayName?: string }[],
+): string {
+	return among.filter((other) => other.displayName === account.displayName).length > 1 ? account.email : account.displayName;
+}

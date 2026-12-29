@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from "@supabase/supabase-js";
-import { isEnded, isFull, parseKeyring, publicAccounts, putFirst, removeKey, type Chiave } from "@/lib/portachiavi";
+import { isEnded, isFull, parseKeyring, publicAccounts, putFirst, removeKey, toLabel, type Chiave } from "@/lib/portachiavi";
 
 const chiave = (id: string, token = `token-${id}`): Chiave => ({ userId: id, email: `${id}@esempio.it`, refreshToken: token });
+
+const BASE = "https://progetto.test";
+const PHOTO = (path: string) => `${BASE}/storage/v1/object/public/avatars/${path}`;
 
 describe("parseKeyring", () => {
 	it.each([undefined, "", "{", "null", "3", '"testo"', "{}", "[null, 1, []]"])("%s: elenco vuoto", (raw) => {
 		expect(parseKeyring(raw)).toEqual([]);
 	});
 
-	it("salta le voci malformate e tiene le altre, coi soli tre campi", () => {
+	it("salta le voci malformate e tiene le altre, coi soli campi noti", () => {
 		const raw = JSON.stringify([
 			{ userId: "a" },
 			{ userId: "", email: "x", refreshToken: "t" },
@@ -43,8 +46,28 @@ describe("portachiavi", () => {
 		expect(isFull(keys.slice(1), "io")).toBe(false);
 	});
 
-	it("al client vanno id ed email, senza token e senza l'attivo", () => {
-		expect(publicAccounts(keys.slice(0, 2), "a")).toEqual([{ userId: "b", email: "b@esempio.it" }]);
+	it("al client va l'etichetta, senza token e senza l'attivo", () => {
+		const named = { ...chiave("c"), name: "Carla Riva", avatar: "c/foto.webp", oauth: 1 as const };
+		expect(publicAccounts([chiave("a"), chiave("bea"), named], "a", BASE)).toEqual([
+			{ userId: "bea", email: "bea@esempio.it", displayName: "bea", initials: "BE", avatarUrl: null, hasPassword: true },
+			{ userId: "c", email: "c@esempio.it", displayName: "Carla Riva", initials: "CR", avatarUrl: PHOTO("c/foto.webp"), hasPassword: false },
+		]);
+	});
+
+	it("l'etichetta: il nome si accorcia, della foto resta il percorso", () => {
+		expect(toLabel("  Anna  ", PHOTO("a/foto.webp"))).toEqual({ name: "Anna", avatar: "a/foto.webp" });
+		expect(toLabel("è".repeat(60), null)).toEqual({ name: "è".repeat(36) });
+		expect(toLabel(" ", "https://altrove.test/a/foto.webp")).toEqual({});
+		expect(toLabel(null, PHOTO("../receipts/x"))).toEqual({});
+	});
+
+	it("quattro chiavi, tutto lungo quanto può essere, stanno nei 4096 byte di un cookie", () => {
+		const id = "0".repeat(36);
+		const full = { userId: id, email: `${"e".repeat(243)}@esempio.it`, refreshToken: "t".repeat(24), oauth: 1 };
+		const label = toLabel("🌱".repeat(60), PHOTO(`${id}/${id}.webp`));
+		expect(label.avatar).toBeDefined();
+		const value = encodeURIComponent(JSON.stringify(Array.from({ length: 4 }, () => ({ ...full, ...label }))));
+		expect(`seichi-portachiavi=${value}`.length).toBeLessThan(4096);
 	});
 
 	it("distingue la sessione finita dal servizio che non risponde", () => {

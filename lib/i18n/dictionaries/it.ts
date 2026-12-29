@@ -371,7 +371,41 @@ export const it = {
 		sessionExpired: "La sessione di questo account è scaduta: accedi di nuovo.",
 		tooMany: "Hai già cinque account su questo dispositivo: togline uno per aggiungerne un altro.",
 		alreadyActive: "È già l’account che usi.",
-		notOnDevice: "Questo account non è su questo dispositivo.",
+		offline: "Per cambiare account serve la connessione.",
+
+		/** Nella riga di un account, prima del suo nome: la sente solo chi ascolta. */
+		switchTo: "Passa a",
+		/** Al posto dell'email mentre si passa, e sui bottoni. */
+		wait: "Un momento…",
+		switching: "Un momento, passo a {name}.",
+
+		add: "Aggiungi un account",
+		signInAgain: "Accedi di nuovo",
+		expired: "La sessione di {name} è scaduta.",
+
+		/** Al posto dei campi, per un account senza password. */
+		providerOnly:
+			"Questo account entra con Google o Facebook, e da qui non si può. Per usarlo di nuovo esci da tutti, poi accedi con quel servizio.",
+
+		/** In Impostazioni, sotto «Account». */
+		others: "Altri account",
+		full: "Cinque account sono il massimo su un dispositivo: per aggiungerne un altro, togline uno.",
+		remove: "Togli {name}",
+		removeTitle: "Togliere {name} da questo dispositivo?",
+		removeBody: "I suoi dati restano. Per rientrare servirà la password.",
+		removeBodyProvider: "I suoi dati restano. Per rientrare dovrai accedere con Google o Facebook.",
+		removeConfirm: "Togli",
+		removed: "{name} non è più su questo dispositivo.",
+
+		/** «Esci» con più account. */
+		exit: {
+			title: "Da quale account esci?",
+			using: "Stai usando {name}.",
+			next: "Se esci solo da questo, passi a {name}.",
+			onlyThis: "Solo da questo",
+			/** Quanti sono in tutto, quello in uso compreso. */
+			all: { 2: "Da tutti e due", 3: "Da tutti e tre", 4: "Da tutti e quattro", 5: "Da tutti e cinque" } as Record<number, string>,
+		},
 	},
 
 	/**

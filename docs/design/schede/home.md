@@ -28,8 +28,8 @@ pagina, non un contenuto da leggere qui.
 ### Intestazione
 
 - **A sinistra**: l'avatar con le iniziali (o la foto), sopra il nome un saluto.
-  Tutto il gruppo apre il menu del profilo (il tema a tre icone, Impostazioni,
-  Esci).
+  Tutto il gruppo apre il menu del profilo (gli altri account, se ce ne sono
+  (#292), il tema a tre icone, Impostazioni, Esci).
   **[cambia]** Il saluto oggi è «Bentornato», che ha un genere. Diventa un
   saluto per ora del giorno, neutro: «Buongiorno», «Buon pomeriggio»,
   «Buonasera» (#172). Nel mockup: «Buonasera».

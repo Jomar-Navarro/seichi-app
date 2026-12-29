@@ -1,9 +1,8 @@
 "use client";
 
 import { Trash2, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { announce } from "@/components/UI/Announcer";
-import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
 import ConfirmActions from "@/components/UI/ConfirmActions";
 import CommandRow from "@/components/UI/CommandRow";
@@ -17,6 +16,8 @@ import type { TripPerson } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "./I18nProvider";
 import { useClientToday } from "./useClientNow";
+
+export { default as TripPanel } from "@/components/UI/PanelSheet";
 
 /** Il nome di chi partecipa: «Tu» per me, che nel database non ho un nome. */
 export function usePersonName(people: readonly TripPerson[]) {
@@ -33,46 +34,6 @@ export function useTripDates() {
 		const dates = tripDates(trip.start_date, trip.end_date, locale, today);
 		return trip.end_date ? dates : fill(t.trips.since, { date: dates });
 	};
-}
-
-/** Il guscio di un pannello breve del viaggio: il titolo, al più un comando, la X, e sotto i suoi campi. */
-export function TripPanel({
-	title,
-	subtitle,
-	action,
-	onClose,
-	children,
-}: {
-	title: string;
-	subtitle?: string;
-	action?: ReactNode;
-	onClose: () => void;
-	children: ReactNode;
-}) {
-	const { t } = useI18n();
-	const titleId = useId();
-	return (
-		<BottomSheetShell onClose={onClose} titleId={titleId} material="v2">
-			<div className="flex items-center gap-1 shrink-0">
-				<div className="flex-1 min-w-0">
-					<h2 id={titleId} className="text-section wrap-break-word">
-						{title}
-					</h2>
-					{subtitle && <p className="text-note text-muted line-clamp-2 wrap-break-word">{subtitle}</p>}
-				</div>
-				{action}
-				<button
-					type="button"
-					onClick={onClose}
-					aria-label={t.common.close}
-					className="w-11 h-11 -mr-3 shrink-0 flex items-center justify-center rounded-full text-foreground cursor-pointer press-small active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
-				>
-					<X size={20} strokeWidth={1.75} />
-				</button>
-			</div>
-			{children}
-		</BottomSheetShell>
-	);
 }
 
 interface EntryFooterProps {

@@ -19,16 +19,12 @@ paths:
   - "lib/auth.ts"
   - "lib/account.ts"
   - "lib/recovery.ts"
-  - "lib/portachiavi*.ts"
-  - "lib/active-user*.ts"
   - "lib/after-sign-in.ts"
-  - "app/(main)/cambio-account-actions.ts"
   - "lib/safe-redirect.ts"
   - "lib/errors.ts"
   - "components/LoginForm.tsx"
   - "components/SignUpForm.tsx"
   - "components/features/useSignOut.ts"
-  - "components/features/StaleTabGuard.tsx"
   - "components/features/PasswordChangeForm.tsx"
   - "components/features/EmailChangeForm.tsx"
   - "components/features/DeleteAccountFlow.tsx"
@@ -41,7 +37,7 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 `issue-341-esci` (l'uscita che dice quando non riesce),
 `costo-richieste-supabase` (claims e header di cache),
 `issue-043-ricostruzione-schema` (`currency`), `issue-124-errori`,
-`issue-294-onboarding-a-meta`, `issue-292-portachiavi`, `issue-292-scheda-indietro`.
+`issue-294-onboarding-a-meta`, `issue-292-esci-qui`.
 
 ## Il flusso
 
@@ -96,7 +92,7 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    rinnovo del refresh token, che è monouso.
 5. **Le risposte che scrivono cookie di sessione non sono memorizzabili.** Il
    proxy applica gli header di `setAll` anche ai redirect; le rotte fuori dal
-   proxy (`/callback`, `/auth/confirm`, i signout) hanno la regola in
+   proxy (`/callback`, `/auth/confirm`, `/auth/cambio`, i signout) hanno la regola in
    `next.config.ts`.
 6. **Il proxy**:
    - su un errore di rete lascia passare: un redirect a `/welcome` dichiarerebbe
@@ -122,25 +118,7 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
      la pagina se ne va con la sessione, e una frase nella conferma sparirebbe con lei.
 9. **Un dispositivo fatto uscire può restare dentro fino a un'ora**, e il testo lo dice.
    Perché: il token d'accesso si verifica in locale, e vale finché non scade.
-10. ⚠️ **Gli altri account del dispositivo stanno in `seichi-portachiavi`** (#292), un cookie
-    httpOnly coi loro refresh token: `lib/portachiavi.ts` e `lib/portachiavi-server.ts`.
-    - Il refresh token è una credenziale: mai nei log, mai in ciò che torna al client.
-    - Una chiave si rinnova solo col client usa e getta (`createDisposableClient()`).
-      Perché: se GoTrue la rifiuta e il token d'accesso dell'attivo è scaduto, il client dei
-      cookie toglie la sessione dell'attivo.
-    - Un refresh token vale una volta: il nuovo va nel cookie prima di ogni altro passo.
-    - Id ed email si prendono da GoTrue, mai dal cookie: è solo un'etichetta.
-    - Si toglie una chiave solo se la sessione è finita (`isEnded()`). Con la rete giù o
-      troppi tentativi resta: toglierla direbbe il falso.
-    - Togliere un account lo revoca sul server, non lo dimentica soltanto.
-11. **Il cambio account passa solo da `activate()`**, che toglie ciò che era
-    dell'account di prima. Un cookie nuovo che dipende dall'utente si aggiunge lì.
-12. ⚠️ **I layout dell'app montano `StaleTabGuard`** (#292): una scheda rimasta sull'account
-    di prima va in home, e intanto non risponde. Perché: la sessione è una per tutto il
-    browser, e ciò che si salvava lì finiva sull'account nuovo.
-    - Chi è attivo lo dice il cookie di sessione (`activeUserId()`), solo per accorgersene:
-      non è verificato. Mai un cookie in più per lo stesso dato: il primo punto che
-      dimentica di scriverlo farebbe ricaricare la pagina all'infinito.
+10. **Più account sullo stesso dispositivo** (#292): le regole sono in `cambio-account.md`.
 
 ## Password, email, eliminazione
 

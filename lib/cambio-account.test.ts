@@ -13,6 +13,7 @@
  * - in `refresh()` col client dei cookie al posto di quello usa e getta: cadono «il servizio cade» e
  *   «la revoca arriva al servizio»;
  * - in `switchAccount()` senza `userId === user.id`: cade «il secondo tocco»;
+ * - in `renewKey()` senza `name` e `avatar`: cade «porta il suo nome»;
  * - in `renewKey()` con l'etichetta della chiave al posto di quella di GoTrue: cade «etichetta falsa»;
  * - in `forgetAccount()` senza il `signOut`: cade «la revoca arriva al servizio»;
  * - in `addAccount()` senza `isFull`: cade «pieno».
@@ -34,7 +35,8 @@ vi.mock("next/headers", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/error-sink", () => ({ queueReport: (...args: unknown[]) => queued.push(args) }));
 
-import { addAccount, forgetAccount, switchAccount } from "@/app/(main)/cambio-account-actions";
+import { forgetAccount } from "@/app/(main)/cambio-account-actions";
+import { addAccount, switchAccount } from "@/lib/cambio-account";
 import { it as italiano } from "@/lib/i18n/dictionaries/it";
 
 const URL_BASE = "https://accesso.test";
@@ -69,7 +71,13 @@ const claims = (jwt: string) => JSON.parse(Buffer.from(jwt.split(".")[1], "base6
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const refused = (code: string, status = 400) => json({ error_code: code, msg: code }, status);
-const publicUser = (u: Utente) => ({ id: u.id, email: u.email, aud: "authenticated", role: "authenticated" });
+const publicUser = (u: Utente) => ({
+	id: u.id,
+	email: u.email,
+	aud: "authenticated",
+	role: "authenticated",
+	identities: [{ provider: u.id === "carla" ? "google" : "email" }],
+});
 
 function issue(userId: string, sessionId = `s${++counter}`, expiresIn = 3600) {
 	sessions.set(sessionId, userId);
@@ -107,7 +115,14 @@ async function gotrue(input: RequestInfo | URL, init?: RequestInit): Promise<Res
 	}
 	if (url.pathname === "/rest/v1/profiles") {
 		const u = users.get(url.searchParams.get("id")!.replace("eq.", ""))!;
-		return json([{ currency: u.currency, language: u.language }]);
+		return json([
+			{
+				currency: u.currency,
+				language: u.language,
+				full_name: `Nome di ${u.id}`,
+				avatar_url: `${URL_BASE}/storage/v1/object/public/avatars/${u.id}/foto.webp`,
+			},
+		]);
 	}
 	const { session_id } = claims(bearer);
 	if (!sessions.has(session_id)) return refused("session_not_found", 403);
@@ -208,7 +223,6 @@ describe("cambiare account", () => {
 		expect(await run(switchAccount("bruno"))).toEqual({
 			error: italiano.accountSwitch.sessionExpired,
 			expired: true,
-			email: "bruno@esempio.it",
 		});
 		expect(activeId()).toBe("anna");
 		expect(keyring()).toEqual([]);
@@ -260,9 +274,46 @@ describe("cambiare account", () => {
 		expect(keyring().map((k) => [k.userId, k.email])).toEqual([["anna", "anna@esempio.it"]]);
 	});
 
-	it("una chiave che non c'è", async () => {
+	it("una chiave che non c'è più: serve la password", async () => {
 		signedIn("anna");
-		expect(await run(switchAccount("bruno"))).toEqual({ error: italiano.accountSwitch.notOnDevice });
+		expect(await run(switchAccount("bruno"))).toEqual({ error: italiano.accountSwitch.sessionExpired, expired: true });
+		expect(activeId()).toBe("anna");
+	});
+
+	it("chi si mette da parte porta il suo nome e la sua foto, e al rinnovo li tiene", async () => {
+		signedIn("anna");
+		keep(key("bruno"));
+		await run(switchAccount("bruno"));
+		const label = { name: "Nome di anna", avatar: "anna/foto.webp" };
+		expect(keyring()[0]).toMatchObject(label);
+		expect(keyring()[0]).not.toHaveProperty("oauth");
+
+		// Il passaggio cade dopo il rinnovo: la chiave è riscritta, l'etichetta no.
+		const before = keyring()[0].refreshToken;
+		let users = 0;
+		fault = (path) => (path === "/auth/v1/user" && ++users === 2 ? refused("guasto", 500) : null);
+		await run(switchAccount("anna"));
+		expect(keyring()[0].refreshToken).not.toBe(before);
+		expect(keyring()[0]).toMatchObject(label);
+	});
+
+	it("chi entra con Google resta segnato, anche dopo un rinnovo", async () => {
+		signedIn("carla");
+		keep(key("bruno"));
+		await run(switchAccount("bruno"));
+		expect(keyring()[0]).toMatchObject({ userId: "carla", oauth: 1 });
+		let users = 0;
+		fault = (path) => (path === "/auth/v1/user" && ++users === 2 ? refused("guasto", 500) : null);
+		await run(switchAccount("carla"));
+		expect(keyring()[0]).toMatchObject({ userId: "carla", oauth: 1 });
+	});
+
+	it("il profilo non si legge: si passa lo stesso, senza etichetta", async () => {
+		signedIn("anna");
+		keep(key("bruno"));
+		fault = (path) => (path.includes("full_name") ? refused("guasto", 500) : null);
+		expect(await run(switchAccount("bruno"))).toEqual({ success: true, next: "/" });
+		expect(Object.keys(keyring()[0]).sort()).toEqual(["email", "refreshToken", "userId"]);
 	});
 });
 
@@ -277,6 +328,11 @@ describe("togliere un account", () => {
 		expect(sessions.has(sessionOf(anna.refresh_token))).toBe(true);
 		expect(activeId()).toBe("anna");
 		expect(keyring()).toEqual([]);
+	});
+
+	it("già tolta da un'altra scheda: non è un errore", async () => {
+		signedIn("anna");
+		expect(await run(forgetAccount("bruno"))).toEqual({ success: true });
 	});
 
 	it("col servizio giù la chiave resta", async () => {
