@@ -23,11 +23,12 @@ import { seedBasic } from "./support/seed";
  *   c4 · senza l'ascolto di `focus`: cade il suo;
  *   c5 · senza `document.body.inert = true`: cadono la scheda nascosta, dove il + risponde ancora, e
  *        quella del fuoco;
- *   c6 · senza il controllo su `document.visibilityState`: cade la scheda nascosta, che perde ciò che vi
- *        era scritto;
+ *   c6 · senza il controllo su `document.visibilityState`: cadono la scheda nascosta, che perde ciò che
+ *        vi era scritto, e la navigazione persa, che non aspetta di essere guardata;
  *   c7 · senza `if (owner !== userId)`: cade l'eliminazione;
  *   c8 · senza `check()` appena montata: cade l'account cambiato mentre la pagina arriva;
- *   c9 · senza `active &&`: cade quella del fuoco, dove uscire altrove manda via anche questa scheda;
+ *   c9 · senza `active &&`: cade quella del fuoco, dove uscire altrove manda via anche questa scheda, e
+ *        quella dell'account cambiato mentre la pagina arriva, che esce togliendo i cookie;
  *   c10 · senza il `setTimeout` di `leave()`: cade la navigazione persa.
  * E in `lib/recovery.ts`:
  *   c11 · un segno che vale per chiunque: cade il recupero, e la password cambiata è quella di Sara.
