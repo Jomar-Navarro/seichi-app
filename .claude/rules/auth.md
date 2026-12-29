@@ -19,11 +19,16 @@ paths:
   - "lib/auth.ts"
   - "lib/account.ts"
   - "lib/recovery.ts"
+  - "lib/portachiavi*.ts"
+  - "lib/active-user*.ts"
+  - "lib/after-sign-in.ts"
+  - "app/(main)/cambio-account-actions.ts"
   - "lib/safe-redirect.ts"
   - "lib/errors.ts"
   - "components/LoginForm.tsx"
   - "components/SignUpForm.tsx"
   - "components/features/useSignOut.ts"
+  - "components/features/StaleTabGuard.tsx"
   - "components/features/PasswordChangeForm.tsx"
   - "components/features/EmailChangeForm.tsx"
   - "components/features/DeleteAccountFlow.tsx"
@@ -36,7 +41,7 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
 `issue-341-esci` (l'uscita che dice quando non riesce),
 `costo-richieste-supabase` (claims e header di cache),
 `issue-043-ricostruzione-schema` (`currency`), `issue-124-errori`,
-`issue-294-onboarding-a-meta`.
+`issue-294-onboarding-a-meta`, `issue-292-portachiavi`, `issue-292-scheda-indietro`.
 
 ## Il flusso
 
@@ -130,6 +135,12 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
     - Togliere un account lo revoca sul server, non lo dimentica soltanto.
 11. **Il cambio account passa solo da `activate()`**, che toglie ciò che era
     dell'account di prima. Un cookie nuovo che dipende dall'utente si aggiunge lì.
+12. ⚠️ **Ogni layout da cui si scrive monta `StaleTabGuard`** (#292): una scheda rimasta
+    sull'account di prima va in home, e intanto non risponde. Perché: la sessione è una per
+    tutto il browser, e ciò che si salvava lì finiva sull'account nuovo.
+    - Chi è attivo lo dice il cookie di sessione (`activeUserId()`), solo per accorgersene:
+      non è verificato. Mai un cookie in più per lo stesso dato: il primo punto che
+      dimentica di scriverlo farebbe ricaricare la pagina all'infinito.
 
 ## Password, email, eliminazione
 
