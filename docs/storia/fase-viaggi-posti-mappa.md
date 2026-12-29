@@ -64,12 +64,29 @@ Il prototipo aveva la mappa vera e le risposte vere di Nominatim, registrate. Ap
   uscito da `TripMap` in `useTripMap`; `TripSightHunt` è la ricerca, `TripMapSights` i segni e la città.
 - La scena ha uno strato in più. Che cosa guardare glielo dice React con un'inquadratura (`Frame`); lei racconta
   dove l'hanno portata le dita.
-- `/tappe/[stop]?mappa=<posto>` apre la pagina già sulla mappa, e il parametro se ne va chiudendola.
+- `/tappe/[stop]?mappa=<posto>` apre la pagina già sulla mappa, e il parametro se ne va prima che la mappa si apra.
 
 ### Trovato lavorandoci
 
 - **La mappa aperta dalla riga restava vuota**, e così arrivando dalla pagina del viaggio. Lo schermo intero
   nasceva insieme alla card, e in React il `ref` di un elemento arriva dopo gli effetti di ciò che contiene: la
   misura della card non c'era ancora. Si è visto solo guardando l'app: tipi e lint erano verdi.
+- **Il primo scatto della rotella non valeva**: `maplibre` (6.23) annuncia quel movimento senza l'evento che lo ha
+  causato, come se la mappa si fosse mossa da sola, e il pannello non seguiva più ciò che si vede. Lo scenario
+  passava o cadeva secondo i tempi. Adesso la rotella si ascolta (`map-gl.ts`).
 - **Due numeri con lo stesso nome**: accanto a «6 posti da vedere» il pannello diceva «Da vedere · 4 posti», quelli
   sulla mappa.
+
+### Trovato dalla revisione
+
+- **Una città coi posti sparsi mostrava il suo numero e nessun posto.** Con Himeji fra quelli di Kyoto la si
+  inquadra più lontano della soglia del cambio: adesso, guardando un'inquadratura, la soglia le viene incontro
+  (`earlier()`).
+- **Con una tappa sola il numero era quasi trasparente**: il viaggio si inquadrava prima di sapere che da vicino
+  c'erano dei posti.
+- **Nel giro fra due tappe vicine** i posti prendevano il posto di numeri e strada: finché un mezzo viaggia si
+  vedono solo quelli.
+- **Un ritorno della cronologia scarta ciò che Next sta facendo.** Togliere `?mappa=` alla chiusura annullava la
+  pagina che si stava aprendo; e messo l'ultimo punto da dentro la mappa, il segno spariva e tornava.
+- **Una piazza era un «Quartiere» e un sentiero una «Fermata»**, e il sentiero spariva dietro il caffè che ne
+  porta il nome.

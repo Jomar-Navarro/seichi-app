@@ -64,14 +64,18 @@ Storia: `docs/storia/fase-viaggi-mappa`, `fase-viaggi-mappa-3d`, `fase-viaggi-ma
 3. **Un posto che non si trova resta nell'elenco, e lo si dice** nella sua pagina, per nome se è uno solo.
    «Nessun posto trovato» e «La ricerca non risponde» sono due frasi. Perché: un nome italiano su sette non c'è.
 4. **Da lontano i numeri, da vicino i posti** (`nearness()`), mai tutti e due pieni. Il viaggio intero si ferma
-   prima di quella soglia (`whole()`). Perché: con le tappe tutte in una città si vedrebbero solo i posti, e i
-   numeri mai.
+   prima di quella soglia (`whole()`), un'inquadratura di posti la anticipa (`earlier()`), e finché un mezzo
+   viaggia si vedono i numeri (`depart()`). Perché: con le tappe tutte in una città i numeri non si vedrebbero
+   mai, e con un posto lontano dagli altri non si vedrebbero i posti.
 5. **Dove guardare lo dice React con un `Frame`** (`stage.look()`); un gesto a mano cambia solo ciò che si legge
    (`wander()`), e mai la città della pagina. Perché: chi trascina è già dove vuole, e sotto c'è il suo elenco.
 6. **Lo schermo intero misura `cardHost`, mai la card.** Perché: quando nascono insieme il `ref` di chi sta fuori
    arriva dopo, e la mappa restava vuota.
 7. **Un passo dentro la mappa è un `MapStep`**: Indietro ed Esc tornano a quello di prima, e solo dal primo si
-   chiude.
+   chiude. Chi salva e insieme lascia il passo salva dopo (`whenTopEntryGone()`). Perché: per Next quel passo è
+   un ritorno, e scarta la risposta dell'action.
+8. **La mappa è in mano a qualcuno anche se l'evento non lo dice** (`grab()` in `map-gl.ts`): la rotella si
+   ascolta a parte. Perché: il suo primo scatto la libreria lo annuncia come un movimento nostro.
 
 ## Il 3D
 
