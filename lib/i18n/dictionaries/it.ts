@@ -1522,6 +1522,87 @@ export const it = {
 			},
 			/** Ciò che si annuncia quando un posto cambia giorno. */
 			moved: "{name}: {day}.",
+			/** I posti sulla mappa: metterceli, vederli, e la strada di un giorno. */
+			map: {
+				title: "I posti sulla mappa",
+				back: "Torna ai posti",
+				/** Un passo indietro senza lasciare la mappa: da una città, e dalla ricerca. */
+				backTrip: "Torna a tutto il viaggio",
+				backMap: "Torna alla mappa",
+				put: "Metti sulla mappa",
+				see: "Vedi sulla mappa",
+				change: "Cambia punto",
+				/** Finché nessun posto ha un punto. */
+				none: "Metti i posti sulla mappa",
+				noneHint: "Per vedere quali sono vicini",
+				/** La città è stata scritta senza sceglierla: i suoi posti non saprebbero dove stare. */
+				cityOff: "{place} non è sulla mappa, e i suoi posti nemmeno. La si mette da «Modifica», nella tappa.",
+				/** Uno solo si chiama per nome. */
+				missing: { one: "{name} non è sulla mappa", other: "{n} posti non sono sulla mappa" },
+				find: { one: "Cercalo", other: "Cercali" },
+				count: { one: "{n} posto sulla mappa", other: "{n} posti sulla mappa" },
+				countOf: { one: "{n} posto su {total} sulla mappa", other: "{n} posti su {total} sulla mappa" },
+				findRest: { one: "Cerca l'altro", other: "Cerca gli altri" },
+				/** I giorni di una città, uno accanto all'altro: toccarne uno mostra la sua strada. */
+				days: "La strada di un giorno",
+				allDays: "Tutti i giorni",
+				/** Fra un posto e il prossimo: «Shibuya, poi Ginza». */
+				then: ", poi ",
+				/** Quelli di quel giorno senza un punto: `{names}` sono i nomi. */
+				off: { one: "{names} non è sulla mappa", other: "{names} non sono sulla mappa" },
+				search: "Cerca un posto",
+				/** Quale si sta cercando, quando sono più di uno. */
+				of: "{n} di {total}",
+				searching: "Cerco {query}…",
+				which: "Quale posto",
+				skip: "Salta",
+				nothing: "Nessun posto trovato",
+				nothingHint: "In inglese si trova più spesso. Senza un punto, resta comunque nell'elenco.",
+				retype: "Cerca un altro nome",
+				failed: "La ricerca non risponde",
+				failedHint: "Senza un punto, resta comunque nell'elenco.",
+				/** Ciò che si annuncia. */
+				found: { one: "Trovato: {name}", other: "{n} posti trovati" },
+				placed: "{name} è sulla mappa.",
+				/** Che cos'è un posto trovato: dopo c'è la città, «Museo · Mitaka». */
+				kinds: {
+					artwork: "Opera d'arte",
+					attraction: "Attrazione",
+					beach: "Spiaggia",
+					bridge: "Ponte",
+					cafe: "Bar",
+					castle: "Castello",
+					church: "Chiesa",
+					crossing: "Incrocio",
+					district: "Quartiere",
+					fountain: "Fontana",
+					island: "Isola",
+					mall: "Centro commerciale",
+					market: "Mercato",
+					monument: "Monumento",
+					mosque: "Moschea",
+					mountain: "Monte",
+					museum: "Museo",
+					park: "Parco",
+					restaurant: "Ristorante",
+					shop: "Negozio",
+					shops: "Zona di negozi",
+					shrine: "Santuario",
+					stadium: "Stadio",
+					station: "Stazione",
+					stop: "Fermata",
+					street: "Strada",
+					synagogue: "Sinagoga",
+					temple: "Tempio",
+					theatre: "Teatro",
+					themePark: "Parco a tema",
+					tower: "Torre",
+					town: "Città",
+					viewpoint: "Punto panoramico",
+					worship: "Luogo di culto",
+					zoo: "Zoo",
+				},
+			},
 		},
 
 		/** I voli (#340), con le ore del biglietto. Gli scali non si scrivono: si ricavano da due voli. */

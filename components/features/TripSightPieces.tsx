@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { addTripSight, arrangeTripSights, setTripSightSeen } from "@/app/(main)/viaggi/actions";
+import { addTripSight, arrangeTripSights, placeTripSight, setTripSightSeen } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
 import { CheckMark } from "@/components/UI/Checkbox";
 import { capitalize, fill, formatDate, plural } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
-import { canTick, SIGHT_NAME_MAX, sightsOn, sightTime, stopDays, type DayEvent, type SightChange, type SightMove, type TripSight } from "@/lib/trip-sights";
+import { canTick, SIGHT_NAME_MAX, sightsOn, sightTime, stopDays, type DayEvent, type SightChange, type SightMove, type SightPoint, type TripSight } from "@/lib/trip-sights";
 import type { TripStop } from "@/lib/trip-stops";
 import type { Trip } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
@@ -73,7 +73,7 @@ export function useSightActions(trip: Trip, today: string, change: (change: Sigh
 				setError(fill(t.trips.sights.nameInvalid, { max: SIGHT_NAME_MAX }));
 				return false;
 			}
-			send({ id: newUuid(), stop_id: stop.id, name, day, visit_time: null, notes: null, seen: false });
+			send({ id: newUuid(), stop_id: stop.id, name, day, visit_time: null, notes: null, seen: false, latitude: null, longitude: null });
 			return true;
 		},
 		retry() {
@@ -84,6 +84,12 @@ export function useSightActions(trip: Trip, today: string, change: (change: Sigh
 				const kept = stop && sight.day !== null && stopDays(stop).includes(sight.day);
 				send(kept ? sight : { ...sight, day: null });
 			}
+		},
+		/** Il punto scelto sulla mappa: ciò che si è scritto del posto non cambia. */
+		place(sight: TripSight, { latitude, longitude }: SightPoint) {
+			run({ kind: "place", id: sight.id, latitude, longitude }, () => placeTripSight(sight.id, { latitude, longitude }), "[viaggio] posto sulla mappa:", {
+				saved: fill(t.trips.sights.map.placed, { name: sight.name }),
+			});
 		},
 		toggle(sight: TripSight) {
 			run({ kind: "seen", id: sight.id, seen: !sight.seen }, () => setTripSightSeen(sight.id, !sight.seen, today), "[viaggio] posto visto:");

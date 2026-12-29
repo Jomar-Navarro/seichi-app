@@ -866,8 +866,12 @@ body {
 	[data-chosen] > & {
 		--map-reach: 29px;
 	}
-	[data-map-dot] > & {
+	[data-map-dot] > &,
+	[data-map-sight] > & {
 		--map-reach: 14px;
+	}
+	[data-map-sight][data-chosen] > & {
+		--map-reach: 19px;
 	}
 	&[data-side="right"] {
 		left: calc(50% + var(--map-reach));

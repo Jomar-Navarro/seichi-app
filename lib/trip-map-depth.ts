@@ -1,5 +1,5 @@
 import type { Point } from "@/lib/stops-motion";
-import { curveAt, fitRoute, flight, headingAt, lngLat, mercator, nextTo, visibleCenter, worldPx, type Camera, type Inset, type Leg, type Route, type Size } from "@/lib/trip-map";
+import { curveAt, fitRoute, flight, headingAt, lngLat, mercator, nextTo, visibleCenter, worldPx, type Camera, type Framed, type Inset, type Leg, type Route, type Size } from "@/lib/trip-map";
 import type { StopMode } from "@/lib/trip-stops";
 
 /**
@@ -198,7 +198,7 @@ export type Rise = (p: Point, over: readonly Point[]) => number;
  * lo sguardo, da una parte e dall'altra: deve starci tutto anche allora, e coi monti di `rise`.
  */
 export function wholeEye(
-	route: Route,
+	route: Framed,
 	size: Size,
 	inset: Inset,
 	{ closest = WHOLE_MAX_ZOOM, sway = 0, rise = () => 0 }: { closest?: number; sway?: number; rise?: Rise } = {},
@@ -239,9 +239,10 @@ export function wholeEye(
 			Math.max(...xs) <= size.width - inset.right + 0.5 &&
 			Math.min(...ys) >= inset.top - 0.5 &&
 			Math.max(...ys) <= size.height - inset.bottom + 0.5;
-		// Vince chi riempie di più lo spazio libero, purché non sia più piccolo del globo intero.
+		// Vince chi riempie di più lo spazio libero, purché non sia più piccolo del globo intero. A pari
+		// merito l'ultimo: un punto solo non riempie niente, e ci si avvicina fino a `closest`.
 		const fill = Math.max(wide / room.width, high / room.height);
-		if (inside && radius(eye) >= radius(whole) && fill > filled) {
+		if (inside && radius(eye) >= radius(whole) && fill >= filled) {
 			best = eye;
 			filled = fill;
 		}

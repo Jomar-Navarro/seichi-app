@@ -16,6 +16,8 @@ const sight = (id: string, stop_id: string, d: string | null, over: Partial<Trip
 	visit_time: null,
 	notes: null,
 	seen: false,
+	latitude: null,
+	longitude: null,
 	...over,
 });
 const SIGHTS = [sight("torre", "Tokyo", null), sight("ghibli", "Tokyo", "04"), sight("shibuya", "Tokyo", "03"), sight("gion", "Kyoto", "08"), sight("ueno", "Tokyo", "04"), sight("cervi", "Nara", "10")];
