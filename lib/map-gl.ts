@@ -56,6 +56,8 @@ export interface MapGlEvents {
 	grabbed: () => void;
 	/** La mappa si è fermata dopo un gesto. */
 	settled: () => void;
+	/** Un tocco sulla mappa, dove non c'è un numero. */
+	tapped: () => void;
 	/**
 	 * `base`: non c'è mappa. `extra`: mancano le foto o il rilievo del tipo scelto, il resto sì.
 	 * `relief`: la mappa è inclinata, ma senza montagne.
@@ -341,6 +343,10 @@ export function createMapGl(container: HTMLElement, camera: Camera, look: MapLoo
 	});
 	map.on("moveend", (event) => {
 		if ("originalEvent" in event && event.originalEvent) events.settled();
+	});
+	// Un numero sta nello stesso contenitore, e il suo tocco arriva anche qui.
+	map.on("click", ({ originalEvent }) => {
+		if (originalEvent.target === canvas) events.tapped();
 	});
 
 	// Due tocchi svelti su un numero lo scelgono e basta: la mappa sta già andando lì, e ingrandirebbe altrove.

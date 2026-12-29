@@ -1,5 +1,5 @@
 import type { Point } from "@/lib/stops-motion";
-import { GAP_PX, hasPoint, mercator, type Leg } from "@/lib/trip-map";
+import { GAP_PX, hasPoint, mercator, type Leg, type Route } from "@/lib/trip-map";
 import { sightsOn, stopDays, type SightPoint, type TripSight } from "@/lib/trip-sights";
 import type { TripStop } from "@/lib/trip-stops";
 
@@ -21,6 +21,28 @@ export function spotNear({ latitude, longitude }: SightPoint, city: Point): Poin
 	const { x, y } = mercator(latitude, longitude);
 	return { x: x + Math.round(city.x - x), y };
 }
+
+/** Una tappa coi suoi posti: dove sta sulla mappa. */
+export interface City {
+	id: string;
+	at: Point;
+}
+
+/**
+ * Le tappe della mappa, e quelle che non hanno più un punto ma i cui posti ce l'hanno ancora: stanno dove
+ * sta il primo di loro.
+ */
+export function citiesOn({ stops }: Pick<Route, "stops">, sights: readonly TripSight[]): City[] {
+	const cities = stops.flatMap(({ id, n, at }) => (n === null ? [] : [{ id, at }]));
+	for (const { stop_id, latitude, longitude } of placedSights(sights)) {
+		if (!cities.some(({ id }) => id === stop_id)) cities.push({ id: stop_id, at: mercator(latitude, longitude) });
+	}
+	return cities;
+}
+
+/** Il giorno da cui si comincia: in viaggio quello di oggi, se c'è qualcosa da vederci. */
+export const firstDay = (sights: readonly TripSight[], stop: string | null, today: string): string | null =>
+	placedSights(sights).some((sight) => sight.stop_id === stop && sight.day === today) ? today : null;
 
 /** Che cosa si inquadra quando non è una tappa o il viaggio, e fin dove ci si avvicina. */
 export interface Frame {
@@ -48,7 +70,7 @@ const CITY_REACH = 0.4 / 360;
  * In che città si è, muovendo la mappa a mano: la più vicina a dove si guarda fra quelle coi posti.
  * `null` da lontano, dove si guarda il viaggio; `undefined` a metà strada, dove resta com'era.
  */
-export function cityAt(zoom: number, at: Point, cities: readonly { id: string; at: Point }[], inside: string | null): string | null | undefined {
+export function cityAt(zoom: number, at: Point, cities: readonly City[], inside: string | null): string | null | undefined {
 	if (zoom < NEAR_FROM) return null;
 	if (zoom <= NEAR_TO) return undefined;
 	const away = (city: { at: Point }) => Math.hypot(city.at.x - at.x, city.at.y - at.y);

@@ -1561,6 +1561,9 @@ export const it = {
 				retype: "Cerca un altro nome",
 				failed: "La ricerca non risponde",
 				failedHint: "Senza un punto, resta comunque nell'elenco.",
+				/** Al posto della mappa, nella pagina di una città. */
+				listStays: "I posti restano nell'elenco",
+				unsupportedHint: "Questo browser non sa disegnarla. I posti restano nell'elenco.",
 				/** Ciò che si annuncia. */
 				found: { one: "Trovato: {name}", other: "{n} posti trovati" },
 				placed: "{name} è sulla mappa.",

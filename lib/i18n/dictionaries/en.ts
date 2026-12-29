@@ -1112,6 +1112,8 @@ export const en: Dictionary = {
 				retype: "Search another name",
 				failed: "The search is not responding",
 				failedHint: "Without a spot, it still stays in the list.",
+				listStays: "The places stay in the list",
+				unsupportedHint: "This browser cannot draw it. The places stay in the list.",
 				found: { one: "Found: {name}", other: "{n} places found" },
 				placed: "{name} is on the map.",
 				kinds: {

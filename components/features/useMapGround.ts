@@ -58,6 +58,7 @@ export function useMapGround(
 					lost: () => stage.dim(),
 					grabbed: () => stage.grabbed(),
 					settled: () => stage.settled(),
+					tapped: () => stage.tapped(),
 					failed: (what, error) => {
 						if (what === "base") return fail(error);
 						logClientError("[mappa]", error);
