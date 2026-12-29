@@ -75,14 +75,12 @@ export type SightSearch = ReturnType<typeof useSightSearch>;
 export function HuntField({
 	search,
 	hunt,
-	name,
 	field,
 	onClose,
 	className,
 }: {
 	search: SightSearch;
 	hunt: Hunt;
-	name: string;
 	/** Ci torna chi cerca un altro nome. */
 	field: RefObject<HTMLInputElement | null>;
 	onClose?: () => void;
@@ -113,7 +111,7 @@ export function HuntField({
 				autoCorrect="off"
 				spellCheck={false}
 				aria-label={words.search}
-				defaultValue={name}
+				defaultValue={search.query}
 				className="flex-1 min-w-0 h-full bg-transparent text-body font-medium text-foreground outline-none appearance-none [&::-webkit-search-cancel-button]:hidden"
 			/>
 			{total > 1 && <span className="shrink-0 text-note text-muted tabular-nums">{fill(words.of, { n: hunt.i + 1, total })}</span>}

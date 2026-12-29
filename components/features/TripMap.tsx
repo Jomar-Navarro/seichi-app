@@ -360,7 +360,7 @@ export default function TripMap({
 	const mineOf = (stop: TripStop) => sightsAt(all, stop);
 	const huntPanel = hunt && target && (
 		<>
-			{wide && <HuntField search={search} hunt={hunt} name={target.name} field={field} onClose={map.seekEnd} className="mb-4" />}
+			{wide && <HuntField search={search} hunt={hunt} field={field} onClose={map.seekEnd} className="mb-4" />}
 			<HuntPanel
 				search={search}
 				hunt={hunt}
@@ -528,7 +528,7 @@ export default function TripMap({
 					label={title}
 					back={step ? (hunt ? sightWords.backMap : sightWords.backTrip) : city ? sightWords.back : words.back}
 					onStep={step}
-					top={hunt && target && <HuntField search={search} hunt={hunt} name={target.name} field={field} className={FIELD_PLACE} />}
+					top={hunt && target && <HuntField search={search} hunt={hunt} field={field} className={FIELD_PLACE} />}
 					controls={controls}
 					credits={<MapCredits kind={credited} links className="mx-3 mb-2.5 sm:mr-0 sm:mb-0 pointer-events-auto" />}
 					onClosed={map.close}

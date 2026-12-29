@@ -169,7 +169,7 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 			)}
 			{lost.length > 0 &&
 				(!located ? (
-					<p className={`text-note text-muted break-words ${onMap ? "mt-3" : ""}`}>{fill(t.trips.sights.map.cityOff, { place: stop.place })}</p>
+					<p className={`text-note text-muted break-words ${onMap ? "mt-3" : ""}`}>{fill(onMap ? t.trips.sights.map.cityOffSome : t.trips.sights.map.cityOff, { place: stop.place })}</p>
 				) : onMap ? (
 					// Sul computer lo dice il pannello della mappa, se la mappa è arrivata.
 					<div className={`${map.broken && !map.hunt ? "" : "xl:hidden"} mt-2 -mb-2 min-h-11 flex items-center justify-between gap-3`}>

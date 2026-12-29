@@ -1537,6 +1537,8 @@ export const it = {
 				noneHint: "Per vedere quali sono vicini",
 				/** La città è stata scritta senza sceglierla: i suoi posti non saprebbero dove stare. */
 				cityOff: "{place} non è sulla mappa, e i suoi posti nemmeno. La si mette da «Modifica», nella tappa.",
+				/** Cambiato il testo della città, i posti che avevano un punto lo tengono. */
+				cityOffSome: "Non tutti i posti sono sulla mappa. Per cercare chi manca serve prima {place}: la si mette da «Modifica», nella tappa.",
 				/** Uno solo si chiama per nome. */
 				missing: { one: "{name} non è sulla mappa", other: "{n} posti non sono sulla mappa" },
 				find: { one: "Cercalo", other: "Cercali" },
@@ -3412,7 +3414,7 @@ export const it = {
 						"data/budget_plan_rows.json — le cifre di ogni piano. In un piano con un mese, side «soldi» sono le entrate previste e «voci» come si vogliono dividere; nel piano di un viaggio, «soldi» è quanto si vuole spendere e «voci» il limite di una categoria, al giorno se per_day è vero.",
 					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali, con per chi sono e se si portano all'andata o si riportano al ritorno (leg).",
 					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, note, e il punto sulla mappa col suo paese, per quelle scelte dalla ricerca.",
-					trip_sights: "data/trip_sights.json — i posti da vedere in ogni tappa: nome, giorno (vuoto: da decidere), ora, note, se li hai visti e in che ordine li hai messi.",
+					trip_sights: "data/trip_sights.json — i posti da vedere in ogni tappa: nome, giorno (vuoto: da decidere), ora, note, se li hai visti, in che ordine li hai messi, e il punto sulla mappa di quelli che ci hai messo.",
 					trip_flights: "data/trip_flights.json — i voli di ogni viaggio: da dove a dove, quando si parte e quando si arriva (ore del posto, come sul biglietto), numero, note, e i punti sulla mappa col loro paese, per quelli scelti dalla ricerca.",
 					gift_people: "data/gift_people.json — le persone a cui fai i regali, le stesse per ogni viaggio.",
 				},
