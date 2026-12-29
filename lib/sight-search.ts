@@ -183,8 +183,11 @@ export function readSights(body: unknown, near: Spot): FoundSight[] {
 			[address.city, address.town, address.village, address.municipality, address.suburb, address.county, address.province, address.state]
 				.map(text)
 				.find((value) => value && plain(value) !== plain(name) && readable(value) === readable(name)) ?? null;
-		const spot = { name, kind, area, latitude, longitude, minor: MINOR.test(type) && !STREET.test(type) && !WALK.test(type) };
-		const twin = found.find((other) => plain(other.name) === plain(name) && (other.kind === kind || (isZone(other.kind) && isZone(kind))) && apart(other, spot) < TWIN_M);
+		const minor = MINOR.test(type) && !STREET.test(type) && !WALK.test(type);
+		const spot = { name, kind, area, latitude, longitude, minor };
+		// Un semaforo e la sua via non sono gemelli: resterebbe quello che arriva prima.
+		const alike = (other: (typeof found)[number]) => other.minor === minor && (other.kind === kind || (isZone(other.kind) && isZone(kind)));
+		const twin = found.find((other) => plain(other.name) === plain(name) && alike(other) && apart(other, spot) < TWIN_M);
 		if (!twin) found.push(spot);
 		// Shibuya è un comune di Tokyo e un quartiere dentro di lui: chi viaggia cerca il quartiere.
 		else if (kind === "district") twin.kind = kind;

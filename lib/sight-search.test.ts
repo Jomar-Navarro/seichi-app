@@ -82,6 +82,14 @@ describe("i posti trovati", () => {
 		expect(said(rows, KYOTO)).toEqual(["Philosopher's Path · Kyoto", "Philosopher's Path Cafe · cafe · Kyoto"]);
 	});
 
+	it("un semaforo col nome di una via non le prende il posto, in qualunque ordine arrivino", () => {
+		const lights = row("Kappabashi", "highway/traffic_signals", "35.7110", "139.7880", { city: "Taitō" });
+		const way = row("Kappabashi", "highway/footway", "35.7146", "139.7886", { city: "Taitō" });
+		for (const rows of [[lights, way], [way, lights]]) {
+			expect(readSights(rows, TOKYO)).toEqual([{ name: "Kappabashi", kind: null, area: "Taitō", latitude: 35.7146, longitude: 139.7886 }]);
+		}
+	});
+
 	it("due musei vicini restano due", () => {
 		const rows = [
 			row("Museo Nazionale di Tokyo", "tourism/museum", "35.7190448", "139.7759676", { city: "Taitō" }),
