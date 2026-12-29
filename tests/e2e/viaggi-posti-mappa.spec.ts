@@ -142,8 +142,14 @@ test("i posti che mancano si cercano uno alla volta: chi non si trova resta nell
 	maps.down.clear();
 	await full(page).getByRole("button", { name: "Riprova" }).click();
 	await expect(panel(page).getByRole("button", { name: /^Mercato esterno di Tsukiji/ })).toHaveAttribute("aria-pressed", "true");
+	// Il terzo si cerca mentre il secondo si salva, e la ricerca vera non risponde all'istante.
+	let answer = () => {};
+	maps.hold = new Promise<void>((resolve) => (answer = resolve));
 	await full(page).getByRole("button", { name: "Metti sulla mappa" }).click();
 	await expect(full(page).getByText("3 di 3")).toBeVisible();
+	await expect.poll(async () => (await points(account)).filter(([, latitude]) => latitude !== null)).toHaveLength(2);
+	await page.waitForTimeout(1_500);
+	answer();
 	await expect(panel(page).getByRole("button", { name: /^Museo Ghibli della foresta/ })).toBeVisible();
 	await full(page).getByRole("button", { name: "Metti sulla mappa" }).click();
 
