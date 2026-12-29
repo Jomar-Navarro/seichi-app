@@ -172,6 +172,19 @@ export function MapCredits({ kind, links, stacked = false, className }: { kind: 
 	);
 }
 
+/** Di chi sono i posti trovati, dove la mappa che lo dice non è arrivata. */
+export function SightCredits({ className }: { className: string }) {
+	const { t } = useI18n();
+	return (
+		<p className={`text-caption text-muted ${className}`}>
+			{`${t.trips.stops.map.data} © `}
+			<a href={SOURCES.OpenStreetMap} target="_blank" rel="noopener noreferrer" className="hover:underline focus-visible:underline">
+				OpenStreetMap
+			</a>
+		</p>
+	);
+}
+
 /** Un comando tondo sopra la mappa. `expanded` se apre un pannello, `pressed` se resta acceso. */
 export function MapRound({
 	label,

@@ -127,6 +127,15 @@ proposto qui):
 - **Un tocco a metà** ferma tutto e riparte da dove si trova la mappa; ciò che accompagna il volo
   (l'anello, un numero che batte) arriva subito alla fine. Il secondo colpo di un doppio clic non conta.
 
+### I posti da vedere (#378)
+
+- **Dal viaggio a una città** la mappa scende, 1100, e a un posto, a un giorno o a una città vicina vola, 620 E.
+- **Il cambio fra numeri e posti** segue lo zoom, da 8,2 a 9,2, e non un orologio: sotto le dita si può fermare a
+  metà. Con loro sfuma la strada del viaggio.
+- **Un posto nuovo sulla mappa**, o uno di quelli trovati, compare crescendo da 0,6, 240 E. Quello scelto si
+  allarga di metà, 200. La strada di un giorno c'è appena lo si tocca, mentre la mappa ci va.
+- **Aperta senza una card** da cui crescere, quando nessun posto ha ancora un punto, compare e basta, 200.
+
 ## 5. Il 3D (#320)
 
 Un bottone «3D» dove la mappa si usa: a tutto schermo sul telefono, accanto all'elenco sul computer.
@@ -216,6 +225,7 @@ Senza WebGL il bottone non c'è, perché non c'è la mappa. La fluidità si giud
 | riordinare | la riga segue il dito, che è il gesto; le altre cambiano posto di colpo |
 | cambio di città | il numero giusto è già pieno: nessun mezzo |
 | mappa, da una tappa all'altra | la mappa cambia di colpo, e sfuma |
+| i posti da vedere | la mappa cambia di colpo; il cambio coi numeri resta, perché segue lo zoom |
 | 3D | il bottone c'è: la mappa si inclina di colpo e sfuma, nessun viaggio e nessun globo che gira |
 
 `flyTo()` e `easeTo()` non usano mai `essential`, che scavalca la preferenza.

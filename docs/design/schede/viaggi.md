@@ -16,7 +16,8 @@
 > 13-17 del § 8 sono superate.
 > **Tappe e mappa hanno le loro tavole**, approvate da Jomar il 2026-12-23 con l'ingresso
 > **B** (la sezione nella pagina del viaggio): le 20-24 del § 8 sono superate.
-> **I posti da vedere** (#378) hanno un prototipo da usare, approvato da Jomar il 2026-12-28.
+> **I posti da vedere** (#378) hanno un prototipo da usare, approvato da Jomar il 2026-12-28, e un altro
+> per la mappa, approvato il 2026-12-29.
 > **Come si muovono**, il mezzo fra due tappe e il 3D: `viaggi-movimento.md`, dal prototipo
 > approvato lo stesso giorno.
 
@@ -223,6 +224,22 @@ Senza rete Seichi non mostra soldi: un numero vecchio passerebbe per attuale. Si
   cerchietto, pieno, che si può ancora toccare.
 - **Una gita** ha un giorno solo: niente «Da decidere», niente calendario.
 - **A viaggio chiuso** si legge: solo i giorni in cui c'è qualcosa, e in fondo «Senza un giorno».
+
+**Sulla mappa** (prototipo approvato il 2026-12-29):
+
+- **La pagina di una città ha la sua mappa**, in cima sul telefono e accanto sul computer, appena un posto ha un
+  punto. Prima c'è una riga, «Metti i posti sulla mappa». Sotto la card si dice chi manca, con «Cercali».
+- **Un posto è un cerchietto**, più piccolo di un numero e senza numero: vuoto da vedere, grigio e pieno già
+  visto, grande e scuro quello scelto.
+- **Il punto si cerca**: il nome parte da solo, e fra quelli trovati, al massimo cinque, si sceglie toccando la
+  riga o il segno. Ognuno dice che cos'è e dove, «Museo · Mitaka». Si cerca ancora con Invio, mai mentre si
+  scrive. Quelli che mancano vengono uno alla volta, «2 di 3», con «Salta».
+- **Un giorno mostra la sua strada**: i suoi posti uniti da una fila di punti, nell'ordine in cui si vedono, e gli
+  altri spenti. Si tocca solo un giorno che ha qualcosa da mostrare; in viaggio si comincia da oggi.
+- **Dalla mappa del viaggio** ci si entra da «Da vedere», nel pannello di una tappa, o avvicinandosi: i numeri
+  lasciano il posto ai cerchietti. Indietro torna al viaggio, e poi alla pagina.
+- **Dal pannello di un posto** «Vedi sulla mappa», o «Metti sulla mappa». Una città scritta senza sceglierla non sa
+  dove cercare, e la sua pagina dice come rimediare.
 
 ### I voli e gli scali (#340)
 

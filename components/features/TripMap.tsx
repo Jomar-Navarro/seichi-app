@@ -26,7 +26,7 @@ import { useI18n } from "./I18nProvider";
 import { useTheme } from "./ThemeProvider";
 import TripDirections from "./TripDirections";
 import { FlightMark, useFlightWords } from "./TripFlightPieces";
-import { MapCredits, MapKindPicker, MapNote, MapRound, TripMapPins } from "./TripMapPieces";
+import { MapCredits, MapKindPicker, MapNote, MapRound, SightCredits, TripMapPins } from "./TripMapPieces";
 import { CityPanel, MapStep, SightMark, StopSights, TripMapSightPins, type SightPin } from "./TripMapSights";
 import { useTripDates } from "./TripPieces";
 import { HuntField, HuntPanel, useSightSearch } from "./TripSightHunt";
@@ -458,7 +458,12 @@ export default function TripMap({
 			<div ref={notice} {...holding} {...{ [TRIP_MAP_ATTR]: status }}>
 				{note}
 				{/* Un punto si sceglie anche senza vederlo: sul telefono la mappa c'è. */}
-				{huntPanel && <div className="mt-4 p-5 rounded-card surface-stone">{huntPanel}</div>}
+				{huntPanel && (
+					<div className="mt-4 p-5 rounded-card surface-stone">
+						{huntPanel}
+						<SightCredits className="mt-3" />
+					</div>
+				)}
 			</div>
 		);
 	}
