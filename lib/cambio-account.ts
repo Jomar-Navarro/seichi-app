@@ -20,9 +20,17 @@ async function whoAmI() {
 	const {
 		data: { session },
 	} = await supabase.auth.getSession();
+	const identities = session?.user.identities ?? [];
 	const previous: Previous | null =
 		user && session
-			? { userId: user.id, email: user.email, refreshToken: session.refresh_token, accessToken: session.access_token }
+			? {
+					userId: user.id,
+					email: user.email,
+					refreshToken: session.refresh_token,
+					accessToken: session.access_token,
+					// Un elenco che manca non dice niente: allora si chiede la password, come a tutti.
+					...(identities.length > 0 && identities.every((i) => i.provider !== "email") && { oauth: 1 as const }),
+				}
 			: null;
 	return { supabase, user, t, previous };
 }

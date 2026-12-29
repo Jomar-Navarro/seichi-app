@@ -31,6 +31,8 @@ import type { SupabaseServerClient } from "@/lib/supabase/server";
 
 /** Quanto l'uscita aspetta le revoche: chi la chiama si arrende dopo 10 secondi. */
 const REVOKE_TIMEOUT_MS = 4000;
+/** E il passaggio al prossimo account: a servizio giù auth-js ritenterebbe per mezzo minuto. */
+const NEXT_TIMEOUT_MS = 6000;
 
 export async function readKeys(): Promise<Chiave[]> {
 	return parseKeyring((await cookies()).get(KEYRING_COOKIE)?.value);
@@ -83,11 +85,12 @@ export async function renewKey(key: Chiave) {
 	}
 	// Ci si fida di GoTrue, non dell'etichetta nel cookie.
 	const { user, refresh_token } = renewed.session;
-	const { name, avatar } = user.id === key.userId ? key : {};
+	const { name, avatar, oauth } = user.id === key.userId ? key : {};
 	await writeKeys(
 		putFirst(removeKey(await readKeys(), key.userId), {
 			name,
 			avatar,
+			oauth,
 			userId: user.id,
 			email: user.email ?? "",
 			refreshToken: refresh_token,
@@ -146,9 +149,17 @@ const isServiceDown = (error: AuthError) => isAuthRetryableFetchError(error) || 
 
 /**
  * Passa al primo account del portachiavi che risponde, dopo che l'attivo è uscito. Torna dove
- * andare, o `null` se non ce n'è.
+ * andare, o `null` se non ce n'è o non risponde in tempo: chi è uscito deve saperlo comunque.
  */
 export async function switchToNextAccount(supabase: SupabaseServerClient, leavingId?: string): Promise<string | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const tooLate = new Promise<null>((resolve) => {
+		timer = setTimeout(() => resolve(null), NEXT_TIMEOUT_MS);
+	});
+	return Promise.race([firstToAnswer(supabase, leavingId), tooLate]).finally(() => clearTimeout(timer));
+}
+
+async function firstToAnswer(supabase: SupabaseServerClient, leavingId?: string): Promise<string | null> {
 	// Una chiave rimasta di chi sta uscendo lo farebbe rientrare.
 	const stale = (await readKeys()).find((key) => key.userId === leavingId);
 	if (stale) {

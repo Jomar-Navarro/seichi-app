@@ -28,6 +28,7 @@ export default function DeviceAccountRow({
 	variant: keyof typeof VARIANT;
 }) {
 	const { t } = useI18n();
+	const { switching } = useDeviceAccounts();
 	// La foto è quella di quando l'account è stato messo da parte: cambiata altrove, il file non c'è più.
 	const [broken, setBroken] = useState(false);
 	const going = accounts.goingTo === account.userId;
@@ -37,7 +38,7 @@ export default function DeviceAccountRow({
 			type="button"
 			onClick={() => accounts.go(account)}
 			// Quella toccata non si spegne: perderebbe il fuoco.
-			disabled={accounts.goingTo !== null && !going}
+			disabled={switching && !going}
 			aria-disabled={going || undefined}
 			className={`${ROW} ${style.row}`}
 		>
@@ -70,7 +71,7 @@ const LIST_HEIGHT = "min(14rem, max(5.25rem, round(down, 100dvh - 21.75rem, 3.5r
 /** In cima al menu del nome: gli altri account e «Aggiungi un account». Con uno solo non c'è niente. */
 export function AccountMenuRows({ accounts }: { accounts: AccountSwitch }) {
 	const { t } = useI18n();
-	const { others, full } = useDeviceAccounts();
+	const { others, full, switching } = useDeviceAccounts();
 	if (others.length === 0) return null;
 	return (
 		<>
@@ -85,7 +86,7 @@ export function AccountMenuRows({ accounts }: { accounts: AccountSwitch }) {
 				</p>
 			)}
 			{!full && (
-				<button type="button" onClick={accounts.add} disabled={accounts.goingTo !== null} className={`${ROW} gap-3 px-4 h-12 w-full`}>
+				<button type="button" onClick={accounts.add} disabled={switching} className={`${ROW} gap-3 px-4 h-12 w-full`}>
 					<span className="w-8 flex justify-center shrink-0">
 						<UserPlus size={18} strokeWidth={1.5} className="text-secondary" aria-hidden />
 					</span>

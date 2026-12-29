@@ -383,12 +383,17 @@ export const it = {
 		signInAgain: "Accedi di nuovo",
 		expired: "La sessione di {name} è scaduta.",
 
+		/** Al posto dei campi, per un account senza password. */
+		providerOnly:
+			"Questo account entra con Google o Facebook, e da qui non si può. Per usarlo di nuovo esci da tutti, poi accedi con quel servizio.",
+
 		/** In Impostazioni, sotto «Account». */
 		others: "Altri account",
 		full: "Cinque account sono il massimo su un dispositivo: per aggiungerne un altro, togline uno.",
 		remove: "Togli {name}",
 		removeTitle: "Togliere {name} da questo dispositivo?",
 		removeBody: "I suoi dati restano. Per rientrare servirà la password.",
+		removeBodyProvider: "I suoi dati restano. Per rientrare dovrai accedere con Google o Facebook.",
 		removeConfirm: "Togli",
 		removed: "{name} non è più su questo dispositivo.",
 

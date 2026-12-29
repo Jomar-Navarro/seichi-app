@@ -14,12 +14,12 @@ import { useExit } from "./useExit";
 export default function StartExits({ email }: { email?: string }) {
 	const { t } = useI18n();
 	const exit = useExit();
-	const { form, pending, message } = exit;
+	const { form, disabled, message } = exit;
 	return (
 		<div className="mt-2">
 			<div className="flex flex-wrap justify-center gap-x-6">
 				<form {...form}>
-					<TextAction submit disabled={pending}>
+					<TextAction submit disabled={disabled}>
 						{t.settings.signOut}
 					</TextAction>
 				</form>

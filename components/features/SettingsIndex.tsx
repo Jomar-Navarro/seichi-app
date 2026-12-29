@@ -102,7 +102,7 @@ export function AccountGroup({ data, idPrefix }: { data: SettingsIndexData; idPr
 	const { t } = useI18n();
 	const pathname = usePathname();
 	const profileCurrent = isCurrent(pathname, "/impostazioni/profilo");
-	const accounts = useSettingsAccounts();
+	const accounts = useSettingsAccounts(data.displayName);
 	return (
 		<>
 			<SettingsSection id={`${idPrefix}account`} title={t.settings.groups.account}>
@@ -263,14 +263,14 @@ export function ExitGroup({ data }: { data: SettingsIndexData }) {
 	const { t } = useI18n();
 	const pathname = usePathname();
 	const exit = useExit();
-	const { form, pending, message } = exit;
+	const { form, disabled, message } = exit;
 	const [asking, setAsking] = useState(false);
 	const others = useSignOutOthers(() => setAsking(false));
 	return (
 		<div>
 			<StoneGroup>
 				<form {...form}>
-					<CommandRow icon={<LogOut {...ICON} />} label={t.settings.signOut} trailing="none" submit disabled={pending} />
+					<CommandRow icon={<LogOut {...ICON} />} label={t.settings.signOut} trailing="none" submit disabled={disabled} />
 				</form>
 				<CommandRow
 					icon={<MonitorSmartphone {...ICON} />}

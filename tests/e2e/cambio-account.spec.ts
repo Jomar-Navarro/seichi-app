@@ -17,7 +17,10 @@ import { seedBasic } from "./support/seed";
  *   c5 · in `useExit` uscire senza chiedere: cadono le tre di «Esci» con più account;
  *   c6 · in `SettingsAccounts` senza l'effetto su `removed`: cade la ×, sul fuoco;
  *   c7 · in `readDeviceAccounts()` `full` sempre falso: cadono i cinque account;
- *   c8 · nel layout di `(onboarding)` senza `DeviceAccountsProvider`: cade l'account lasciato a metà.
+ *   c8 · in `SignInSheet` `onClose` che chiude sempre: cade l'andata e ritorno;
+ *   c9 · in `useExit` `disabled` senza `switching`: cade la barra;
+ *   c10 · in `closeSheet()` senza `router.refresh()`: cade la sessione scaduta, con Sara in elenco;
+ *   c11 · nel layout di `(onboarding)` senza `DeviceAccountsProvider`: cade l'account lasciato a metà.
  */
 
 const SERVICE_DOWN = "Non riesco a contattare il servizio di autenticazione.";
@@ -54,6 +57,28 @@ async function keepAll(page: Page, accounts: TestAccount[]) {
 	}
 }
 
+/** «Esci dagli altri dispositivi», da un altro dispositivo. */
+async function revoke(account: TestAccount) {
+	const { access_token } = await passwordToken(account.email, account.password);
+	const { url, publishableKey } = localSupabase();
+	const res = await fetch(`${url}/auth/v1/logout?scope=others`, {
+		method: "POST",
+		headers: { apikey: publishableKey, Authorization: `Bearer ${access_token}` },
+	});
+	expect(res.ok).toBe(true);
+}
+
+/** Tiene in volo il cambio; ciò che torna lo lascia andare. */
+async function holdSwitch(page: Page) {
+	let go = () => {};
+	const gate = new Promise<void>((resolve) => (go = resolve));
+	await page.route("**/auth/cambio", async (route) => {
+		await gate;
+		await route.continue();
+	});
+	return async () => go();
+}
+
 test("si aggiunge un account e si va e viene senza password, ognuno coi suoi numeri", async ({ page, account }) => {
 	await withOthers(["Sara"], async ([sara]) => {
 		const mine = await seedBasic(account);
@@ -73,7 +98,13 @@ test("si aggiunge un account e si va e viene senza password, ognuno coi suoi num
 		await sheet.getByRole("button", { name: "Accedi" }).click();
 		await expect(sheet.getByRole("alert")).toBeVisible();
 		await sheet.getByLabel("Password", { exact: true }).fill(sara.password);
+		const release = await holdSwitch(page);
 		await sheet.getByRole("button", { name: "Accedi" }).click();
+		await expect(sheet.getByRole("button", { name: "Un momento…" })).toBeVisible();
+		await page.keyboard.press("Escape");
+		await sheet.getByRole("button", { name: "Chiudi" }).click();
+		await expect(sheet, "chiuso, la pagina cambierebbe da sola").toBeVisible();
+		await release();
 
 		await isOn(page, "Sara");
 		await expect(page.locator("body")).toContainText(/¥\s?6500/);
@@ -92,13 +123,7 @@ test("la sessione messa da parte è scaduta: si rientra dal foglio, e intanto si
 		await seedBasic(account);
 		await seedBasic(sara);
 		await keepAll(page, [sara, account]);
-		// «Esci dagli altri dispositivi», da un altro dispositivo di Sara.
-		const { access_token } = await passwordToken(sara.email, sara.password);
-		const { url, publishableKey } = localSupabase();
-		await fetch(`${url}/auth/v1/logout?scope=others`, {
-			method: "POST",
-			headers: { apikey: publishableKey, Authorization: `Bearer ${access_token}` },
-		});
+		await revoke(sara);
 
 		await open(page, "/");
 		await profile(page).click();
@@ -108,12 +133,22 @@ test("la sessione messa da parte è scaduta: si rientra dal foglio, e intanto si
 		await expect(sheet.getByLabel("Email")).toHaveValue(sara.email);
 		await expect(sheet.getByRole("link"), "«Password dimenticata?» qui farebbe danni").toHaveCount(0);
 
-		// Chi lascia perdere resta nel suo account, col fuoco sul suo nome.
+		// Chi lascia perdere resta nel suo account, col fuoco sul suo nome. Sara non è più nel portachiavi:
+		// né l'elenco né «Esci» la promettono.
 		await page.keyboard.press("Escape");
 		await expect(sheet).toHaveCount(0);
 		await expect(profile(page)).toBeFocused();
 		await isOn(page, "Prova");
+		await profile(page).click();
+		await expect(exit(page)).toBeVisible();
+		await expect(goTo(page, "Sara")).toHaveCount(0);
+		await page.keyboard.press("Escape");
 
+		await keepAll(page, [account]);
+		await page.request.post("/auth/cambio", { data: { email: sara.email, password: sara.password } });
+		await page.request.post("/auth/cambio", { data: { email: account.email, password: account.password } });
+		await revoke(sara);
+		await open(page, "/");
 		await profile(page).click();
 		await goTo(page, "Sara").click();
 		await sheet.getByLabel("Password", { exact: true }).fill(sara.password);
@@ -198,10 +233,14 @@ test("@desktop dalla barra: il nome apre gli altri account, ed «Esci» da tutti
 		await expect(goTo(page, "Sara")).toHaveCount(0);
 		await expect(profile(page)).toBeFocused();
 		await page.keyboard.press("Enter");
+		const leaving = page.locator("[data-sidebar]").getByRole("button", { name: "Esci" });
+		const release = await holdSwitch(page);
 		await goTo(page, "Sara").click();
+		await expect(leaving, "finché si passa a un altro non si esce").toBeDisabled();
+		await release();
 		await isOn(page, "Sara");
 
-		await page.locator("[data-sidebar]").getByRole("button", { name: "Esci" }).click();
+		await leaving.click();
 		const question = dialog(page, "Da quale account esci?");
 		await expect(question).toContainText("Stai usando Sara Collaudo.");
 		await question.getByRole("button", { name: "Da tutti e due" }).click();
@@ -250,6 +289,8 @@ test("cinque account sono il massimo, e su uno schermo basso i comandi restano a
 		await profile(page).click();
 		await expect(exit(page)).toBeInViewport({ ratio: 1 });
 		await expect(add(page)).toHaveCount(0);
+		// La prima messa da parte è l'ultima dell'elenco: resta a metà, e ci si arriva scorrendo.
+		await expect(goTo(page, "Sara")).not.toBeInViewport({ ratio: 1 });
 		await goTo(page, "Sara").click();
 		await isOn(page, "Sara");
 		await leave(page);

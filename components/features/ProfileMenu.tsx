@@ -150,19 +150,7 @@ export default function ProfileMenu({ initials, avatarUrl, name, greeting }: Pro
 				</MenuSurface>
 			)}
 			{accounts.sheet && <SignInSheet account={accounts.sheet.account} onClose={accounts.closeSheet} />}
-			{exit.asking && (
-				<ExitDialog
-					exit={{
-						...exit,
-						// Chiusa con l'uscita in corso: l'esito si leggerà nella tendina.
-						stopAsking: () => {
-							exit.stopAsking();
-							if (exit.pending) setOpen(true);
-						},
-					}}
-					name={name}
-				/>
-			)}
+			{exit.asking && <ExitDialog exit={exit} name={name} />}
 		</div>
 	);
 }

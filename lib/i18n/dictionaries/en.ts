@@ -221,11 +221,15 @@ export const en: Dictionary = {
 		signInAgain: "Sign in again",
 		expired: "{name}’s session has expired.",
 
+		providerOnly:
+			"This account signs in with Google or Facebook, which isn’t possible from here. To use it again, sign out of every account, then sign in with that service.",
+
 		others: "Other accounts",
 		full: "Five accounts is the most a device can hold: remove one to add another.",
 		remove: "Remove {name}",
 		removeTitle: "Remove {name} from this device?",
 		removeBody: "Their data stays. Coming back will take the password.",
+		removeBodyProvider: "Their data stays. Coming back will take signing in with Google or Facebook.",
 		removeConfirm: "Remove",
 		removed: "{name} is no longer on this device.",
 

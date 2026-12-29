@@ -71,7 +71,13 @@ const claims = (jwt: string) => JSON.parse(Buffer.from(jwt.split(".")[1], "base6
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const refused = (code: string, status = 400) => json({ error_code: code, msg: code }, status);
-const publicUser = (u: Utente) => ({ id: u.id, email: u.email, aud: "authenticated", role: "authenticated" });
+const publicUser = (u: Utente) => ({
+	id: u.id,
+	email: u.email,
+	aud: "authenticated",
+	role: "authenticated",
+	identities: [{ provider: u.id === "carla" ? "google" : "email" }],
+});
 
 function issue(userId: string, sessionId = `s${++counter}`, expiresIn = 3600) {
 	sessions.set(sessionId, userId);
@@ -280,6 +286,7 @@ describe("cambiare account", () => {
 		await run(switchAccount("bruno"));
 		const label = { name: "Nome di anna", avatar: "anna/foto.webp" };
 		expect(keyring()[0]).toMatchObject(label);
+		expect(keyring()[0]).not.toHaveProperty("oauth");
 
 		// Il passaggio cade dopo il rinnovo: la chiave è riscritta, l'etichetta no.
 		const before = keyring()[0].refreshToken;
@@ -288,6 +295,17 @@ describe("cambiare account", () => {
 		await run(switchAccount("anna"));
 		expect(keyring()[0].refreshToken).not.toBe(before);
 		expect(keyring()[0]).toMatchObject(label);
+	});
+
+	it("chi entra con Google resta segnato, anche dopo un rinnovo", async () => {
+		signedIn("carla");
+		keep(key("bruno"));
+		await run(switchAccount("bruno"));
+		expect(keyring()[0]).toMatchObject({ userId: "carla", oauth: 1 });
+		let users = 0;
+		fault = (path) => (path === "/auth/v1/user" && ++users === 2 ? refused("guasto", 500) : null);
+		await run(switchAccount("carla"));
+		expect(keyring()[0]).toMatchObject({ userId: "carla", oauth: 1 });
 	});
 
 	it("il profilo non si legge: si passa lo stesso, senza etichetta", async () => {

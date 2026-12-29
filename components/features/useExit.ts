@@ -11,7 +11,7 @@ import { useSignOut } from "./useSignOut";
  * @param beforeAsking Prima che la domanda si apra: una tendina si chiude, e ridà il fuoco al suo comando.
  */
 export function useExit(beforeAsking?: () => void) {
-	const { others } = useDeviceAccounts();
+	const { others, switching } = useDeviceAccounts();
 	const [asking, setAsking] = useState(false);
 	const signOut = useSignOut();
 
@@ -33,8 +33,13 @@ export function useExit(beforeAsking?: () => void) {
 				exit();
 			},
 		},
+		/** Per spegnere il comando: si sta uscendo, o passando a un altro account. */
+		disabled: signOut.pending || switching,
 		asking,
-		stopAsking: () => setAsking(false),
+		/** L'uscita in corso non si annulla: chiusa la domanda, si uscirebbe un attimo dopo. */
+		stopAsking: () => {
+			if (!signOut.pending) setAsking(false);
+		},
 		/** Mentre si chiede la frase sta nella domanda. */
 		message: asking ? null : signOut.message,
 		askingMessage: signOut.message,

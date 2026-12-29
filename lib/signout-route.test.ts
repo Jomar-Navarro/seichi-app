@@ -15,7 +15,8 @@ import { logServerError } from "@/lib/errors";
  *   e «a servizio giù»;
  * - senza `await revokeAllKeys()` cadono le tre di «tutti»;
  * - senza `writeKeys([])` in `revokeAllKeys()` cadono le tre di «tutti»;
- * - senza il tetto di tempo (solo `await Promise.all`) cade «non risponde mai»;
+ * - senza il tetto di tempo (solo `await Promise.all`) cade «tutti, con un rinnovo che non risponde mai»;
+ * - senza quello di `switchToNextAccount` cade «col prossimo che non risponde mai»;
  * - senza `switchToNextAccount` cadono «passa al primo che risponde» e «a servizio giù».
  */
 const { jar } = vi.hoisted(() => ({ jar: new Map<string, string>() }));
@@ -181,6 +182,20 @@ it("solo questo, senza altri account: all'accesso", async () => {
 	const { res } = await call(service(), "?solo=questo");
 	expect(res.headers.get("location")).toBe("https://seichi.test/sign");
 	expect(jar.has(SESSION)).toBe(false);
+});
+
+it("solo questo, col prossimo che non risponde mai: dopo sei secondi si esce lo stesso, e le chiavi restano", async () => {
+	signIn(HOUR, jwt("utente"));
+	keep("bruno");
+	const working = service();
+	const { res } = await call(
+		(url, init) => (url.pathname === "/auth/v1/token" ? new Promise<Response>(() => {}) : working(url, init)),
+		"?solo=questo",
+		6100,
+	);
+	expect(res.headers.get("location")).toBe("https://seichi.test/sign");
+	expect(jar.has(SESSION)).toBe(false);
+	expect(JSON.parse(jar.get(KEYRING)!)).toHaveLength(1);
 });
 
 it("solo questo, a servizio giù: all'accesso, e le chiavi restano", async () => {

@@ -25,12 +25,17 @@ export const MAX_ACCOUNTS = 5;
  * Della foto solo il percorso nel bucket: l'indirizzo intero occuperebbe il doppio in un cookie che
  * viaggia a ogni richiesta, e un host diverso farebbe sollevare `next/image`.
  */
-export type Etichetta = { name?: string; avatar?: string };
+export type Etichetta = {
+	name?: string;
+	avatar?: string;
+	/** Entra solo con Google o Facebook: una password da chiedergli non c'è. */
+	oauth?: 1;
+};
 export type Chiave = { userId: string; email: string; refreshToken: string } & Etichetta;
 
 const AVATARS = "/storage/v1/object/public/avatars/";
-/** Un cookie troppo lungo il browser lo butta, e con lui ogni account. */
-const NAME_MAX = 40;
+/** Un cookie oltre i 4096 byte il browser lo butta, e con lui ogni account. */
+const NAME_MAX = 36;
 const AVATAR_PATH = /^[\w-]{1,40}\/[\w.-]{1,60}$/;
 
 export function toLabel(fullName: string | null | undefined, avatarUrl: string | null | undefined): Etichetta {
@@ -50,11 +55,12 @@ function isChiave(value: unknown): value is Chiave {
 }
 
 /** Solo questi campi: ciò che arriva in più (un token d'accesso) non deve finire nel cookie. */
-const clean = ({ userId, email, refreshToken, name, avatar }: Chiave): Chiave => ({
+const clean = ({ userId, email, refreshToken, name, avatar, oauth }: Chiave): Chiave => ({
 	userId,
 	email,
 	refreshToken,
 	...toLabel(typeof name === "string" ? name : null, typeof avatar === "string" ? AVATARS + avatar : null),
+	...(oauth && { oauth: 1 as const }),
 });
 
 /** Il cookie lo può scrivere chiunque abbia il dispositivo: qualsiasi stringa si legge senza sollevare. */
@@ -93,6 +99,8 @@ export type OtherAccount = {
 	displayName: string;
 	initials: string;
 	avatarUrl: string | null;
+	/** `false`: entra solo con Google o Facebook. */
+	hasPassword: boolean;
 };
 
 /** `full`: non se ne possono aggiungere altri. */
@@ -101,12 +109,13 @@ export type DeviceAccounts = { others: OtherAccount[]; full: boolean };
 export function publicAccounts(keys: Chiave[], activeId: string | null, supabaseUrl: string): OtherAccount[] {
 	return keys
 		.filter((key) => key.userId !== activeId)
-		.map(({ userId, email, name, avatar }) => ({
+		.map(({ userId, email, name, avatar, oauth }) => ({
 			userId,
 			email,
 			displayName: getDisplayName(name, email),
 			initials: getInitials(name, email),
 			avatarUrl: avatar ? supabaseUrl + AVATARS + avatar : null,
+			hasPassword: !oauth,
 		}));
 }
 

@@ -16,7 +16,7 @@ import SignInSheet from "@/components/features/SignInSheet";
 import { useDeviceAccounts } from "@/components/features/DeviceAccountsProvider";
 import ExitDialog from "@/components/features/ExitDialog";
 import { useAccountSwitch } from "@/components/features/useAccountSwitch";
-import { useExit, type Exit } from "@/components/features/useExit";
+import { useExit } from "@/components/features/useExit";
 // Solo TIPO: cancellato in compilazione, quindi `lib/account.ts` — che importa
 // il client Supabase del server — non entra nel bundle del browser. Stesso
 // schema di `JobHealthNotice` con `lib/jobs.ts`.
@@ -364,7 +364,7 @@ function ThemeAndSignOut({ profile }: { profile: Promise<SidebarProfile | null> 
 	// Un modulo vero: la barra sta già nell'HTML del server, e toccato prima dell'idratazione
 	// un `onClick` non farebbe niente (`auth.md`).
 	const exit = useExit();
-	const { form, pending, message } = exit;
+	const { form, disabled, message } = exit;
 
 	return (
 		<>
@@ -373,7 +373,7 @@ function ThemeAndSignOut({ profile }: { profile: Promise<SidebarProfile | null> 
 				<form {...form}>
 					<button
 						type="submit"
-						disabled={pending}
+						disabled={disabled}
 						className="h-11 px-3 inline-flex items-center gap-2 rounded-full text-note font-medium text-muted hover:text-foreground active:opacity-70 enabled:cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-foreground"
 					>
 						<LogOut size={18} strokeWidth={1.5} aria-hidden />
@@ -386,16 +386,7 @@ function ThemeAndSignOut({ profile }: { profile: Promise<SidebarProfile | null> 
 					{message}
 				</p>
 			)}
-			{exit.asking && (
-				<Suspense fallback={null}>
-					<NamedExitDialog exit={exit} profile={profile} />
-				</Suspense>
-			)}
+			{exit.asking && <ExitDialog exit={exit} name={profile ?? undefined} />}
 		</>
 	);
-}
-
-/** La domanda col nome di chi è entrato, se il layout l'ha letto. */
-function NamedExitDialog({ exit, profile }: { exit: Exit; profile: Promise<SidebarProfile | null> | null }) {
-	return <ExitDialog exit={exit} name={(profile && use(profile))?.displayName} />;
 }

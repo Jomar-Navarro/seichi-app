@@ -47,27 +47,27 @@ describe("portachiavi", () => {
 	});
 
 	it("al client va l'etichetta, senza token e senza l'attivo", () => {
-		const named = { ...chiave("c"), name: "Carla Riva", avatar: "c/foto.webp" };
+		const named = { ...chiave("c"), name: "Carla Riva", avatar: "c/foto.webp", oauth: 1 as const };
 		expect(publicAccounts([chiave("a"), chiave("bea"), named], "a", BASE)).toEqual([
-			{ userId: "bea", email: "bea@esempio.it", displayName: "bea", initials: "BE", avatarUrl: null },
-			{ userId: "c", email: "c@esempio.it", displayName: "Carla Riva", initials: "CR", avatarUrl: PHOTO("c/foto.webp") },
+			{ userId: "bea", email: "bea@esempio.it", displayName: "bea", initials: "BE", avatarUrl: null, hasPassword: true },
+			{ userId: "c", email: "c@esempio.it", displayName: "Carla Riva", initials: "CR", avatarUrl: PHOTO("c/foto.webp"), hasPassword: false },
 		]);
 	});
 
 	it("l'etichetta: il nome si accorcia, della foto resta il percorso", () => {
 		expect(toLabel("  Anna  ", PHOTO("a/foto.webp"))).toEqual({ name: "Anna", avatar: "a/foto.webp" });
-		expect(toLabel("è".repeat(60), null)).toEqual({ name: "è".repeat(40) });
+		expect(toLabel("è".repeat(60), null)).toEqual({ name: "è".repeat(36) });
 		expect(toLabel(" ", "https://altrove.test/a/foto.webp")).toEqual({});
 		expect(toLabel(null, PHOTO("../receipts/x"))).toEqual({});
 	});
 
-	it("quattro chiavi coi nomi più lunghi stanno in un cookie", () => {
+	it("quattro chiavi, tutto lungo quanto può essere, stanno nei 4096 byte di un cookie", () => {
 		const id = "0".repeat(36);
-		const full = { userId: id, email: `${"e".repeat(50)}@esempio.it`, refreshToken: "t".repeat(24) };
-		const label = toLabel("Ù".repeat(60), PHOTO(`${id}/${id}.webp`));
+		const full = { userId: id, email: `${"e".repeat(243)}@esempio.it`, refreshToken: "t".repeat(24), oauth: 1 };
+		const label = toLabel("🌱".repeat(60), PHOTO(`${id}/${id}.webp`));
 		expect(label.avatar).toBeDefined();
-		const cookie = encodeURIComponent(JSON.stringify(Array.from({ length: 4 }, () => ({ ...full, ...label }))));
-		expect(cookie.length).toBeLessThan(3900);
+		const value = encodeURIComponent(JSON.stringify(Array.from({ length: 4 }, () => ({ ...full, ...label }))));
+		expect(`seichi-portachiavi=${value}`.length).toBeLessThan(4096);
 	});
 
 	it("distingue la sessione finita dal servizio che non risponde", () => {
