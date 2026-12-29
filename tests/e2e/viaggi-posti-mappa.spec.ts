@@ -30,6 +30,7 @@ import { day, POINT, seedSight, seedStop, seedStopsTrip, stopId } from "./suppor
  *   p17 · l'inquadratura non rifatta in `setSights()`: cade lo stesso, sul numero dell'unica tappa;
  *   p19 · l'ascoltatore della rotella tolto da `map-gl.ts`: cade «avvicinandosi», sul pannello che non segue
  *         (con `--workers 1`: a macchina carica i colpi si separano, e solo il primo è muto);
+ *   p20 · il dizionario fra le dipendenze della ricerca (`useSightSearch`): cade «uno alla volta», su chi è chiesto due volte;
  *   p18 · il posto di un'altra città cercato solo fra quelli della pagina: cade lo stesso, sul suo pannello.
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
@@ -151,6 +152,8 @@ test("i posti che mancano si cercano uno alla volta: chi non si trova resta nell
 	await expect(full(page).getByRole("button", { name: "Cerca l'altro" })).toBeVisible();
 	// Una sola volta ogni nome già cercato: la risposta si tiene.
 	expect(asked(maps).filter((q) => q === "Torre segreta")).toHaveLength(1);
+	// E quello che si cerca mentre si salva il punto di prima, nemmeno.
+	expect(asked(maps).filter((q) => q === "Museo Ghibli")).toHaveLength(1);
 	await expect.poll(async () => (await points(account)).filter(([, latitude]) => latitude === null)).toEqual([["Torre segreta", null, null]]);
 	await page.goBack();
 	await expect(page.getByText("Torre segreta non è sulla mappa")).toBeVisible();

@@ -71,6 +71,8 @@ Il prototipo aveva la mappa vera e le risposte vere di Nominatim, registrate. Ap
 - **La mappa aperta dalla riga restava vuota**, e così arrivando dalla pagina del viaggio. Lo schermo intero
   nasceva insieme alla card, e in React il `ref` di un elemento arriva dopo gli effetti di ciò che contiene: la
   misura della card non c'era ancora. Si è visto solo guardando l'app: tipi e lint erano verdi.
+- **Messo un punto, il posto dopo si chiedeva due volte.** Ogni action riporta il dizionario come oggetto nuovo, e la
+  ricerca lo aveva fra le dipendenze. Si è visto nel collaudo, leggendo le richieste vere una per una.
 - **Il primo scatto della rotella non valeva**: `maplibre` (6.23) annuncia quel movimento senza l'evento che lo ha
   causato, come se la mappa si fosse mossa da sola, e il pannello non seguiva più ciò che si vede. Lo scenario
   passava o cadeva secondo i tempi. Adesso la rotella si ascolta (`map-gl.ts`).

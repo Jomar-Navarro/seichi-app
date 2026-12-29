@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, X } from "lucide-react";
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { announce } from "@/components/UI/Announcer";
 import Button from "@/components/UI/Button";
 import TextAction from "@/components/UI/TextAction";
@@ -30,6 +30,12 @@ export function useSightSearch(hunt: Hunt | null, target: TripSight | undefined,
 	const { query, turn } = typed?.key === key ? typed : { query: target?.name ?? "", turn: 0 };
 	const [answer, setAnswer] = useState<{ key: string; turn: number; rows: FoundSight[] | null; pick: number } | null>(null);
 	const [latitude, longitude] = [city?.latitude ?? 0, city?.longitude ?? 0];
+	// ⚠️ Mai fra le dipendenze della ricerca: ogni action riporta il dizionario come oggetto nuovo, e messo un punto
+	// il posto dopo si chiedeva due volte.
+	const latest = useRef(words);
+	useEffect(() => {
+		latest.current = words;
+	});
 
 	useEffect(() => {
 		if (key === null) return;
@@ -38,17 +44,18 @@ export function useSightSearch(hunt: Hunt | null, target: TripSight | undefined,
 			(rows) => {
 				if (asked.signal.aborted) return;
 				setAnswer({ key, turn, rows, pick: 0 });
+				const words = latest.current;
 				announce(rows.length === 0 ? words.nothing : fill(plural(words.found, rows.length, locale), { name: rows[0].name }));
 			},
 			(error: unknown) => {
 				if (asked.signal.aborted) return;
 				logClientError("[posto sulla mappa] ricerca:", error);
 				setAnswer({ key, turn, rows: null, pick: 0 });
-				announce(words.failed);
+				announce(latest.current.failed);
 			},
 		);
 		return () => asked.abort();
-	}, [key, query, turn, latitude, longitude, locale, words]);
+	}, [key, query, turn, latitude, longitude, locale]);
 
 	const got = answer && answer.key === key && answer.turn === turn ? answer : null;
 	const search = (next: string) => {
