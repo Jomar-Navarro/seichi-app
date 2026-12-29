@@ -54,6 +54,32 @@ describe("i posti trovati", () => {
 		expect(said(rows, ROMA)).toEqual(["Via del Corso · street · Roma"]);
 	});
 
+	it("una piazza, un parco nazionale e un sentiero non sono un quartiere né una fermata", () => {
+		const rows = [
+			row("Piazza Navona", "place/square", "41.8990", "12.4731", { city: "Roma" }),
+			row("Parco nazionale di Nikkō", "boundary/national_park", "36.8", "139.5"),
+			row("Philosopher's Path", "highway/footway", "35.0270", "135.7950", { city: "Kyoto" }),
+			row("Harajuku", "place/locality", "35.6702", "139.7027", { city: "Shibuya" }),
+			row("Gion", "boundary/historic", "35.0037", "135.7751", { city: "Kyoto" }),
+		];
+		// Uno alla volta: insieme sarebbero di città diverse.
+		expect(rows.map((one) => said([one])[0])).toEqual([
+			"Piazza Navona · square · Roma",
+			"Parco nazionale di Nikkō · park",
+			"Philosopher's Path · Kyoto",
+			"Harajuku · district · Shibuya",
+			"Gion · district · Kyoto",
+		]);
+	});
+
+	it("un sentiero famoso non sparisce dietro il caffè che ne porta il nome", () => {
+		const rows = [
+			row("Philosopher's Path", "highway/footway", "35.0270", "135.7950", { city: "Kyoto" }),
+			row("Philosopher's Path Cafe", "amenity/cafe", "35.0240", "135.7946", { city: "Kyoto" }),
+		];
+		expect(said(rows, KYOTO)).toEqual(["Philosopher's Path · Kyoto", "Philosopher's Path Cafe · cafe · Kyoto"]);
+	});
+
 	it("due musei vicini restano due", () => {
 		const rows = [
 			row("Museo Nazionale di Tokyo", "tourism/museum", "35.7190448", "139.7759676", { city: "Taitō" }),

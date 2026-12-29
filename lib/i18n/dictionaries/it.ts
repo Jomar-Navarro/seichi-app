@@ -1591,6 +1591,7 @@ export const it = {
 					shop: "Negozio",
 					shops: "Zona di negozi",
 					shrine: "Santuario",
+					square: "Piazza",
 					stadium: "Stadio",
 					station: "Stazione",
 					stop: "Fermata",

@@ -1139,6 +1139,7 @@ export const en: Dictionary = {
 					shop: "Shop",
 					shops: "Shopping area",
 					shrine: "Shrine",
+					square: "Square",
 					stadium: "Stadium",
 					station: "Station",
 					stop: "Transit stop",

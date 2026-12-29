@@ -53,6 +53,7 @@ export type SightKind =
 	| "shop"
 	| "shops"
 	| "shrine"
+	| "square"
 	| "stadium"
 	| "station"
 	| "stop"
@@ -96,6 +97,9 @@ const KINDS: Record<string, SightKind> = {
 	"natural/peak": "mountain",
 	"natural/volcano": "mountain",
 	"natural/beach": "beach",
+	"boundary/national_park": "park",
+	"boundary/protected_area": "park",
+	"place/square": "square",
 	"place/islet": "island",
 	"place/island": "island",
 	"man_made/tower": "tower",
@@ -121,6 +125,8 @@ const KINDS: Record<string, SightKind> = {
 const FAITHS: Record<string, SightKind> = { shinto: "shrine", buddhist: "temple", hindu: "temple", christian: "church", muslim: "mosque", jewish: "synagogue" };
 /** Le strade in cui si va a passeggio: per OpenStreetMap una via famosa può essere di ogni grandezza. */
 const STREET = /^highway\/(pedestrian|living_street|residential|unclassified|tertiary|secondary|primary|trunk)$/;
+/** Quelle in cui si va solo a piedi: ci si va apposta, ma una parola sola per una scalinata e un sentiero non c'è. */
+const WALK = /^highway\/(footway|path|steps|track|cycleway|bridleway|corridor)$/;
 /**
  * Ciò che ha il nome di un posto e non è il posto: la sua fermata, il suo parcheggio, il condominio
  * accanto. Si mostra solo se non c'è altro: «nessun posto trovato» sarebbe falso.
@@ -154,10 +160,12 @@ function kindOf(type: string, addresstype: string | null, religion: string | nul
 	if (type === "amenity/place_of_worship" || type === "landuse/religious" || type === "building/temple") return FAITHS[religion ?? ""] ?? "worship";
 	if (KINDS[type]) return KINDS[type];
 	if (STREET.test(type)) return "street";
+	if (WALK.test(type)) return null;
 	if (/^(railway|public_transport|highway)\//.test(type)) return "stop";
 	if (type.startsWith("shop/")) return "shop";
-	if (/^(boundary|place)\//.test(type)) return /^(city|town|village|municipality|hamlet)$/.test(addresstype ?? "") ? "town" : "district";
-	return null;
+	if (/^(boundary\/administrative|place\/)/.test(type) && /^(city|town|village|municipality|hamlet)$/.test(addresstype ?? "")) return "town";
+	// Harajuku e Dōtonbori sono `place/locality`, Gion `boundary/historic`: si toglie solo ciò che una zona non è.
+	return /^(boundary\/(administrative|historic|place)|place\/(?!farm|house|isolated_dwelling|plot|sea|ocean))/.test(type) ? "district" : null;
 }
 const isZone = (kind: SightKind | null) => kind === "town" || kind === "district";
 
@@ -176,7 +184,7 @@ export function readSights(body: unknown, near: Spot): FoundSight[] {
 			[address.city, address.town, address.village, address.municipality, address.suburb, address.county, address.province, address.state]
 				.map(text)
 				.find((value) => value && plain(value) !== plain(name) && readable(value) === readable(name)) ?? null;
-		const spot = { name, kind, area, latitude, longitude, minor: MINOR.test(type) && !STREET.test(type) };
+		const spot = { name, kind, area, latitude, longitude, minor: MINOR.test(type) && !STREET.test(type) && !WALK.test(type) };
 		const twin = found.find((other) => plain(other.name) === plain(name) && (other.kind === kind || (isZone(other.kind) && isZone(kind))) && apart(other, spot) < TWIN_M);
 		if (!twin) found.push(spot);
 		// Shibuya è un comune di Tokyo e un quartiere dentro di lui: chi viaggia cerca il quartiere.
