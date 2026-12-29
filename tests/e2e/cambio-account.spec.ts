@@ -15,12 +15,15 @@ import { seedBasic } from "./support/seed";
  *   c3 · in `requestSwitch()` una frase sola per le due cause: cade il passaggio non riuscito;
  *   c4 · in `DeviceAccountRow` `disabled` anche sulla riga toccata: cade lo stesso, sul fuoco;
  *   c5 · in `useExit` uscire senza chiedere: cadono le tre di «Esci» con più account;
- *   c6 · in `SettingsAccounts` senza l'effetto su `removed`: cade la ×, sul fuoco;
+ *   c6 · in `SettingsAccounts` senza `useFocusAfterRemoval()`: cadono la × e la sessione scaduta, sul fuoco;
  *   c7 · in `readDeviceAccounts()` `full` sempre falso: cadono i cinque account;
  *   c8 · in `SignInSheet` `onClose` che chiude sempre: cade l'andata e ritorno;
  *   c9 · in `useExit` `disabled` senza `switching`: cade la barra;
  *   c10 · in `closeSheet()` senza `router.refresh()`: cade la sessione scaduta, con Sara in elenco;
- *   c11 · nel layout di `(onboarding)` senza `DeviceAccountsProvider`: cade l'account lasciato a metà.
+ *   c11 · nel layout di `(onboarding)` senza `DeviceAccountsProvider`: cade l'account lasciato a metà;
+ *   c12 · in `useCloseOnBack` senza ridare la voce a chi resta: cade l'andata e ritorno, al secondo Indietro;
+ *   c13 · in `ProfileMenu` «Esci» spento solo dal suo cambio: cade il passaggio non riuscito;
+ *   c14 · in `Sidebar` senza `useFocusAfterRemoval()`: cade la sessione scaduta nella barra.
  */
 
 const SERVICE_DOWN = "Non riesco a contattare il servizio di autenticazione.";
@@ -108,6 +111,13 @@ test("si aggiunge un account e si va e viene senza password, ognuno coi suoi num
 		await page.keyboard.press("Escape");
 		await sheet.getByRole("button", { name: "Chiudi" }).click();
 		await expect(sheet, "chiuso, la pagina cambierebbe da sola").toBeVisible();
+		for (const time of ["primo", "secondo"]) {
+			await page.evaluate(() => history.back());
+			// Il passo indietro è asincrono: un'assenza è vera anche un istante prima.
+			await page.waitForTimeout(400);
+			await expect(sheet, `${time} Indietro`).toBeVisible();
+			await expect(page).toHaveURL(/\/impostazioni$/);
+		}
 		await release();
 
 		await isOn(page, "Sara");
@@ -123,9 +133,8 @@ test("si aggiunge un account e si va e viene senza password, ognuno coi suoi num
 });
 
 test("la sessione messa da parte è scaduta: si rientra dal foglio, e intanto si resta dove si era", async ({ page, account }) => {
-	await withOthers(["Sara"], async ([sara]) => {
-		await seedBasic(account);
-		await seedBasic(sara);
+	await withOthers(["Sara", "Bruno"], async ([sara, bruno]) => {
+		for (const a of [account, sara, bruno]) await seedBasic(a);
 		await keepAll(page, [sara, account]);
 		await revoke(sara);
 
@@ -149,8 +158,18 @@ test("la sessione messa da parte è scaduta: si rientra dal foglio, e intanto si
 		await page.keyboard.press("Escape");
 
 		await page.context().clearCookies();
-		await keepAll(page, [sara, account]);
+		await keepAll(page, [sara, bruno, account]);
 		await revoke(sara);
+		await revoke(bruno);
+
+		// In Impostazioni la riga toccata se ne va, e il fuoco non si perde con lei.
+		await open(page, "/impostazioni");
+		await goTo(page, "Bruno").click();
+		await expect(sheet).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(goTo(page, "Bruno")).toHaveCount(0);
+		await expect(add(page)).toBeFocused();
+
 		await open(page, "/");
 		await profile(page).click();
 		await goTo(page, "Sara").click();
@@ -191,8 +210,16 @@ test("non si riesce a passare: la frase dice quale delle due cause, e si può ri
 		await expect(said(page, OFFLINE)).toBeVisible();
 		await expect(said(page, SERVICE_DOWN)).toHaveCount(0);
 
+		// Partito da Impostazioni, il passaggio spegne «Esci» anche nel menu della home.
 		await page.unroute("**/auth/cambio");
+		const release = await holdSwitch(page);
+		await open(page, "/impostazioni");
 		await goTo(page, "Sara").click();
+		await page.getByRole("link", { name: "Home" }).filter({ visible: true }).click();
+		await isOn(page, "Prova");
+		await profile(page).click();
+		await expect(exit(page), "finché si passa a un altro non si esce").toBeDisabled();
+		await release();
 		await isOn(page, "Sara");
 		await leave(page);
 	});
@@ -250,6 +277,22 @@ test("@desktop dalla barra: il nome apre gli altri account, ed «Esci» da tutti
 		await page.waitForURL(/\/welcome$/);
 		const left = (await page.context().cookies()).map((c) => c.name);
 		expect(left.filter((name) => name.startsWith("sb-") || name === "seichi-portachiavi")).toEqual([]);
+		await leave(page);
+	});
+});
+
+test("@desktop nella barra, scaduto l'unico altro account, il nome non è più un comando e tiene il fuoco", async ({ page, account }) => {
+	await withOthers(["Sara"], async ([sara]) => {
+		await seedBasic(account);
+		await keepAll(page, [sara, account]);
+		await revoke(sara);
+		await open(page, "/conti");
+		await profile(page).click();
+		await goTo(page, "Sara").click();
+		await expect(dialog(page, "Accedi di nuovo")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(profile(page)).toHaveCount(0);
+		await expect(page.locator("[data-identity]")).toBeFocused();
 		await leave(page);
 	});
 });

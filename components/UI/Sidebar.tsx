@@ -13,7 +13,7 @@ import { useUIStore } from "@/store/useUIStore";
 import { useI18n } from "@/components/features/I18nProvider";
 import { AccountMenuRows } from "@/components/features/DeviceAccountRow";
 import SignInSheet from "@/components/features/SignInSheet";
-import { useDeviceAccounts } from "@/components/features/DeviceAccountsProvider";
+import { useDeviceAccounts, useFocusAfterRemoval } from "@/components/features/DeviceAccountsProvider";
 import ExitDialog from "@/components/features/ExitDialog";
 import { useAccountSwitch } from "@/components/features/useAccountSwitch";
 import { useExit } from "@/components/features/useExit";
@@ -267,12 +267,20 @@ function KeyHint({ shortcut, className }: { shortcut: Shortcut; className: strin
 function Identity({ profile }: { profile: Promise<SidebarProfile | null> }) {
 	const data = use(profile);
 	const { others } = useDeviceAccounts();
+	// Uscito dall'elenco l'ultimo altro account, il nome non è più un comando: il fuoco resta qui.
+	const name = useRef<HTMLDivElement>(null);
+	useFocusAfterRemoval(name);
 
 	if (!data) return null;
 	if (others.length > 0) return <AccountMenu data={data} />;
 
 	return (
-		<div data-identity className="flex items-center gap-3 px-2 h-9">
+		<div
+			ref={name}
+			tabIndex={-1}
+			data-identity
+			className="flex items-center gap-3 px-2 h-9 rounded-inner focus-visible:outline-2 focus-visible:outline-foreground"
+		>
 			<Avatar src={data.avatarUrl} initials={data.initials} size={36} />
 			<div className="flex flex-col min-w-0">
 				<span className="text-note font-medium truncate">{data.displayName}</span>

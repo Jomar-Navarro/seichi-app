@@ -43,7 +43,7 @@ export default function SignInSheet({ account, onClose }: { account: OtherAccoun
 			title={account ? t.accountSwitch.signInAgain : t.accountSwitch.add}
 			subtitle={account ? fill(t.accountSwitch.expired, { name: account.displayName }) : undefined}
 			// L'accesso in corso non si annulla: chiuso, la pagina cambierebbe da sola un attimo dopo.
-			onClose={() => !pending && onClose()}
+			onClose={() => (pending ? false : onClose())}
 		>
 			{account && !account.hasPassword ? (
 				<p className="mt-4 text-body">{t.accountSwitch.providerOnly}</p>

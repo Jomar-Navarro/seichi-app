@@ -37,9 +37,7 @@ export function useExit(beforeAsking?: () => void) {
 		disabled: signOut.pending || switching,
 		asking,
 		/** L'uscita in corso non si annulla: chiusa la domanda, si uscirebbe un attimo dopo. */
-		stopAsking: () => {
-			if (!signOut.pending) setAsking(false);
-		},
+		stopAsking: () => (signOut.pending ? false : setAsking(false)),
 		/** Mentre si chiede la frase sta nella domanda. */
 		message: asking ? null : signOut.message,
 		askingMessage: signOut.message,

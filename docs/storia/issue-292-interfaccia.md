@@ -40,12 +40,17 @@ schermata li usava. Jomar ha approvato un prototipo da toccare il 2026-12-29, e 
 
 - ⚠️ **Ciò che è in corso non si annulla, quindi non si chiude.** Chiuso il foglio con l'accesso in volo, la pagina
   passava all'altro account un attimo dopo, con ciò che si era cominciato a scrivere. Foglio e domande restano finché non
-  c'è l'esito. L'hanno trovato le due letture indipendenti, con gli scenari tutti verdi.
+  c'è l'esito. L'hanno trovato le due letture indipendenti, con gli scenari tutti verdi. E la correzione ne aveva uno
+  suo: Indietro consumava la voce del pannello che restava, e il secondo Indietro lasciava la pagina. Ora chi non si
+  chiude lo dice (`false`), e `useCloseOnBack` gli ridà la voce.
 - ⚠️ **Cambio e uscita riscrivono gli stessi cookie**, e sul computer la barra e Impostazioni sono a vista insieme: vinceva
   chi rispondeva per ultimo. Il menu del telefono spegneva «Esci» durante il cambio, gli altri due punti no.
 - **La sessione scaduta toglie la chiave dal cookie, non dall'elenco a schermo**: «Esci» prometteva di passare a un account
   che non c'era più. L'elenco si aggiorna alla chiusura del foglio, e non prima: nella barra laterale, se era l'ultimo
   account, se ne andrebbe la tendina col foglio dentro.
+- **Uscendo si prova il prossimo per sei secondi al più.** Oltre, la risposta parte senza di lui, e un rinnovo ancora in
+  volo non arriva nel cookie: la chiave resta quella di prima, già usata. Supabase accetta di nuovo il token appena
+  sostituito proprio per le risposte perse (lo dice la sua documentazione, qui non è provato); se no si rientra dal foglio.
 - **Chi entra con Google o Facebook non ha una password da scrivere.** Scaduta la sessione, il foglio lo dice invece di
   rispondere «password sbagliata» a ogni tentativo. Aggiungerli da qui è un pezzo a parte.
 - **«Passi a …» può non avverarsi**: se la sessione del prossimo l'ha chiusa un altro dispositivo si va a quello dopo, o

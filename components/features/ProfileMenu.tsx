@@ -132,7 +132,7 @@ export default function ProfileMenu({ initials, avatarUrl, name, greeting }: Pro
 					<button
 						type="button"
 						onClick={exit.exit}
-						disabled={held}
+						disabled={exit.disabled}
 						className="flex items-center gap-3 px-4 h-12 w-full text-left active:opacity-70 disabled:opacity-50"
 					>
 						<span className={iconBox}>

@@ -153,13 +153,17 @@ const isServiceDown = (error: AuthError) => isAuthRetryableFetchError(error) || 
  */
 export async function switchToNextAccount(supabase: SupabaseServerClient, leavingId?: string): Promise<string | null> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	const deadline = new AbortController();
 	const tooLate = new Promise<null>((resolve) => {
-		timer = setTimeout(() => resolve(null), NEXT_TIMEOUT_MS);
+		timer = setTimeout(() => {
+			deadline.abort();
+			resolve(null);
+		}, NEXT_TIMEOUT_MS);
 	});
-	return Promise.race([firstToAnswer(supabase, leavingId), tooLate]).finally(() => clearTimeout(timer));
+	return Promise.race([firstToAnswer(supabase, deadline.signal, leavingId), tooLate]).finally(() => clearTimeout(timer));
 }
 
-async function firstToAnswer(supabase: SupabaseServerClient, leavingId?: string): Promise<string | null> {
+async function firstToAnswer(supabase: SupabaseServerClient, deadline: AbortSignal, leavingId?: string): Promise<string | null> {
 	// Una chiave rimasta di chi sta uscendo lo farebbe rientrare.
 	const stale = (await readKeys()).find((key) => key.userId === leavingId);
 	if (stale) {
@@ -169,6 +173,8 @@ async function firstToAnswer(supabase: SupabaseServerClient, leavingId?: string)
 	}
 
 	for (const key of await readKeys()) {
+		// Scaduto il tempo la risposta è partita: il token nuovo di un'altra chiave non arriverebbe nel cookie.
+		if (deadline.aborted) break;
 		const renewed = await renewKey(key);
 		const result = "error" in renewed ? renewed : await activate(supabase, renewed.session, null);
 		if ("next" in result) return result.next;

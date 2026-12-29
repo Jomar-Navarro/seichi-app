@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { DeviceAccounts } from "@/lib/portachiavi";
 
 const Context = createContext<DeviceAccounts & { switching: boolean; setSwitching: (switching: boolean) => void }>({
@@ -23,3 +23,21 @@ export default function DeviceAccountsProvider({ value, children }: { value: Dev
 }
 
 export const useDeviceAccounts = () => use(Context);
+
+/**
+ * Un account che esce dall'elenco si porta via la sua riga, e il fuoco con lei: riparte da `ref`, dal suo
+ * comando se ne ha uno. Solo se si è perso: chi intanto è andato altrove resta dov'è.
+ *
+ * @param waiting Un pannello è ancora aperto, e il fuoco è suo: si decide quando si chiude.
+ */
+export function useFocusAfterRemoval(ref: RefObject<HTMLElement | null>, waiting = false) {
+	const count = useDeviceAccounts().others.length;
+	const before = useRef(count);
+	useEffect(() => {
+		if (waiting) return;
+		const gone = count < before.current;
+		before.current = count;
+		if (!gone || document.activeElement !== document.body) return;
+		(ref.current?.querySelector("button") ?? ref.current)?.focus({ preventScroll: true });
+	}, [count, waiting, ref]);
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { UserPlus, X } from "lucide-react";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
 import { forgetAccount } from "@/app/(main)/cambio-account-actions";
 import { announce } from "@/components/UI/Announcer";
@@ -14,7 +14,7 @@ import { fill } from "@/lib/i18n/format";
 import type { OtherAccount } from "@/lib/portachiavi";
 import { distinctName } from "@/lib/profile";
 import DeviceAccountRow from "./DeviceAccountRow";
-import { useDeviceAccounts } from "./DeviceAccountsProvider";
+import { useDeviceAccounts, useFocusAfterRemoval } from "./DeviceAccountsProvider";
 import { useI18n } from "./I18nProvider";
 import SignInSheet from "./SignInSheet";
 import { useAccountSwitch } from "./useAccountSwitch";
@@ -32,13 +32,9 @@ export function useSettingsAccounts(currentName: string) {
 	const device = useDeviceAccounts();
 	const accounts = useAccountSwitch();
 	const [removing, setRemoving] = useState<OtherAccount | null>(null);
-	const [removed, setRemoved] = useState<OtherAccount | null>(null);
+	// Tolta una riga, il fuoco va ad «Aggiungi un account»: è l'unico comando che resta sempre.
 	const add = useRef<HTMLDivElement>(null);
-
-	// La × toccata non c'è più: il fuoco va ad «Aggiungi un account», l'unico comando che resta sempre.
-	useEffect(() => {
-		if (removed) add.current?.querySelector("button")?.focus({ preventScroll: true });
-	}, [removed]);
+	useFocusAfterRemoval(add, removing !== null);
 
 	const nameOf = (account: OtherAccount) => distinctName(account, [...device.others, { displayName: currentName }]);
 
@@ -85,11 +81,8 @@ export function useSettingsAccounts(currentName: string) {
 						account={removing}
 						name={nameOf(removing)}
 						onClose={() => setRemoving(null)}
-						onRemoved={() => {
-							// Senza rete la domanda si chiude, e intanto se ne può aprire un'altra.
-							setRemoving((open) => (open === removing ? null : open));
-							setRemoved(removing);
-						}}
+						// Senza rete la domanda si chiude, e intanto se ne può aprire un'altra.
+						onRemoved={() => setRemoving((open) => (open === removing ? null : open))}
 					/>
 				)}
 			</>
@@ -137,7 +130,7 @@ function RemoveAccountDialog({
 	// Senza rete un'action già partita non fallisce, aspetta (#341).
 	const message = pending && isOffline ? t.account.offline.dropped : error;
 	return (
-		<ConfirmDialog title={fill(t.accountSwitch.removeTitle, { name })} onClose={() => !held && onClose()}>
+		<ConfirmDialog title={fill(t.accountSwitch.removeTitle, { name })} onClose={() => (held ? false : onClose())}>
 			<p className="text-note text-muted mb-5">
 				{account.hasPassword ? t.accountSwitch.removeBody : t.accountSwitch.removeBodyProvider}
 			</p>
