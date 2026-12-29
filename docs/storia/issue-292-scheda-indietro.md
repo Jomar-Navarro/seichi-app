@@ -28,6 +28,13 @@ rientrare in un'altra scheda; col cambio rapido (`issue-292-portachiavi`) divent
   ancora: un «Salva» toccato lì finirebbe sull'account sbagliato. Tutta la pagina diventa `inert` nello stesso istante.
 - **Eliminato un account si passa al prossimo restando nello stesso documento**, con in memoria i dati di chi non c'è più.
   La guardia ricorda di chi è il documento, e riparte da una pagina intera.
+- ⚠️ **Una pagina `inert` che non se ne va è un'app bloccata.** La navigazione si può perdere: Esc, o il passo indietro
+  di un pannello che si chiude. Si riprova dopo 10 secondi, e a ogni ritorno sulla scheda.
+- **L'account può cambiare mentre la pagina arriva**, quando nessuno ascolta ancora: la guardia guarda anche appena
+  montata. L'hanno trovato le due letture indipendenti, con le prove tutte verdi.
+- ⚠️ **Il recupero della password aveva lo stesso difetto, fuori dai layout dell'app.** Aperto il link di un account ed
+  entrati con un altro in una seconda scheda, il modulo rimasto lì cambiava la password del secondo e chiudeva tutte
+  le sue sessioni: il segno del recupero era un `"1"`, buono per chiunque. Adesso porta l'id dell'account del link.
 - **Il layout non aspetta la guardia**: sta in un `<Suspense>`, o lo scheletro arriverebbe dopo la lettura dell'utente.
 
 ### Come si prova

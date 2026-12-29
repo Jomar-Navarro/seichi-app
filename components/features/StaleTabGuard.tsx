@@ -8,15 +8,23 @@ const CHANNEL = "seichi-account";
 /** Di chi è questo documento: il primo utente per cui è stato reso. Solo nel browser. */
 let owner: string | null = null;
 
+/** Dopo tanto la pagina è ancora questa: la navigazione si è persa, e si riprova. */
+const RETRY_MS = 10_000;
+let retry: ReturnType<typeof setTimeout> | undefined;
+
 /**
  * Lascia la pagina. Finché quella nuova non arriva questa non risponde più: con una rete lenta un
  * «Salva» toccato intanto scriverebbe sull'account sbagliato.
+ *
+ * ⚠️ La navigazione si può perdere (Esc, o il passo indietro di un pannello che si chiude), e una pagina
+ * che non risponde e non se ne va è un'app bloccata: si riprova, da sé e a ogni ritorno.
  */
 function leave() {
-	if (document.body.inert) return;
 	document.body.inert = true;
 	// La home e non un ricaricamento: il dettaglio di un conto dell'altro account direbbe «non trovato».
 	window.location.replace("/");
+	clearTimeout(retry);
+	retry = setTimeout(leave, RETRY_MS);
 }
 
 /**
@@ -49,6 +57,8 @@ export default function StaleTabGuard({ userId }: { userId: string }) {
 		channel.postMessage(userId);
 		document.addEventListener("visibilitychange", check);
 		window.addEventListener("focus", check);
+		// L'account può essere cambiato mentre questa pagina arrivava, quando nessuno ascoltava ancora.
+		check();
 		return () => {
 			channel.close();
 			document.removeEventListener("visibilitychange", check);

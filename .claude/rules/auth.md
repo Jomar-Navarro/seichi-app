@@ -135,9 +135,9 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
     - Togliere un account lo revoca sul server, non lo dimentica soltanto.
 11. **Il cambio account passa solo da `activate()`**, che toglie ciò che era
     dell'account di prima. Un cookie nuovo che dipende dall'utente si aggiunge lì.
-12. ⚠️ **Ogni layout da cui si scrive monta `StaleTabGuard`** (#292): una scheda rimasta
-    sull'account di prima va in home, e intanto non risponde. Perché: la sessione è una per
-    tutto il browser, e ciò che si salvava lì finiva sull'account nuovo.
+12. ⚠️ **I layout dell'app montano `StaleTabGuard`** (#292): una scheda rimasta sull'account
+    di prima va in home, e intanto non risponde. Perché: la sessione è una per tutto il
+    browser, e ciò che si salvava lì finiva sull'account nuovo.
     - Chi è attivo lo dice il cookie di sessione (`activeUserId()`), solo per accorgersene:
       non è verificato. Mai un cookie in più per lo stesso dato: il primo punto che
       dimentica di scriverlo farebbe ricaricare la pagina all'infinito.
@@ -149,7 +149,8 @@ Storia: `docs/storia/auth-flusso` (il flusso completo e il collaudo della #116),
    - Dice un guasto solo con `status === 0`: GoTrue risponde 500 solo per gli
      indirizzi registrati, e dirlo farebbe del form un oracolo.
    - Il marcatore di recupero (`lib/recovery.ts`, cookie httpOnly di 15 minuti)
-     lo pretende `/reimposta-password`, e si brucia dopo.
+     lo pretende `/reimposta-password`, e si brucia dopo. ⚠️ Porta l'id dell'account del
+     link: un modulo rimasto aperto cambiava la password di chi era entrato dopo (#292).
    - `resetPassword()` fa `redirect()` invece di tornare al client.
 2. **Cambio email**: `emailRedirectTo` è `/email-confermata`, non `/callback`,
    perché non è un flusso PKCE.
