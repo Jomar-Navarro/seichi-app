@@ -41,7 +41,7 @@ export default async function ReimpostaPasswordPage() {
 		);
 	}
 
-	if (!user || !(await hasRecoverySession())) redirect("/recupera-password");
+	if (!user || !(await hasRecoverySession(user.id))) redirect("/recupera-password");
 
 	return (
 		<AuthShell center>

@@ -31,13 +31,13 @@ export async function GET(request: NextRequest) {
 	if (token_hash && type) {
 		const supabase = await createClient();
 
-		const { error } = await supabase.auth.verifyOtp({ type, token_hash });
+		const { data, error } = await supabase.auth.verifyOtp({ type, token_hash });
 		if (!error) {
 			// Il link può aprire la sessione di un altro account: la valuta nel cookie
 			// potrebbe non essere la sua. La ricava il proxy dal profilo (#294).
 			await clearCurrencyCookie();
-			if (type === "recovery") {
-				await markRecoverySession();
+			if (type === "recovery" && data.user) {
+				await markRecoverySession(data.user.id);
 			}
 			return NextResponse.redirect(redirectTo);
 		}
