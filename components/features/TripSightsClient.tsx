@@ -2,7 +2,7 @@
 
 import { Map as MapIcon, Route } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useOptimistic, useState, type ReactNode } from "react";
 import CommandRow from "@/components/UI/CommandRow";
 import PageHeader from "@/components/UI/PageHeader";
@@ -41,9 +41,9 @@ type Panel = { kind: "day"; day: string } | { kind: "sight"; id: string } | { ki
  * e scende sotto i giorni. Una gita ha un giorno solo, e niente da decidere.
  *
  * In cima, appena uno ha un punto, la loro mappa: sul computer sta accanto, e una riga sceglie lì.
- * `openOnMap` è il posto con cui la pagina nasce aperta sulla mappa, da `?mappa=`.
+ * Con `?mappa=` la pagina nasce aperta sulla mappa di quel posto.
  */
-export default function TripSightsClient({ trip, stopId, openOnMap, serverToday }: { trip: Trip; stopId: string; openOnMap?: string; serverToday: string }) {
+export default function TripSightsClient({ trip, stopId, serverToday }: { trip: Trip; stopId: string; serverToday: string }) {
 	const { t, locale } = useI18n();
 	const router = useRouter();
 	const words = useSightWords();
@@ -72,23 +72,25 @@ export default function TripSightsClient({ trip, stopId, openOnMap, serverToday 
 		if (hasPoint(sight)) map.see(sight.id);
 		else if (!trip.closed && located) map.seek([sight.id], stopId);
 	};
+	// Il parametro si toglie prima di aprire la mappa, o ricaricando la pagina tornerebbe. Mai chiudendola: per Next è
+	// un ritorno, e scarterebbe la pagina che si sta aprendo o il punto che si sta salvando.
+	const inUrl = useSearchParams().get(SIGHT_MAP_PARAM);
+	useEffect(() => {
+		if (inUrl !== null) window.history.replaceState(null, "", window.location.pathname);
+	}, [inUrl]);
 	const hydrated = useHydrated();
-	const [wanted, setWanted] = useState(openOnMap ?? null);
-	if (wanted !== null && hydrated) {
+	const [wanted, setWanted] = useState(inUrl);
+	if (wanted !== null && inUrl === null && hydrated) {
 		setWanted(null);
 		const sight = sights.find(({ id }) => id === wanted);
 		if (sight) toMap(sight);
 	}
-	// ⚠️ Il parametro si toglie quando la mappa si chiude, o ricaricando la pagina tornerebbe.
-	const busy = wanted !== null || map.full || map.hunt !== null;
-	useEffect(() => {
-		if (busy || !new URL(window.location.href).searchParams.has(SIGHT_MAP_PARAM)) return;
-		void whenModalEntryGone().then(() => router.replace(window.location.pathname, { scroll: false }));
-	}, [busy, router]);
 
-	// Tolto da un altro dispositivo, o un giorno che la tappa non ha più: il pannello non ha più di chi parlare.
-	const shown = panel?.kind === "sight" ? sights.find(({ id }) => id === panel.id) : undefined;
-	if ((panel?.kind === "sight" && !shown) || (panel?.kind === "day" && !stopDays(stop).includes(panel.day))) close();
+	// Dalla mappa si apre anche un posto di un'altra città. Tolto da un altro dispositivo, o un giorno che la
+	// tappa non ha più: il pannello non ha più di chi parlare.
+	const shown = panel?.kind === "sight" ? all.find(({ id }) => id === panel.id) : undefined;
+	const home = shown && trip.stops.find(({ id }) => id === shown.stop_id);
+	if ((panel?.kind === "sight" && !home) || (panel?.kind === "day" && !stopDays(stop).includes(panel.day))) close();
 
 	const row = (sight: TripSight) => {
 		const picks = map.picks && hasPoint(sight);
@@ -169,8 +171,8 @@ export default function TripSightsClient({ trip, stopId, openOnMap, serverToday 
 				(!located ? (
 					<p className={`text-note text-muted break-words ${onMap ? "mt-3" : ""}`}>{fill(t.trips.sights.map.cityOff, { place: stop.place })}</p>
 				) : onMap ? (
-					// Sul computer lo dice il pannello della mappa.
-					<div className="xl:hidden mt-2 -mb-2 min-h-11 flex items-center justify-between gap-3">
+					// Sul computer lo dice il pannello della mappa, se la mappa è arrivata.
+					<div className={`${map.broken && !map.hunt ? "" : "xl:hidden"} mt-2 -mb-2 min-h-11 flex items-center justify-between gap-3`}>
 						<p className="min-w-0 text-note text-muted break-words">{fill(plural(t.trips.sights.map.missing, lost.length, locale), { name: lost[0].name })}</p>
 						<TextAction onClick={seekLost} className="shrink-0">
 							{plural(t.trips.sights.map.find, lost.length, locale)}
@@ -236,16 +238,16 @@ export default function TripSightsClient({ trip, stopId, openOnMap, serverToday 
 					onClose={close}
 				/>
 			)}
-			{shown && (
+			{shown && home && (
 				<TripSightSheet
 					key={shown.id}
 					trip={trip}
-					stop={stop}
-					sights={sights}
+					stop={home}
+					sights={sightsAt(all, home)}
 					sight={shown}
 					today={today}
 					actions={actions}
-					onMap={map.chosen === shown.id ? undefined : () => void showOnMap(shown)}
+					onMap={map.chosen === shown.id && hasPoint(shown) ? undefined : () => void showOnMap(shown)}
 					onClose={close}
 				/>
 			)}

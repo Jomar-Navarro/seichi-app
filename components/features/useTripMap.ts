@@ -77,6 +77,8 @@ export function useTripMap(onMap: boolean, home: string | null = null) {
 	return {
 		present,
 		status,
+		/** Al suo posto c'è l'avviso. */
+		broken: !alive,
 		setStatus(next: MapStatus) {
 			setStatus(next);
 			if (next !== "ready") setTilted(false);

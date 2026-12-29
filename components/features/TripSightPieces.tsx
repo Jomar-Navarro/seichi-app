@@ -89,9 +89,13 @@ export function useSightActions(trip: Trip, today: string, change: (change: Sigh
 				send(kept ? sight : { ...sight, day: null });
 			}
 		},
-		/** Il punto scelto sulla mappa: ciò che si è scritto del posto non cambia. */
-		place(sight: TripSight, { latitude, longitude }: SightPoint) {
-			run({ kind: "place", id: sight.id, latitude, longitude }, () => placeTripSight(sight.id, { latitude, longitude }), "[viaggio] posto sulla mappa:", {
+		/** Il punto scelto sulla mappa: ciò che si è scritto del posto non cambia. `after`: a schermo si vede subito, e si salva dopo. */
+		place(sight: TripSight, { latitude, longitude }: SightPoint, after?: Promise<void>) {
+			const save = async () => {
+				await after;
+				return placeTripSight(sight.id, { latitude, longitude });
+			};
+			run({ kind: "place", id: sight.id, latitude, longitude }, save, "[viaggio] posto sulla mappa:", {
 				saved: fill(t.trips.sights.map.placed, { name: sight.name }),
 			});
 		},

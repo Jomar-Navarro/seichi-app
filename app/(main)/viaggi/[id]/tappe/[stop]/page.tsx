@@ -6,15 +6,15 @@ import { TRIP_PAGE, TRIP_STOPS_COLUMN } from "../../../page-frame";
 import { loadTrip } from "../../../trips-data";
 
 /** I posti da vedere in una tappa, giorno per giorno (#378). */
-export default async function CittaPage({ params, searchParams }: { params: Promise<{ id: string; stop: string }>; searchParams: Promise<{ mappa?: string | string[] }> }) {
-	const [{ id, stop }, { mappa }, t] = await Promise.all([params, searchParams, getDictionary()]);
+export default async function CittaPage({ params }: { params: Promise<{ id: string; stop: string }> }) {
+	const [{ id, stop }, t] = await Promise.all([params, getDictionary()]);
 	const result = await loadTrip(id);
 	const trip = "data" in result ? result.data : null;
 	return (
 		<div className={TRIP_PAGE}>
 			<div className={TRIP_STOPS_COLUMN}>
 				{trip?.stops.some((other) => other.id === stop) ? (
-					<TripSightsClient key={stop} trip={trip} stopId={stop} openOnMap={typeof mappa === "string" ? mappa : undefined} serverToday={new Date().toISOString().slice(0, 10)} />
+					<TripSightsClient key={stop} trip={trip} stopId={stop} serverToday={new Date().toISOString().slice(0, 10)} />
 				) : (
 					<>
 						<PageHeader title={t.trips.sights.title} backHref={trip ? `/viaggi/${trip.id}/tappe` : "/viaggi"} />

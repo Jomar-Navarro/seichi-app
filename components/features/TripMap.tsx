@@ -7,6 +7,7 @@ import { announce } from "@/components/UI/Announcer";
 import TextAction from "@/components/UI/TextAction";
 import { InSheetLayer, useHydrated } from "@/components/UI/SheetLayer";
 import { MAP_CHROME_ATTR, MAP_OVER_ATTR, TripMapStage } from "@/components/UI/trip-map-stage";
+import { whenTopEntryGone } from "@/components/UI/useCloseOnBack";
 import { useDialog, useDismissLayer } from "@/components/UI/useDialog";
 import { layoutPlace, layoutRect } from "@/lib/app-zoom";
 import { countLabel } from "@/lib/flight-words";
@@ -291,7 +292,8 @@ export default function TripMap({
 		if (!held.current || document.activeElement !== document.body) return;
 		const next = full ? shell.current?.querySelector<HTMLElement>("[role=dialog]") : missing ? notice.current?.querySelector("button") : card.current;
 		next?.focus({ preventScroll: true });
-	}, [missing, full, face]);
+		// La ricerca cambia ciò che mostra a ogni passo, e il bottone appena premuto se ne va.
+	}, [missing, full, face, search.key, search.state]);
 	const holding = { onFocus: () => void (held.current = true), onBlur: () => void (held.current = false) };
 
 	useLayoutEffect(() => stage?.watch(), [stage]);
@@ -312,7 +314,8 @@ export default function TripMap({
 	useEffect(() =>
 		stage?.listen({
 			moved(zoom, at) {
-				if (!usable || hunt || map.chosen) return;
+				// ⚠️ Ciò che è scelto davvero, non `map.chosen`: può essere un posto che non c'è più.
+				if (!usable || hunt || chosen >= 0 || flight || sight) return;
 				const next = cityAt(zoom, at, cities.filter(({ id }) => placed.some((other) => other.stop_id === id)), place.stop);
 				if (next !== undefined) map.wander(next);
 			},
@@ -363,7 +366,9 @@ export default function TripMap({
 				hunt={hunt}
 				field={field}
 				onPut={(found) => {
-					actions?.place(target, found);
+					// Cercato l'ultimo, il passo della ricerca se ne va dalla cronologia (`MapStep`).
+					const leaves = full && hunt.inside && hunt.i + 1 === hunt.ids.length;
+					actions?.place(target, found, leaves ? whenTopEntryGone() : undefined);
 					map.seekNext(true);
 				}}
 				onSkip={() => map.seekNext(false)}
