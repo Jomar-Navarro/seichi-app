@@ -51,6 +51,8 @@ async function withOthers(names: string[], run: (others: TestAccount[]) => Promi
 /** Entra con ognuno, l'ultimo resta in uso: gli altri li mette da parte l'app, come dal suo foglio. */
 async function keepAll(page: Page, accounts: TestAccount[]) {
 	await login(page, accounts[0]);
+	// Una pagina aperta si accorgerebbe del cambio e andrebbe in home da sé.
+	await leave(page);
 	for (const { email, password } of accounts.slice(1)) {
 		const res = await page.request.post("/auth/cambio", { data: { email, password } });
 		expect(await res.json()).toMatchObject({ success: true });
@@ -87,7 +89,9 @@ test("si aggiunge un account e si va e viene senza password, ognuno coi suoi num
 		await sara.rest("PATCH", `accounts?name=eq.Revolut`, { initial_balance: 5000 });
 		await login(page, account);
 		// Il conto guardato è di Prova: con Sara non deve restare niente.
-		await open(page, `/?conto=${mine.accounts.revolut}`);
+		await page.context().addCookies([{ name: "seichi-account", value: mine.accounts.revolut, url: BASE_URL }]);
+		await open(page, "/");
+		await expect(page.locator("body")).toContainText(/€\s?300/);
 
 		await open(page, "/impostazioni");
 		await expect(page.getByRole("heading", { name: "Altri account" })).toHaveCount(0);
@@ -144,9 +148,8 @@ test("la sessione messa da parte è scaduta: si rientra dal foglio, e intanto si
 		await expect(goTo(page, "Sara")).toHaveCount(0);
 		await page.keyboard.press("Escape");
 
-		await keepAll(page, [account]);
-		await page.request.post("/auth/cambio", { data: { email: sara.email, password: sara.password } });
-		await page.request.post("/auth/cambio", { data: { email: account.email, password: account.password } });
+		await page.context().clearCookies();
+		await keepAll(page, [sara, account]);
 		await revoke(sara);
 		await open(page, "/");
 		await profile(page).click();
