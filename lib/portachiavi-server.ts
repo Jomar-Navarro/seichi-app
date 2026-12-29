@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { AuthSessionMissingError, isAuthRetryableFetchError, type AuthError, type Session } from "@supabase/supabase-js";
 import { ACCOUNT_COOKIE } from "@/lib/accounts";
+import { activeUserId } from "@/lib/active-user";
 import { afterSignIn } from "@/lib/after-sign-in";
 import { logServerError } from "@/lib/errors";
 import { clearCurrencyCookie } from "@/lib/i18n/server";
@@ -9,10 +10,15 @@ import {
 	isEnded,
 	KEYRING_COOKIE,
 	KEYRING_COOKIE_OPTIONS,
+	MAX_ACCOUNTS,
 	parseKeyring,
+	publicAccounts,
 	putFirst,
 	removeKey,
+	toLabel,
 	type Chiave,
+	type Etichetta,
+	type DeviceAccounts,
 } from "@/lib/portachiavi";
 import { clearRecoverySession } from "@/lib/recovery";
 import { createDisposableClient } from "@/lib/supabase/disposable";
@@ -28,6 +34,25 @@ const REVOKE_TIMEOUT_MS = 4000;
 
 export async function readKeys(): Promise<Chiave[]> {
 	return parseKeyring((await cookies()).get(KEYRING_COOKIE)?.value);
+}
+
+/**
+ * Gli altri account, per l'elenco a schermo. Senza rete: chi è attivo lo dice il cookie di sessione, e
+ * serve solo a non mostrarlo due volte, se ne fosse rimasta una chiave.
+ */
+export async function readDeviceAccounts(): Promise<DeviceAccounts> {
+	const store = await cookies();
+	const jar = store.getAll().map(({ name, value }) => `${name}=${value}`).join("; ");
+	const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+	const others = publicAccounts(await readKeys(), activeUserId(jar, url), url);
+	return { others, full: others.length >= MAX_ACCOUNTS - 1 };
+}
+
+/** Come si chiama chi si sta mettendo da parte. Se non si legge resta l'email, e il cambio va avanti. */
+export async function readLabel(supabase: SupabaseServerClient, userId: string): Promise<Etichetta> {
+	const { data, error } = await supabase.from("profiles").select("full_name, avatar_url").eq("id", userId).maybeSingle();
+	if (error) logServerError("[cambio account] etichetta:", error.message);
+	return toLabel(data?.full_name, data?.avatar_url);
 }
 
 export async function writeKeys(keys: Chiave[]) {
@@ -58,8 +83,11 @@ export async function renewKey(key: Chiave) {
 	}
 	// Ci si fida di GoTrue, non dell'etichetta nel cookie.
 	const { user, refresh_token } = renewed.session;
+	const { name, avatar } = user.id === key.userId ? key : {};
 	await writeKeys(
 		putFirst(removeKey(await readKeys(), key.userId), {
+			name,
+			avatar,
 			userId: user.id,
 			email: user.email ?? "",
 			refreshToken: refresh_token,

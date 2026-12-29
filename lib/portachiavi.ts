@@ -1,4 +1,5 @@
 import { isAuthSessionMissingError, type AuthError } from "@supabase/supabase-js";
+import { getDisplayName, getInitials } from "./profile";
 
 /**
  * Il portachiavi del cambio account (#292): gli altri account di questo dispositivo, ognuno col suo
@@ -19,7 +20,24 @@ export const KEYRING_COOKIE_OPTIONS = {
 /** L'attivo compreso: nel portachiavi ce n'è uno di meno. */
 export const MAX_ACCOUNTS = 5;
 
-export type Chiave = { userId: string; email: string; refreshToken: string };
+/**
+ * `name` e `avatar` sono un'etichetta per l'elenco, com'erano quando l'account è stato messo da parte.
+ * Della foto solo il percorso nel bucket: l'indirizzo intero occuperebbe il doppio in un cookie che
+ * viaggia a ogni richiesta, e un host diverso farebbe sollevare `next/image`.
+ */
+export type Etichetta = { name?: string; avatar?: string };
+export type Chiave = { userId: string; email: string; refreshToken: string } & Etichetta;
+
+const AVATARS = "/storage/v1/object/public/avatars/";
+/** Un cookie troppo lungo il browser lo butta, e con lui ogni account. */
+const NAME_MAX = 40;
+const AVATAR_PATH = /^[\w-]{1,40}\/[\w.-]{1,60}$/;
+
+export function toLabel(fullName: string | null | undefined, avatarUrl: string | null | undefined): Etichetta {
+	const name = [...(fullName ?? "").trim()].slice(0, NAME_MAX).join("");
+	const avatar = avatarUrl?.split(AVATARS)[1];
+	return { ...(name && { name }), ...(avatar && AVATAR_PATH.test(avatar) && { avatar }) };
+}
 
 function isChiave(value: unknown): value is Chiave {
 	if (typeof value !== "object" || value === null) return false;
@@ -31,8 +49,13 @@ function isChiave(value: unknown): value is Chiave {
 	);
 }
 
-/** Solo i tre campi: ciò che arriva in più (un token d'accesso) non deve finire nel cookie. */
-const clean = ({ userId, email, refreshToken }: Chiave): Chiave => ({ userId, email, refreshToken });
+/** Solo questi campi: ciò che arriva in più (un token d'accesso) non deve finire nel cookie. */
+const clean = ({ userId, email, refreshToken, name, avatar }: Chiave): Chiave => ({
+	userId,
+	email,
+	refreshToken,
+	...toLabel(typeof name === "string" ? name : null, typeof avatar === "string" ? AVATARS + avatar : null),
+});
 
 /** Il cookie lo può scrivere chiunque abbia il dispositivo: qualsiasi stringa si legge senza sollevare. */
 export function parseKeyring(raw: string | undefined): Chiave[] {
@@ -63,9 +86,28 @@ export function isFull(keys: Chiave[], activeId: string): boolean {
 	return removeKey(keys, activeId).length >= MAX_ACCOUNTS - 1;
 }
 
-/** Ciò che il client può vedere. */
-export function publicAccounts(keys: Chiave[], activeId: string): { userId: string; email: string }[] {
-	return removeKey(keys, activeId).map(({ userId, email }) => ({ userId, email }));
+/** Un altro account di questo dispositivo, come lo vede il client: senza il refresh token. */
+export type OtherAccount = {
+	userId: string;
+	email: string;
+	displayName: string;
+	initials: string;
+	avatarUrl: string | null;
+};
+
+/** `full`: non se ne possono aggiungere altri. */
+export type DeviceAccounts = { others: OtherAccount[]; full: boolean };
+
+export function publicAccounts(keys: Chiave[], activeId: string | null, supabaseUrl: string): OtherAccount[] {
+	return keys
+		.filter((key) => key.userId !== activeId)
+		.map(({ userId, email, name, avatar }) => ({
+			userId,
+			email,
+			displayName: getDisplayName(name, email),
+			initials: getInitials(name, email),
+			avatarUrl: avatar ? supabaseUrl + AVATARS + avatar : null,
+		}));
 }
 
 const ENDED = new Set([

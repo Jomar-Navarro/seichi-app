@@ -78,14 +78,14 @@ const nextConfig: NextConfig = {
   // viene creato prima che la `Response` esista. Passare il parametro a valle
   // non è quindi una modifica di quel file — è una modifica di ogni handler.
   //
-  // Queste sono le quattro rotte che scrivono cookie di sessione fuori dal
-  // proxy: /callback (exchangeCodeForSession), /auth/confirm (verifyOtp) e i due
-  // signout. Dichiararle qui copre il buco in un punto solo, e resta valido
+  // Queste sono le rotte che scrivono cookie di sessione fuori dal
+  // proxy: /callback (exchangeCodeForSession), /auth/confirm (verifyOtp), /auth/cambio e i
+  // due signout. Dichiararle qui copre il buco in un punto solo, e resta valido
   // anche se un domani un handler cambia implementazione.
   async headers() {
     return [
       {
-        source: "/:path(callback|signout|auth/signout|auth/confirm)",
+        source: "/:path(callback|signout|auth/signout|auth/cambio|auth/confirm)",
         headers: [
           { key: "Cache-Control", value: "private, no-cache, no-store, must-revalidate, max-age=0" },
           { key: "Pragma", value: "no-cache" },
