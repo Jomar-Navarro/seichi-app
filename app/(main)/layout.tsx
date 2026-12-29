@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import BottomNav from "@/components/UI/BottomNav";
 import Sidebar from "@/components/UI/Sidebar";
@@ -9,7 +10,9 @@ import Announcer from "@/components/UI/Announcer";
 import PwaStatus from "@/components/features/PwaStatus";
 import NewVersionNotice from "@/components/features/NewVersionNotice";
 import ClientErrorReporter from "@/components/features/ClientErrorReporter";
+import StaleTabGuard from "@/components/features/StaleTabGuard";
 import { getSidebarProfile } from "@/lib/account";
+import { getSessionUser } from "@/lib/auth";
 import { SIDEBAR_COOKIE, sidebarVisibleFromCookie } from "@/lib/sidebar";
 import {
 	APP_LOCK_ACTIVE_UNTIL_COOKIE,
@@ -123,6 +126,19 @@ export default async function RootLayout({
 			    contenuto che il velo del PIN rende inerte. Vedi Announcer. */}
 			<Announcer />
 			<ClientErrorReporter />
+			<Suspense fallback={null}>
+				<Viewer />
+			</Suspense>
 		</div>
 	);
+}
+
+/**
+ * Di chi è la pagina, per la scheda rimasta indietro (#292). Senza rete (le claims), e in un Suspense
+ * perché il layout non la aspetti. Un guasto la toglie soltanto: nel layout non c'è chi lo prenda, e la
+ * pagina, che legge lo stesso utente, lo dice da sé.
+ */
+async function Viewer() {
+	const user = await getSessionUser().catch(() => null);
+	return user && <StaleTabGuard userId={user.id} />;
 }
