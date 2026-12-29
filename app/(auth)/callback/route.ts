@@ -27,10 +27,10 @@ export async function GET(request: Request) {
 
 	if (code) {
 		const supabase = await createClient();
-		const { error } = await supabase.auth.exchangeCodeForSession(code);
+		const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 		if (!error) {
 			if (next === RESET_PATH) {
-				await markRecoverySession();
+				await markRecoverySession(data.user.id);
 			}
 
 			// Il ramo di ogni accesso vero (conferma email e OAuth arrivano con

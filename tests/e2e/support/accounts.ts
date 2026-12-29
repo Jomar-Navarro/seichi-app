@@ -51,6 +51,14 @@ export async function passwordToken(email: string, password: string) {
 	return body as { access_token: string; user: { id: string } };
 }
 
+/** Il codice del link «Reimposta la password», che in produzione arriva per email. */
+export async function recoveryToken(email: string) {
+	const res = await admin("generate_link", { method: "POST", body: JSON.stringify({ type: "recovery", email }) });
+	const body = (await res.json()) as { hashed_token?: string };
+	if (!res.ok || !body.hashed_token) throw new Error(`link di recupero di ${email}: ${res.status} ${JSON.stringify(body)}`);
+	return body.hashed_token;
+}
+
 export function restAs(token: string): TestAccount["rest"] {
 	const sb = localSupabase();
 	return async (method, path, body, prefer = "return=representation") => {

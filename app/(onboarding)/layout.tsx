@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import StaleTabGuard from "@/components/features/StaleTabGuard";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { logServerError } from "@/lib/errors";
@@ -65,5 +66,10 @@ export default async function OnboardingLayout({
 
 	if (!needsOnboarding(profile.data) && !hasNoCategories(categories.count ?? 0)) redirect("/");
 
-	return children;
+	return (
+		<>
+			{children}
+			<StaleTabGuard userId={user.id} />
+		</>
+	);
 }

@@ -31,7 +31,7 @@ import { insertMovements, seedBasic, seedTrip, todayNoon } from "./support/seed"
  */
 type Row = { id: string; type: string; amount: number; notes: string | null; date: string };
 const movements = async (account: TestAccount, filter = "") =>
-	(await account.rest<Row[]>("GET", `transactions?select=id,type,amount,notes,date&trip_expense_id=is.null${filter}&order=date`)).map((r) => ({
+	(await account.rest<Row[]>("GET", `transactions?select=id,type,amount,notes,date&trip_expense_id=is.null${filter}&order=date,id`)).map((r) => ({
 		...r,
 		amount: Number(r.amount),
 	}));

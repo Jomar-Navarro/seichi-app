@@ -14,14 +14,17 @@ import { cookies } from "next/headers";
  * `code` del link ricevuto via email, quindi non è ottenibile senza accedere
  * alla casella. È httpOnly (non leggibile da JS), di durata breve, e viene
  * bruciato appena la password è stata cambiata.
+ *
+ * ⚠️ Vale per l'account del link, e porta il suo id (#292). Con un `"1"`, chi entrava con un altro account in
+ * una seconda scheda e poi inviava il modulo rimasto aperto cambiava la password dell'altro.
  */
 export const RECOVERY_COOKIE = "seichi_pw_recovery";
 
 const MAX_AGE_SECONDS = 15 * 60;
 
-export async function markRecoverySession() {
+export async function markRecoverySession(userId: string) {
 	const store = await cookies();
-	store.set(RECOVERY_COOKIE, "1", {
+	store.set(RECOVERY_COOKIE, userId, {
 		httpOnly: true,
 		sameSite: "lax",
 		secure: process.env.NODE_ENV === "production",
@@ -30,9 +33,9 @@ export async function markRecoverySession() {
 	});
 }
 
-export async function hasRecoverySession(): Promise<boolean> {
+export async function hasRecoverySession(userId: string): Promise<boolean> {
 	const store = await cookies();
-	return store.get(RECOVERY_COOKIE)?.value === "1";
+	return store.get(RECOVERY_COOKIE)?.value === userId;
 }
 
 export async function clearRecoverySession() {

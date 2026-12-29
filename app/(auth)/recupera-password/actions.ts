@@ -72,7 +72,8 @@ export async function requestPasswordReset(email: string): Promise<ActionResult>
  * Richiede DUE cose: una sessione valida e il marcatore di recupero emesso da
  * /callback. La sola sessione non basta — sarebbe soddisfatta anche da un
  * normale login, e permetterebbe a chi trova il dispositivo sbloccato di
- * cambiare la password senza conoscere quella attuale.
+ * cambiare la password senza conoscere quella attuale. E il marcatore dev'essere
+ * di questa sessione: intanto, in un'altra scheda, può essere entrato qualcun altro.
  *
  * In caso di successo NON torna al chiamante: chiude la sessione di recupero e
  * manda al login. Oltre a essere la scelta più sicura (la sessione nata dal link
@@ -101,7 +102,7 @@ export async function resetPassword(
 		return { error: authErrorMessage("reimposta password", userError, t) };
 	}
 
-	if (!user || !(await hasRecoverySession())) {
+	if (!user || !(await hasRecoverySession(user.id))) {
 		return { error: t.auth.recovery.linkExpired, expired: true };
 	}
 
