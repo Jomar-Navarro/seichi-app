@@ -1,11 +1,9 @@
 # Seichi (整地) — app personale di budgeting
 
-<!--
-Per chi mantiene questo file (i commenti HTML non entrano nel contesto di Claude Code).
-CLAUDE.md entra INTERO in ogni sessione: ci va solo ciò che serve prima di sapere quale
-file si aprirà. Il resto sta in .claude/rules/ (si carica coi file dell'area) e in
-docs/storia/. Sotto le 200 righe, come consiglia la documentazione di Claude Code.
--->
+<!-- Per chi mantiene questo file (i commenti HTML non entrano nel contesto di Claude Code).
+CLAUDE.md entra INTERO in ogni sessione: ci va solo ciò che serve prima di sapere quale file si
+aprirà. Il resto sta in .claude/rules/ (si carica coi file dell'area) e in docs/storia/. Sotto
+le 200 righe, come consiglia la documentazione di Claude Code. -->
 
 PWA di budgeting personale: Next.js 16 (App Router), TypeScript strict, Tailwind CSS v4,
 Supabase (Postgres, Auth, Storage), Zustand, Recharts, Serwist, su Vercel. In produzione su
@@ -190,6 +188,8 @@ Lo dice la board del progetto su GitHub, tranne tre cose:
 ## Come si aggiorna questa memoria
 
 - **La storia** va in un file nuovo di `docs/storia/`, con la sua riga nell'indice. Mai qui.
+- **Una skill che chiede `GLOSSARY.md` o `docs/adr/`** trova i termini nel Glossario qui sopra e
+  le decisioni in `docs/storia/`, e scrive lì: un secondo posto divergerebbe.
 - **Una regola nuova** va nel file di `.claude/rules/` della sua area, nella forma
   «imperativo. Perché: …». Qui solo se serve prima di aprire un file dell'area.
 - **Ogni regola sta in un posto solo**, gli altri rimandano: due copie divergono.
