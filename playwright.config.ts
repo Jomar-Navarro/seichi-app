@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BASE_URL, localSupabase } from "./tests/e2e/support/env";
+import { BASE_URL } from "./tests/e2e/support/env";
 
 /*
  * Il collaudo end-to-end (#156) — vedi «Collaudo end-to-end» in CLAUDE.md.
@@ -12,10 +12,11 @@ import { BASE_URL, localSupabase } from "./tests/e2e/support/env";
  * si rifiuta se l'ultima build non è quella dei test, e ogni chiamata dei test
  * al database passa da `assertLocal()`.
  *
- * Le chiavi del database locale si leggono qui, una volta, e arrivano ai
- * worker per ambiente. Con lo stack spento ci si ferma qui, e lo si dice.
+ * Il database non si cerca qui: elencare gli scenari non lo vuole, e con Docker
+ * spento l'estensione di VS Code mostrerebbe un errore che non c'è. Per eseguirli
+ * lo cercano `e2e.mjs serve` e poi il `globalSetup`, che passa le chiavi ai worker
+ * per ambiente: con lo stack spento ci si ferma lì, e lo si dice.
  */
-localSupabase();
 
 // Il processo dei test in UTC, come il server (`e2e.mjs serve`) e la CI: gli
 // scenari scrivono dati e attesi con `new Date()`, e con due orologi diversi in
