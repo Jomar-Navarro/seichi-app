@@ -3,7 +3,7 @@
  * rimasta aperta per accorgersi che un'altra scheda ha cambiato account. `null` se non c'è nessuno, o
  * se non si riesce a leggere: chi chiama non ne deduce niente.
  *
- * ⚠️ Solo per accorgersene, mai per decidere chi è l'utente: il cookie non è verificato (`auth.md`).
+ * ⚠️ Solo per accorgersene, mai per decidere chi è l'utente: il cookie non è verificato (`cambio-account.md`).
  *
  * Il cookie si legge qui e non da `@supabase/ssr`: la libreria finirebbe in ogni pagina, e la sua
  * lettura può rinnovare la sessione. Il formato è suo: `active-user.test.ts` lo fa scrivere a lei, e

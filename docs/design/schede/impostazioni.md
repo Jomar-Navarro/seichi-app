@@ -109,6 +109,14 @@ colore dice uno stato (v2 §6).
    ci sta), «›». Apre il cambio email.
    **[cambia]** Oggi la riga si chiama «Modifica email» e sta in un gruppo da
    sola, con l'email come sottotitolo: è la seconda volta che compare.
+3. **Aggiungi un account** (#292), con uno solo: apre il foglio d'accesso.
+
+### Altri account
+
+Solo con più account su questo dispositivo (#292), subito sotto «Account». Una riga da 64
+per ognuno: l'avatar da 40, il nome, l'email; un tocco e ci si passa. In fondo alla riga la
+× «Togli», che chiede conferma. Ultima riga «Aggiungi un account»; a cinque, che è il
+massimo, al suo posto una frase sotto il gruppo.
 
 ### Preferenze
 
@@ -191,7 +199,8 @@ non un oggetto.
 Un ultimo gruppo, **senza titolo**, con tre righe:
 
 1. **Esci**: l'icona della porta, nell'inchiostro principale. Esce subito,
-   come oggi (uscire non perde niente), e solo da questo dispositivo (#292).
+   come oggi (uscire non perde niente), e solo da questo dispositivo (#292). Con più
+   account chiede da quale: «Solo da questo», «Da tutti e tre», «Annulla».
 2. **Esci dagli altri dispositivi** (#292): l'icona dello schermo col telefono. Chiede
    conferma, perché toccata per sbaglio fa rifare l'accesso ovunque, e la conferma dice
    che gli altri escono entro un'ora e che qui si resta. L'esito («Fatto: gli altri
