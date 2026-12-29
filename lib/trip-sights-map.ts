@@ -32,7 +32,7 @@ export interface City {
  * Le tappe della mappa, e quelle che non hanno più un punto ma i cui posti ce l'hanno ancora: stanno dove
  * sta il primo di loro.
  */
-export function citiesOn({ stops }: Pick<Route, "stops">, sights: readonly TripSight[]): City[] {
+export function citiesOn({ stops }: { stops: readonly Pick<Route["stops"][number], "id" | "n" | "at">[] }, sights: readonly TripSight[]): City[] {
 	const cities = stops.flatMap(({ id, n, at }) => (n === null ? [] : [{ id, at }]));
 	for (const { stop_id, latitude, longitude } of placedSights(sights)) {
 		if (!cities.some(({ id }) => id === stop_id)) cities.push({ id: stop_id, at: mercator(latitude, longitude) });

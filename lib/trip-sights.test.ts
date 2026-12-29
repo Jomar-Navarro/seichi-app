@@ -196,6 +196,10 @@ describe("ciò che si vede subito", () => {
 		expect(ids(once).at(-1)).toBe("ginza");
 		expect(applySightChange(once, { kind: "add", sight: added })).toBe(once);
 	});
+	it("il punto è di uno solo", () => {
+		const placed = applySightChange(SIGHTS, { kind: "place", id: "ueno", latitude: 35.71183, longitude: 139.77611 });
+		expect(placed.filter(({ latitude }) => latitude !== null).map(({ id, longitude }) => [id, longitude])).toEqual([["ueno", 139.77611]]);
+	});
 	it("la spunta è di uno solo", () => {
 		expect(ids(applySightChange(SIGHTS, { kind: "seen", id: "ueno", seen: true }).filter(({ seen }) => seen))).toEqual(["ueno"]);
 	});

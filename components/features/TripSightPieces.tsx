@@ -155,6 +155,10 @@ const Dot = ({ full }: { full: boolean }) => (
 export const SIGHT_PRESS =
 	"cursor-pointer hover:bg-selected active:bg-selected hover:[--text-muted:var(--text-secondary)] active:[--text-muted:var(--text-secondary)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
 
+/** Lo stesso, ma il fondo resta finché il posto è scelto: rientra e si arrotonda, come una tappa nel suo elenco. */
+const SIGHT_CHOICE =
+	"isolate cursor-pointer after:absolute after:-z-1 after:inset-y-0 after:-left-3 after:right-2 after:rounded-inner hover:after:bg-selected active:after:bg-selected hover:[--text-muted:var(--text-secondary)] active:[--text-muted:var(--text-secondary)] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-foreground";
+
 /** Che segno ha un posto: la casella c'è solo quando serve, e uno già visto ieri torna un cerchietto, che si tocca ancora. */
 export function sightMark({ seen, day }: TripSight, today: string, closed: boolean): Mark {
 	return canTick(day, today, closed) && !(seen && day !== null && day < today) ? "tick" : "sight";
@@ -213,7 +217,7 @@ export function SightRow({
 				aria-pressed={chosen}
 				onClick={onOpen}
 				// Dove non c'è una casella anche il segno apre il posto: toccarlo a vuoto sembrerebbe un guasto.
-				className={`relative flex-1 min-w-0 pr-5 py-2.75 flex items-baseline gap-3 text-left text-foreground ${SIGHT_PRESS} ${chosen ? "bg-selected [--text-muted:var(--text-secondary)]" : ""} ${
+				className={`relative flex-1 min-w-0 pr-5 py-2.75 flex items-baseline gap-3 text-left text-foreground ${chosen === undefined ? SIGHT_PRESS : SIGHT_CHOICE} ${chosen ? "after:bg-selected [--text-muted:var(--text-secondary)]" : ""} ${
 					ticks ? "" : "before:absolute before:inset-y-0 before:-left-15.5 before:w-15.5"
 				}`}
 			>

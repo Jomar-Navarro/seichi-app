@@ -73,11 +73,11 @@ export function TripMapSightPins({ pins, idle, onPick, onReach }: { pins: readon
 /** Il segno di un posto scelto, nel pannello. */
 export const SightMark = () => <span aria-hidden className="w-3.75 h-3.75 mx-0.75 shrink-0 rounded-full bg-foreground" />;
 
-/** Nel pannello di una tappa: quanti suoi posti sono sulla mappa, e ci si va. */
+/** Nel pannello di una tappa: i suoi posti, se la mappa ne ha almeno uno. Il conto è quello dell'elenco accanto, e quanti siano sulla mappa lo dice la città. */
 export function StopSights({ sights, onOpen }: { sights: readonly TripSight[]; onOpen: () => void }) {
 	const { t } = useI18n();
 	const words = useSightWords();
-	if (sights.length === 0) return null;
+	if (placedSights(sights).length === 0) return null;
 	return (
 		<div className="mt-4">
 			<StoneGroup>

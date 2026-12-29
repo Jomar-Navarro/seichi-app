@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fitRoute, lngLat, mercator, toScreen } from "./trip-map";
 import { wholeEye } from "./trip-map-depth";
 import type { TripSight } from "./trip-sights";
-import { cityAt, dayRoad, missingSights, nearness, placedSights, sameFrame, SIGHT_ZOOM, spotNear } from "./trip-sights-map";
+import { cityAt, citiesOn, dayRoad, firstDay, missingSights, nearness, placedSights, sameFrame, SIGHT_ZOOM, spotNear } from "./trip-sights-map";
 
 /* I posti sulla mappa (#378), a Tokyo dal 3 all'8. */
 const sight = (id: string, day: string | null, point: [number, number] | null = null): TripSight => ({
@@ -33,6 +33,27 @@ describe("chi è sulla mappa", () => {
 		const [longitude, latitude] = lngLat(spot);
 		expect(longitude).toBeCloseTo(139.57045, 6);
 		expect(latitude).toBeCloseTo(35.69625, 6);
+	});
+});
+
+describe("le città della mappa", () => {
+	const at = mercator(35.6895, 139.69171);
+	const stopAt = (id: string, n: number | null) => ({ id, n, place: id, days: "", at });
+	it("sono le tappe, senza gli aeroporti dei voli", () => {
+		expect(citiesOn({ stops: [stopAt("kyoto", 1), stopAt("narita", null)] }, []).map(({ id }) => id)).toEqual(["kyoto"]);
+		expect(citiesOn({ stops: [stopAt("tokyo", 1)] }, SIGHTS)).toEqual([{ id: "tokyo", at }]);
+	});
+	it("una tappa rimasta senza punto sta dove sta il primo dei suoi posti", () => {
+		expect(citiesOn({ stops: [stopAt("kyoto", 1)] }, SIGHTS)).toEqual([
+			{ id: "kyoto", at },
+			{ id: "tokyo", at: mercator(35.69625, 139.57045) },
+		]);
+	});
+	it("si comincia da oggi, solo se oggi c'è qualcosa sulla mappa di quella città", () => {
+		expect(firstDay(SIGHTS, "tokyo", "2026-11-04")).toBe("2026-11-04");
+		expect(firstDay(SIGHTS, "tokyo", "2026-11-06")).toBeNull();
+		expect(firstDay([sight("asakusa", "04")], "tokyo", "2026-11-04")).toBeNull();
+		expect(firstDay(SIGHTS, "kyoto", "2026-11-04")).toBeNull();
 	});
 });
 

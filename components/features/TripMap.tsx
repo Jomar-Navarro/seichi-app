@@ -76,7 +76,7 @@ const subscribeKind = (listener: () => void) => {
 /** Sul pannello: `city` se si guardano i posti da vedere. */
 const PANEL_ATTR = "data-map-panel";
 const COLUMN_ATTR = "data-map-column";
-const CARD_INSET: Inset = { top: 48, right: 46, bottom: 52, left: 40 };
+const CARD_INSET: Inset = { top: 48, right: 46, bottom: 64, left: 40 };
 
 /**
  * Quanto spazio coprono i comandi e il pannello. Le tappe stanno sopra il pannello, o di fianco dove
@@ -93,8 +93,8 @@ function insetOf(frame: HTMLElement, wide: boolean): Inset {
 	};
 	const column = frame.clientWidth > frame.clientHeight ? edges(COLUMN_ATTR) : null;
 	// I posti di una città riempiono lo schermo, e a destra finirebbero sotto i comandi: le tappe no, sono poche e lontane.
-	const right = column ? frame.clientWidth - column.left + 24 : edges(COLUMN_ATTR) && frame.querySelector(`[${PANEL_ATTR}="city"]`) ? 80 : 48;
-	const free = wide ? { top: 64, right: 80, bottom: 64, left: 48 } : { top: (edges(MAP_CHROME_ATTR)?.bottom ?? 72) + 24, right, bottom: 48, left: 40 };
+	const right = column ? frame.clientWidth - column.left + 24 : edges(COLUMN_ATTR) && frame.querySelector(`[${PANEL_ATTR}="city"]`) ? 88 : 48;
+	const free = wide ? { top: 64, right: 88, bottom: 64, left: 48 } : { top: (edges(MAP_CHROME_ATTR)?.bottom ?? 72) + 24, right, bottom: 48, left: 40 };
 	const panel = edges(PANEL_ATTR);
 	if (!panel) return free;
 	const above = { ...free, bottom: frame.clientHeight - panel.top + 48 };
@@ -392,7 +392,7 @@ export default function TripMap({
 				note={[dates(stops[chosen]), stops[chosen].lodging]}
 				onClick={() => onOpenStop?.(stops[chosen])}
 			/>
-			<StopSights sights={placedSights(mineOf(stops[chosen]))} onOpen={() => enter(stops[chosen])} />
+			<StopSights sights={mineOf(stops[chosen])} onOpen={() => enter(stops[chosen])} />
 			{from && (
 				<div className="mt-5">
 					<TripDirections key={stops[chosen].id} from={from} to={stops[chosen]} />
@@ -511,7 +511,6 @@ export default function TripMap({
 				<FullMap
 					stage={stage}
 					shell={shell}
-					card={card}
 					cardHost={cardHost}
 					frame={frame}
 					home={cityFrame(city)}
@@ -577,7 +576,6 @@ function PanelRow({ mark, title, note, onClick }: { mark: ReactNode; title: stri
 function FullMap({
 	stage,
 	shell,
-	card,
 	cardHost,
 	frame,
 	home,
@@ -593,7 +591,10 @@ function FullMap({
 }: {
 	stage: TripMapStage;
 	shell: RefObject<HTMLDivElement | null>;
-	card: RefObject<HTMLElement | null>;
+	/**
+	 * Il riquadro della card, da cui cresce. ⚠️ Mai la card stessa: quando nascono insieme (il primo posto da
+	 * cercare, o la pagina aperta già sulla mappa) il suo `ref` arriva dopo questo effetto, e la mappa restava vuota.
+	 */
 	cardHost: RefObject<HTMLDivElement | null>;
 	/** Ciò che si guarda aprendola, e ciò che guarda la card: `null` è tutto il viaggio. */
 	frame: Frame | null;
@@ -615,9 +616,9 @@ function FullMap({
 	const panel = useRef<HTMLDivElement>(null);
 	const leaving = useRef(false);
 	const leave = () => {
-		if (leaving.current || !shell.current || !card.current) return;
+		if (leaving.current || !shell.current || !cardHost.current) return;
 		leaving.current = true;
-		stage.leave(shell.current, layoutRect(card.current), CARD_INSET, home, onClosed);
+		stage.leave(shell.current, layoutRect(cardHost.current), CARD_INSET, home, onClosed);
 	};
 	const { rootRef, dialogProps } = useDialog(leave, { label });
 
@@ -625,12 +626,12 @@ function FullMap({
 	const [first] = useState(frame);
 	useLayoutEffect(() => {
 		const dock = cardHost.current;
-		if (!shell.current || !host.current || !card.current || !dock) return;
+		if (!shell.current || !host.current || !dock) return;
 		leaving.current = false;
 		const whole = shell.current;
-		stage.enter(whole, host.current, layoutRect(card.current), () => insetOf(whole, false), first);
+		stage.enter(whole, host.current, layoutRect(dock), () => insetOf(whole, false), first);
 		return () => stage.dock(dock, () => CARD_INSET);
-	}, [stage, shell, card, cardHost, first]);
+	}, [stage, shell, cardHost, first]);
 
 	// Il pannello cambia contenuto e altezza: il bordo sale o scende invece di saltare. Movimento ridotto: salta.
 	const height = useRef(0);
