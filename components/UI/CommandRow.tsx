@@ -86,10 +86,10 @@ export default function CommandRow({
 				</span>
 			)}
 			<span className="flex-1 min-w-0 flex flex-col text-left">
-				<span className={`text-body font-medium ${wrap ? "whitespace-pre-line break-words" : "truncate"} ${tone === "danger" ? "text-aka-ink" : ""}`}>
+				<span className={`text-body font-medium ${wrap ? "whitespace-pre-line wrap-break-word" : "truncate"} ${tone === "danger" ? "text-aka-ink" : ""}`}>
 					{label}
 				</span>
-				{subtitle && <span className={`text-note text-muted ${wrap ? "break-words" : "truncate"}`}>{subtitle}</span>}
+				{subtitle && <span className={`text-note text-muted ${wrap ? "wrap-break-word" : "truncate"}`}>{subtitle}</span>}
 			</span>
 			{/* `!= null` e non `&&`: un conteggio a 0 resterebbe uno `0` nudo. */}
 			{value != null && <span className="shrink-0 max-w-[60%] truncate text-body text-muted">{value}</span>}

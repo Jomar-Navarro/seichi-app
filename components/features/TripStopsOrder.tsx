@@ -87,7 +87,7 @@ function OrderLine({ stops, was, children }: { stops: TripStop[]; was: TripStop;
 			<StopNumber n={index + 1} today={false} />
 			<span className="flex-1 min-w-0 flex flex-col">
 				<span className="flex items-baseline justify-between gap-3 text-body">
-					<span className="min-w-0 font-medium break-words">{stop.place}</span>
+					<span className="min-w-0 font-medium wrap-break-word">{stop.place}</span>
 					<span className={`shrink-0 tabular-nums ${moved ? "font-medium" : ""}`}>{words.short(stop)}</span>
 				</span>
 				<span className="flex items-baseline justify-between gap-3 text-note text-muted">

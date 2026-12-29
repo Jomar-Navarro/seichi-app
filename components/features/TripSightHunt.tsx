@@ -153,7 +153,7 @@ export function HuntPanel({
 	const { t } = useI18n();
 	const words = t.trips.sights.map;
 	const { state, rows, pick } = search;
-	if (state === "searching") return <p className="min-h-30 flex items-center text-body text-muted break-words">{fill(words.searching, { query: search.query })}</p>;
+	if (state === "searching") return <p className="min-h-30 flex items-center text-body text-muted wrap-break-word">{fill(words.searching, { query: search.query })}</p>;
 
 	const foot = (action: { label: string; run: () => void }) => (
 		<div className="mt-4 flex items-center">
@@ -197,8 +197,8 @@ export function HuntPanel({
 								className={`w-3.75 h-3.75 mx-0.75 shrink-0 rounded-full transition-[scale] duration-200 motion-reduce:transition-none ${chosen ? "bg-foreground scale-130" : "text-muted shadow-[inset_0_0_0_2.5px_currentColor]"}`}
 							/>
 							<span className="flex-1 min-w-0">
-								<span className="block text-body font-medium break-words">{row.name}</span>
-								{note && <span className="block text-note text-muted break-words">{note}</span>}
+								<span className="block text-body font-medium wrap-break-word">{row.name}</span>
+								{note && <span className="block text-note text-muted wrap-break-word">{note}</span>}
 							</span>
 						</button>
 					);

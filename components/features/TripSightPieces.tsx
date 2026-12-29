@@ -226,8 +226,8 @@ export function SightRow({
 				}`}
 			>
 				<span className="flex-1 min-w-0 flex flex-col">
-					<span className={`text-body break-words ${ticks && sight.seen ? "text-muted" : ""}`}>{sight.name}</span>
-					{sight.notes && <span className="text-note text-muted line-clamp-2 break-words">{sight.notes}</span>}
+					<span className={`text-body wrap-break-word ${ticks && sight.seen ? "text-muted" : ""}`}>{sight.name}</span>
+					{sight.notes && <span className="text-note text-muted line-clamp-2 wrap-break-word">{sight.notes}</span>}
 					{closed && sight.seen && <span className="sr-only">{t.trips.sights.seen}</span>}
 				</span>
 				{time && <span className="shrink-0 text-note text-muted tabular-nums">{time}</span>}

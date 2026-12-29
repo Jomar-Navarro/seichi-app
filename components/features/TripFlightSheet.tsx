@@ -138,7 +138,7 @@ function Terminal({ at, place, end = false }: { at: string; place: string; end?:
 	return (
 		<div className={`min-w-0 flex flex-col ${end ? "text-right" : ""}`}>
 			<span className="text-title tabular-nums">{timeOf(at)}</span>
-			<span className="text-body font-medium break-words">{place}</span>
+			<span className="text-body font-medium wrap-break-word">{place}</span>
 			<span className="text-note text-muted">{formatDate(dayOf(at), locale, { weekday: "long", day: "numeric", month: "short" })}</span>
 		</div>
 	);
@@ -157,7 +157,7 @@ function LayoverRow({ missed, title, detail, onClick }: { missed: boolean; title
 			</span>
 			<span className="flex-1 min-w-0 flex flex-col">
 				<span className="text-body font-medium">{title}</span>
-				<span className="text-note text-muted break-words">{detail}</span>
+				<span className="text-note text-muted wrap-break-word">{detail}</span>
 			</span>
 			<ChevronRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />
 		</button>

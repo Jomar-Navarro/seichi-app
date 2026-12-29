@@ -87,7 +87,7 @@ export default function PageHeader({
 				</Link>
 			)}
 			{/* 5 sopra e sotto: una linea da 34 sta al centro dei 44 della freccia. */}
-			<Heading {...targetMark("name", journeyId)} className={`text-title flex-1 min-w-0 ${wrap ? "py-1.25 break-words" : "truncate"}`}>{title}</Heading>
+			<Heading {...targetMark("name", journeyId)} className={`text-title flex-1 min-w-0 ${wrap ? "py-1.25 wrap-break-word" : "truncate"}`}>{title}</Heading>
 			{action}
 		</div>
 	);

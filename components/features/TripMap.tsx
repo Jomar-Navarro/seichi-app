@@ -480,7 +480,7 @@ export default function TripMap({
 			{...holding}
 			{...{ [TRIP_MAP_ATTR]: status }}
 			aria-label={title}
-			className={`${city && !placed.some((other) => other.stop_id === city) ? "max-xl:hidden " : ""}relative isolate w-full aspect-[374/236] rounded-glass overflow-hidden outline-none bg-map-sea shadow-[var(--shadow-map)] xl:aspect-auto xl:h-[min(776px,calc(100dvh/var(--app-zoom,1)-10rem))] xl:min-h-120 xl:sticky xl:top-9`}
+			className={`${city && !placed.some((other) => other.stop_id === city) ? "max-xl:hidden " : ""}relative isolate w-full aspect-374/236 rounded-glass overflow-hidden outline-none bg-map-sea shadow-(--shadow-map) xl:aspect-auto xl:h-[min(776px,calc(100dvh/var(--app-zoom,1)-10rem))] xl:min-h-120 xl:sticky xl:top-9`}
 		>
 			<div ref={cardHost} className="absolute inset-0" />
 			{stage &&
@@ -493,7 +493,7 @@ export default function TripMap({
 
 			<div className="hidden xl:flex absolute right-4 top-4 flex-col gap-3">{wide && controls}</div>
 			{wide && (panel || lacks) && (
-				<div {...{ [PANEL_ATTR]: scene, [MAP_OVER_ATTR]: "" }} className="absolute left-4 bottom-4 w-[414px] max-w-[calc(100%-11.5rem)] p-5 rounded-card surface-sheet">
+				<div {...{ [PANEL_ATTR]: scene, [MAP_OVER_ATTR]: "" }} className="absolute left-4 bottom-4 w-103.5 max-w-[calc(100%-11.5rem)] p-5 rounded-card surface-sheet">
 					{panel}
 					{lacks && <p className={`text-note text-muted ${panel ? "mt-4" : ""}`}>{lacks}</p>}
 				</div>
@@ -557,7 +557,7 @@ export default function TripMap({
 
 /** Il campo della ricerca prende il posto dei comandi, accanto a Indietro. */
 const FIELD_PLACE =
-	"absolute z-1 left-[calc(max(1rem,env(safe-area-inset-left))+3.75rem)] right-[max(1rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top)+1rem)] sm:right-auto sm:w-[414px]";
+	"absolute z-1 left-[calc(max(1rem,env(safe-area-inset-left))+3.75rem)] right-[max(1rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top)+1rem)] sm:right-auto sm:w-103.5";
 
 /** La tappa, il volo o il posto che si guarda, nel pannello della mappa: toccandolo si apre il suo. */
 function PanelRow({ mark, title, note, onClick }: { mark: ReactNode; title: string; note: (string | null)[]; onClick: () => void }) {
@@ -569,7 +569,7 @@ function PanelRow({ mark, title, note, onClick }: { mark: ReactNode; title: stri
 		>
 			{mark}
 			<span className="flex-1 min-w-0">
-				<span className="block text-section break-words">{title}</span>
+				<span className="block text-section wrap-break-word">{title}</span>
 				<span className="block text-note text-muted truncate">{note.filter(Boolean).join(" · ")}</span>
 			</span>
 			<ChevronRight size={20} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
@@ -679,7 +679,7 @@ function FullMap({
 							<div
 								ref={panel}
 								{...{ [PANEL_ATTR]: scene, [MAP_OVER_ATTR]: "" }}
-								className="relative w-full rounded-t-glass surface-sheet pointer-events-auto after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-(--sheet) sm:w-[414px] sm:shrink-0 sm:rounded-card sm:after:hidden"
+								className="relative w-full rounded-t-glass surface-sheet pointer-events-auto after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-sheet sm:w-103.5 sm:shrink-0 sm:rounded-card sm:after:hidden"
 							>
 								<div className="max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain scrollbar-none px-5 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:pb-5">{children}</div>
 							</div>

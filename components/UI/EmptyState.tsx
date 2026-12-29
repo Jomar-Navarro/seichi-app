@@ -36,17 +36,17 @@ export default function EmptyState({
 	icon,
 }: EmptyStateProps) {
 	return (
-		<div className="flex flex-col items-center justify-center text-center px-10 gap-[22px]">
+		<div className="flex flex-col items-center justify-center text-center px-10 gap-5.5">
 			{icon ?? <ZenTarget />}
 			<div>
 				<p className="text-[15.5px] font-semibold mb-1.5">{title}</p>
-				<p className="text-[13px] text-muted leading-relaxed max-w-[280px]">{description}</p>
+				<p className="text-[13px] text-muted leading-relaxed max-w-70">{description}</p>
 			</div>
 			{actionLabel && onAction && (
 				<button
 					onClick={onAction}
 					// issue #69 — py-3.5 invece di py-3: ~44px, bottone isolato e centrato.
-					className="px-[22px] py-3.5 rounded-full text-[13px] font-medium card-shadow-ring"
+					className="px-5.5 py-3.5 rounded-full text-[13px] font-medium card-shadow-ring"
 					style={{ background: "var(--surface)", color: "var(--text-secondary)" }}
 				>
 					{actionLabel}

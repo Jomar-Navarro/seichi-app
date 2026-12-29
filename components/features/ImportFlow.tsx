@@ -688,7 +688,7 @@ function FileStep({
 					disegno (un bordo tratteggiato non arrotondato, o un pattern via
 					`background-image`), non forzando un box-shadow che non può renderlo.
 				*/
-				className="relative rounded-[28px] border-[1.5px] border-dashed overflow-hidden cursor-pointer"
+				className="relative rounded-glass border-[1.5px] border-dashed overflow-hidden cursor-pointer"
 				style={{
 					borderColor: dragging ? "var(--color-midori)" : "var(--border)",
 				}}

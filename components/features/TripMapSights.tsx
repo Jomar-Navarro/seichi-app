@@ -134,8 +134,8 @@ export function CityPanel({
 		<>
 			<div className="flex items-start gap-3">
 				<div role="status" className="flex-1 min-w-0">
-					<h2 className="text-section break-words">{day === null ? stop.place : capitalize(sightWords.date(day))}</h2>
-					<p className="text-note text-muted tabular-nums break-words">{sub}</p>
+					<h2 className="text-section wrap-break-word">{day === null ? stop.place : capitalize(sightWords.date(day))}</h2>
+					<p className="text-note text-muted tabular-nums wrap-break-word">{sub}</p>
 				</div>
 				{day !== null ? (
 					<TextAction onClick={() => onDay(null)} className="shrink-0 -my-2.5">

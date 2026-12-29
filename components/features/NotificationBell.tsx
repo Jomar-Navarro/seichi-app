@@ -249,7 +249,7 @@ export default function NotificationBell({ initialUnread }: NotificationBellProp
 						veil={{ className: "fixed inset-0 z-40 bg-black/35 backdrop-blur-[1.5px]", onClose: () => setOpen(false) }}
 						className="fixed left-5 right-5 lg:left-auto lg:w-96 z-50"
 						style={{ top: panelTop ?? 92, right: panelRight ?? undefined }}
-						radius="rounded-[28px]"
+						radius="rounded-glass"
 						surface="modal-shadow-ring"
 						glass="backdrop-blur-2xl"
 						glassStyle={{ background: "color-mix(in srgb, var(--color-deep) 94%, transparent)" }}

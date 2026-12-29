@@ -147,7 +147,7 @@ export default function BottomSheetShell({ onClose, children, titleId, material 
 					pannello ritaglia i suoi angoli (`overflow-hidden`), quindi la
 					continuazione non può stare dentro di lui.
 				*/}
-				<div ref={carrierRef} className={`relative w-full ${v2 ? "lg:max-w-[560px]" : "lg:max-w-md"}`}>
+				<div ref={carrierRef} className={`relative w-full ${v2 ? "lg:max-w-140" : "lg:max-w-md"}`}>
 					{/*
 						#280 — l'ombra e l'anello del vetro stanno su uno strato loro, dietro
 						il guscio, non sul guscio: dove il pannello sfuma (il computer, il

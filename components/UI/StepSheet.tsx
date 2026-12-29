@@ -92,7 +92,7 @@ export default function StepSheet({ onClose, onBack, title, caption, subtitle, c
 					#280 — ciò che si muove: il pannello e, sotto il suo bordo, la sua
 					continuazione, che si vede solo tirandolo oltre la cima.
 				*/}
-				<div ref={carrierRef} className="relative w-full lg:max-w-[560px]">
+				<div ref={carrierRef} className="relative w-full lg:max-w-140">
 					{/*
 						Il pannello della 30d (scheda §2): dal basso sul telefono, alto quasi
 						quanto lo schermo, raggio 28 in alto; sul computer un dialogo di 560,

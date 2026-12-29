@@ -201,7 +201,7 @@ function IconLibrary({
 				) : results.length > 0 ? (
 					<IconGrid icons={results} chosen={chosen} onChoose={onChoose} />
 				) : (
-					<p className="text-body text-muted text-center py-8 break-words">
+					<p className="text-body text-muted text-center py-8 wrap-break-word">
 						{fill(t.icons.noResults, { query: wanted })}
 					</p>
 				)}

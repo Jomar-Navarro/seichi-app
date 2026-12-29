@@ -169,11 +169,11 @@ export default function TripSightsClient({ trip, stopId, serverToday }: { trip: 
 			)}
 			{lost.length > 0 &&
 				(!located ? (
-					<p className={`text-note text-muted break-words ${onMap ? "mt-3" : ""}`}>{fill(onMap ? t.trips.sights.map.cityOffSome : t.trips.sights.map.cityOff, { place: stop.place })}</p>
+					<p className={`text-note text-muted wrap-break-word ${onMap ? "mt-3" : ""}`}>{fill(onMap ? t.trips.sights.map.cityOffSome : t.trips.sights.map.cityOff, { place: stop.place })}</p>
 				) : onMap ? (
 					// Sul computer lo dice il pannello della mappa, se la mappa è arrivata.
 					<div className={`${map.broken && !map.hunt ? "" : "xl:hidden"} mt-2 -mb-2 min-h-11 flex items-center justify-between gap-3`}>
-						<p className="min-w-0 text-note text-muted break-words">{fill(plural(t.trips.sights.map.missing, lost.length, locale), { name: lost[0].name })}</p>
+						<p className="min-w-0 text-note text-muted wrap-break-word">{fill(plural(t.trips.sights.map.missing, lost.length, locale), { name: lost[0].name })}</p>
 						<TextAction onClick={seekLost} className="shrink-0">
 							{plural(t.trips.sights.map.find, lost.length, locale)}
 						</TextAction>
@@ -366,10 +366,10 @@ function DayRow({
 			</span>
 			<span aria-hidden className="flex-1 min-w-0 py-2.75 flex flex-col">
 				<span className="flex items-baseline justify-between gap-3 text-body">
-					<span className={`min-w-0 break-words ${state === "today" ? "font-semibold" : "font-medium"} ${muted}`}>{words.weekday(day)}</span>
+					<span className={`min-w-0 wrap-break-word ${state === "today" ? "font-semibold" : "font-medium"} ${muted}`}>{words.weekday(day)}</span>
 					<span className={`shrink-0 tabular-nums ${muted}`}>{words.short(day)}</span>
 				</span>
-				{what && <span className="text-note text-muted break-words">{capitalize(what)}</span>}
+				{what && <span className="text-note text-muted wrap-break-word">{capitalize(what)}</span>}
 			</span>
 		</>
 	);
@@ -403,10 +403,10 @@ function NextStop({ trip, stop }: { trip: Trip; stop: TripStop }) {
 			</span>
 			<span className="flex-1 min-w-0 py-2.75 flex flex-col">
 				<span className="flex items-baseline justify-between gap-3 text-body">
-					<span className="min-w-0 font-medium break-words">{stop.place}</span>
+					<span className="min-w-0 font-medium wrap-break-word">{stop.place}</span>
 					<span className="shrink-0 tabular-nums">{words.short(stop)}</span>
 				</span>
-				{arrival && <span className="text-note text-muted break-words">{arrival}</span>}
+				{arrival && <span className="text-note text-muted wrap-break-word">{arrival}</span>}
 			</span>
 		</Link>
 	);

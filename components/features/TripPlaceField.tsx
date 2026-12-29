@@ -191,8 +191,8 @@ export default function TripPlaceField({
 				{icon}
 			</span>
 			<span className={`flex-1 min-w-0 self-stretch flex flex-col justify-center py-2 ${index > 0 ? "border-t border-line" : ""}`}>
-				<span className="text-body font-medium break-words">{name}</span>
-				<span className="text-note text-muted break-words">{detail}</span>
+				<span className="text-body font-medium wrap-break-word">{name}</span>
+				<span className="text-note text-muted wrap-break-word">{detail}</span>
 			</span>
 		</li>
 	);

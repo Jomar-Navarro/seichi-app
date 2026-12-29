@@ -213,7 +213,7 @@ export function MapRound({
 			aria-pressed={pressed}
 			onClick={onClick}
 			className={`w-12 h-12 flex items-center justify-center rounded-full cursor-pointer press-small focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-				expanded || pressed ? "bg-cta text-cta-text shadow-[var(--shadow-float)]" : "surface-float text-foreground"
+				expanded || pressed ? "bg-cta text-cta-text shadow-(--shadow-float)" : "surface-float text-foreground"
 			} ${className}`}
 		>
 			{icon}
@@ -257,7 +257,7 @@ export function MapKindPicker({ value, failed, dark, onChange, onClose }: { valu
 							className="group flex flex-col items-center gap-2 cursor-pointer outline-none"
 						>
 							<span
-								className={`relative block w-full aspect-[84/72] rounded-inner group-focus-visible:outline-2 group-focus-visible:outline-offset-6 group-focus-visible:outline-foreground ${
+								className={`relative block w-full aspect-84/72 rounded-inner group-focus-visible:outline-2 group-focus-visible:outline-offset-6 group-focus-visible:outline-foreground ${
 									selected ? "shadow-[0_0_0_2px_var(--sheet),0_0_0_4px_var(--text-primary)]" : "shadow-[0_0_0_1px_var(--line)]"
 								}`}
 							>
