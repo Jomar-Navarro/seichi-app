@@ -28,6 +28,9 @@ export const useDeviceAccounts = () => use(Context);
  * Un account che esce dall'elenco si porta via la sua riga, e il fuoco con lei: riparte da `ref`, dal suo
  * comando se ne ha uno. Solo se si è perso: chi intanto è andato altrove resta dov'è.
  *
+ * ⚠️ Senza un comando, cioè il nome nella barra, si decide per ultimi: sul computer Impostazioni è a vista
+ * insieme, e il suo effetto gira dopo. Preso prima, il fuoco passerebbe dalla pagina alla barra.
+ *
  * @param waiting Un pannello è ancora aperto, e il fuoco è suo: si decide quando si chiude.
  */
 export function useFocusAfterRemoval(ref: RefObject<HTMLElement | null>, waiting = false) {
@@ -37,7 +40,12 @@ export function useFocusAfterRemoval(ref: RefObject<HTMLElement | null>, waiting
 		if (waiting) return;
 		const gone = count < before.current;
 		before.current = count;
-		if (!gone || document.activeElement !== document.body) return;
-		(ref.current?.querySelector("button") ?? ref.current)?.focus({ preventScroll: true });
+		if (!gone) return;
+		const button = ref.current?.querySelector("button");
+		const take = () => {
+			if (document.activeElement === document.body) (button ?? ref.current)?.focus({ preventScroll: true });
+		};
+		if (button) take();
+		else queueMicrotask(take);
 	}, [count, waiting, ref]);
 }

@@ -23,7 +23,8 @@ import { seedBasic } from "./support/seed";
  *   c11 · nel layout di `(onboarding)` senza `DeviceAccountsProvider`: cade l'account lasciato a metà;
  *   c12 · in `useCloseOnBack` senza ridare la voce a chi resta: cade l'andata e ritorno, al secondo Indietro;
  *   c13 · in `ProfileMenu` «Esci» spento solo dal suo cambio: cade il passaggio non riuscito;
- *   c14 · in `Sidebar` senza `useFocusAfterRemoval()`: cade la sessione scaduta nella barra.
+ *   c14 · in `Sidebar` senza `useFocusAfterRemoval()`: cade la sessione scaduta sul computer, dalla barra;
+ *   c15 · in `useFocusAfterRemoval()` senza `queueMicrotask`: cade la stessa, da Impostazioni.
  */
 
 const SERVICE_DOWN = "Non riesco a contattare il servizio di autenticazione.";
@@ -281,19 +282,22 @@ test("@desktop dalla barra: il nome apre gli altri account, ed «Esci» da tutti
 	});
 });
 
-test("@desktop nella barra, scaduto l'unico altro account, il nome non è più un comando e tiene il fuoco", async ({ page, account }) => {
+test("@desktop scaduto l'unico altro account, il fuoco resta nella barra se si era lì, o in Impostazioni", async ({ page, account }) => {
 	await withOthers(["Sara"], async ([sara]) => {
 		await seedBasic(account);
-		await keepAll(page, [sara, account]);
-		await revoke(sara);
-		await open(page, "/conti");
-		await profile(page).click();
-		await goTo(page, "Sara").click();
-		await expect(dialog(page, "Accedi di nuovo")).toBeVisible();
-		await page.keyboard.press("Escape");
-		await expect(profile(page)).toHaveCount(0);
-		await expect(page.locator("[data-identity]")).toBeFocused();
-		await leave(page);
+		for (const from of ["/conti", "/impostazioni"]) {
+			await page.context().clearCookies();
+			await keepAll(page, [sara, account]);
+			await revoke(sara);
+			await open(page, from);
+			if (from === "/conti") await profile(page).click();
+			await goTo(page, "Sara").click();
+			await expect(dialog(page, "Accedi di nuovo")).toBeVisible();
+			await page.keyboard.press("Escape");
+			await expect(profile(page), "il nome nella barra non è più un comando").toHaveCount(0);
+			await expect(from === "/conti" ? page.locator("[data-identity]") : add(page)).toBeFocused();
+			await leave(page);
+		}
 	});
 });
 
