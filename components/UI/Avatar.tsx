@@ -16,9 +16,11 @@ interface AvatarProps {
 	 */
 	rounded?: string;
 	className?: string;
+	/** La foto non arriva: chi la può perdere torna alle iniziali. */
+	onError?: () => void;
 }
 
-export default function Avatar({ src, initials, size = 60, rounded = "rounded-full", className = "" }: AvatarProps) {
+export default function Avatar({ src, initials, size = 60, rounded = "rounded-full", className = "", onError }: AvatarProps) {
 	return (
 		<span
 			className={`relative ${rounded} overflow-hidden flex items-center justify-center shrink-0 bg-control ring-border ${className}`}
@@ -31,6 +33,7 @@ export default function Avatar({ src, initials, size = 60, rounded = "rounded-fu
 					width={size}
 					height={size}
 					sizes={`${size}px`}
+					onError={onError}
 					className="w-full h-full object-cover"
 				/>
 			) : (

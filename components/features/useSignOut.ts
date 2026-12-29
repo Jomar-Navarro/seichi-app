@@ -42,14 +42,14 @@ export function useSignOut(onSignedOut?: () => void) {
 	// Il secondo tocco di un doppio tocco, prima che `pending` arrivi al render.
 	const running = useRef(false);
 
-	async function signOut() {
+	async function run(onlyThis: boolean) {
 		if (running.current) return;
 		running.current = true;
 		const command = document.activeElement;
 		setPending(true);
 		setMessage(null);
 		try {
-			const res = await fetch(SIGN_OUT_ROUTE, {
+			const res = await fetch(onlyThis ? `${SIGN_OUT_ROUTE}?solo=questo` : SIGN_OUT_ROUTE, {
 				method: "POST",
 				// L'esito è quello del POST: il redirect a `/sign` non si segue, o una
 				// pagina che non si carica direbbe «non uscito» a chi è uscito. I
@@ -73,13 +73,20 @@ export function useSignOut(onSignedOut?: () => void) {
 		// Lo toglie anche `/welcome`, ma da idratata: chi chiudesse l'app prima
 		// lascerebbe alla pagina senza rete l'account di chi è uscito.
 		setOfflineBookmark(null);
+		// Restano gli altri account: il PIN li copre ancora, e la home manda dove serve quello a cui si
+		// è passati, o fuori se nessuno ha risposto (#292).
+		if (onlyThis) return window.location.replace("/");
 		onSignedOut?.();
 		// Una pagina intera: ciò che l'app teneva in memoria era di chi è uscito.
 		window.location.replace("/welcome");
 	}
 
+	const signOut = () => void run(false);
 	return {
+		/** Da ogni account di questo dispositivo. */
 		signOut,
+		/** Da quello in uso, passando al prossimo (#292). */
+		signOutOnlyThis: () => void run(true),
 		/**
 		 * Per il `<form>` di un «Esci» che sta già nell'HTML del server: toccato prima
 		 * dell'idratazione, esce il browser da sé. Una tendina e il velo, che senza script non

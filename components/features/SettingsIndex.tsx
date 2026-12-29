@@ -12,7 +12,9 @@ import { StoneGroup } from "@/components/UI/Surface";
 import { isComputer, isPinEnabledOnClient, subscribeComputer, subscribePin } from "@/lib/app-lock";
 import { useUIStore } from "@/store/useUIStore";
 import SignOutOthersDialog from "./SignOutOthersDialog";
-import { useSignOut } from "./useSignOut";
+import ExitDialog from "./ExitDialog";
+import { useSettingsAccounts } from "./SettingsAccounts";
+import { useExit } from "./useExit";
 import { useSignOutOthers } from "./useSignOutOthers";
 import { fill } from "@/lib/i18n/format";
 import pkg from "@/package.json";
@@ -95,36 +97,46 @@ export function JobAlertRow({ label, className = "" }: { label: string; classNam
 	);
 }
 
-/** Account: il profilo (l'avatar da 40, il nome e la «›») e l'email. */
+/** Account: il profilo (l'avatar da 40, il nome e la «›») e l'email. Sotto, gli altri di questo dispositivo (#292). */
 export function AccountGroup({ data, idPrefix }: { data: SettingsIndexData; idPrefix: string }) {
 	const { t } = useI18n();
 	const pathname = usePathname();
 	const profileCurrent = isCurrent(pathname, "/impostazioni/profilo");
+	const accounts = useSettingsAccounts();
 	return (
-		<SettingsSection id={`${idPrefix}account`} title={t.settings.groups.account}>
-			<StoneGroup>
-				{/* L'email non c'è: la dice la riga sotto (v2 §11). */}
-				<Link
-					href="/impostazioni/profilo"
-					aria-current={profileCurrent ? "page" : undefined}
-					className={`flex items-center gap-3.5 min-h-16 pl-4 pr-5 py-3 text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
-						profileCurrent ? "bg-selected" : "hover:bg-selected active:bg-selected"
-					}`}
-				>
-					<Avatar src={data.avatarUrl} initials={data.initials} size={40} />
-					<span className="flex-1 min-w-0 text-body font-medium truncate">{data.displayName}</span>
-					<ChevronRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />
-				</Link>
-				<CommandRow
-					icon={<Mail {...ICON} />}
-					label={t.settings.email}
-					value={data.email}
-					trailing="page"
-					href="/impostazioni/email"
-					current={isCurrent(pathname, "/impostazioni/email")}
-				/>
-			</StoneGroup>
-		</SettingsSection>
+		<>
+			<SettingsSection id={`${idPrefix}account`} title={t.settings.groups.account}>
+				<StoneGroup>
+					{/* L'email non c'è: la dice la riga sotto (v2 §11). */}
+					<Link
+						href="/impostazioni/profilo"
+						aria-current={profileCurrent ? "page" : undefined}
+						className={`flex items-center gap-3.5 min-h-16 pl-4 pr-5 py-3 text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${
+							profileCurrent ? "bg-selected" : "hover:bg-selected active:bg-selected"
+						}`}
+					>
+						<Avatar src={data.avatarUrl} initials={data.initials} size={40} />
+						<span className="flex-1 min-w-0 text-body font-medium truncate">{data.displayName}</span>
+						<ChevronRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 text-muted" />
+					</Link>
+					<CommandRow
+						icon={<Mail {...ICON} />}
+						label={t.settings.email}
+						value={data.email}
+						trailing="page"
+						href="/impostazioni/email"
+						current={isCurrent(pathname, "/impostazioni/email")}
+					/>
+					{accounts.addRow}
+				</StoneGroup>
+			</SettingsSection>
+			{accounts.others && (
+				<SettingsSection id={`${idPrefix}altri-account`} title={t.accountSwitch.others}>
+					{accounts.others}
+				</SettingsSection>
+			)}
+			{accounts.panels}
+		</>
 	);
 }
 
@@ -240,17 +252,18 @@ export function SecurityGroup({ data, idPrefix }: { data: SettingsIndexData; idP
 
 /**
  * In fondo, senza titolo. «Esci» è un comando e non è pericoloso: l'inchiostro
- * principale, ed esce subito: uscire non perde niente. Il rosso resta su
+ * principale, ed esce subito: uscire non perde niente. Con più account chiede da quale (#292). Il rosso resta su
  * «Elimina il tuo account», l'unica azione che perde dati senza ritorno (v2 §6).
  *
  * «Esci dagli altri dispositivi» (#292) gli sta sotto perché i due si spiegano a
  * vicenda: uno chiude questo, l'altro tutti gli altri. Lui chiede conferma, perché
  * toccato per sbaglio fa rifare l'accesso ovunque.
  */
-export function ExitGroup() {
+export function ExitGroup({ data }: { data: SettingsIndexData }) {
 	const { t } = useI18n();
 	const pathname = usePathname();
-	const { form, pending, message } = useSignOut();
+	const exit = useExit();
+	const { form, pending, message } = exit;
 	const [asking, setAsking] = useState(false);
 	const others = useSignOutOthers(() => setAsking(false));
 	return (
@@ -284,6 +297,7 @@ export function ExitGroup() {
 					{message}
 				</p>
 			)}
+			{exit.asking && <ExitDialog exit={exit} name={data.displayName} />}
 			{asking && <SignOutOthersDialog others={others} onClose={() => setAsking(false)} />}
 			{/* Una didascalia, non una riga: non si tocca e non fa niente (v2 §2). */}
 			<p className="mt-4 text-center text-caption text-muted">{fill(t.settings.version, { version: pkg.version })}</p>
@@ -322,7 +336,7 @@ export function SettingsRail({ data }: { data: SettingsIndexData }) {
 				<AccountGroup data={data} idPrefix="elenco-" />
 				<DataGroup data={data} idPrefix="elenco-" />
 				<SecurityGroup data={data} idPrefix="elenco-" />
-				<ExitGroup />
+				<ExitGroup data={data} />
 			</div>
 		</nav>
 	);

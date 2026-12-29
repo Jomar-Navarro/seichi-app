@@ -7,6 +7,7 @@ import SectionTitle from "@/components/UI/SectionTitle";
 import { StoneGroup } from "@/components/UI/Surface";
 import StartExits from "@/components/features/StartExits";
 import { fill } from "@/lib/i18n/format";
+import { getSessionUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 
 /**
@@ -27,7 +28,7 @@ import { getI18n } from "@/lib/i18n/server";
  * una pagina e non elimina niente, quindi non è in rosso.
  */
 export default async function StartPage() {
-	const { t } = await getI18n();
+	const [{ t }, user] = await Promise.all([getI18n(), getSessionUser()]);
 	const s = t.onboarding.start;
 
 	return (
@@ -63,7 +64,7 @@ export default async function StartPage() {
 
 			<Spacer />
 			<Button href="/preference">{s.cta}</Button>
-			<StartExits />
+			<StartExits email={user?.email} />
 		</AuthShell>
 	);
 }

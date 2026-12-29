@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
+import DeviceAccountsProvider from "@/components/features/DeviceAccountsProvider";
 import StaleTabGuard from "@/components/features/StaleTabGuard";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { logServerError } from "@/lib/errors";
+import { readDeviceAccounts } from "@/lib/portachiavi-server";
 import { hasNoCategories, needsOnboarding, ONBOARDING_CATEGORY_TYPES } from "@/lib/onboarding";
 
 /**
@@ -67,9 +69,9 @@ export default async function OnboardingLayout({
 	if (!needsOnboarding(profile.data) && !hasNoCategories(categories.count ?? 0)) redirect("/");
 
 	return (
-		<>
+		<DeviceAccountsProvider value={await readDeviceAccounts()}>
 			{children}
 			<StaleTabGuard userId={user.id} />
-		</>
+		</DeviceAccountsProvider>
 	);
 }

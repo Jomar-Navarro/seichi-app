@@ -10,9 +10,11 @@ import Announcer from "@/components/UI/Announcer";
 import PwaStatus from "@/components/features/PwaStatus";
 import NewVersionNotice from "@/components/features/NewVersionNotice";
 import ClientErrorReporter from "@/components/features/ClientErrorReporter";
+import DeviceAccountsProvider from "@/components/features/DeviceAccountsProvider";
 import StaleTabGuard from "@/components/features/StaleTabGuard";
 import { getSidebarProfile } from "@/lib/account";
 import { getSessionUser } from "@/lib/auth";
+import { readDeviceAccounts } from "@/lib/portachiavi-server";
 import { SIDEBAR_COOKIE, sidebarVisibleFromCookie } from "@/lib/sidebar";
 import {
 	APP_LOCK_ACTIVE_UNTIL_COOKIE,
@@ -98,30 +100,32 @@ export default async function RootLayout({
 				paddingBottom: "env(safe-area-inset-bottom)",
 			}}
 		>
-			<AppLockProvider initialLocked={initialLocked}>
-				<Sidebar profile={sidebarProfile} />
-				{/*
-					⚠️ `PwaStatus` sta DENTRO il gutter, non accanto: fino alla 28a era
-					un fratello di `MainContentShell`, quindi da `lg:` in su i suoi
-					avvisi (rete assente, nuova versione) partivano da x = 20px — sotto
-					la sidebar fissa, coperti per i primi 236px. Sotto `lg:` il
-					contenitore non ha padding, e l'avviso resta dov'era: sopra la
-					pagina, con lo stesso `px-5 pt-3`.
-				*/}
-				<MainContentShell>
-					<PwaStatus />
-					{children}
-				</MainContentShell>
-				<BottomNav />
-				<TransactionModal />
-				{/* #280 — i pannelli vivono qui, fuori dal contenuto che arretra
-				    dietro di loro, ma dentro ciò che il velo del PIN rende inerte.
-				    Vedi SheetLayer. */}
-				<SheetLayers />
-				{/* #301 — sopra i pannelli, e inerte sotto il velo del PIN come
-				    tutto ciò che sta qui dentro. */}
-				<NewVersionNotice />
-			</AppLockProvider>
+			<DeviceAccountsProvider value={await readDeviceAccounts()}>
+				<AppLockProvider initialLocked={initialLocked}>
+					<Sidebar profile={sidebarProfile} />
+					{/*
+						⚠️ `PwaStatus` sta DENTRO il gutter, non accanto: fino alla 28a era
+						un fratello di `MainContentShell`, quindi da `lg:` in su i suoi
+						avvisi (rete assente, nuova versione) partivano da x = 20px — sotto
+						la sidebar fissa, coperti per i primi 236px. Sotto `lg:` il
+						contenitore non ha padding, e l'avviso resta dov'era: sopra la
+						pagina, con lo stesso `px-5 pt-3`.
+					*/}
+					<MainContentShell>
+						<PwaStatus />
+						{children}
+					</MainContentShell>
+					<BottomNav />
+					<TransactionModal />
+					{/* #280 — i pannelli vivono qui, fuori dal contenuto che arretra
+					    dietro di loro, ma dentro ciò che il velo del PIN rende inerte.
+					    Vedi SheetLayer. */}
+					<SheetLayers />
+					{/* #301 — sopra i pannelli, e inerte sotto il velo del PIN come
+					    tutto ciò che sta qui dentro. */}
+					<NewVersionNotice />
+				</AppLockProvider>
+			</DeviceAccountsProvider>
 			{/* #165 — la regione degli annunci: una sola, sempre montata, fuori dal
 			    contenuto che il velo del PIN rende inerte. Vedi Announcer. */}
 			<Announcer />

@@ -66,7 +66,7 @@ export default async function ImpostazioniPage() {
 				<div className="flex flex-col gap-8">
 					<DataGroup data={index} idPrefix="" />
 					<SecurityGroup data={index} idPrefix="" />
-					<ExitGroup />
+					<ExitGroup data={index} />
 				</div>
 			</div>
 		</div>
