@@ -41,12 +41,15 @@ export default function DeviceAccountRow({
 			aria-disabled={going || undefined}
 			className={`${ROW} ${style.row}`}
 		>
-			<Avatar
-				src={broken ? null : account.avatarUrl}
-				initials={account.initials}
-				size={style.avatar}
-				onError={() => setBroken(true)}
-			/>
+			{/* Le iniziali non si leggono: il nome comincerebbe con «SC». */}
+			<span aria-hidden className="shrink-0">
+				<Avatar
+					src={broken ? null : account.avatarUrl}
+					initials={account.initials}
+					size={style.avatar}
+					onError={() => setBroken(true)}
+				/>
+			</span>
 			<span className="flex-1 min-w-0 flex flex-col">
 				<span className={`font-medium truncate ${style.name}`}>
 					<span className="sr-only">{t.accountSwitch.switchTo} </span>
