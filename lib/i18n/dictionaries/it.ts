@@ -1538,7 +1538,7 @@ export const it = {
 				/** La città è stata scritta senza sceglierla: i suoi posti non saprebbero dove stare. */
 				cityOff: "{place} non è sulla mappa, e i suoi posti nemmeno. La si mette da «Modifica», nella tappa.",
 				/** Cambiato il testo della città, i posti che avevano un punto lo tengono. */
-				cityOffSome: "Non tutti i posti sono sulla mappa. Per cercare chi manca serve prima {place}: la si mette da «Modifica», nella tappa.",
+				cityOffSome: "Non tutti i posti sono sulla mappa. Per cercare chi manca serve prima {place} sulla mappa: la si mette da «Modifica», nella tappa.",
 				/** Uno solo si chiama per nome. */
 				missing: { one: "{name} non è sulla mappa", other: "{n} posti non sono sulla mappa" },
 				find: { one: "Cercalo", other: "Cercali" },
