@@ -21,7 +21,7 @@ import { ModeIcon } from "./TripStopPieces";
 /** I pezzi della mappa delle tappe (#320): ciò che le sta sopra. Dove sta ogni numero lo dice `trip-map-stage.ts`. */
 
 /** Il nome accanto a un numero o a un cerchietto. È muto: lo dicono già il bottone, o l'elenco. */
-function PinName({ strong = false, children }: { strong?: boolean; children: string }) {
+export function PinName({ strong = false, children }: { strong?: boolean; children: string }) {
 	return (
 		<span
 			{...mapPart("label")}
@@ -46,6 +46,7 @@ export function TripMapPins({
 	chosen,
 	onPick,
 	onReach,
+	children,
 }: {
 	route: Route;
 	today: string | null;
@@ -53,6 +54,8 @@ export function TripMapPins({
 	onPick: (id: string) => void;
 	/** Il fuoco della tastiera arriva su un numero, che può essere fuori dallo schermo. */
 	onReach: (id: string) => void;
+	/** I posti da vedere (#378): sopra la strada, sotto i numeri. */
+	children?: ReactNode;
 }) {
 	const { t } = useI18n();
 	const modes = [...new Set(route.legs.flatMap((leg) => leg.mode ?? []))];
@@ -66,6 +69,7 @@ export function TripMapPins({
 			<span {...mapPart("ring")} aria-hidden className="absolute left-0 top-0 invisible">
 				<span className="absolute -left-4.5 -top-4.5 w-9 h-9 rounded-full shadow-[0_0_0_3px_var(--map-road),0_0_0_5px_var(--map-edge),0_4px_12px_rgb(0_0_0/0.35)]" />
 			</span>
+			{children}
 			{route.stops.map(
 				(stop) =>
 					stop.n === null && (
