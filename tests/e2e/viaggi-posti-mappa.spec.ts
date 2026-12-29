@@ -28,7 +28,8 @@ import { day, POINT, seedSight, seedStop, seedStopsTrip, stopId } from "./suppor
  *   p15 · la riga che propone di cercare anche senza il punto della città: cade lo stesso;
  *   p16 · `earlier()` sempre zero: cade «una città coi posti sparsi», sui posti che non si vedono;
  *   p17 · l'inquadratura non rifatta in `setSights()`: cade lo stesso, sul numero dell'unica tappa;
- *   p19 · l'ascoltatore della rotella tolto da `map-gl.ts`: cade «avvicinandosi», sul pannello che non segue;
+ *   p19 · l'ascoltatore della rotella tolto da `map-gl.ts`: cade «avvicinandosi», sul pannello che non segue
+ *         (con `--workers 1`: a macchina carica i colpi si separano, e solo il primo è muto);
  *   p18 · il posto di un'altra città cercato solo fra quelli della pagina: cade lo stesso, sul suo pannello.
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
