@@ -22,10 +22,14 @@ import { day, POINT, seedSight, seedStop, seedStopsTrip, stopId } from "./suppor
  *   p9 · `MapStep` tolto dallo schermo intero: cade lo stesso, su Indietro che la chiude;
  *   p10 · `tapped()` che non toglie la scelta: cade «sul computer»;
  *   p11 · `useDismissLayer()` della ricerca tolto: cade lo stesso, su Esc;
- *   p12 · `?mappa=` che resta nell'indirizzo: cade «dalla pagina del viaggio»;
+ *   p12 · `?mappa=` che resta nell'indirizzo: cade «dalla pagina del viaggio», a mappa ancora aperta;
  *   p13 · `firstDay()` sempre nullo: cade lo stesso, sulla strada di oggi;
  *   p14 · `onSeek` anche a viaggio chiuso: cade «chiuso, o senza sapere dov'è la città»;
- *   p15 · la riga che propone di cercare anche senza il punto della città: cade lo stesso.
+ *   p15 · la riga che propone di cercare anche senza il punto della città: cade lo stesso;
+ *   p16 · `earlier()` sempre zero: cade «una città coi posti sparsi», sui posti che non si vedono;
+ *   p17 · l'inquadratura non rifatta in `setSights()`: cade lo stesso, sul numero dell'unica tappa;
+ *   p19 · l'ascoltatore della rotella tolto da `map-gl.ts`: cade «avvicinandosi», sul pannello che non segue;
+ *   p18 · il posto di un'altra città cercato solo fra quelli della pagina: cade lo stesso, sul suo pannello.
  */
 test.use({ timezoneId: "UTC", launchOptions: SOFTWARE_WEBGL });
 
@@ -242,6 +246,8 @@ test("sul computer un posto si sceglie dall'elenco e dalla mappa, e la ricerca s
 	await expect(panel(page).getByRole("button", { name: /^Museo Ghibli della foresta/ })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(field(page)).toHaveCount(0);
+	// Chiuso un pannello i clic si fermano per mezzo secondo (`beforeNextPanel()`): qui si va più in fretta di una persona.
+	await page.waitForTimeout(600);
 	await map.getByRole("button", { name: "Mostra tutte le tappe" }).click();
 	await pin(page, "Shibuya").waitFor({ state: "hidden" });
 	await map.getByRole("button", { name: "Tappa 1, Tokyo" }).click();
@@ -266,7 +272,8 @@ test("in viaggio, dalla pagina del viaggio un posto di oggi si vede sulla mappa,
 	await still(page);
 	expect((await offCenter(page, "Tokyo Skytree")).x).toBeLessThan(40);
 
-	// Chiusa la mappa, l'indirizzo è quello della città: ricaricando non si riapre.
+	// L'indirizzo è già quello della città: ricaricando, o tornandoci, la mappa non si riapre.
+	await expect(page).toHaveURL(new RegExp(`/tappe/${tokyo}$`));
 	await page.goBack();
 	await expect(full(page)).toHaveCount(0);
 	await expect(page).toHaveURL(new RegExp(`/tappe/${tokyo}$`));
@@ -276,6 +283,48 @@ test("in viaggio, dalla pagina del viaggio un posto di oggi si vede sulla mappa,
 	await page.goBack();
 	await page.goBack();
 	await expect(page).toHaveURL(new RegExp(`/viaggi/${id}$`));
+});
+
+test("una città coi posti sparsi li mostra lo stesso, e quelli di un'altra città si aprono anche da qui @desktop", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const id = await seedStopsTrip(account, s.accounts.principale, -10, -18);
+	await seedStop(account, id, "Kyoto", -10, -15, POINT.kyoto);
+	const kyoto = await stopId(account, "Kyoto");
+	await seedSight(account, id, kyoto, "Fushimi Inari", -11, { latitude: 34.96714, longitude: 135.77267, position: 1 });
+	// Un castello a due ore di treno: tutti insieme si guardano da lontano, dove di solito c'è il numero.
+	await seedSight(account, id, kyoto, "Castello di Himeji", -12, { latitude: 34.83945, longitude: 134.69391, position: 2 });
+	await login(page, account);
+	const number = (place: string) => page.locator(`[data-map-stop][aria-label*=${place}]`);
+	// Una tappa sola: il viaggio intero ne mostra il numero, non i posti.
+	await open(page, `/viaggi/${id}/tappe`);
+	await still(page);
+	await expect(number("Kyoto")).toBeVisible();
+	await expect(number("Kyoto")).toHaveCSS("opacity", "1");
+	await expect(pin(page, "Fushimi Inari")).toBeHidden();
+	await open(page, `/viaggi/${id}/tappe/${kyoto}`);
+	await still(page);
+	await expect(pin(page, "Fushimi Inari")).toBeVisible();
+	await expect(pin(page, "Castello di Himeji")).toBeVisible();
+	await expect(number("Kyoto")).toBeHidden();
+
+	// Dalla mappa si va in un'altra città, e un suo posto si apre senza lasciare la pagina.
+	await seedStop(account, id, "Tokyo", -15, -18, { arrival_mode: "treno", ...POINT.tokyo });
+	await seedSight(account, id, await stopId(account, "Tokyo"), "Senso-ji", -16, SENSOJI);
+	await open(page, `/viaggi/${id}/tappe/${kyoto}`);
+	const map = card(page);
+	await map.getByRole("button", { name: "Mostra tutte le tappe" }).click();
+	await still(page);
+	await number("Tokyo").click();
+	await still(page);
+	await panel(page).getByRole("button", { name: /^Da vedere/ }).click();
+	await still(page);
+	await pin(page, "Senso-ji").click();
+	await panel(page).getByRole("button", { name: /^Senso-ji/ }).click();
+	const sheet = page.getByRole("dialog", { name: "Senso-ji" });
+	await expect(sheet).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(sheet).toHaveCount(0);
+	await expect(page).toHaveURL(new RegExp(`/tappe/${kyoto}$`));
 });
 
 test("a viaggio chiuso i posti si guardano e non si cercano; e senza sapere dov'è la città si dice come fare", async ({ page, account, maps }) => {
