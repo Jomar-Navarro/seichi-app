@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import type { TestAccount } from "./support/accounts";
-import { expect, login, open, test } from "./support/fixtures";
+import { appAlerts, expect, login, open, test } from "./support/fixtures";
 import { seedBasic, seedTrip, type Seeded } from "./support/seed";
 
 /**
@@ -247,7 +247,7 @@ test("@desktop una cella aperta, una riga senza nome e una non salvata: non ne t
 	await expect(page.getByRole("status").filter({ hasText: "Piano svuotato." })).toHaveCount(1);
 	await expect(startButton(page)).toBeVisible();
 
-	// E ricominciando non c'è traccia degli errori di prima. Dentro `main`: fuori c'è l'annunciatore di Next.
+	// E ricominciando non c'è traccia degli errori di prima.
 	await startButton(page).click();
 	const sheet = page.getByRole("dialog");
 	await sheet.getByRole("button", { name: "Scrivi un nome" }).click();
@@ -256,6 +256,6 @@ test("@desktop una cella aperta, una riga senza nome e una non salvata: non ne t
 	await sheet.getByRole("button", { name: "Aggiungi al piano" }).click();
 	await expect(sheet).toHaveCount(0);
 	await expect(page.getByRole("textbox", { name: "Paga nuova, importo previsto" })).toBeVisible();
-	await expect(page.locator("main").getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+	await expect(appAlerts(page)).toHaveCount(0);
 	expect(await labels(account, "2097-03")).toEqual(["Paga nuova"]);
 });
