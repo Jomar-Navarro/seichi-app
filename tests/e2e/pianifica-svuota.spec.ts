@@ -22,8 +22,8 @@ import { seedBasic, seedTrip, type Seeded } from "./support/seed";
 
 test.use({ hasTouch: true });
 
-const MARCH = "/pianifica?mese=2027-03";
-const APRIL = "/pianifica?mese=2027-04";
+const MARCH = "/pianifica?mese=2097-03";
+const APRIL = "/pianifica?mese=2097-04";
 
 /** Il piano di un mese, scritto sotto RLS: «Paga» di 2000, «Alimentari» di 500, «Regalo» libera di 40. */
 async function seedPlan(a: TestAccount, seed: Seeded, month: string) {
@@ -57,14 +57,14 @@ const startButton = (page: Page) => page.getByRole("button", { name: "Inizia da 
 
 test("un tocco e una conferma svuotano questo mese, e solo questo; poi si ricomincia come da nuovo", async ({ page, account }) => {
 	const seed = await seedBasic(account);
-	await seedPlan(account, seed, "2027-03");
-	await seedPlan(account, seed, "2027-04");
+	await seedPlan(account, seed, "2097-03");
+	await seedPlan(account, seed, "2097-04");
 	const { trip } = await seedTrip(account, seed.accounts.principale, seed.cat("Ristoranti"));
 	await account.rest("POST", "rpc/save_trip_plan_row", { p_trip_id: trip, p_id: randomUUID(), p_side: "soldi", p_amount: 900, p_per_day: false, p_category_id: null, p_label: "Budget" });
 	await account.rest("POST", "rpc/set_budget", { p_category_id: seed.cat("Alimentari"), p_period: "mensile", p_amount: 300, p_today: "2026-01-10" });
 	const others = () =>
 		Promise.all([
-			labels(account, "2027-03"),
+			labels(account, "2097-03"),
 			account.rest("GET", `budget_plan_rows?trip_id=eq.${trip}&select=label,amount`),
 			account.rest("GET", "budgets?select=category_id,amount,period&order=id"),
 			account.rest("GET", "transactions?select=id,amount&order=id"),
@@ -81,7 +81,7 @@ test("un tocco e una conferma svuotano questo mese, e solo questo; poi si ricomi
 	await ask(page).click();
 	await question(page, "aprile").getByRole("button", { name: "Annulla" }).click();
 	await expect(question(page, "aprile")).toHaveCount(0);
-	expect(await labels(account, "2027-04")).toEqual(["Paga", "Alimentari", "Regalo"]);
+	expect(await labels(account, "2097-04")).toEqual(["Paga", "Alimentari", "Regalo"]);
 
 	await ask(page).click();
 	await confirm(page, "aprile").click();
@@ -89,25 +89,25 @@ test("un tocco e una conferma svuotano questo mese, e solo questo; poi si ricomi
 	await expect(startButton(page)).toBeFocused();
 	await expect(page.getByRole("status").filter({ hasText: "Piano svuotato." })).toHaveCount(1);
 	await expect(nothing, "in un mese vuoto sarebbe falso").toHaveCount(0);
-	expect(await labels(account, "2027-04")).toEqual([]);
+	expect(await labels(account, "2097-04")).toEqual([]);
 	expect(await others()).toEqual(before);
 
 	await open(page, APRIL);
 	await expect(startButton(page)).toBeVisible();
 	await page.getByRole("button", { name: /Compila da ricorrenti e budget/ }).click();
 	await expect(page.getByRole("button", { name: /Alimentari/ })).toBeVisible();
-	await expect.poll(() => labels(account, "2027-04")).toEqual(["Alimentari"]);
+	await expect.poll(() => labels(account, "2097-04")).toEqual(["Alimentari"]);
 
 	await ask(page).click();
 	await confirm(page, "aprile").click();
 	await page.getByRole("button", { name: /Copia il piano di marzo/ }).click();
 	await expect(page.getByRole("button", { name: /Regalo/ })).toBeVisible();
-	await expect.poll(() => labels(account, "2027-04")).toEqual(["Paga", "Alimentari", "Regalo"]);
+	await expect.poll(() => labels(account, "2097-04")).toEqual(["Paga", "Alimentari", "Regalo"]);
 });
 
 test("se il server rifiuta il piano torna com'era, e lo si legge", async ({ page, account }) => {
 	const seed = await seedBasic(account);
-	await seedPlan(account, seed, "2027-03");
+	await seedPlan(account, seed, "2097-03");
 	await login(page, account);
 	await open(page, MARCH);
 	await page.route("**/*", (route) => {
@@ -126,7 +126,7 @@ test("se il server rifiuta il piano torna com'era, e lo si legge", async ({ page
 	await aboveNav(page, refused);
 	await expect(ask(page)).toBeFocused();
 	for (const name of [/Paga/, /Alimentari/, /Regalo/]) await expect(page.getByRole("button", { name })).toBeVisible();
-	expect(await labels(account, "2027-03")).toHaveLength(3);
+	expect(await labels(account, "2097-03")).toHaveLength(3);
 
 	// Si passa ad altro: la frase parlava di prima.
 	await page.getByRole("button", { name: /Regalo/ }).click();
@@ -149,11 +149,11 @@ async function loseReply(page: Page, meanwhile: () => Promise<unknown>) {
 
 test("la risposta persa, e il piano rifatto altrove a mano prima che Next la ripeta: resta", async ({ page, account }) => {
 	const seed = await seedBasic(account);
-	await seedPlan(account, seed, "2027-03");
+	await seedPlan(account, seed, "2097-03");
 	await login(page, account);
 	await open(page, MARCH);
 	const sent = await loseReply(page, async () => {
-		const [plan] = await account.rest<{ id: string }[]>("POST", "budget_plans", { user_id: account.id, month: "2027-03-01" });
+		const [plan] = await account.rest<{ id: string }[]>("POST", "budget_plans", { user_id: account.id, month: "2097-03-01" });
 		await addRow(account, plan.id, "voci", "spesa", "Dal computer", 70, null, 0);
 	});
 	await ask(page).click();
@@ -161,12 +161,12 @@ test("la risposta persa, e il piano rifatto altrove a mano prima che Next la rip
 
 	await expect(page.getByRole("button", { name: /Dal computer/ })).toBeVisible({ timeout: 30_000 });
 	expect(sent(), "Next l'ha mandata due volte").toBe(2);
-	expect(await labels(account, "2027-03")).toEqual(["Dal computer"]);
+	expect(await labels(account, "2097-03")).toEqual(["Dal computer"]);
 });
 
 test("la risposta persa, e il mese prima copiato di nuovo altrove: la copia resta", async ({ page, account, context }) => {
 	const seed = await seedBasic(account);
-	await seedPlan(account, seed, "2027-03");
+	await seedPlan(account, seed, "2097-03");
 	await login(page, account);
 	const copyMarch = async (where: Page) => {
 		await open(where, APRIL);
@@ -181,12 +181,12 @@ test("la risposta persa, e il mese prima copiato di nuovo altrove: la copia rest
 
 	await expect(page.getByRole("button", { name: /Regalo/ })).toBeVisible({ timeout: 30_000 });
 	expect(sent(), "Next l'ha mandata due volte").toBe(2);
-	expect(await labels(account, "2027-04")).toEqual(["Paga", "Alimentari", "Regalo"]);
+	expect(await labels(account, "2097-04")).toEqual(["Paga", "Alimentari", "Regalo"]);
 });
 
 test("@desktop da tastiera: la domanda prende il fuoco, e «Annulla» lo ridà al comando", async ({ page, account }) => {
 	const seed = await seedBasic(account);
-	await seedPlan(account, seed, "2027-03");
+	await seedPlan(account, seed, "2097-03");
 	await login(page, account);
 	await open(page, MARCH);
 	await ask(page).focus();
@@ -194,7 +194,7 @@ test("@desktop da tastiera: la domanda prende il fuoco, e «Annulla» lo ridà a
 	await expect(question(page, "marzo").getByRole("button", { name: "Annulla" })).toBeFocused();
 	await page.keyboard.press("Enter");
 	await expect(ask(page)).toBeFocused();
-	expect(await labels(account, "2027-03")).toHaveLength(3);
+	expect(await labels(account, "2097-03")).toHaveLength(3);
 
 	await page.keyboard.press("Enter");
 	await page.keyboard.press("Tab");
@@ -203,12 +203,12 @@ test("@desktop da tastiera: la domanda prende il fuoco, e «Annulla» lo ridà a
 	await page.waitForTimeout(600);
 	await page.keyboard.press("Enter");
 	await expect(startButton(page)).toBeFocused();
-	await expect.poll(() => labels(account, "2027-03")).toEqual([]);
+	await expect.poll(() => labels(account, "2097-03")).toEqual([]);
 });
 
 test("@desktop una cella aperta, una riga senza nome e una non salvata: non ne torna nessuna", async ({ page, account }) => {
 	const seed = await seedBasic(account);
-	await seedPlan(account, seed, "2027-03");
+	await seedPlan(account, seed, "2097-03");
 	await login(page, account);
 	await open(page, MARCH);
 	const nameField = page.getByRole("textbox", { name: "Nome della voce" });
@@ -243,11 +243,11 @@ test("@desktop una cella aperta, una riga senza nome e una non salvata: non ne t
 	await confirm(page, "marzo").click();
 
 	await expect(startButton(page)).toBeFocused();
-	await expect.poll(() => labels(account, "2027-03")).toEqual([]);
+	await expect.poll(() => labels(account, "2097-03")).toEqual([]);
 	await expect(page.getByRole("status").filter({ hasText: "Piano svuotato." })).toHaveCount(1);
 	await expect(startButton(page)).toBeVisible();
 
-	// E ricominciando non c'è traccia degli errori di prima.
+	// E ricominciando non c'è traccia degli errori di prima. Dentro `main`: fuori c'è l'annunciatore di Next.
 	await startButton(page).click();
 	const sheet = page.getByRole("dialog");
 	await sheet.getByRole("button", { name: "Scrivi un nome" }).click();
@@ -256,6 +256,6 @@ test("@desktop una cella aperta, una riga senza nome e una non salvata: non ne t
 	await sheet.getByRole("button", { name: "Aggiungi al piano" }).click();
 	await expect(sheet).toHaveCount(0);
 	await expect(page.getByRole("textbox", { name: "Paga nuova, importo previsto" })).toBeVisible();
-	await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
-	expect(await labels(account, "2027-03")).toEqual(["Paga nuova"]);
+	await expect(page.locator("main").getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+	expect(await labels(account, "2097-03")).toEqual(["Paga nuova"]);
 });

@@ -4,7 +4,7 @@ import { seedBasic } from "./support/seed";
 
 /**
  * `/pianifica` (#146), l'elenco col pannello. Il mese sta nell'indirizzo: qui è fisso, così gli
- * scenari non dipendono dal giorno in cui girano.
+ * scenari non dipendono dal giorno in cui girano. Lontano: un mese cominciato mostra l'effettivo.
  *
  * Controprove (che cosa togliere per vederli rossi):
  *   c1 · il primo mese: in `PlanPageClient` montare il pannello di aggiunta solo dentro il ramo
@@ -23,8 +23,8 @@ import { seedBasic } from "./support/seed";
 
 test.use({ hasTouch: true });
 
-const MARCH = "/pianifica?mese=2027-03";
-const APRIL = "/pianifica?mese=2027-04";
+const MARCH = "/pianifica?mese=2097-03";
+const APRIL = "/pianifica?mese=2097-04";
 
 async function addFree(page: Page, door: string, name: string, amount: string) {
 	await page.getByRole("button", { name: door, exact: true }).click();

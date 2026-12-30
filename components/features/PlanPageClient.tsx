@@ -15,12 +15,15 @@ import PlanResult from "./PlanResult";
 import PlanRowSheet, { PlanError } from "./PlanRowSheet";
 import PlanTable from "./PlanTable";
 import { useClientToday } from "./useClientNow";
+import { usePlanTime } from "./usePlanTime";
 import { announce } from "@/components/UI/Announcer";
 import { focusAfter } from "@/components/UI/focus-after";
+import LoadError from "@/components/UI/LoadError";
 import { StoneGroup } from "@/components/UI/Surface";
 import { logClientError } from "@/lib/client-errors";
 import { fill, formatDate } from "@/lib/i18n/format";
 import { planSummary, withRow, type PlanRow, type PlanSide } from "@/lib/plan";
+import { keptOf, sideActual } from "@/lib/plan-actuals";
 import { newUuid } from "@/lib/uuid";
 
 type Sheet = { kind: "row"; row: PlanRow } | { kind: "add"; side: PlanSide } | { kind: "budget" };
@@ -31,7 +34,15 @@ type Patch = Partial<Pick<PlanRow, "label" | "type" | "amount">>;
  * Il piano del mese e i suoi pannelli. Anche il mese vuoto sta qui: il pannello aperto da
  * «Inizia da zero» resta montato quando la prima riga arriva nella pagina.
  */
-export default function PlanPageClient({ month, rows, previous, categories, limits }: MonthPlan & { month: string }) {
+export default function PlanPageClient({
+	month,
+	rows,
+	previous,
+	categories,
+	limits,
+	actuals,
+	serverMonth,
+}: MonthPlan & { month: string }) {
 	const { t, locale } = useI18n();
 	const filling = usePlanFill(month);
 	// Il mese di oggi lo dice il browser: finché non c'è, né limiti né «Usa come budget».
@@ -62,6 +73,11 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 		void filling.run();
 	}
 	const summary = planSummary(shown);
+	// Ciò che è entrato e uscito davvero, da quando il mese comincia.
+	const time = usePlanTime(month, serverMonth);
+	const actualOf = (side: PlanSide) => (time !== "future" && actuals ? sideActual(actuals, side, shown, time === "past") : null);
+	const incomeActual = actualOf("soldi");
+	const itemsActual = actualOf("voci");
 	const draftIds = new Set(drafts.map((d) => d.id));
 
 	useEffect(() => {
@@ -203,6 +219,11 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 		const addLabel = income ? t.plan.addIncome : t.plan.addItem;
 		const saved = shown.filter((r) => r.side === side);
 		const total = income ? summary.income : summary.planned;
+		const actual = income ? incomeActual : itemsActual;
+		const outside = (actual?.outside ?? []).map(({ amount, categories: ids }) => ({
+			amount,
+			names: ids.map((id) => categories.find((c) => c.id === id)?.name ?? t.common.uncategorized),
+		}));
 		const percent = income ? undefined : summary.rowPercent;
 		const totalPercent = income ? undefined : summary.plannedPercent;
 		return (
@@ -210,6 +231,8 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 				title={title}
 				rows={saved}
 				total={total}
+				actual={actual}
+				outside={outside}
 				percent={percent}
 				totalPercent={totalPercent}
 				addLabel={addLabel}
@@ -225,8 +248,9 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 						limits={shownLimits}
 						categories={categories}
 						total={total}
+						actual={actual}
+						outside={outside}
 						percent={percent}
-						totalPercent={totalPercent}
 						addLabel={addLabel}
 						errors={errors}
 						draftIds={draftIds}
@@ -260,6 +284,7 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 						<PlanResult
 							summary={summary}
 							month={month}
+							kept={incomeActual && itemsActual && keptOf(incomeActual, itemsActual)}
 							onUseAsBudget={
 								current && limits && shown.some((r) => r.type === "spesa" && r.category_id !== null && r.amount > 0)
 									? () => openSheet({ kind: "budget" })
@@ -268,6 +293,7 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 						/>
 					</div>
 					<div className="@container flex flex-col gap-8 min-w-0 xl:col-start-1 xl:row-start-1">
+						{time !== "future" && !actuals && <LoadError variant="group" message={t.plan.actualsError} />}
 						{group("soldi")}
 						{group("voci")}
 						<div className="flex flex-col gap-2">
@@ -297,7 +323,15 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 				<PlanBudgetSheet month={month} currentMonth={current} rows={shown} limits={limits} onClose={close} />
 			)}
 			{sheet?.kind === "row" && (
-				<PlanRowSheet key={sheet.row.id} month={month} row={sheet.row} rows={shown} limits={shownLimits} onClose={close} />
+				<PlanRowSheet
+					key={sheet.row.id}
+					month={month}
+					row={sheet.row}
+					rows={shown}
+					limits={shownLimits}
+					actual={sheet.row.side === "soldi" ? incomeActual : itemsActual}
+					onClose={close}
+				/>
 			)}
 			{sheet?.kind === "add" && (
 				<PlanAddSheet key={sheet.side} month={month} side={sheet.side} rows={shown} categories={categories} onClose={close} />

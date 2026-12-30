@@ -1,18 +1,21 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleDashed, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { PlanCategory } from "@/app/(main)/pianifica/plan-data";
 import { useI18n } from "./I18nProvider";
 import PlanAddMenu from "./PlanAddMenu";
 import PlanAmountCell from "./PlanAmountCell";
 import { useLimitText } from "./PlanRowSheet";
+import type { PlanOutside } from "./PlanGroup";
+import { usePlanActualText } from "./usePlanActualText";
 import CategoryIcon from "@/components/UI/CategoryIcon";
 import ChoiceMenu from "@/components/UI/ChoiceMenu";
 import { InSheetLayer } from "@/components/UI/SheetLayer";
 import { ARM_MS } from "@/components/UI/useArmed";
-import { fill, formatMoney, formatNumber } from "@/lib/i18n/format";
+import { fill, formatMoney, formatNumber, listNames } from "@/lib/i18n/format";
 import { otherLimit, PLAN_ITEM_TYPES, type PlanBudget, type PlanRow, type PlanSide, type PlanType } from "@/lib/plan";
+import type { SideActual } from "@/lib/plan-actuals";
 
 /* Per intero: lo scanner di Tailwind legge il testo, non il codice. */
 const ICON_TONE: Record<PlanType, string> = {
@@ -49,8 +52,10 @@ interface PlanTableProps extends RowHandlers {
 	limits: PlanBudget[];
 	categories: PlanCategory[];
 	total: number;
+	/** `null` se il mese deve arrivare, o se i movimenti non si sono letti: la colonna non c'è. */
+	actual: SideActual | null;
+	outside: PlanOutside[];
 	percent?: Map<string, number | null>;
-	totalPercent?: number | null;
 	addLabel: string;
 	/** Il motivo per cui una riga non si è salvata, per id. */
 	errors: Record<string, string>;
@@ -61,7 +66,7 @@ interface PlanTableProps extends RowHandlers {
 
 /** Un lato del piano in tabella: ogni campo si scrive nella riga. */
 export default function PlanTable(props: PlanTableProps) {
-	const { side, rows, total, percent, totalPercent, addLabel, draftIds, errors, onChange, onRemove } = props;
+	const { side, rows, total, actual, percent, addLabel, draftIds, errors, onChange, onRemove } = props;
 	const { t, locale, currency } = useI18n();
 	const [adding, setAdding] = useState<HTMLElement | null>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -85,28 +90,22 @@ export default function PlanTable(props: PlanTableProps) {
 				<caption className="sr-only">{props.title}</caption>
 				<colgroup>
 					<col />
-					{!income && <col className="w-38" />}
 					<col className="w-39" />
-					{!income && <col className="w-12" />}
-					{/* Largo quanto parte e cestino di là: i due «Previsto» stanno in colonna, e «Conferma» ci sta. */}
-					<col className={income ? "w-28" : "w-16"} />
+					{actual && <col className="w-37" />}
+					{/* Senza l'effettivo è più larga: «Conferma» ci sta senza coprire il campo. */}
+					<col className={actual ? "w-16" : "w-28"} />
 				</colgroup>
 				<thead>
 					<tr>
 						<th scope="col" className={`${head} pl-5 pr-2 text-left`}>
 							{income ? t.plan.colIncome : t.plan.colItem}
 						</th>
-						{!income && (
-							<th scope="col" className={`${head} px-2 text-left`}>
-								{t.plan.type}
-							</th>
-						)}
 						<th scope="col" className={`${head} pl-2 pr-5 text-right`}>
 							{t.plan.colPlanned}
 						</th>
-						{!income && (
+						{actual && (
 							<th scope="col" className={`${head} px-2 text-right`}>
-								{t.plan.colShare}
+								{actual.finished ? t.plan.colActual : t.plan.colActualNow}
 							</th>
 						)}
 						<th scope="col" className="pr-3">
@@ -120,6 +119,7 @@ export default function PlanTable(props: PlanTableProps) {
 							key={row.id}
 							row={row}
 							income={income}
+							actual={actual}
 							draft={draftIds.has(row.id)}
 							share={share(percent?.get(row.id))}
 							error={errors[row.id]}
@@ -130,14 +130,29 @@ export default function PlanTable(props: PlanTableProps) {
 							onAbandon={onRemove}
 						/>
 					))}
+					{props.outside.map((o) => (
+						<tr key={o.names.join()} className="h-14">
+							<th scope="row" colSpan={2} className="border-t border-subtle py-1.5 pl-5 pr-2 text-left font-normal">
+								<div className="flex items-center gap-3">
+									<CircleDashed size={22} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
+									<div className="min-w-0 flex-1">
+										<span className="block text-body font-medium text-foreground">{t.plan.outside}</span>
+										<p className="text-caption text-muted wrap-break-word">{listNames(o.names, locale)}</p>
+									</div>
+								</div>
+							</th>
+							<td className="border-t border-subtle px-2 text-right text-body tabular-nums whitespace-nowrap">{money(o.amount)}</td>
+							<td className="border-t border-subtle" />
+						</tr>
+					))}
 				</tbody>
 				<tfoot>
 					<tr className="h-14 tabular-nums">
-						<th scope="row" colSpan={income ? 1 : 2} className="border-t border-subtle pl-5 pr-2 text-left text-body font-semibold">
+						<th scope="row" className="border-t border-subtle pl-5 pr-2 text-left text-body font-semibold">
 							{t.plan.total}
 						</th>
 						<td className="border-t border-subtle pl-2 pr-5 text-right text-body font-semibold whitespace-nowrap">{money(total)}</td>
-						{!income && <td className="border-t border-subtle px-2 text-right text-note text-muted">{share(totalPercent)}</td>}
+						{actual && <td className="border-t border-subtle px-2 text-right text-body font-semibold whitespace-nowrap">{money(actual.total)}</td>}
 						<td className="border-t border-subtle" />
 					</tr>
 				</tfoot>
@@ -175,6 +190,7 @@ export default function PlanTable(props: PlanTableProps) {
 interface TableRowProps extends RowHandlers {
 	row: PlanRow;
 	income: boolean;
+	actual: SideActual | null;
 	draft: boolean;
 	share: string;
 	error?: string;
@@ -182,9 +198,11 @@ interface TableRowProps extends RowHandlers {
 	onAbandon: (id: string) => void;
 }
 
-function TableRow({ row, income, draft, share, error, limit, onChange, onRemove, onAbandon }: TableRowProps) {
+function TableRow({ row, income, actual, draft, share, error, limit, onChange, onRemove, onAbandon }: TableRowProps) {
 	const { t } = useI18n();
 	const limitText = useLimitText();
+	const actualText = usePlanActualText();
+	const said = actual && actualText(row, actual);
 	const [amountError, setAmountError] = useState<string | null>(null);
 	const [typeAnchor, setTypeAnchor] = useState<HTMLElement | null>(null);
 	// Safari non dà il fuoco a un bottone toccato: il tocco dentro la riga si segna qui.
@@ -223,9 +241,28 @@ function TableRow({ row, income, draft, share, error, limit, onChange, onRemove,
 		>
 			<th scope="row" className={`${cell} pl-5 pr-2 text-left font-normal`}>
 				<div className="flex items-center gap-3">
-					<span aria-hidden className={`w-5.5 shrink-0 flex justify-center ${ICON_TONE[row.type]}`}>
-						{linked ? <CategoryIcon name={row.icon} /> : <span className="w-2 h-2 rounded-full bg-current" />}
-					</span>
+					{linked || income ? (
+						<span aria-hidden className={`w-5.5 shrink-0 flex justify-center ${ICON_TONE[row.type]}`}>
+							{linked ? <CategoryIcon name={row.icon} /> : <span className="w-2 h-2 rounded-full bg-current" />}
+						</span>
+					) : (
+						// Il punto è anche il comando: il tipo di una riga libera si cambia da qui.
+						<button
+							type="button"
+							aria-haspopup="listbox"
+							aria-expanded={typeAnchor !== null}
+							aria-label={`${t.plan.type}: ${t.plan.kinds[row.type]}`}
+							onClick={(e) => setTypeAnchor(e.currentTarget)}
+							className={`w-11 h-11 -mx-2.75 shrink-0 flex items-center justify-center gap-0.5 rounded-full cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground ${ICON_TONE[row.type]}`}
+						>
+							<span aria-hidden className="w-2 h-2 rounded-full bg-current" />
+							{typeAnchor ? (
+								<ChevronUp size={14} strokeWidth={1.75} aria-hidden className="text-muted" />
+							) : (
+								<ChevronDown size={14} strokeWidth={1.75} aria-hidden className="text-muted" />
+							)}
+						</button>
+					)}
 					<div className="min-w-0 flex-1">
 						{linked ? (
 							<span className="block truncate text-body font-medium text-foreground">{row.label}</span>
@@ -237,6 +274,11 @@ function TableRow({ row, income, draft, share, error, limit, onChange, onRemove,
 								onCommit={(label) => onChange(row.id, { label })}
 							/>
 						)}
+						{!income && (
+							<p className={`text-caption text-muted tabular-nums ${linked ? "" : "mt-1"}`}>
+								{share ? `${t.plan.kinds[row.type]} · ${share}` : t.plan.kinds[row.type]}
+							</p>
+						)}
 						{limit && <p className="text-caption text-muted tabular-nums">{limitText(limit)}</p>}
 						{message && (
 							<p role="alert" className="text-caption text-aka-ink">
@@ -245,54 +287,29 @@ function TableRow({ row, income, draft, share, error, limit, onChange, onRemove,
 						)}
 					</div>
 				</div>
+				{typeAnchor && (
+					// ⚠️ La tabella sta in un `@container`: dove gli dà il contenimento di
+					// layout, una tendina `fixed` lì dentro si posa sul contenitore e non
+					// sulla finestra. Lo strato dei pannelli sta fuori.
+					<InSheetLayer>
+						<ChoiceMenu
+							anchor={typeAnchor}
+							label={t.plan.type}
+							options={PLAN_ITEM_TYPES.map((type) => ({
+								value: type,
+								label: t.plan.kinds[type],
+								icon: <span aria-hidden className={`w-2 h-2 shrink-0 rounded-full ${DOT[type]}`} />,
+							}))}
+							selected={row.type}
+							onSelect={(value) => onChange(row.id, { type: value as PlanType })}
+							onClose={(refocus) => {
+								setTypeAnchor(null);
+								if (refocus) typeAnchor.focus();
+							}}
+						/>
+					</InSheetLayer>
+				)}
 			</th>
-			{!income && (
-				<td className={`${cell} px-2`}>
-					{linked ? (
-						<span className="block truncate text-note text-muted">{t.plan.kinds[row.type]}</span>
-					) : (
-						<>
-							<button
-								type="button"
-								aria-haspopup="listbox"
-								aria-expanded={typeAnchor !== null}
-								aria-label={`${t.plan.type}: ${t.plan.kinds[row.type]}`}
-								onClick={(e) => setTypeAnchor(e.currentTarget)}
-								className="max-w-full h-11 flex items-center gap-1 pl-3 pr-2 rounded-full bg-field ring-border text-note text-foreground cursor-pointer active:bg-selected"
-							>
-								<span className="truncate">{t.plan.kinds[row.type]}</span>
-								{typeAnchor ? (
-									<ChevronUp size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
-								) : (
-									<ChevronDown size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
-								)}
-							</button>
-							{typeAnchor && (
-								// ⚠️ La tabella sta in un `@container`: dove gli dà il contenimento di
-								// layout, una tendina `fixed` lì dentro si posa sul contenitore e non
-								// sulla finestra. Lo strato dei pannelli sta fuori.
-								<InSheetLayer>
-									<ChoiceMenu
-										anchor={typeAnchor}
-										label={t.plan.type}
-										options={PLAN_ITEM_TYPES.map((type) => ({
-											value: type,
-											label: t.plan.kinds[type],
-											icon: <span aria-hidden className={`w-2 h-2 shrink-0 rounded-full ${DOT[type]}`} />,
-										}))}
-										selected={row.type}
-										onSelect={(value) => onChange(row.id, { type: value as PlanType })}
-										onClose={(refocus) => {
-											setTypeAnchor(null);
-											if (refocus) typeAnchor.focus();
-										}}
-									/>
-								</InSheetLayer>
-							)}
-						</>
-					)}
-				</td>
-			)}
 			<td className={`${cell} px-2`}>
 				<PlanAmountCell
 					rowId={row.id}
@@ -303,9 +320,13 @@ function TableRow({ row, income, draft, share, error, limit, onChange, onRemove,
 					onError={setAmountError}
 				/>
 			</td>
-			{!income && (
-				// «Conferma» si allarga fin qui: metà percentuale sotto la pastiglia sembrerebbe un guasto.
-				<td className={`${cell} px-2 text-right text-note text-muted tabular-nums group-has-data-confirming/riga:invisible`}>{share}</td>
+			{said && (
+				// «Conferma» si allarga fin qui: mezza cifra sotto la pastiglia sembrerebbe un guasto.
+				<td className={`${cell} px-2 text-right tabular-nums group-has-data-confirming/riga:invisible`}>
+					<span className={`block text-body whitespace-nowrap ${linked ? "text-foreground" : "text-muted"}`}>{said.amount}</span>
+					{said.note && <span className={`block text-caption ${said.warn ? "text-aka-ink" : "text-muted"}`}>{said.note}</span>}
+					{said.trip && <span className="block text-caption text-muted">{said.trip}</span>}
+				</td>
 			)}
 			<td className={`${cell} pr-3`}>
 				<div className="flex justify-end">

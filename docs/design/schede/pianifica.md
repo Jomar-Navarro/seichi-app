@@ -36,7 +36,8 @@ si vede quanto resterebbe. È il foglio «Budget mensile» usato finora, dentro 
 due frecce («‹ Novembre 2026 ›»). La maiuscola perché sta da solo, come nel calendario e
 nel report. La freccia di destra sporge di 12, come quella indietro a sinistra: è il segno
 disegnato ad allinearsi al margine, non il bersaglio da 44. Sotto il titolo, in
-didascalia: «È una prova: non cambia i movimenti né i budget.»
+didascalia: «È una prova: non cambia i movimenti né i budget.» In un mese cominciato, con un
+piano, la frase continua: «Con il previsto vedi ciò che hai registrato finora, su tutti i conti.»
 
 Sul telefono il mese scende sotto il titolo, in una pastiglia di pietra larga quanto la
 pagina, con le frecce ai due capi. Perché: accanto al titolo «‹» sarebbe uguale alla
@@ -58,6 +59,8 @@ freccia indietro, a pochi centimetri da lei.
 - **Nessuna entrata**: niente cifra né percentuali, e al loro posto «Aggiungi
   un'entrata per vedere come dividerla.» Le parti restano col solo importo: senza
   barra né percentuale, che avrebbero bisogno di una base.
+- **A mese finito**, sotto la cifra, com'è andata: «Ti sono rimasti € 87,00.», o «Hai superato le
+  entrate di € 15,00.» nell'inchiostro aka. La cifra grande resta quella del piano.
 - «Usa come budget» (PR C), un secondario sotto le parti; dove la card si divide in due,
   sotto la cifra.
 
@@ -86,13 +89,14 @@ portata sopra la barra in basso. Dopo, il mese è di nuovo senza piano.
 
 ### La tabella, da 560 di contenuto
 
-- Sopra le colonne, in didascalia: «Entrata» e «Previsto» nel primo gruppo, «Voce»,
-  «Tipo», «Previsto» e «Parte» nel secondo. È una tabella vera (`<table>`, `th scope`), e
+- Sopra le colonne, in didascalia: «Entrata» o «Voce», «Previsto» e, in un mese cominciato,
+  «Effettivo» («Effettivo finora» se non è finito). È una tabella vera (`<table>`, `th scope`), e
   il cestino ha la sua intestazione nascosta. «Previsto» sta sopra le cifre, non sopra il
-  bordo del campo. La colonna «Effettivo» arriva con la PR D, a destra di «Previsto».
-- Tipo, importo, parte e cestino hanno una larghezza fissa; il nome prende il resto e si
-  accorcia, l'importo mai. Nelle entrate il cestino prende anche il posto della parte: i due
-  «Previsto» stanno in colonna.
+  bordo del campo.
+- **Il tipo e la parte stanno sotto il nome** («Spesa · 14%»), in ogni mese (PR D): cinque colonne
+  in 575 non ci stanno. Il tipo di una riga libera si cambia dal suo punto, che è un bottone.
+- Importo, effettivo e cestino hanno una larghezza fissa; il nome prende il resto e si
+  accorcia, l'importo mai.
 - **L'importo si scrive nella riga**, come il limite globale (`GlobalBudgetSection`):
   campo a 16, allineato a destra, `inputMode` della valuta. A riposo ha i centesimi; col
   fuoco è il numero da scrivere, già selezionato. Si salva lasciando il
@@ -101,7 +105,12 @@ portata sopra la barra in basso. Dopo, il mese è di nuovo senza piano.
   torna al valore salvato: mai una cella che mostra ciò che non c'è.
 - **Togliere** una riga: due tocchi, come per le ricevute (`AttachmentPicker`). Il
   primo trasforma il cestino in «Conferma», pastiglia piena d'aka con `--on-accent`; il
-  secondo, passato `ARM_MS`, toglie. Intanto la parte si nasconde: la pastiglia le sta sopra.
+  secondo, passato `ARM_MS`, toglie. Intanto l'effettivo si nasconde: la pastiglia gli sta sopra.
+- **L'effettivo si legge, non si scrive**: la cifra e sotto, in didascalia, la distanza dal previsto
+  («restano € 92,60», «€ 32,75 in più») e «di cui viaggio € 20,00». Una riga libera ha «—» e «senza
+  categoria».
+- **«Fuori dal piano»**, dopo le voci: i movimenti di categorie che il piano non ha, coi loro nomi.
+  Ciò che è rientrato da una vendita ha una riga sua. Il totale li comprende.
 - **Aggiungere** apre la scelta in una tendina (`ChoiceMenu`).
 - **Una voce collegata a una spesa con un limite** lo dice sotto il nome: «Limite attuale
   € 250,00» (PR C, insieme a «Usa come budget» che lo cambierebbe).
@@ -112,6 +121,8 @@ portata sopra la barra in basso. Dopo, il mese è di nuovo senza piano.
 
 - Una riga è una `ShareRow` senza barra: icona, nome e importo neutro; sotto, il tipo a
   sinistra e la parte a destra. Un'entrata non ha la seconda riga. Tutta la riga si tocca.
+- **In un mese cominciato** la cifra è l'effettivo, con la barra sul previsto; sotto, «Previsto
+  € 280,00» e la distanza. Il pannello ha «Effettivo finora € 187,40, di cui viaggio € 64,00».
 - **Un tocco apre il pannello** (`BottomSheetShell` v2), col nome della voce e sotto il
   tipo. «Importo previsto» ha il fuoco. Una riga libera ha prima «Nome» e «Tipo».
 - **Sotto il campo la frase viva**: «Ti resterebbero € 575,00.», con la cifra in testo
@@ -134,7 +145,8 @@ budget mensili»). Sul telefono quelle righe vanno a capo invece di troncarsi. I
 non c'è ancora: niente vetro vuoto. Un piano rimasto senza righe è un mese senza piano.
 
 **Una lettura fallita** è `LoadError` con «Riprova», mai il mese senza piano: inviterebbe
-a rifare un piano che esiste (#124).
+a rifare un piano che esiste (#124). Se mancano solo i movimenti il piano resta, senza effettivo, e
+sopra lo dice un `LoadError`.
 
 ## 4. Le larghezze
 
@@ -167,6 +179,12 @@ La forma della riga dipende dalla larghezza del **contenuto**, non dello schermo
   «Ti resterebbero») sommano a 100: resto maggiore, o tre «33%» sembrano un errore.
 - Con più voci che entrate le parti si dicono sul totale delle voci, e sommano a 100
   da sole.
+- **L'effettivo** (`lib/plan-actuals.ts`) è la somma dei movimenti del mese per categoria e tipo, su
+  tutti i conti, con la finestra di Analisi (`periodWindow()`): le cifre sono le stesse. I
+  trasferimenti non ci sono, un disinvestimento si toglie dal suo investimento, la mia parte di un
+  viaggio c'è.
+- **La distanza è un avviso** (aka) solo se una spesa o un abbonamento supera il previsto, o se a mese
+  finito è entrato meno. Nel mese in corso, finché non si muove niente, non c'è.
 - Una riga a zero è ammessa («Regali € 0,00» è un promemoria): conta zero, ha «0%».
 
 ## 6. Le parole
@@ -182,12 +200,16 @@ La forma della riga dipende dalla larghezza del **contenuto**, non dello schermo
 | sotto la cifra, oltre | Qui sotto, le parti sono sul totale delle voci, non sulle entrate. | Below, the shares are of your items' total, not of your income. |
 | nessuna entrata | Aggiungi un'entrata per vedere come dividerla. | Add your income to see how to split it. |
 | i due gruppi | Entrate · Come le dividi | Income · How you split it |
-| le colonne | Entrata · Voce · Tipo · Previsto · Parte | Income · Item · Type · Planned · Share |
+| le colonne | Entrata · Voce · Previsto · Effettivo · Effettivo finora | Income · Item · Planned · Actual · Actual so far |
 | il totale | In tutto | Total |
 | aggiungere | Aggiungi un'entrata · Aggiungi una voce · Scrivi un nome | Add income · Add an item · Type a name |
 | il pannello | Importo previsto · Nome · Tipo · Salva nel piano · Aggiungi al piano | Planned amount · Name · Type · Save to the plan · Add to the plan |
 | la frase viva | Ti resterebbero {amount}. · Superi le entrate di {amount}. | You'd have {amount} left. · You're over your income by {amount}. |
 | il limite | Limite attuale {amount} | Current limit {amount} |
+| la distanza | {amount} in più · {amount} in meno · restano {amount} · mancano {amount} | {amount} more · {amount} less · {amount} left · {amount} to go |
+| l'effettivo, il resto | di cui viaggio {amount} · senza categoria · Fuori dal piano · Previsto {amount} | nel dizionario, `plan.ofWhichTrip` e seguenti |
+| a mese finito | Ti sono rimasti {amount}. · Hai superato le entrate di {amount}. | You had {amount} left. · You went over your income by {amount}. |
+| movimenti non letti | Non è stato possibile leggere i movimenti: per ora vedi solo il previsto. | `plan.actualsError` |
 | non salvato | Non salvato: è tornato l'importo di prima. Riprova. | Not saved: the previous amount is back. Try again. |
 | non salvato, nome o tipo | Non salvato: la riga è tornata com'era. Riprova. | Not saved: the row is back as it was. Try again. |
 | togliere | Togli dal piano · Conferma; per lo screen reader Togli {nome} dal piano | Remove from the plan · Confirm; Remove {name} from the plan |
