@@ -944,6 +944,12 @@ export const it = {
 		savedAnnounce: "Piano salvato.",
 		removedAnnounce: "Tolto dal piano.",
 		copiedAnnounce: "Piano copiato.",
+		/** «Svuota il piano»: la domanda, e sotto ciò che resta. */
+		clear: "Svuota il piano",
+		clearQuestion: "Togliere tutte le righe di {month}?",
+		clearNote: "I tuoi budget e i movimenti non cambiano.",
+		clearedAnnounce: "Piano svuotato.",
+		clearFailed: "Non svuotato: il piano è tornato com'era. Riprova.",
 		/** Le intestazioni della tabella. */
 		colIncome: "Entrata",
 		colItem: "Voce",

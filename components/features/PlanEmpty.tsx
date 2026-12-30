@@ -47,7 +47,7 @@ export default function PlanEmpty({ month, previous, onStart, fillRow }: PlanEmp
 	}
 
 	return (
-		<section className="mt-8 flex flex-col gap-1 xl:max-w-2xl">
+		<section data-plan-empty className="mt-8 flex flex-col gap-1 xl:max-w-2xl">
 			<h2 className="text-section text-foreground">{fill(t.plan.emptyTitle, { month: capitalize(name(month)) })}</h2>
 			<p className="text-note text-muted">{t.plan.emptyText}</p>
 			<StoneGroup className="mt-3">

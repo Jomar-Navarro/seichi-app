@@ -144,6 +144,36 @@ export async function removePlanRow(month: string, id: string): Promise<Result> 
 	return error ? fail(error) : done();
 }
 
+/** Quanti id stanno in una richiesta: viaggiano nell'indirizzo, che oltre i 215 circa si rifiuta. */
+const CLEAR_CHUNK = 200;
+
+/**
+ * «Svuota il piano»: toglie le righe che chi ha confermato aveva davanti, non «tutte quelle del
+ * mese». ⚠️ Caduta la rete, Next ripete la richiesta anche ore dopo: se intanto il piano è stato
+ * rifatto altrove, quelle righe non le ha viste nessuno di qua, e restano (#373).
+ */
+export async function clearPlan(monthValue: string, ids: string[]): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const fail = (error: Cause) => ({ error: genericError("pianifica: svuotamento", error ?? "nessun dato", t) });
+	const month = planMonth(monthValue);
+	if (!month || !Array.isArray(ids) || !ids.every(isUuid)) return fail("richiesta non valida");
+
+	const plan = await findPlan(supabase, user.id, month);
+	if (plan.error) return fail(plan.error);
+	if (!plan.data) return done();
+	for (let i = 0; i < ids.length; i += CLEAR_CHUNK) {
+		const { error } = await supabase
+			.from("budget_plan_rows")
+			.delete()
+			.eq("user_id", user.id)
+			.eq("plan_id", plan.data.id)
+			.in("id", ids.slice(i, i + CLEAR_CHUNK));
+		if (error) return fail(error);
+	}
+	return done();
+}
+
 /** L'id di una riga copiata dipende da dove va e da dove viene: copiare due volte non raddoppia. */
 function copyId(planId: string, rowId: string): string {
 	const h = createHash("sha256").update(`${planId}:${rowId}`).digest("hex");

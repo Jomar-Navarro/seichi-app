@@ -2,18 +2,21 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
-import { removePlanRow, savePlanRow } from "@/app/(main)/pianifica/actions";
+import { clearPlan, removePlanRow, savePlanRow } from "@/app/(main)/pianifica/actions";
 import type { MonthPlan, PlanCategory } from "@/app/(main)/pianifica/plan-data";
 import { useI18n } from "./I18nProvider";
 import PlanAddSheet from "./PlanAddSheet";
 import PlanBudgetSheet from "./PlanBudgetSheet";
+import PlanClear from "./PlanClear";
 import PlanEmpty from "./PlanEmpty";
 import PlanFillRow, { PlanFillOutcome, usePlanFill } from "./PlanFillRow";
 import PlanGroup from "./PlanGroup";
 import PlanResult from "./PlanResult";
-import PlanRowSheet from "./PlanRowSheet";
+import PlanRowSheet, { PlanError } from "./PlanRowSheet";
 import PlanTable from "./PlanTable";
 import { useClientToday } from "./useClientNow";
+import { announce } from "@/components/UI/Announcer";
+import { focusAfter } from "@/components/UI/focus-after";
 import { StoneGroup } from "@/components/UI/Surface";
 import { logClientError } from "@/lib/client-errors";
 import { fill, formatDate } from "@/lib/i18n/format";
@@ -21,7 +24,7 @@ import { planSummary, withRow, type PlanRow, type PlanSide } from "@/lib/plan";
 import { newUuid } from "@/lib/uuid";
 
 type Sheet = { kind: "row"; row: PlanRow } | { kind: "add"; side: PlanSide } | { kind: "budget" };
-type Change = { row: PlanRow } | { remove: string };
+type Change = { row: PlanRow } | { remove: string[] };
 type Patch = Partial<Pick<PlanRow, "label" | "type" | "amount">>;
 
 /**
@@ -38,12 +41,14 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 	const [sheet, setSheet] = useState<Sheet | null>(null);
 	// Le righe come saranno: il risultato non aspetta il server.
 	const [shown, apply] = useOptimistic(rows, (all: PlanRow[], change: Change) =>
-		"row" in change ? withRow(all, change.row) : all.filter((r) => r.id !== change.remove),
+		"row" in change ? withRow(all, change.row) : all.filter((r) => !change.remove.includes(r.id)),
 	);
 	// Le righe libere nate nella tabella e non ancora salvate.
-	const [drafts, setDrafts] = useState<PlanRow[]>([]);
+	const [savedDrafts, setDrafts] = useState<PlanRow[]>([]);
+	const [drafts, hideDrafts] = useOptimistic(savedDrafts, (all: PlanRow[], ids: string[]) => all.filter((d) => !ids.includes(d.id)));
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [addErrors, setAddErrors] = useState<Partial<Record<PlanSide, string>>>({});
+	const [clearFailed, setClearFailed] = useState(false);
 	/** Il campo da prendere appena la sua riga compare. */
 	const wanted = useRef<string | null>(null);
 	const close = () => setSheet(null);
@@ -52,11 +57,13 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 
 	useEffect(() => {
 		if (!wanted.current) return;
-		const field = document.querySelector<HTMLInputElement>(wanted.current);
+		const field = document.querySelector<HTMLElement>(wanted.current);
 		if (!field) return;
 		wanted.current = null;
 		field.focus();
-		field.select();
+		if (field instanceof HTMLInputElement) field.select();
+		// Un comando in fondo alla pagina: la frase che gli sta sotto non finisca dietro la barra.
+		else field.scrollIntoView({ block: "center" });
 	});
 
 	function setRowError(id: string, message: string | null) {
@@ -116,7 +123,7 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 		setRowError(id, null);
 		if (!shown.some((r) => r.id === id)) return;
 		startTransition(async () => {
-			apply({ remove: id });
+			apply({ remove: [id] });
 			try {
 				const result = await removePlanRow(month, id);
 				if (result.error) setRowError(id, result.error);
@@ -124,6 +131,37 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 				unstable_rethrow(e);
 				logClientError("[pianifica] rimozione", e);
 				setRowError(id, t.common.genericError);
+			}
+		});
+	}
+
+	/** «Svuota il piano», confermato. Se il server rifiuta, le righe tornano da sole. */
+	function clear() {
+		const ids = [...new Set([...rows, ...shown, ...drafts].map((r) => r.id))];
+		filling.forget();
+		setClearFailed(false);
+		startTransition(async () => {
+			apply({ remove: ids });
+			hideDrafts(ids);
+			const failed = () => {
+				setClearFailed(true);
+				// Il comando a fuoco era del mese vuoto, che se ne va. Chi ha già aperto altro resta lì.
+				if (document.activeElement?.closest("[data-plan-empty]")) wanted.current = "[data-plan-clear] button";
+			};
+			try {
+				const result = await clearPlan(month, ids);
+				if (result.error) return failed();
+				announce(t.plan.clearedAnnounce);
+				startTransition(() => {
+					setDrafts((all) => all.filter((d) => !ids.includes(d.id)));
+					// O la prossima riga comparirebbe sotto un errore di quelle tolte.
+					setErrors({});
+					setAddErrors({});
+				});
+			} catch (e) {
+				unstable_rethrow(e);
+				logClientError("[pianifica] svuotamento", e);
+				failed();
 			}
 		});
 	}
@@ -224,7 +262,15 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 						<div className="flex flex-col gap-2">
 							<StoneGroup>
 								<PlanFillRow subtitle={t.plan.fillNote} busy={filling.busy} onClick={() => void filling.run()} />
+								{shown.length > 0 && (
+									<PlanClear
+										month={month}
+										disabled={filling.busy}
+										onClear={() => focusAfter(clear, () => document.querySelector<HTMLElement>("[data-plan-empty] button"))}
+									/>
+								)}
 							</StoneGroup>
+							{clearFailed && <PlanError>{t.plan.clearFailed}</PlanError>}
 							<PlanFillOutcome outcome={filling.outcome} />
 						</div>
 					</div>
