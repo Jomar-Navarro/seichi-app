@@ -12,6 +12,7 @@ import {
 import { fill } from "@/lib/i18n/format";
 import { genericError, logServerError } from "@/lib/errors";
 import { consumeRateLimit, rateLimitMessage } from "@/lib/rate-limit";
+import { isUuid } from "@/lib/accounts";
 import type { Attachment } from "@/types";
 
 /**
@@ -172,10 +173,12 @@ export async function uploadAttachment(
 	const { supabase, user, t, locale } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
+	// Scelto dal client, uno per foto: la stessa richiesta mandata due volte non fa due ricevute (#366).
+	const id = String(formData.get("id") ?? "");
 	const transactionId = String(formData.get("transactionId") ?? "");
 	const file = formData.get("file");
 
-	if (!transactionId) return { error: t.common.genericError };
+	if (!isUuid(id) || !transactionId) return { error: t.common.genericError };
 	if (!(file instanceof File) || file.size === 0) {
 		return { error: t.errors.noFileSelected };
 	}
@@ -234,19 +237,22 @@ export async function uploadAttachment(
 		return { error: t.common.genericError };
 	}
 
-	const { data: row, error: insertError } = await supabase
+	const columns = "id, transaction_id, storage_path, mime_type, size_bytes, created_at";
+	const inserted = await supabase
 		.from("attachments")
 		.insert({
+			id,
 			user_id: user.id,
 			transaction_id: transactionId,
 			storage_path: path,
 			mime_type: file.type,
 			size_bytes: file.size,
 		})
-		.select("id, transaction_id, storage_path, mime_type, size_bytes, created_at")
+		.select(columns)
 		.single();
+	let row = inserted.data;
 
-	if (insertError) {
+	if (inserted.error) {
 		/*
 		 * ⚠️ Compensazione: il file è già nel bucket, ma la riga che lo indica non
 		 * esiste. Lasciarlo significherebbe un file che nessuna schermata può più
@@ -256,7 +262,22 @@ export async function uploadAttachment(
 		 * Stesso gesto che `uploadAvatar` fa nel proprio ramo di errore.
 		 */
 		await supabase.storage.from(RECEIPT_BUCKET).remove([path]);
-		logServerError("[attachments] insert:", insertError.message);
+
+		// L'id c'è già: la prima volta era arrivata, e si è persa la risposta (#366).
+		// Il file di troppo è quello appena tolto, e si restituisce la ricevuta di allora.
+		if (inserted.error.code === "23505") {
+			const first = await supabase
+				.from("attachments")
+				.select(columns)
+				.eq("id", id)
+				.eq("user_id", user.id)
+				.eq("transaction_id", transactionId)
+				.maybeSingle();
+			row = first.data;
+		}
+	}
+	if (!row) {
+		logServerError("[attachments] insert:", inserted.error?.message);
 		// Il caso tipico è una transazione che non è (più) dell'utente: la FK
 		// composita della 20260818 la rifiuta, ed è esattamente ciò che deve fare.
 		return { error: t.attachments.errors.notSaved };
@@ -264,7 +285,7 @@ export async function uploadAttachment(
 
 	const { data: signed } = await supabase.storage
 		.from(RECEIPT_BUCKET)
-		.createSignedUrl(path, SIGNED_URL_TTL);
+		.createSignedUrl(row.storage_path, SIGNED_URL_TTL);
 
 	revalidatePath("/", "layout");
 	return { data: { ...row, url: signed?.signedUrl ?? null } };

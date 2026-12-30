@@ -21,6 +21,7 @@ import { useDialog } from "@/components/UI/useDialog";
 import { fill, plural } from "@/lib/i18n/format";
 import type { Attachment } from "@/types";
 import { logClientError } from "@/lib/client-errors";
+import { newUuid } from "@/lib/uuid";
 
 /**
  * Riduce una foto prima di caricarla.
@@ -70,8 +71,20 @@ async function downscale(file: File): Promise<File> {
 	}
 }
 
-/** Una ricevuta scelta ma non ancora caricata: esiste solo nel browser. */
-type Pendente = { key: string; file: File; preview: string };
+/**
+ * Una ricevuta scelta ma non ancora caricata: esiste solo nel browser. L'`id` è quello con cui
+ * nascerà: riprovata dopo una risposta persa, resta una (#366).
+ */
+type Pendente = { id: string; file: File; preview: string };
+
+/** Ciò che `uploadAttachment` si aspetta. */
+function uploadForm(id: string, transactionId: string, file: File) {
+	const form = new FormData();
+	form.set("id", id);
+	form.set("transactionId", transactionId);
+	form.set("file", file);
+	return form;
+}
 
 /**
  * Ciò che il form può chiedere al picker.
@@ -94,25 +107,6 @@ type Pendente = { key: string; file: File; preview: string };
 export type AttachmentPickerHandle = {
 	uploadPending: (transactionId: string) => Promise<string | null>;
 };
-
-/**
- * Una chiave locale per l'elenco delle foto in attesa.
- *
- * ⚠️ **NON `crypto.randomUUID()` da solo**, ed è un difetto vero costato una
- * riscrittura: quell'API esiste solo in **contesto sicuro**. Su `localhost` c'è,
- * su `http://192.168.1.224:3000` — l'IP di LAN che `next.config.ts` autorizza
- * apposta per provare l'app dal telefono — **è `undefined`**.
- *
- * Il sintomo era muto: `pick()` sollevava, il file non veniva aggiunto e non
- * compariva alcun errore. Invisibile al driver, che gira su `localhost`, e
- * visibile solo sul dispositivo su cui l'app si usa davvero.
- *
- * La chiave serve solo a React per distinguere le righe di un elenco che vive
- * qualche secondo: `Math.random()` basta, e non ha requisiti di contesto.
- */
-function chiaveLocale(): string {
-	return globalThis.crypto?.randomUUID?.() ?? `p-${Date.now()}-${Math.random()}`;
-}
 
 /**
  * Le ricevute di un movimento: elenco, aggiunta, rimozione.
@@ -285,7 +279,7 @@ export default function AttachmentPicker({
 	useImperativeHandle(
 		ref,
 		() => ({
-			async uploadPending(id: string) {
+			async uploadPending(movementId: string) {
 				const coda = pendentiRef.current;
 				if (coda.length === 0) return null;
 
@@ -294,9 +288,6 @@ export default function AttachmentPicker({
 				const rimasti: Pendente[] = [];
 
 				for (const p of coda) {
-					const form = new FormData();
-					form.set("transactionId", id);
-					form.set("file", p.file);
 					/*
 					 * ⚠️ Il `try` è per OGNI ricevuta (#122). Senza, un'azione che
 					 * SOLLEVA invece di restituire `{ error }` — un corpo oltre
@@ -307,7 +298,7 @@ export default function AttachmentPicker({
 					 * ricordare che il movimento esisteva.
 					 */
 					try {
-						const res = await uploadAttachment(form);
+						const res = await uploadAttachment(uploadForm(p.id, movementId, p.file));
 						if ("error" in res) {
 							primoErrore ??= res.error;
 							rimasti.push(p);
@@ -347,7 +338,7 @@ export default function AttachmentPicker({
 				aggiornaPendenti([
 					...pendenti,
 					{
-						key: chiaveLocale(),
+						id: newUuid(),
 						file: shrunk,
 						preview: URL.createObjectURL(shrunk),
 					},
@@ -355,11 +346,7 @@ export default function AttachmentPicker({
 				return;
 			}
 
-			const form = new FormData();
-			form.set("transactionId", transactionId);
-			form.set("file", shrunk);
-
-			const res = await uploadAttachment(form);
+			const res = await uploadAttachment(uploadForm(newUuid(), transactionId, shrunk));
 			if ("error" in res) {
 				setError(res.error);
 				return;
@@ -376,7 +363,7 @@ export default function AttachmentPicker({
 			 * fa niente e non dice niente è il peggior modo di fallire — l'utente
 			 * conclude che la funzione non esiste.
 			 *
-			 * La causa vera è stata corretta (vedi `chiaveLocale`), ma il `catch`
+			 * La causa vera è stata corretta (`newUuid()`), ma il `catch`
 			 * resta: qualunque altra cosa vada storta qui deve DIRLO.
 			 */
 			logClientError("[attachments] scelta file:", e);
@@ -420,10 +407,10 @@ export default function AttachmentPicker({
 	}
 
 	/** Scarta una foto non ancora caricata: nessun server, solo memoria. */
-	function scarta(key: string) {
-		const p = pendenti.find((x) => x.key === key);
+	function scarta(id: string) {
+		const p = pendenti.find((x) => x.id === id);
 		if (p) URL.revokeObjectURL(p.preview);
-		aggiornaPendenti(pendenti.filter((x) => x.key !== key));
+		aggiornaPendenti(pendenti.filter((x) => x.id !== id));
 		setConfirming(null);
 	}
 
@@ -507,12 +494,12 @@ export default function AttachmentPicker({
 					*/}
 					{pendenti.map((p) => (
 						<Thumb
-							key={p.key}
-							confirming={confirming === p.key}
+							key={p.id}
+							confirming={confirming === p.id}
 							onOpen={() => setZoomed({ url: p.preview })}
-							onAsk={() => setConfirming(p.key)}
-							onRemove={() => scarta(p.key)}
-							onRemoveBlur={() => setConfirming((c) => (c === p.key ? null : c))}
+							onAsk={() => setConfirming(p.id)}
+							onRemove={() => scarta(p.id)}
+							onRemoveBlur={() => setConfirming((c) => (c === p.id ? null : c))}
 						>
 							{/*
 								⚠️ `<img>` e non `next/image`: la sorgente è un `blob:` locale,
