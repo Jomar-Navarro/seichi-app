@@ -56,6 +56,10 @@ describe("sideActual", () => {
 		expect(side.total).toBe(245.9);
 		expect(side.outside).toEqual({ amount: 58.5, categories: ["salute", null] });
 	});
+	it("fuori dal piano il più grande viene per primo", () => {
+		const some = planActuals([move("spesa", null, 3), move("spesa", "a", 7), move("spesa", "b", 5)]);
+		expect(sideActual(some, "voci", [], false).outside?.categories).toEqual(["a", "b", null]);
+	});
 	it("le entrate non si mescolano con le voci", () => {
 		expect(sideActual(actuals, "soldi", rows, false)).toMatchObject({ total: 1850, outside: null });
 	});

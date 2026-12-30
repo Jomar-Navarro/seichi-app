@@ -59,7 +59,8 @@ export interface SideActual {
 
 export function sideActual(actuals: readonly PlanActual[], side: PlanSide, rows: readonly PlanRow[], finished: boolean): SideActual {
 	const entries = actuals.filter((a) => (a.type === "entrata") === (side === "soldi") && a.amount !== 0);
-	const outside = entries.filter((a) => !rows.some((r) => isOf(a, r)));
+	// Il più grande per primo: le righe arrivano in ordine di id, che è casuale.
+	const outside = entries.filter((a) => !rows.some((r) => isOf(a, r))).sort((a, b) => b.amount - a.amount);
 	const sum = (list: readonly PlanActual[]) => alCentesimo(list.reduce((total, a) => total + a.amount, 0));
 	return {
 		entries,
