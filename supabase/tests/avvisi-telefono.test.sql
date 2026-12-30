@@ -4,7 +4,7 @@
 -- Storia: docs/storia/issue-167-notifiche-telefono.md.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(45);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -90,7 +90,7 @@ insert into public.recurring_rules (id, user_id, amount, type, category_id, freq
 	('00000000-0000-4000-e000-000000000001', '00000000-0000-4000-a000-000000000001', 30, 'abbonamento', '00000000-0000-4000-c000-000000000001', 'mensile', '2027-01-05', '2027-01-05', '00000000-0000-4000-b000-000000000001'),
 	('00000000-0000-4000-e000-000000000002', '00000000-0000-4000-a000-000000000002', 10, 'abbonamento', '00000000-0000-4000-c000-000000000002', 'mensile', '2027-01-05', '2027-01-05', '00000000-0000-4000-b000-000000000002');
 create function pg_temp.queued(p_sub text) returns bigint language sql as $$
-	select count(*) from public.push_deliveries where subscription_id = ('00000000-0000-4000-d000-00000000000' || p_sub)::uuid;
+	select count(*) from public.push_deliveries where user_id = ('00000000-0000-4000-a000-00000000000' || p_sub)::uuid;
 $$;
 
 select public.send_due_pushes('2027-01-03 23:59+00');
@@ -110,13 +110,17 @@ select is(pg_temp.queued('1'), 1::bigint, 'alle 9 di Roma parte quello di Roma')
 select results_eq(
 	$$ select convert_from(q.body, 'utf8')::jsonb - 'id' - 'subscription', q.headers ->> 'authorization', q.url
 	     from net.http_request_queue q join public.push_deliveries d on d.request_id = q.id
-	    where d.subscription_id = '00000000-0000-4000-d000-000000000001' $$,
+	    where d.user_id = '00000000-0000-4000-a000-000000000001' $$,
 	$$ values ('{"kind": "renewal", "language": "en", "ttl": 43200, "payload": {"name": "Palestra", "frequency": "mensile"}}'::jsonb, 'Bearer segreto-di-prova'::text, 'https://seichi.test/api/cron/avvisi'::text) $$,
 	'la route riceve nome, cadenza, lingua e quanto vale. Mai l''importo'
 );
 
 select public.send_due_pushes('2027-01-04 08:15+00');
 select is(pg_temp.queued('1'), 1::bigint, 'il giro dopo non lo ripete');
+delete from public.push_subscriptions where id = '00000000-0000-4000-d000-000000000001';
+select pg_temp.sub('00000000-0000-4000-d000-000000000001', '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-9000-000000000001', 'https://fcm.googleapis.com/fcm/send/uno', 'Europe/Rome');
+select public.send_due_pushes('2027-01-04 09:00+00');
+select is(pg_temp.queued('1'), 1::bigint, 'e nemmeno chi spegne e riaccende');
 
 -- Dopo le 21 non si comincia: un'iscrizione nuova, e il gemello alle 20:59.
 insert into public.recurring_rules (user_id, amount, type, category_id, frequency, start_date, next_run, account_id) values
@@ -142,8 +146,8 @@ create function pg_temp.fresh() returns void language sql as $$
 	delete from public.push_deliveries;
 	select pg_temp.sub('00000000-0000-4000-d000-000000000001', '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-9000-000000000001', 'https://fcm.googleapis.com/fcm/send/uno', 'Europe/Rome')
 	 where not exists (select 1 from public.push_subscriptions where id = '00000000-0000-4000-d000-000000000001');
-	insert into public.push_deliveries (subscription_id, kind, payload, dedup_key, created_at, expires_at, attempts, attempted_at, request_id)
-	values ('00000000-0000-4000-d000-000000000001', 'renewal', '{}', 'prova', '2027-05-01 08:00+00', '2027-05-01 19:00+00', 1, '2027-05-01 08:00+00', -1);
+	insert into public.push_deliveries (user_id, endpoint, kind, payload, dedup_key, created_at, expires_at, attempts, attempted_at, request_id)
+	values ('00000000-0000-4000-a000-000000000001', 'https://fcm.googleapis.com/fcm/send/uno', 'renewal', '{}', 'prova', '2027-05-01 08:00+00', '2027-05-01 19:00+00', 1, '2027-05-01 08:00+00', -1);
 	delete from net._http_response where id = -1;
 $$;
 create function pg_temp.answer(p_status integer, p_content text) returns void language sql as $$
@@ -156,7 +160,7 @@ select is((select status from public.push_deliveries), 'sent', 'consegnato');
 select pg_temp.fresh();
 select pg_temp.answer(404, '<html>non c''è</html>');
 select is((select attempts from public.push_deliveries), 2, 'una route che manca si ritenta');
-select is((select count(*) from public.push_subscriptions where id = '00000000-0000-4000-d000-000000000001'), 1::bigint, 'e non toglie il telefono');
+select is((select gone_at from public.push_subscriptions where id = '00000000-0000-4000-d000-000000000001'), null, 'e non spegne il telefono');
 select pg_temp.fresh();
 select public.send_due_pushes('2027-05-01 08:05+00');
 select is((select attempts from public.push_deliveries), 1, 'senza risposta da cinque minuti si aspetta');
@@ -164,7 +168,11 @@ select public.send_due_pushes('2027-05-01 08:15+00');
 select is((select attempts from public.push_deliveries), 2, 'da un quarto d''ora si ritenta');
 select pg_temp.fresh();
 select pg_temp.answer(200, '{"result": "gone"}');
-select is((select count(*) from public.push_subscriptions where id = '00000000-0000-4000-d000-000000000001'), 0::bigint, 'un telefono che non c''è più si toglie');
+select isnt((select gone_at from public.push_subscriptions where id = '00000000-0000-4000-d000-000000000001'), null, 'un telefono che non c''è più si segna');
+select is((select attempts from public.push_deliveries), 1, 'e non si chiama più');
+select public.send_due_pushes('2027-05-01 19:00+00');
+select is((select count(*) from public.push_deliveries), 0::bigint, 'il suo avviso non è un guasto');
+delete from public.push_subscriptions where id = '00000000-0000-4000-d000-000000000001';
 
 -- ---------------------------------------------------------------------------
 -- Chi se ne accorge

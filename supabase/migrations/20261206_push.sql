@@ -51,6 +51,9 @@ create table if not exists public.push_subscriptions (
 	auth       text        not null,
 	time_zone  text        not null,
 	renewals   boolean     not null default true,
+	-- Il servizio non la riconosce più. ⚠️ Si segna e non si toglie: il browser la ridarebbe uguale, e
+	-- l'interruttore riacceso non riceverebbe niente. La toglie `savePushDevice()`, che ne chiede una nuova.
+	gone_at    timestamptz,
 	created_at timestamptz not null default now(),
 	constraint push_subscriptions_pkey primary key (id),
 	constraint push_subscriptions_device_key unique (user_id, endpoint),
@@ -90,9 +93,12 @@ create policy push_subscriptions_delete_own on public.push_subscriptions
 -- 2. La coda, che è anche la prova che un avviso è già partito
 -- ----------------------------------------------------------------------------
 create table if not exists public.push_deliveries (
-	id              uuid        not null default gen_random_uuid(),
-	subscription_id uuid        not null references public.push_subscriptions (id) on delete cascade,
-	kind            text        not null,
+	id           uuid        not null default gen_random_uuid(),
+	-- Il dispositivo, e non la sua iscrizione: chi spegne e riaccende, o esce e rientra, ne ha una
+	-- nuova, e con quella riceverebbe da capo l'avviso di stamattina.
+	user_id      uuid        not null references auth.users (id) on delete cascade,
+	endpoint     text        not null,
+	kind         text        not null,
 	-- Fatti, non frasi: la frase la scrive la route, nella lingua dell'utente.
 	payload         jsonb       not null,
 	dedup_key       text        not null,
@@ -107,7 +113,7 @@ create table if not exists public.push_deliveries (
 	-- vale per i nostri tentativi e per quelli del servizio del telefono, a telefono spento.
 	expires_at      timestamptz not null,
 	constraint push_deliveries_pkey primary key (id),
-	constraint push_deliveries_once_key unique (subscription_id, dedup_key),
+	constraint push_deliveries_once_key unique (user_id, endpoint, dedup_key),
 	constraint push_deliveries_kind_check check (kind in ('renewal')),
 	constraint push_deliveries_status_check check (status in ('pending', 'sent', 'failed'))
 );
@@ -141,10 +147,11 @@ begin
 	 );
 
 	-- «gone» lo dice la route, dopo averlo saputo dal servizio del telefono: il telefono non c'è
-	-- più. ⚠️ Mai dal codice HTTP: un 404 è anche una route che manca, e cancellerebbe tutti.
-	delete from public.push_subscriptions s
-	 using public.push_deliveries d, net._http_response r
-	 where d.subscription_id = s.id and d.status = 'pending' and r.id = d.request_id
+	-- più. ⚠️ Mai dal codice HTTP: un 404 è anche una route che manca, e spegnerebbe tutti.
+	update public.push_subscriptions s
+	   set gone_at = p_now
+	  from public.push_deliveries d, net._http_response r
+	 where d.user_id = s.user_id and d.endpoint = s.endpoint and d.status = 'pending' and r.id = d.request_id
 	   and r.status_code = 200 and pg_input_is_valid(r.content, 'jsonb')
 	   and r.content::jsonb ->> 'result' = 'gone';
 
@@ -171,8 +178,8 @@ begin
 	-- recuperare un guasto.
 	-- Il nome è quello della campanella (`generate_notifications()`), e l'importo non c'è: lo
 	-- schermo bloccato lo legge chiunque.
-	insert into public.push_deliveries (subscription_id, kind, payload, dedup_key, created_at, expires_at)
-	select s.id, 'renewal',
+	insert into public.push_deliveries (user_id, endpoint, kind, payload, dedup_key, created_at, expires_at)
+	select s.user_id, s.endpoint, 'renewal',
 	       jsonb_build_object('name', c.name, 'frequency', r.frequency),
 	       'renewal:' || r.id::text || ':' || r.next_run::text,
 	       p_now, (l.local_now::date + time '21:00') at time zone s.time_zone
@@ -180,12 +187,19 @@ begin
 	 cross join lateral (select p_now at time zone s.time_zone as local_now) l
 	  join public.recurring_rules r on r.user_id = s.user_id
 	  left join public.categories c on c.id = r.category_id and c.user_id = r.user_id
-	 where s.renewals and r.active and r.type = 'abbonamento'
+	 where s.renewals and s.gone_at is null and r.active and r.type = 'abbonamento'
 	   and r.next_run = l.local_now::date + 1
 	   and (r.end_date is null or r.end_date >= r.next_run)
 	   and l.local_now::time >= time '09:00' and l.local_now::time < time '21:00'
-	on conflict (subscription_id, dedup_key) do nothing;
+	on conflict (user_id, endpoint, dedup_key) do nothing;
 
+	-- Senza un dispositivo che lo aspetti un avviso non è perso: non serve più.
+	delete from public.push_deliveries d
+	 where d.status = 'pending' and d.request_id is null and d.expires_at <= p_now
+	   and not exists (
+		select 1 from public.push_subscriptions s
+		 where s.user_id = d.user_id and s.endpoint = d.endpoint and s.gone_at is null
+	 );
 	update public.push_deliveries
 	   set status = 'failed'
 	 where status = 'pending' and request_id is null and expires_at <= p_now;
@@ -210,7 +224,7 @@ begin
 						timeout_milliseconds := 20000)
 			  from public.push_subscriptions s
 			  left join public.profiles p on p.id = s.user_id
-			 where s.id = d.subscription_id and d.status = 'pending' and d.request_id is null;
+			 where s.user_id = d.user_id and s.endpoint = d.endpoint and s.gone_at is null and d.status = 'pending' and d.request_id is null;
 		end if;
 	end if;
 

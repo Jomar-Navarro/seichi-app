@@ -511,6 +511,7 @@ export type Database = {
 					"attempts": number;
 					"created_at": string;
 					"dedup_key": string;
+					"endpoint": string;
 					"expires_at": string;
 					"id": string;
 					"kind": string;
@@ -518,7 +519,7 @@ export type Database = {
 					"payload": NonNullable<Json>;
 					"request_id": number | null;
 					"status": string;
-					"subscription_id": string;
+					"user_id": string;
 				};
 				ComputedFields: never;
 				Insert: {
@@ -526,6 +527,7 @@ export type Database = {
 					"attempts"?: number;
 					"created_at": string;
 					"dedup_key": string;
+					"endpoint": string;
 					"expires_at": string;
 					"id"?: string;
 					"kind": string;
@@ -533,13 +535,14 @@ export type Database = {
 					"payload": NonNullable<Json>;
 					"request_id"?: number | null;
 					"status"?: string;
-					"subscription_id": string;
+					"user_id": string;
 				};
 				Update: {
 					"attempted_at"?: string | null;
 					"attempts"?: number;
 					"created_at"?: string;
 					"dedup_key"?: string;
+					"endpoint"?: string;
 					"expires_at"?: string;
 					"id"?: string;
 					"kind"?: string;
@@ -547,20 +550,9 @@ export type Database = {
 					"payload"?: NonNullable<Json>;
 					"request_id"?: number | null;
 					"status"?: string;
-					"subscription_id"?: string;
+					"user_id"?: string;
 				};
 				Relationships: [
-					{
-						foreignKeyName: "push_deliveries_subscription_id_fkey";
-						columns: [
-							"subscription_id"
-						];
-						isOneToOne: false;
-						referencedRelation: "push_subscriptions";
-						referencedColumns: [
-							"id"
-						];
-					}
 				];
 			};
 			"push_subscriptions": {
@@ -568,6 +560,7 @@ export type Database = {
 					"auth": string;
 					"created_at": string;
 					"endpoint": string;
+					"gone_at": string | null;
 					"id": string;
 					"p256dh": string;
 					"renewals": boolean;
@@ -580,6 +573,7 @@ export type Database = {
 					"auth": string;
 					"created_at"?: string;
 					"endpoint": string;
+					"gone_at"?: string | null;
 					"id"?: string;
 					"p256dh": string;
 					"renewals"?: boolean;
@@ -591,6 +585,7 @@ export type Database = {
 					"auth"?: string;
 					"created_at"?: string;
 					"endpoint"?: string;
+					"gone_at"?: string | null;
 					"id"?: string;
 					"p256dh"?: string;
 					"renewals"?: boolean;
