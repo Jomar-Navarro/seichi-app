@@ -2,6 +2,7 @@ import {
 	assertLocal,
 	E2E_BASE_URL,
 	E2E_CRON_SECRET,
+	E2E_PUSH_SECRET,
 	E2E_MARKER,
 	E2E_PING_PORT,
 	E2E_PORT,
@@ -20,6 +21,7 @@ import {
 export {
 	assertLocal,
 	E2E_CRON_SECRET,
+	E2E_PUSH_SECRET,
 	E2E_MARKER,
 	E2E_PING_PORT,
 	E2E_PORT,
