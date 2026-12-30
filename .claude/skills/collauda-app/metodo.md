@@ -68,6 +68,10 @@ ricordato, splash) sono nella sezione 5 di `SKILL.md`.
    sull'URL del proxy (le `NEXT_PUBLIC_*` sono inlinizzate).
 4. **Scaricare la pagina fa scattare `visibilitychange: hidden`**: per simulare
    cookie scaduti ad app chiusa, passa da `about:blank` prima di toccarli.
+5. **In produzione ferma `**/api/errori` e stampane il corpo** (`drive.mjs` lo fa).
+   Perché: un 500 finto e un contesto con `serviceWorkers: "block"` sono errori
+   veri per il browser, e Jomar ha ricevuto cinque avvisi di Sentry da un collaudo.
+   Il corpo stampato serve: un errore non provocato dal collaudo è un difetto.
 
 ## Browser e lingua
 

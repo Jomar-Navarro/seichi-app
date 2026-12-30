@@ -156,6 +156,12 @@ const context = await browser.newContext({
 	storageState: STATE_FILE,
 });
 
+// Gli errori che il collaudo provoca non devono diventare avvisi di Sentry (metodo.md, «Guasti»).
+await context.route("**/api/errori", (route) => {
+	errors.push(`mandato a Sentry: ${route.request().postData()}`);
+	return route.fulfill({ status: 204 });
+});
+
 const page = await context.newPage();
 
 page.on("console", (m) => {
