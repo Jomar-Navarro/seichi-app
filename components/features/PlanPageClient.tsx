@@ -52,6 +52,15 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 	/** Il campo da prendere appena la sua riga compare. */
 	const wanted = useRef<string | null>(null);
 	const close = () => setSheet(null);
+	/** Un gesto nuovo: «il piano è tornato com'era» non vale più. */
+	function openSheet(next: Sheet) {
+		setClearFailed(false);
+		setSheet(next);
+	}
+	function runFill() {
+		setClearFailed(false);
+		void filling.run();
+	}
 	const summary = planSummary(shown);
 	const draftIds = new Set(drafts.map((d) => d.id));
 
@@ -78,6 +87,7 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 	function save(row: PlanRow, notSaved = t.plan.notSaved) {
 		const draft = draftIds.has(row.id);
 		const added = !draft && !rows.some((r) => r.id === row.id);
+		setClearFailed(false);
 		setRowError(row.id, null);
 		setAddErrors((all) => ({ ...all, [row.side]: undefined }));
 		startTransition(async () => {
@@ -119,6 +129,7 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 	}
 
 	function remove(id: string) {
+		setClearFailed(false);
 		setDrafts((all) => all.filter((d) => d.id !== id));
 		setRowError(id, null);
 		if (!shown.some((r) => r.id === id)) return;
@@ -203,8 +214,8 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 				totalPercent={totalPercent}
 				addLabel={addLabel}
 				error={addErrors[side]}
-				onOpen={(row) => setSheet({ kind: "row", row })}
-				onAdd={() => setSheet({ kind: "add", side })}
+				onOpen={(row) => openSheet({ kind: "row", row })}
+				onAdd={() => openSheet({ kind: "add", side })}
 				table={
 					<PlanTable
 						title={title}
@@ -234,12 +245,12 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 				<PlanEmpty
 					month={month}
 					previous={previous}
-					onStart={() => setSheet({ kind: "add", side: "soldi" })}
+					onStart={() => openSheet({ kind: "add", side: "soldi" })}
 					fillRow={
 						<PlanFillRow
 							subtitle={fill(t.plan.fillSubtitle, { month: formatDate(`${month}-01`, locale, { month: "long" }) })}
 							busy={filling.busy}
-							onClick={() => void filling.run()}
+							onClick={runFill}
 						/>
 					}
 				/>
@@ -251,7 +262,7 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 							month={month}
 							onUseAsBudget={
 								current && limits && shown.some((r) => r.type === "spesa" && r.category_id !== null && r.amount > 0)
-									? () => setSheet({ kind: "budget" })
+									? () => openSheet({ kind: "budget" })
 									: undefined
 							}
 						/>
@@ -261,11 +272,12 @@ export default function PlanPageClient({ month, rows, previous, categories, limi
 						{group("voci")}
 						<div className="flex flex-col gap-2">
 							<StoneGroup>
-								<PlanFillRow subtitle={t.plan.fillNote} busy={filling.busy} onClick={() => void filling.run()} />
+								<PlanFillRow subtitle={t.plan.fillNote} busy={filling.busy} onClick={runFill} />
 								{shown.length > 0 && (
 									<PlanClear
 										month={month}
 										disabled={filling.busy}
+										onAsk={() => setClearFailed(false)}
 										onClear={() => focusAfter(clear, () => document.querySelector<HTMLElement>("[data-plan-empty] button"))}
 									/>
 								)}

@@ -144,13 +144,13 @@ export async function removePlanRow(month: string, id: string): Promise<Result> 
 	return error ? fail(error) : done();
 }
 
-/** Quanti id stanno in una richiesta: viaggiano nell'indirizzo, che oltre i 215 circa si rifiuta. */
-const CLEAR_CHUNK = 200;
-
 /**
  * «Svuota il piano»: toglie le righe che chi ha confermato aveva davanti, non «tutte quelle del
  * mese». ⚠️ Caduta la rete, Next ripete la richiesta anche ore dopo: se intanto il piano è stato
  * rifatto altrove, quelle righe non le ha viste nessuno di qua, e restano (#373).
+ *
+ * Con le righe se ne va il piano, che le porta via in una richiesta sola. Quello rifatto ha un
+ * altro id, e quindi altri id per le righe copiate (`copyId`): la ripetizione non le trova.
  */
 export async function clearPlan(monthValue: string, ids: string[]): Promise<Result> {
 	const { supabase, user, t } = await requireUser();
@@ -162,16 +162,18 @@ export async function clearPlan(monthValue: string, ids: string[]): Promise<Resu
 	const plan = await findPlan(supabase, user.id, month);
 	if (plan.error) return fail(plan.error);
 	if (!plan.data) return done();
-	for (let i = 0; i < ids.length; i += CLEAR_CHUNK) {
-		const { error } = await supabase
-			.from("budget_plan_rows")
-			.delete()
-			.eq("user_id", user.id)
-			.eq("plan_id", plan.data.id)
-			.in("id", ids.slice(i, i + CLEAR_CHUNK));
-		if (error) return fail(error);
+	const present = await supabase.from("budget_plan_rows").select("id").eq("user_id", user.id).eq("plan_id", plan.data.id);
+	if (present.error) return fail(present.error);
+
+	const seen = new Set(ids);
+	const gone = present.data.filter((r) => seen.has(r.id)).map((r) => r.id);
+	if (gone.length === present.data.length) {
+		const { error } = await supabase.from("budget_plans").delete().eq("user_id", user.id).eq("id", plan.data.id);
+		return error ? fail(error) : done();
 	}
-	return done();
+	if (!gone.length) return done();
+	const { error } = await supabase.from("budget_plan_rows").delete().eq("user_id", user.id).eq("plan_id", plan.data.id).in("id", gone);
+	return error ? fail(error) : done();
 }
 
 /** L'id di una riga copiata dipende da dove va e da dove viene: copiare due volte non raddoppia. */

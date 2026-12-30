@@ -13,11 +13,13 @@ import { scrollBehavior } from "@/lib/motion";
 interface PlanClearProps {
 	month: string;
 	disabled: boolean;
+	/** La domanda si apre: l'esito della volta prima non serve più. */
+	onAsk: () => void;
 	onClear: () => void;
 }
 
 /** «Svuota il piano»: la riga, e al suo posto la domanda che dice che cosa resta. */
-export default function PlanClear({ month, disabled, onClear }: PlanClearProps) {
+export default function PlanClear({ month, disabled, onAsk, onClear }: PlanClearProps) {
 	const { t, locale } = useI18n();
 	const [confirming, setConfirming] = useState(false);
 	const root = useRef<HTMLDivElement>(null);
@@ -54,7 +56,10 @@ export default function PlanClear({ month, disabled, onClear }: PlanClearProps) 
 					label={t.plan.clear}
 					trailing="none"
 					tone="danger"
-					onClick={() => show(true)}
+					onClick={() => {
+						onAsk();
+						show(true);
+					}}
 					disabled={disabled}
 				/>
 			)}
