@@ -20,11 +20,13 @@ import { insertMovements, seedBasic } from "./support/seed";
  *
  * Controprove (mutazione temporanea di `journey-motion.ts`, poi ripristinata):
  *   c1 · togliere l'ascolto di `navigate` (e di `popstate`): cadono 4 e 5;
- *   c2 · `shown()` sempre vera per un elemento collegato: cade il 3 o il 5;
+ *   c2 · `shown()` sempre vera per un elemento collegato: qui non cade niente, il difetto c'è solo sul server di sviluppo
+ *        (`fase-29d-dalla-riga-al-dettaglio`);
  *   c3 · togliere `prefersReducedMotion()` dall'andata: cade il 6;
  *   c4 · togliere il controllo della lista accanto: cade il 7;
  *   c5 · far partire il volo solo quando compare la testata: cade il 2;
  *   c6 · togliere `forgetDeparture()` da `AccountDetailClient`: cade l'11;
+ *   c7 · `duration` a 1 in `play()`, la copia salta alla meta: cadono 1, 3, 4, 5, 10 e 11;
  *   (9 non ha una mutazione: è rosso finché l'app non chiude il viaggio quando
  *   si lascia la pagina per un'altra voce della barra).
  */
@@ -110,6 +112,9 @@ async function stopRecording(page: Page): Promise<Recording> {
 	});
 }
 
+/** I fotogrammi visti finora, senza fermare la registrazione. */
+const recorded = (page: Page) => page.evaluate(() => (window as unknown as { __rec: { samples: Sample[] } }).__rec.samples);
+
 const seenLayer = (r: Recording) => r.samples.some((s) => s.layer);
 
 async function waitLayerGone(page: Page) {
@@ -166,12 +171,17 @@ async function headTop(page: Page) {
 	return top;
 }
 
-/** Il fotogramma a metà della vita dello strato. */
+/**
+ * Il fotogramma a metà del volo. ⚠️ Non della vita dello strato (#389): arrivata, la copia può aspettare ferma che la
+ * pagina sia pronta, e la metà del tempo cadeva a volo già finito. Una copia che salta alla meta non ne ha nessuno.
+ */
 function middle(r: Recording): Sample {
 	const live = r.samples.filter((s) => s.layer && s.top !== null);
 	expect(live.length, "la registrazione ha visto la copia del nome").toBeGreaterThan(2);
-	const mid = (live[0].t + live[live.length - 1].t) / 2;
-	return live.reduce((a, b) => (Math.abs(b.t - mid) < Math.abs(a.t - mid) ? b : a));
+	const ends = [live[0].top!, live[live.length - 1].top!];
+	const flying = live.filter((s) => ends.every((end) => Math.abs(s.top! - end) > 1));
+	expect(flying.length, "ci sono fotogrammi con la copia per strada").toBeGreaterThan(0);
+	return flying[Math.floor(flying.length / 2)];
 }
 
 // ── andata ─────────────────────────────────────────────────────────────────
@@ -232,29 +242,29 @@ test("8 · andata di un obiettivo: come per il conto", async ({ page, account })
 /**
  * Difetto custodito: il viaggio che aspetta la pagina per partire. Al tocco,
  * mentre il server non ha ancora risposto, la copia deve già muoversi.
+ *
+ * ⚠️ Senza cronometro (#389): «20 px entro 250 ms» misurava la macchina, e in CI bastava una pausa per farlo cadere.
+ * Si toglie invece ciò che il volo potrebbe aspettare, scheletro compreso, che arriva col prefetch.
  */
 test("2 · il volo parte al tocco, prima che il server risponda", async ({ page, account }) => {
 	const s = await seedBasic(account);
+	const path = `/conti/${s.accounts.principale}`;
 	await login(page, account);
+	await page.route((url) => url.pathname === path, (route) => (route.request().headers()["next-router-prefetch"] ? route.fulfill({ status: 503 }) : route.fallback()));
 	await open(page, "/conti");
 	await page.waitForLoadState("networkidle");
 	await page.evaluate(() => document.fonts.ready);
 	const row = await rowName(page, s.accounts.principale);
-	const held = await hold(page, `/conti/${s.accounts.principale}`);
+	const held = await hold(page, path);
 	await startRecording(page, "Conto principale");
-	await markNextClick(page);
-	await page.getByRole("link", { name: /Conto principale/ }).click();
-	await held.seen;
-	// Qualche fotogramma in più, con la risposta ancora ferma.
-	await page.waitForTimeout(300);
-	const early = await stopRecording(page);
+	// La risposta resta ferma finché la copia non è salita.
 	try {
-		expect(seenLayer(early), "lo strato è comparso con la risposta trattenuta").toBe(true);
-		const t0 = early.mark!;
-		const within = early.samples.filter((s) => s.t >= t0 && s.t - t0 <= 250 && s.top !== null);
-		expect(within.length, "ci sono fotogrammi entro 250 ms dal tocco").toBeGreaterThan(2);
-		const rise = row.top - Math.min(...within.map((s) => s.top!));
-		expect(rise, `la copia si è alzata di almeno 20 px entro 250 ms (${rise.toFixed(1)})`).toBeGreaterThanOrEqual(20);
+		await page.getByRole("link", { name: /Conto principale/ }).click();
+		await held.seen;
+		await expect
+			.poll(async () => row.top - Math.min(row.top, ...(await recorded(page)).flatMap((s) => s.top ?? [])), { message: "di quanto si è alzata la copia, con la risposta trattenuta" })
+			.toBeGreaterThanOrEqual(20);
+		await expect(page.locator(`h1[data-journey-id="${s.accounts.principale}"]`), "la testata non c'è ancora").toHaveCount(0);
 	} finally {
 		held.release();
 	}
