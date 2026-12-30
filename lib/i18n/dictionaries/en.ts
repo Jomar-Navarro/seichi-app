@@ -1765,6 +1765,8 @@ export const en: Dictionary = {
 	},
 
 	recurring: {
+		alreadySaved:
+			"This recurring rule is already saved, with the previous details. To change it, close this and open it from Settings, Recurring.",
 		loadError: "Could not load your recurring payments.",
 		emptyTitle: "No recurring payments",
 		emptyDescription:
