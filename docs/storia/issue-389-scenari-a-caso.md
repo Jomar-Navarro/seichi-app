@@ -74,3 +74,24 @@ JavaScript non era arrivato, e il tocco andava perso. Ora lo scenario aspetta ch
   errore di allora, e 0 su 4 con lei.
 - **Ipotesi scartata**: che il `meta refresh` ricaricasse la pagina dopo il tocco. Il secondo documento è uno solo, e arriva
   prima.
+
+## La riga che vola al dettaglio
+
+`riga-al-dettaglio.spec.ts` chiedeva che la copia salisse di 20 px entro 250 ms dal tocco, e in CI una volta era salita di
+16,2. I fotogrammi registrati dicono che l'app aveva fatto il suo: la copia era partita, la macchina si era fermata per circa
+140 ms, poi il volo era ripreso fino in cima. Lo scenario misurava la macchina.
+
+- **Il volo che parte al tocco** si prova togliendo ciò che potrebbe aspettare: la risposta è trattenuta e il prefetch, che
+  porta lo scheletro, risponde 503. La copia deve salire lo stesso, senza un tempo massimo stretto.
+- **La metà del volo** si prende fra i fotogrammi in cui la copia si muove. Prima era la metà della vita dello strato, e al
+  ritorno la copia, arrivata, può aspettare ferma che la lista sia pronta: la metà cadeva a volo finito. È caduta così la 3,
+  mentre si provava la correzione.
+- **Prove**: rallentando il processore 8 volte, il vecchio scenario cade 4 volte su 6 (una con 16,2 px) e il nuovo 0 su 8. Un volo
+  che aspetta la testata lo fa cadere, con la copia ferma a 0 px.
+- **Trappola**: un prefetch interrotto (`route.abort()`) fa credere a Next di essere senza rete. Si risponde 503.
+
+## Che cosa resta
+
+- **Uno scenario che cade a caso può avere ragione.** Due su quattro erano difetti dell'app, e rilanciare li avrebbe nascosti.
+- **La registrazione della CI si guarda per prima**: dice dove si era davvero. Per la mappa la issue descriveva un'altra cosa.
+- **Un tempo d'orologio in uno scenario misura la macchina.** Si trattiene la causa, o si guarda il movimento.
