@@ -31,7 +31,7 @@ export const DAILY_JOB_STALE_HOURS = 36;
  * stato dei dati finanziari dell'utente, cioè il difetto peggiore che questa
  * pagina possa contenere.
  */
-export type DailyJobScope = "recurring" | "notifications";
+export type DailyJobScope = "recurring" | "notifications" | "push";
 
 export type DailyJobHealth = {
 	/** Ultima esecuzione in cui nessun passo è esploso. `null` = nessuna. */
@@ -105,9 +105,19 @@ export function judgeDailyJob(row: DailyJobHealthRow, now: number): DailyJobHeal
 	 * gira più affatto: in quel caso nessun passo viene eseguito, quindi le
 	 * ricorrenti sono ferme per definizione. Se invece il job è fresco e a
 	 * fallire sono state le sole notifiche, i movimenti ci sono e va detto.
+	 *
+	 * ⚠️ «Non gira più» si misura dall'ultimo giro, non dall'ultimo RIUSCITO (#167): un passo delle
+	 * notifiche rotto da due notti rendeva vecchia la riuscita, e l'avviso passava a dichiarare fermi
+	 * i movimenti che ogni notte venivano registrati.
 	 */
+	const lastSign = lastRunAt ?? watchingSince;
+	const stopped = lastSign === null || now - lastSign.getTime() > staleAfter;
 	const scope: DailyJobScope =
-		overdue || failedSteps.includes("recurring") ? "recurring" : "notifications";
+		stopped || failedSteps.includes("recurring")
+			? "recurring"
+			: failedSteps.includes("notifications") || !hadError
+				? "notifications"
+				: "push";
 
 	return { lastOkAt, lastRunAt, hadError, failedSteps, watchingSince, overdue, scope, stale };
 }

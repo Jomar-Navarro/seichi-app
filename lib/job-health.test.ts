@@ -57,8 +57,19 @@ describe("judgeDailyJob", () => {
 	});
 
 	it("un job fermo ferma le ricorrenti, anche se l'ultimo passo fallito era delle notifiche", () => {
-		const h = judgeDailyJob(row({ had_error: true, failed_steps: ["notifications"], last_ok_at: hoursAgo(50) }), NOW);
+		const h = judgeDailyJob(row({ had_error: true, failed_steps: ["notifications"], last_ok_at: hoursAgo(50), last_run_at: hoursAgo(50) }), NOW);
 		expect(h.scope).toBe("recurring");
+	});
+
+	it("un passo rotto da tre notti non ferma le ricorrenti, che ogni notte ci sono state", () => {
+		const h = judgeDailyJob(row({ had_error: true, failed_steps: ["notifications"], last_ok_at: hoursAgo(75) }), NOW);
+		expect(h.stale).toBe(true);
+		expect(h.scope).toBe("notifications");
+	});
+
+	it("fermi i soli avvisi sul telefono, l'ambito è il loro", () => {
+		const h = judgeDailyJob(row({ had_error: true, failed_steps: ["push"], last_ok_at: hoursAgo(75) }), NOW);
+		expect(h.scope).toBe("push");
 	});
 });
 
