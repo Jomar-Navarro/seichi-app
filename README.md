@@ -35,6 +35,7 @@ Crea `.env.local` nella radice:
 | `NEXT_PUBLIC_SUPABASE_URL` | l'URL del progetto Supabase (`https://<ref>.supabase.co`) |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | la chiave pubblicabile (`sb_publishable_…`) |
 | `NEXT_PUBLIC_SITE_URL` | l'indirizzo dell'app, base dei link nelle email: `http://localhost:3000` in sviluppo |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | la chiave degli avvisi sul telefono, da `node scripts/push-keys.mjs`. Serve solo a provarli |
 
 Senza `NEXT_PUBLIC_SUPABASE_URL` o `NEXT_PUBLIC_SITE_URL` né `dev` né `build`
 partono, con un errore che dice quale manca (`next.config.ts`). Le
@@ -137,8 +138,8 @@ più `npm audit --audit-level=high`.
 
 - **Il codice** va su Vercel a ogni merge su `master`. Le funzioni girano a
   `dub1` (`vercel.json`), accanto al database (`eu-west-1`). Su Vercel servono
-  le stesse tre variabili di `.env.local`, con `NEXT_PUBLIC_SITE_URL` uguale
-  all'indirizzo pubblico.
+  le variabili di `.env.local`, con `NEXT_PUBLIC_SITE_URL` uguale all'indirizzo
+  pubblico, e quelle segrete elencate in `.claude/rules/server.md`.
 - **Le migration** si rilasciano a parte, con `db push`: la PR dice se vanno
   prima o dopo il deploy del codice (`.claude/rules/rilascio.md`).
 

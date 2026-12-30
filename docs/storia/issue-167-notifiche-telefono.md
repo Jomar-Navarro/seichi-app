@@ -45,6 +45,16 @@ provate coi vettori pubblicati, contro un pacchetto con le sue dipendenze.
   l'ultima riuscita, e l'app dichiarava fermi i movimenti ricorrenti, che ogni notte c'erano stati.
   «Non gira più» ora si misura dall'ultimo giro.
 
+### La review
+
+Nove punti, corretti insieme. I due che avrebbero fatto più danno:
+
+- **Gli avvisi potevano smettere con «Attive» scritto in Preferenze.** Un'iscrizione che il servizio
+  aveva dato per morta spariva dal database, e il browser la ridava uguale a chi riaccendeva. Ora si
+  segna (`gone_at`), e `connectDevice()` ne chiede una nuova, da sé una volta al giorno.
+- **Lo stesso avviso due volte.** La prova dell'invio era legata all'iscrizione, che cambia spegnendo e
+  riaccendendo: ora è legata al dispositivo.
+
 ### Le prove
 
 Le regole del «quando» stanno in pgTAP, con quattro mutazioni diventate rosse dove dovevano. Il
@@ -56,5 +66,8 @@ prova, e «Domani si rinnova…» partito da `send_due_pushes()`.
 
 - Con più account sullo stesso telefono, il tocco su un avviso apre Seichi sull'account attivo, che
   può non essere quello dell'avviso.
+- Se all'uscita il servizio di accesso non risponde, la sessione resta viva sul server, e con lei gli
+  avvisi su quel dispositivo. Il guasto si registra; da un altro dispositivo li chiude «Esci dagli
+  altri dispositivi».
 - Se il database resta fermo dalle 09:00 alle 21:00, l'avviso di quel giorno non parte. Lo dice
   l'email.
