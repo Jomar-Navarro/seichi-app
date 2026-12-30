@@ -17,6 +17,9 @@ import { insertMovements, seedBasic, seedTrip, type SeedCategory, type Seeded } 
  *   e6 · il giorno del browser: in `usePlanTime` usare solo `serverMonth`.
  */
 
+// Come il server: a Roma, l'ultima notte del mese, il browser sarebbe già in quello dopo.
+test.use({ timezoneId: "UTC" });
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Il mese a `delta` mesi da oggi, `YYYY-MM`. In UTC, come il server. */
