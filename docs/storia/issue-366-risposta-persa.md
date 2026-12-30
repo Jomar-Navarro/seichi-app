@@ -15,9 +15,12 @@ stesso «Salva».
 
 ### Cosa è stato deciso, e perché
 
-- **L'id lo sceglie il pannello, uno per apertura** (`newUuid()`), come nei viaggi e in Pianifica. Per una ricevuta
+- **L'id lo sceglie il pannello, uno per apertura** (`useNewRow()`), come nei viaggi e in Pianifica. Per una ricevuta
   uno per foto, per il conto creato durante un import uno per conto.
-- **La seconda volta non si tratta ovunque allo stesso modo**:
+- **Chi ripete conta** (`again`). La ripetizione di Next può arrivare ore dopo, e la riga che trova non si tocca:
+  nel frattempo può essere stata corretta dal computer. Chi tocca di nuovo «Salva» manda ciò che ha davanti, e
+  quello vale. La prima versione riscriveva sempre, e l'ha trovato la revisione.
+- **La seconda volta di chi riprova non si tratta ovunque allo stesso modo**:
   - il movimento si riscrive (`upsert`), come faceva già quello nato da un'annotazione (#351);
   - conto, categoria e obiettivo passano alla loro action di modifica. Un `upsert` avrebbe saltato i suoi
     controlli: il tipo di una categoria già usata, il conto di un viaggio;
@@ -37,6 +40,13 @@ stesso «Salva».
 - **Creare un conto durante l'import non aveva `catch`**: un'action che sollevava lasciava «Crea» spento, senza
   una parola.
 
+- **Una ricevuta arrivata senza risposta stava in due posti**: ancora in coda, e nell'elenco che il pannello rilegge
+  appena il movimento esiste. Se ne vedevano due. Ora chi arriva nell'elenco esce dalla coda.
+- **Un salvataggio senza risposta può essere riuscito**: chiudendo il pannello le liste si rileggono, o il movimento
+  non si vede e lo si scrive di nuovo.
+- **Scelto un conto che c'è, l'id di quello da creare si butta** (import): se era nato senza che nessuno lo sapesse, il
+  conto scelto può essere lui, e il prossimo «Crea» lo rinominerebbe.
+
 ### Guardati, e già a posto
 
 Viaggi (id del client ovunque; `save_trip()` toglie le persone che non riceve più), Pianifica, budget
@@ -47,6 +57,10 @@ volta dice che i movimenti c'erano già).
 
 - **Chi dopo un errore accende o spegne «Ripeti»** passa da un movimento a una ricorrenza: sono due tabelle, e se il
   primo tentativo era arrivato restano tutti e due.
+- **Un movimento eliminato altrove prima della ripetizione di Next torna**: del suo id non resta traccia. Vale solo
+  per la riga appena creata, e in quella finestra.
+- **La ripetizione di una modifica, non di una creazione, riscrive** ciò che nel frattempo è stato corretto altrove:
+  era così anche prima.
 - **Chi chiude il pannello dopo un errore e ricomincia da capo** apre un pannello nuovo, con un id nuovo.
 - **Una foto aggiunta a un movimento che esiste già e scelta di nuovo dopo un errore** è una foto nuova: lo stesso id
   butterebbe la seconda, che può essere un'altra.
@@ -55,4 +69,5 @@ volta dice che i movimenti c'erano già).
 
 - `tests/e2e/risposta-persa.spec.ts`, con le controprove in testa. Tutti gli scenari sono stati visti rossi, con due
   righe, sul codice di prima.
-- Appena acceso Docker, un account di prova può cadere su «JWT issued at future»: è l'orologio del contenitore.
+- Col database locale fermo da un po', i primi account di prova possono cadere su «JWT issued at future», prima di
+  aprire una pagina: si rilancia, l'app non c'entra.
