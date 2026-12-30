@@ -43,6 +43,16 @@ dove vale e con che cosa si applica.
 3. **`isAccountId()` serve su ogni id interpolato in `.or()`; le liste di `.in()` vanno a
    blocchi.** Perché: viaggiano nell'URL, che ha un limite.
 
+## Creare una riga
+
+1. **L'id lo sceglie il client** (`newUuid()`), una volta per apertura del pannello, mai dentro il
+   gestore del salvataggio. Perché: se si perde la risposta e non la richiesta, Next la ripete da sé
+   o riprova chi la usa, e senza id le righe diventano due (#366, `issue-366-risposta-persa`).
+2. **La seconda volta trova la riga e la corregge**: con un `upsert`, o su `23505` con l'action di
+   modifica, se ha controlli suoi.
+   - ⚠️ Mai un `upsert` se la prima volta ha già avuto conseguenze: su una ricorrenza riporta indietro
+     `next_run`, e il movimento si genera due volte.
+
 ## Errori
 
 1. **Le funzioni della regola 6 fanno due cose**: `genericError()` e `authErrorMessage()`
