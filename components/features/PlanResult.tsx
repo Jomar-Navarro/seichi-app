@@ -16,8 +16,16 @@ export const PLAN_TONE: Record<PlanItemType | "entrata", ProgressTone> = {
 	investimento: "ao",
 };
 
+interface PlanResultProps {
+	summary: PlanSummary;
+	month: string;
+	/** Quanto è rimasto davvero, a mese finito: sotto zero se le entrate non sono bastate. */
+	kept: number | null;
+	onUseAsBudget?: () => void;
+}
+
 /** La card del risultato: quanto resta e in che parti si divide. L'unico vetro della pagina. */
-export default function PlanResult({ summary, month, onUseAsBudget }: { summary: PlanSummary; month: string; onUseAsBudget?: () => void }) {
+export default function PlanResult({ summary, month, kept, onUseAsBudget }: PlanResultProps) {
 	const { t, locale, currency } = useI18n();
 	const percent = (value: number) => formatNumber(value / 100, locale, { style: "percent" });
 
@@ -41,6 +49,13 @@ export default function PlanResult({ summary, month, onUseAsBudget }: { summary:
 								)}
 								{summary.over && <p className="mt-1 text-note text-muted">{t.plan.overNote}</p>}
 							</>
+						)}
+						{kept !== null && (
+							<p className={`mt-4 text-body font-medium tabular-nums ${kept < 0 ? "text-aka-ink" : "text-foreground"}`}>
+								{fill(kept < 0 ? t.plan.exceeded : t.plan.kept, {
+									amount: formatMoney(Math.abs(kept), { locale, currency, decimals: 2 }).replace(" ", "\u00a0"),
+								})}
+							</p>
 						)}
 					</div>
 					{summary.parts.length > 0 && (

@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { removePlanRow, savePlanRow, type PlanRowInput } from "@/app/(main)/pianifica/actions";
 import { useI18n } from "./I18nProvider";
+import { usePlanActualText } from "./usePlanActualText";
 import { announce } from "@/components/UI/Announcer";
 import BottomSheetShell from "@/components/UI/BottomSheetShell";
 import Button from "@/components/UI/Button";
@@ -16,6 +17,7 @@ import { amountErrorMessage, amountInputMode, formatAmountInput, parseAmountInpu
 import { logClientError } from "@/lib/client-errors";
 import { currencySymbol, fill, formatMoney } from "@/lib/i18n/format";
 import { otherLimit, PLAN_ITEM_TYPES, planSummary, withRow, type PlanBudget, type PlanItemType, type PlanRow } from "@/lib/plan";
+import type { SideActual } from "@/lib/plan-actuals";
 
 /** Il nome di una riga, contato per code point come fa Postgres. */
 const NAME_MAX = 50;
@@ -181,11 +183,12 @@ interface PlanRowSheetProps {
 	rows: PlanRow[];
 	/** Vuoto su un mese passato o se i budget non si sono letti. */
 	limits: PlanBudget[];
+	actual: SideActual | null;
 	onClose: () => void;
 }
 
 /** Una riga del piano, aperta: cambiarla o toglierla. */
-export default function PlanRowSheet({ month, row, rows, limits, onClose }: PlanRowSheetProps) {
+export default function PlanRowSheet({ month, row, rows, limits, actual, onClose }: PlanRowSheetProps) {
 	const { t } = useI18n();
 	const limitText = useLimitText();
 	const limit = otherLimit(row, limits);
@@ -194,6 +197,8 @@ export default function PlanRowSheet({ month, row, rows, limits, onClose }: Plan
 	const { stage, error, run, save } = usePlanAction(onClose);
 	const [confirming, setConfirming] = useState(false);
 	const free = row.category_id === null;
+	const actualText = usePlanActualText();
+	const said = actual && !free ? actualText(row, actual) : null;
 	const busy = stage !== "idle";
 	const valid = fields.amount !== null && (!free || fields.name.trim() !== "");
 
@@ -242,7 +247,17 @@ export default function PlanRowSheet({ month, row, rows, limits, onClose }: Plan
 			>
 				{free && <PlanNameFields fields={fields} income={row.side === "soldi"} />}
 				<PlanAmountField fields={fields} rows={rows} draft={draft} autoFocus />
-				{limit && <p className="-mt-2 text-note text-muted tabular-nums">{limitText(limit)}</p>}
+				{(said || limit) && (
+					<div className="-mt-2 text-note text-muted tabular-nums">
+						{said && (
+							<p>
+								{fill(actual?.finished ? t.plan.actualAmount : t.plan.actualAmountNow, { amount: said.amount })}
+								{said.trip && `, ${said.trip}`}
+							</p>
+						)}
+						{limit && <p>{limitText(limit)}</p>}
+					</div>
+				)}
 				{error && <PlanError>{error}</PlanError>}
 				<SaveButton stage={stage} label={t.plan.save} savingLabel={t.common.saving} onClick={submit} disabled={!valid} />
 			</form>

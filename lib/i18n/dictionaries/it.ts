@@ -954,7 +954,9 @@ export const it = {
 		colIncome: "Entrata",
 		colItem: "Voce",
 		colPlanned: "Previsto",
-		colShare: "Parte",
+		/** Ciò che è entrato o uscito davvero: a mese in corso, «finora». */
+		colActual: "Effettivo",
+		colActualNow: "Effettivo finora",
 		colRemove: "Togli",
 		/** I nomi dei campi nella riga, per lo screen reader. */
 		amountOf: "{name}, importo previsto",
@@ -970,6 +972,20 @@ export const it = {
 		nothingMissing: "Non manca niente: le ricorrenti e i budget di {month} ci sono già.",
 		nothingToFill: "Non c'è niente da cui compilare: nessuna ricorrente a {month}, nessun budget mensile.",
 		skipped: "Da scrivere a mano, perché il budget non è mensile: {names}.",
+		/** L'effettivo accanto al previsto: finisce la frase sotto il titolo. */
+		scopeNow: "Con il previsto vedi ciò che hai registrato finora, su tutti i conti.",
+		scopePast: "Con il previsto vedi ciò che hai registrato, su tutti i conti.",
+		/** La distanza dal previsto: `left` si può ancora spendere, `missing` deve ancora arrivare. */
+		gaps: { more: "{amount} in più", less: "{amount} in meno", left: "restano {amount}", missing: "mancano {amount}" },
+		ofWhichTrip: "di cui viaggio {amount}",
+		noCategory: "senza categoria",
+		outside: "Fuori dal piano",
+		plannedAmount: "Previsto {amount}",
+		actualAmount: "Effettivo {amount}",
+		actualAmountNow: "Effettivo finora {amount}",
+		kept: "Ti sono rimasti {amount}.",
+		exceeded: "Hai superato le entrate di {amount}.",
+		actualsError: "Non è stato possibile leggere i movimenti: per ora vedi solo il previsto.",
 		/** Il limite in vigore, quando differisce dal piano. */
 		limitMonthly: "Limite attuale {amount}",
 		limitWeekly: "Limite attuale {amount} a settimana",

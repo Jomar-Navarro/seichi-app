@@ -40,9 +40,11 @@ interface ShareRowProps {
 	share?: number | null;
 	/** Dove sta il limite sulla stessa scala di `share`, fra 0 e 1: una tacca (#312). */
 	mark?: number | null;
-	/** La didascalia: a sinistra la percentuale, a destra un altro fatto. */
+	/** La didascalia: a sinistra la percentuale, a destra un altro fatto, anche nel suo inchiostro. */
 	caption?: string;
-	captionEnd?: string;
+	captionEnd?: ReactNode;
+	/** Un fatto in più, sotto la didascalia. */
+	captionBelow?: string;
 	href?: string;
 	/** La riga della pagina aperta accanto (D21), come in `ListRow`. Solo con `href`. */
 	current?: boolean;
@@ -55,7 +57,7 @@ interface ShareRowProps {
 	onClick?: () => void;
 }
 
-export default function ShareRow({ icon, tone, title, amount, share = null, mark = null, caption, captionEnd, href, current = false, journey, onClick }: ShareRowProps) {
+export default function ShareRow({ icon, tone, title, amount, share = null, mark = null, caption, captionEnd, captionBelow, href, current = false, journey, onClick }: ShareRowProps) {
 	const content = (
 		<>
 			{icon && (
@@ -87,6 +89,7 @@ export default function ShareRow({ icon, tone, title, amount, share = null, mark
 						{captionEnd && <span className="text-right">{captionEnd}</span>}
 					</span>
 				)}
+				{captionBelow && <span className="-mt-1.5 text-caption text-muted tabular-nums">{captionBelow}</span>}
 			</span>
 		</>
 	);

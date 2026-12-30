@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import PlanMonthNav, { PlanCurrentMonth } from "@/components/features/PlanMonthNav";
 import PlanPageClient from "@/components/features/PlanPageClient";
+import PlanScope from "@/components/features/PlanScope";
 import PlanSkeleton from "@/components/features/PlanSkeleton";
 import LoadError from "@/components/UI/LoadError";
 import PageHeader from "@/components/UI/PageHeader";
@@ -27,7 +28,14 @@ export default async function PianificaPage({ searchParams }: { searchParams: Pr
 				backPhoneOnly
 				action={month ? <PlanMonthNav month={month} variant="header" /> : undefined}
 			/>
-			<p className="mt-1 text-note text-muted">{t.plan.rehearsal}</p>
+			<p className="mt-1 text-note text-muted">
+				{t.plan.rehearsal}
+				{month && (
+					<Suspense key={month} fallback={null}>
+						<Scope month={month} />
+					</Suspense>
+				)}
+			</p>
 			{month ? (
 				<>
 					<PlanMonthNav month={month} variant="pill" />
@@ -43,6 +51,13 @@ export default async function PianificaPage({ searchParams }: { searchParams: Pr
 			)}
 		</div>
 	);
+}
+
+/** Solo dove l'effettivo si vede: con un piano, e se i movimenti si sono letti. */
+async function Scope({ month }: { month: string }) {
+	const result = await loadMonthPlan(month);
+	if ("error" in result || result.data.actuals === null || result.data.rows.length === 0) return null;
+	return <PlanScope month={month} serverMonth={result.data.serverMonth} />;
 }
 
 async function PlanContent({ month }: { month: string }) {
