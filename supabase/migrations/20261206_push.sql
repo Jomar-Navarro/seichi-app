@@ -216,6 +216,9 @@ begin
 
 	-- Le prove più vecchie non fermano più nessun doppione.
 	delete from public.push_deliveries where created_at < p_now - interval '60 days';
+	-- pg_cron non pulisce da sé il suo storico, e questo cron ci scrive 96 righe al giorno.
+	delete from cron.job_run_details d using cron.job j
+	 where j.jobid = d.jobid and j.jobname = 'seichi-push' and d.start_time < p_now - interval '60 days';
 exception when others then
 	raise warning 'send_due_pushes fallita: % (%)', sqlerrm, sqlstate;
 	insert into public.job_runs (job_name, run_at, step, status, details)
