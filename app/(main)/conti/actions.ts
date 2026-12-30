@@ -8,7 +8,7 @@ import { countActiveAccounts } from "@/lib/account";
 import { isStorableAmount } from "@/lib/amount";
 import { genericError, logServerError } from "@/lib/errors";
 import type { Dictionary } from "@/lib/i18n/dictionaries/it";
-import { ACCOUNT_TYPES, type Account, type AccountTypeId, type AccountWithBalance } from "@/types";
+import { ACCOUNT_TYPES, type Account, type AccountTypeId, type AccountWithBalance, type NewRow } from "@/types";
 import type { RowUpdate } from "@/types/database-app";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 
@@ -147,10 +147,11 @@ export async function getAccountOptions(): Promise<
 }
 
 /**
- * `id` lo sceglie il client, uno per conto (#366): se la risposta si perde, la seconda richiesta
- * trova il conto già nato e lo corregge, coi controlli di `updateAccount()`, invece di farne un altro.
+ * L'id lo sceglie il client (#366, `useNewRow()`): se la risposta si perde, la seconda richiesta
+ * trova il conto già nato invece di farne un altro. Chi ha toccato di nuovo «Salva» lo corregge,
+ * coi controlli di `updateAccount()`; la ripetizione di Next lo lascia com'è.
  */
-export async function createAccount(id: string, input: AccountInput) {
+export async function createAccount({ id, again }: NewRow, input: AccountInput) {
 	const { supabase, user, t, currency } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
@@ -167,7 +168,7 @@ export async function createAccount(id: string, input: AccountInput) {
 		initial_balance: input.initialBalance,
 	});
 
-	if (error?.code === "23505") return updateAccount(id, input);
+	if (error?.code === "23505") return again ? updateAccount(id, input) : { success: true as const };
 	if (error) {
 		// ⚠️ Il messaggio di Postgres si LOGGA e non si mostra: un overflow su
 		// `numeric(10,2)` direbbe all'utente "A field with precision 10, scale 2…",

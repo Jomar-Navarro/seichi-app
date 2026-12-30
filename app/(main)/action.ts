@@ -32,7 +32,7 @@ import { receiptPathsOf } from "@/lib/attachment-paths";
 import { genericError, logServerError } from "@/lib/errors";
 import type { Dictionary } from "@/lib/i18n/dictionaries/it";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
-import type { Frequency, Transaction } from "@/types";
+import type { Frequency, NewRow, Transaction } from "@/types";
 
 /**
  * ⚠️ `assertOwnAccount()` NON esiste più, e vale sapere cosa l'ha sostituita.
@@ -135,11 +135,10 @@ export async function saveTransaction(
 	a_conto_id: string | null,
 	/**
 	 * L'id con cui nasce, scelto dal client una volta per pannello (#366), o quello della spesa
-	 * annotata senza rete (#351).
-	 * ⚠️ Ripetuta, la richiesta riscrive la stessa riga: se la risposta si è persa il movimento
-	 * c'è già, e uno nuovo sarebbe un doppione. L'id di un altro utente lo rifiuta la RLS.
+	 * annotata senza rete (#351): se la risposta si è persa il movimento c'è già, e uno nuovo
+	 * sarebbe un doppione. L'id di un altro utente lo rifiuta la RLS.
 	 */
-	id: string,
+	{ id, again }: NewRow,
 	/** L'id è quello di un'annotazione: solo allora può essere già in un viaggio. */
 	noted: boolean,
 ) {
@@ -161,17 +160,22 @@ export async function saveTransaction(
 		if (inTrip.data) return { error: t.trips.errors.savedInTrip };
 	}
 
-	const { error } = await supabase.from("transactions").upsert({
-		id,
-		user_id: user.id,
-		amount: importo,
-		type: tipo,
-		category_id: categoria_id,
-		notes: nota,
-		date: data,
-		account_id: conto_id,
-		to_account_id: a_conto_id,
-	});
+	const { error } = await supabase.from("transactions").upsert(
+		{
+			id,
+			user_id: user.id,
+			amount: importo,
+			type: tipo,
+			category_id: categoria_id,
+			notes: nota,
+			date: data,
+			account_id: conto_id,
+			to_account_id: a_conto_id,
+		},
+		// ⚠️ Si riscrive solo per chi ha toccato di nuovo «Salva», o conferma ancora un'annotazione.
+		// La ripetizione di Next può arrivare dopo ore, e annullerebbe una correzione fatta altrove.
+		{ onConflict: "id", ignoreDuplicates: !again && !noted },
+	);
 
 	if (error) return { error: contoError(error, t) };
 	revalidatePath("/", "layout");

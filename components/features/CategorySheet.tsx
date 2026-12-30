@@ -24,7 +24,7 @@ import { useI18n } from "./I18nProvider";
 import { currencySymbol } from "@/lib/i18n/format";
 import type { BudgetPeriod, Category } from "@/types";
 import { logClientError } from "@/lib/client-errors";
-import { newUuid } from "@/lib/uuid";
+import { useNewRow } from "@/components/UI/useNewRow";
 
 /** I cinque tipi di una categoria, nell'ordine dei chip: i nomi stanno in `t.typesSingular`. */
 const TYPE_ORDER = ["entrata", "spesa", "investimento", "risparmio", "abbonamento"] as const;
@@ -82,11 +82,8 @@ export default function CategorySheet({
 	const [submitted, setSubmitted] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [serverError, setServerError] = useState<string | null>(null);
-	/**
-	 * L'id con cui nasce, uno per apertura (#366): riprovare, perché il limite non si è
-	 * salvato o perché la risposta si è persa, riscrive la stessa categoria.
-	 */
-	const [newId] = useState(newUuid);
+	// Riprovare, perché il limite non si è salvato o la risposta si è persa, riscrive la stessa categoria.
+	const newRow = useNewRow();
 	/**
 	 * Il periodo di un limite spedito senza sapere se è arrivato: la risposta si è
 	 * persa, o era un errore. Finché c'è, «non è cambiato niente» non vale più, e
@@ -198,7 +195,7 @@ export default function CategorySheet({
 		setServerError(null);
 		const payload = { name: name.trim(), icon, type };
 		try {
-			const result = category ? await updateCategory(category.id, payload) : await createCategory(newId, payload);
+			const result = category ? await updateCategory(category.id, payload) : await createCategory(newRow.take(), payload);
 			if (result.error) {
 				setServerError(result.error);
 				return;
@@ -207,7 +204,7 @@ export default function CategorySheet({
 			// La categoria è salvata: il budget è un secondo passo su una tabella
 			// diversa. Se fallisce, la categoria resta (giustamente) e l'utente
 			// legge perché il budget non è stato applicato.
-			const budgetError = await saveBudget(category?.id ?? newId);
+			const budgetError = await saveBudget(category?.id ?? newRow.id);
 			if (budgetError) {
 				setServerError(budgetError);
 				return;

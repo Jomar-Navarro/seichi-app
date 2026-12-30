@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { MouseEvent, ReactNode, RefObject } from "react";
 import Image from "next/image";
 import { Paperclip, X } from "lucide-react";
@@ -200,6 +200,12 @@ export default function AttachmentPicker({
 	 */
 	const loadFailed = t.attachments.errors.loadFailed;
 
+	/** L'unico punto che scrive la coda: stato e ref restano allineati per forza. */
+	const aggiornaPendenti = useCallback((next: Pendente[]) => {
+		pendentiRef.current = next;
+		setPendenti(next);
+	}, []);
+
 	useEffect(() => {
 		if (!transactionId) return;
 		let cancelled = false;
@@ -209,6 +215,10 @@ export default function AttachmentPicker({
 				if ("data" in res) {
 					setItems(res.data);
 					setLoadError(null);
+					// Una ricevuta arrivata senza risposta (#366) è già qui: in coda si vedrebbe due volte.
+					const arrived = new Set(res.data.map((a) => a.id));
+					for (const p of pendentiRef.current) if (arrived.has(p.id)) URL.revokeObjectURL(p.preview);
+					aggiornaPendenti(pendentiRef.current.filter((p) => !arrived.has(p.id)));
 				}
 				// ⚠️ L'errore si DICE. Ingoiandolo restava un elenco vuoto, che si legge
 				// come "questo movimento non ha ricevute" — una lettura fallita che si
@@ -238,7 +248,7 @@ export default function AttachmentPicker({
 		return () => {
 			cancelled = true;
 		};
-	}, [transactionId, loadFailed]);
+	}, [transactionId, loadFailed, aggiornaPendenti]);
 
 	/*
 	 * ⚠️ Le anteprime locali sono `blob:` e vanno REVOCATE allo smontaggio: senza,
@@ -261,12 +271,6 @@ export default function AttachmentPicker({
 			for (const p of coda.current) URL.revokeObjectURL(p.preview);
 		};
 	}, []);
-
-	/** L'unico punto che scrive la coda: stato e ref restano allineati per forza. */
-	function aggiornaPendenti(next: Pendente[]) {
-		pendentiRef.current = next;
-		setPendenti(next);
-	}
 
 	/*
 	 * Carica la coda sul movimento appena creato — vedi `AttachmentPickerHandle`.
@@ -314,7 +318,10 @@ export default function AttachmentPicker({
 					}
 				}
 
-				if (riusciti.length > 0) setItems((prev) => [...prev, ...riusciti]);
+				if (riusciti.length > 0) {
+					const ids = new Set(riusciti.map((r) => r.id));
+					setItems((prev) => [...prev.filter((a) => !ids.has(a.id)), ...riusciti]);
+				}
 				aggiornaPendenti(rimasti);
 				return primoErrore;
 			},

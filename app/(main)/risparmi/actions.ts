@@ -2,7 +2,7 @@
 
 import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import type { GoalWithProgress } from "@/types";
+import type { GoalWithProgress, NewRow } from "@/types";
 import { isStorableAmount } from "@/lib/amount";
 import { RECEIPT_BUCKET } from "@/lib/attachments";
 import { removeStorageFiles } from "@/lib/storage-files";
@@ -98,9 +98,9 @@ export async function getGoals(): Promise<{ data: GoalWithProgress[] } | { error
 	return { data: goals };
 }
 
-/** `id` lo sceglie il client, uno per pannello (#366): vedi `createCategory()`. */
+/** L'id lo sceglie il client, come in `createAccount()`: una risposta persa non fa due obiettivi (#366). */
 export async function createGoal(
-	id: string,
+	{ id, again }: NewRow,
 	payload: {
 		name: string;
 		target_amount: number | null;
@@ -126,7 +126,7 @@ export async function createGoal(
 		target_date: payload.target_date,
 	});
 
-	if (error?.code === "23505") return updateGoal(id, payload);
+	if (error?.code === "23505") return again ? updateGoal(id, payload) : {};
 	if (error) return { error: genericError("obiettivi: creazione", error, t) };
 	revalidatePath("/", "layout");
 	return {};

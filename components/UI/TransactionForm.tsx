@@ -48,7 +48,7 @@ import { ONBOARDING_CATEGORIES } from "@/lib/onboarding";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { scrollBehavior } from "@/lib/motion";
 import { logClientError } from "@/lib/client-errors";
-import { newUuid } from "@/lib/uuid";
+import { useNewRow } from "@/components/UI/useNewRow";
 
 /**
  * ⚠️ Il calendario NON sta più qui.
@@ -118,12 +118,8 @@ export default function TransactionForm({
 	const exists = isEditing || createdId !== null;
 	/** L'annotazione c'è ancora: salvata, resta il movimento. */
 	const jotted = createdId === null ? noted : undefined;
-	/*
-	 * L'id con cui nascerà ciò che si salva, movimento o ricorrenza: uno per apertura del pannello
-	 * (#366). La risposta può perdersi dopo la scrittura, e la seconda richiesta, di Next o di chi
-	 * riprova, deve trovare la stessa riga. ⚠️ Mai dentro `handleSave`, o ogni tocco ne fa una nuova.
-	 */
-	const [newId] = useState(() => noted?.note.id ?? newUuid());
+	/** Ciò che si salva, movimento o ricorrenza, se non esiste ancora (#366). */
+	const newRow = useNewRow(noted?.note.id);
 	/*
 	 * ⚠️ La categoria si ricorda PER TIPO di categoria (#122). Il form ora
 	 * sopravvive al ritorno alla griglia dei tipi, e una sola `categoryId`
@@ -453,7 +449,7 @@ export default function TransactionForm({
 							date.toLocaleDateString("sv-SE"), // YYYY-MM-DD in locale, no shift UTC
 							frequency,
 							accountId,
-							newId,
+							newRow.id,
 						)
 					: await saveTransaction(
 							importo,
@@ -463,7 +459,7 @@ export default function TransactionForm({
 							date.toISOString(),
 							accountId,
 							effectiveToAccountId,
-							newId,
+							newRow.take(),
 							!!jotted,
 						);
 
@@ -557,6 +553,8 @@ export default function TransactionForm({
 			 * frase lo dice, e le ricevute non passate restano in coda nel picker.
 			 */
 			logClientError("[movimento] salvataggio:", e);
+			// Può essere stato scritto lo stesso (#366): chiudendo, le liste si rileggono.
+			onWrite();
 			// Una spunta accesa resterebbe lì per sempre, col bottone senza comando.
 			setIsDone(false);
 			if (saved) setAttachmentError(t.attachments.errors.notSaved);

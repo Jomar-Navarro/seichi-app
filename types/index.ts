@@ -180,6 +180,9 @@ export interface Attachment {
 
 export type Frequency = "settimanale" | "mensile" | "annuale";
 
+/** L'id di una riga da creare, scelto dal client, e se la si manda di nuovo: vedi `useNewRow()`. */
+export type NewRow = { id: string; again: boolean };
+
 export interface RecurringRule {
 	id: string;
 	user_id: string;

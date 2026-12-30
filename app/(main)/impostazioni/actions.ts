@@ -7,7 +7,7 @@ import { setCurrencyCookie, setLocaleCookie } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/format";
 import { genericError } from "@/lib/errors";
 import { isIconId } from "@/lib/icon-library";
-import type { Category } from "@/types";
+import type { Category, NewRow } from "@/types";
 
 // Il colore di una categoria deriva dal suo tipo (design Zen Glass)
 const TYPE_COLOR: Record<string, string> = {
@@ -34,11 +34,10 @@ export async function getCategories(): Promise<{ data: Category[] } | { error: s
 }
 
 /**
- * `id` lo sceglie il client, uno per pannello (#366): se la risposta si perde, la seconda richiesta
- * trova la categoria già nata e la corregge, coi controlli di `updateCategory()`. Serve anche al
- * limite di budget, che si scrive subito dopo.
+ * L'id lo sceglie il client, come in `createAccount()`: una risposta persa non fa due categorie
+ * (#366). Serve anche al limite di budget, che si scrive subito dopo.
  */
-export async function createCategory(id: string, input: { name: string; icon: string; type: string }) {
+export async function createCategory({ id, again }: NewRow, input: { name: string; icon: string; type: string }) {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
@@ -56,7 +55,7 @@ export async function createCategory(id: string, input: { name: string; icon: st
 		type: input.type,
 	});
 
-	if (error?.code === "23505") return updateCategory(id, input);
+	if (error?.code === "23505") return again ? updateCategory(id, input) : { success: true };
 	if (error) return { error: genericError("categorie: creazione", error, t) };
 	revalidatePath("/", "layout");
 	return { success: true };

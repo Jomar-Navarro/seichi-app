@@ -29,7 +29,7 @@ import type {
 	ParseResult,
 } from "@/lib/import";
 import { logClientError } from "@/lib/client-errors";
-import { newUuid } from "@/lib/uuid";
+import { useNewRow } from "@/components/UI/useNewRow";
 
 export interface ImportAccount {
 	id: string;
@@ -890,12 +890,22 @@ function AccountPicker({
 	const { t } = useI18n();
 	const [creating, setCreating] = useState(false);
 	const [name, setName] = useState("");
-	// Un id per conto da creare, e uno nuovo solo quando quello è nato (#366).
-	const [newId, setNewId] = useState(newUuid);
+	const newRow = useNewRow();
 	const [busy, setBusy] = useState(false);
 	const [err, setErr] = useState<string | null>(null);
 
 	const usable = accounts.filter((a) => a.id !== exclude);
+
+	/**
+	 * ⚠️ Scelto un conto che c'è, il campo di quello nuovo si chiude e il suo id si butta: se era nato
+	 * e la risposta si era persa, il conto scelto può essere lui, e il prossimo «Crea» lo rinominerebbe.
+	 */
+	function pick(id: string) {
+		setCreating(false);
+		setErr(null);
+		newRow.renew();
+		onChange(id);
+	}
 
 	async function create() {
 		const clean = name.trim();
@@ -909,7 +919,7 @@ function AccountPicker({
 		 * `accounts.type` è comunque decorativo, quindi NULL non toglie nulla.
 		 */
 		try {
-			const res = await createAccount(newId, { name: clean, type: null, initialBalance: 0 });
+			const res = await createAccount(newRow.take(), { name: clean, type: null, initialBalance: 0 });
 			/*
 			 * ⚠️ Il controllo è su `success`, non su `error`: il tipo di ritorno di
 			 * `createAccount` comprende un terzo ramo — l'oggetto validato
@@ -920,9 +930,9 @@ function AccountPicker({
 				setErr("error" in res && res.error ? res.error : t.common.genericError);
 				return;
 			}
-			onCreated({ id: newId, name: clean, type: null, icon: null, color: null });
-			onChange(newId);
-			setNewId(newUuid());
+			onCreated({ id: newRow.id, name: clean, type: null, icon: null, color: null });
+			onChange(newRow.id);
+			newRow.renew();
 			setName("");
 			setCreating(false);
 		} catch (e) {
@@ -941,7 +951,7 @@ function AccountPicker({
 				title={title}
 				onOpenChange={onOpenChange}
 				selected={creating ? "" : selected}
-				onChange={(v) => (v === NEW_ACCOUNT ? setCreating(true) : onChange(v))}
+				onChange={(v) => (v === NEW_ACCOUNT ? setCreating(true) : pick(v))}
 				options={[
 					...usable.map((a) => ({
 						value: a.id,

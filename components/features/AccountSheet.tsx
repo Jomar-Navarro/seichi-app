@@ -19,7 +19,7 @@ import Field from "@/components/UI/Field";
 import CommandRow from "@/components/UI/CommandRow";
 import { StoneGroup } from "@/components/UI/Surface";
 import { logClientError } from "@/lib/client-errors";
-import { newUuid } from "@/lib/uuid";
+import { useNewRow } from "@/components/UI/useNewRow";
 import { announce } from "@/components/UI/Announcer";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { currencySymbol, fill } from "@/lib/i18n/format";
@@ -77,8 +77,7 @@ export default function AccountSheet({ account, canArchive, onClose, afterArchiv
 	const titleId = useId();
 	const router = useRouter();
 
-	// Un id per apertura: la stessa richiesta mandata due volte fa un conto solo (#366).
-	const [newId] = useState(newUuid);
+	const newRow = useNewRow();
 	const [name, setName] = useState(() => account?.name ?? "");
 	/*
 	 * ⚠️ "corrente" solo per un conto NUOVO. Su uno esistente si tiene il suo
@@ -168,7 +167,7 @@ export default function AccountSheet({ account, canArchive, onClose, afterArchiv
 		try {
 			const result = account
 				? await updateAccount(account.id, payload)
-				: await createAccount(newId, payload);
+				: await createAccount(newRow.take(), payload);
 			if ("error" in result && result.error) {
 				setServerError({ at: "save", text: result.error });
 				return;
