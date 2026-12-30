@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { takeOwnSteps } from "@/lib/own-steps";
 
 /**
  * issue #86 — la seconda difesa contro lo swipe orizzontale che naviga la
@@ -79,6 +80,10 @@ let here: { depth: number; href: string } | null = null;
  */
 let stepping: ReturnType<typeof setTimeout> | null = null;
 const STEP_MAX_MS = 3000;
+/** L'indirizzo da cui è partito quel passo. */
+let steppingFrom = "";
+/** Chi aspetta che una voce nostra se ne vada: si chiama a ogni passo, nostro o del browser. */
+const waiting = new Set<() => void>();
 
 /** La profondità scritta nella voce corrente: 0 se non è nostra, o se Next ha tolto il segno. */
 function mark(): number {
@@ -104,6 +109,20 @@ function wantedDepth(): number {
 	return open.length ? open[open.length - 1].depth : 0;
 }
 
+/**
+ * Un passo che toglie solo voci nostre, sulla stessa pagina: Next non lo vede (`lib/own-steps.ts`, #389).
+ * Chiudendo un pannello subito dopo un salvataggio, la modifica spariva per un istante e il fuoco cadeva.
+ *
+ * L'indirizzo lasciato dev'essere quello su cui si è: se col pannello aperto si è navigato altrove, è un
+ * ritorno vero.
+ */
+function takeStep(left: string | null): boolean {
+	if ((stepping !== null ? steppingFrom : left) !== window.location.href) return false;
+	if (stepping === null && !open.some((e) => e.inHistory && e.depth > mark())) return false;
+	onPopState();
+	return true;
+}
+
 function onPopState() {
 	// Si è su un'altra voce: di lei vale solo il segno.
 	here = null;
@@ -127,6 +146,7 @@ function onPopState() {
 		stayed = true;
 	}
 	if (ours || stayed) sync();
+	for (const check of [...waiting]) check();
 }
 
 /**
@@ -160,6 +180,7 @@ function sync() {
 			stepping = null;
 			if (open.length > 0) sync();
 		}, STEP_MAX_MS);
+		steppingFrom = window.location.href;
 		window.history.go(-extra);
 		return;
 	}
@@ -210,7 +231,10 @@ export function useCloseOnBack(onClose: () => unknown) {
 		open.push(entry);
 		releaseTaps();
 		// Resta anche a pannelli chiusi: un passo in volo arriva dopo l'ultimo smontaggio.
-		if (!listening) window.addEventListener("popstate", onPopState);
+		if (!listening) {
+			takeOwnSteps(takeStep);
+			window.addEventListener("popstate", onPopState);
+		}
 		listening = true;
 		scheduleSync();
 
@@ -235,10 +259,10 @@ export function useCloseOnBack(onClose: () => unknown) {
  * navigazione ancora in volo. Eliminando un conto da `/conti/[id]` il
  * `router.push("/conti")` veniva così annullato.
  *
- * Il nostro ascoltatore è registrato DOPO quello di Next (che lo aggancia al
- * montaggio dell'app), quindi quando questa promessa si risolve il ritorno
- * alla pagina sotto è già stato messo in coda: una navigazione chiesta adesso
- * viene dopo, e vince.
+ * Dalla #389 quel passo Next non lo vede più (`takeStep`), ma una navigazione chiesta
+ * mentre `history.go()` è in volo cambierebbe la voce che si sta togliendo: si aspetta lo
+ * stesso. Per un ritorno vero vale l'ordine: il nostro ascoltatore è registrato DOPO quello
+ * di Next, e una navigazione chiesta adesso viene dopo il suo ripristino, e vince.
  *
  * Se in cima non c'è una voce nostra — già consumata, o mai spinta — si
  * risolve subito. Il tetto di tempo è solo una rete: senza, un `popstate` che
@@ -265,7 +289,7 @@ function whenDownTo(floor: number, timeoutMs = 1000): Promise<void> {
 			return;
 		}
 		const done = () => {
-			window.removeEventListener("popstate", onStep);
+			waiting.delete(onStep);
 			clearTimeout(timer);
 			resolve();
 		};
@@ -273,14 +297,15 @@ function whenDownTo(floor: number, timeoutMs = 1000): Promise<void> {
 			if (historyDepth() <= floor) done();
 		};
 		const timer = setTimeout(done, timeoutMs);
-		window.addEventListener("popstate", onStep);
+		waiting.add(onStep);
 	});
 }
 
 /**
  * Si risolve quando se n'è andata la voce del pannello in cima, che si sta chiudendo adesso: chi chiama ha
  * appena chiesto di chiuderlo, e React non l'ha ancora smontato. Per chi salva chiudendo e non aspetta la
- * risposta: per Next quel passo è un ritorno, e scarterebbe i dati nuovi che l'action porta con sé (#378).
+ * risposta: per Next quel passo era un ritorno, e scartava i dati nuovi che l'action porta con sé (#378). Dalla
+ * #389 non lo vede più (`takeStep`); l'attesa resta per chi apre un altro pannello (`beforeNextPanel`).
  */
 export const whenTopEntryGone = (): Promise<void> => whenDownTo(Math.max(0, wantedDepth() - 1));
 

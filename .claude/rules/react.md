@@ -146,12 +146,14 @@ Storia: `docs/storia/issue-122-form-movimento`, `issue-148-movimenti`,
    - `history.go()` è asincrono: finché il passo non arriva la cronologia non si
      legge e non si tocca. Perché: un pannello aperto in quell'istante prendeva
      per sua la voce dell'altro, e si chiudeva da solo (#316).
-   - Chi chiude e naviga aspetta `whenModalEntryGone()`; chi passa a un altro
-     pannello `beforeNextPanel()`, che ferma anche i tocchi: il secondo di un
-     doppio tocco cadeva sulla pagina sotto e apriva un pannello di troppo (#319).
+   - Next non riceve il `popstate` di un nostro pannello (`lib/own-steps.ts`, iscritto prima
+     di lui). Perché: lo credeva un ritorno e scartava la risposta di un salvataggio (#389).
+   - Chi passa a un altro pannello aspetta `beforeNextPanel()`, che ferma anche i
+     tocchi: il secondo di un doppio tocco cadeva sulla pagina sotto e apriva un
+     pannello di troppo (#319).
 
    Perché: #165 (`issue-165-dialog`), #214 (`issue-214-indietro`), #328 e #316
-   (`issue-328-indietro-dopo-un-salvataggio`).
+   (`issue-328-indietro-dopo-un-salvataggio`), #389 (`issue-389-scenari-a-caso`).
 5. **Una scelta fra poche voci in una riga delle impostazioni è `RowMenu`**
    (`components/UI/RowMenu.tsx`), mai una `<select>` nativa invisibile: il menu
    che apre è quello del sistema operativo, non il design. `RowMenu` porta

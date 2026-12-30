@@ -178,6 +178,45 @@ test("dal suo pannello un posto cambia giorno, ora e nota, torna da decidere e s
 	await expectSaved(account, -10, ["Akihabara 2"]);
 });
 
+/**
+ * Difetto custodito (#389): tolta la voce del pannello, Next credeva a un ritorno vero, scartava la risposta
+ * appena arrivata e rimetteva i dati di prima. La riga tornava un istante nel giorno vecchio, e il fuoco cadeva.
+ *
+ * Il processore è rallentato, o fra la risposta e la pagina nuova non c'è il tempo di chiudere. Controprove: in
+ * `lib/own-steps.ts` togliere `stopImmediatePropagation()` (tutti e due); in `takeStep()` restituire falso se
+ * `stepping` è nullo (solo Indietro).
+ */
+for (const how of ["Esc", "Indietro"]) {
+	test(`chiuso con ${how} appena arriva la risposta, il posto resta nel giorno nuovo e il fuoco sulla sua riga`, async ({ page, account }) => {
+		const { id, tokyo } = await japan(account, -10);
+		await seedSight(account, id, tokyo, "Museo Ghibli", -10);
+		await login(page, account);
+		await open(page, `/viaggi/${id}/tappe/${tokyo}`);
+		const row = page.getByRole("button", { name: "Museo Ghibli" });
+		await row.click();
+		const place = sheet(page, "Museo Ghibli");
+		await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 8 });
+		const answered = page.waitForResponse((r) => r.request().headers()["next-action"] !== undefined).then((r) => r.finished());
+		await place.getByRole("group", { name: "Che giorno" }).getByRole("button").nth(2).click();
+		await answered;
+		await page.evaluate(() => {
+			const w = window as unknown as { rows: Set<Element> };
+			w.rows = new Set();
+			const look = () => document.querySelectorAll("[data-sight]").forEach((el) => w.rows.add(el));
+			look();
+			new MutationObserver(look).observe(document.body, { subtree: true, childList: true });
+		});
+		if (how === "Esc") await page.keyboard.press("Escape");
+		else await page.evaluate(() => window.history.back());
+		await expect(place).toHaveCount(0);
+		await page.waitForLoadState("networkidle");
+
+		await expect(row).toBeFocused();
+		await expect(inDay(page, 3)).toHaveText(["Museo Ghibli"]);
+		expect(await page.evaluate(() => (window as unknown as { rows: Set<Element> }).rows.size), "la riga non è mai rinata").toBe(1);
+	});
+}
+
 test("si trascinano da un giorno all'altro, e con le frecce si sente dove finiscono", async ({ page, account }) => {
 	const { id, tokyo } = await japan(account, -10);
 	await seedSight(account, id, tokyo, "Ginza", null);

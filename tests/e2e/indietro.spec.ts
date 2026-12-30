@@ -68,7 +68,9 @@ async function tapWhileClosing(page: Page, names: string[]) {
 		});
 		let landed = false;
 		const landing = new Promise<void>((resolve) => {
-			window.addEventListener("popstate", () => { landed = true; resolve(); }, { once: true });
+			// Non col `popstate`: quello dei nostri pannelli si ferma prima (#389).
+			const { navigation } = window as unknown as { navigation: EventTarget };
+			navigation.addEventListener("currententrychange", () => { landed = true; setTimeout(resolve); }, { once: true });
 		});
 
 		tap("Chiudi");
