@@ -17,7 +17,7 @@ import { seedBasic } from "./support/seed";
  *   t7 · non salvato: in `change` passare sempre `t.plan.notSaved`: del nome direbbe l'importo.
  */
 
-const MARCH = "/pianifica?mese=2027-03";
+const MARCH = "/pianifica?mese=2097-03";
 
 /** I salvataggi del piano conclusi, o un ricaricamento li taglia. Non il login: la sua POST può finire dopo `login()`. */
 function watchSaves(page: Page) {

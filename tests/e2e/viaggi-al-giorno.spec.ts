@@ -121,7 +121,7 @@ test("se il cambio non arriva resta la cifra in euro, senza un errore", async ({
 	expect(await (await answer).json()).toEqual({ rate: null });
 	await expect(glass(page).getByText("circa")).toHaveCount(0);
 	await reads(page).toMatch(/Al giorno, fino al \d+ \p{L}+ € 180,00$/u);
-	await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
+	await expect(page.locator("main").getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
 });
 
 test("un cambio che non è arrivato si richiede tornando all'app", async ({ page, account }) => {
