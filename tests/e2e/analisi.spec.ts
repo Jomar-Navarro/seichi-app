@@ -443,6 +443,9 @@ test("un conto che non è tuo porta a tutti i conti, e il periodo resta", async 
 	await login(page, account);
 	await open(page, `/analisi?periodo=anno&conto=${randomUUID()}`);
 	await expect(page, "il periodo resta").toHaveURL(/\/analisi\?periodo=anno&conto=$/);
+	// Il redirect parte a pagina già cominciata, e Next lo fa con un secondo documento: `open()` ha aspettato il primo.
+	// Un tocco prima che si svegli questo va perso (#389).
+	await page.waitForLoadState("load");
 	await expect(flow(page)).toContainText(figure("30,00"));
 
 	// E dal chip: scegliere un conto non cambia il periodo.
