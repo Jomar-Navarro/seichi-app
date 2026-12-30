@@ -79,3 +79,45 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+// ---------------------------------------------------------------------------
+// Gli avvisi sul telefono (#167)
+// ---------------------------------------------------------------------------
+// Il messaggio lo compone il server (`PushMessage`, lib/web-push.ts), già nella lingua dell'utente.
+//
+// ⚠️ Si mostra SEMPRE qualcosa, anche con un messaggio illeggibile: dopo qualche push arrivato in
+// silenzio Safari toglie il permesso.
+self.addEventListener("push", (event) => {
+	let message: { title?: string; body?: string; url?: string; tag?: string } = {};
+	try {
+		message = event.data?.json() ?? {};
+	} catch {
+		// resta il solo nome dell'app
+	}
+	event.waitUntil(
+		self.registration.showNotification(message.title ?? "Seichi", {
+			body: message.body,
+			tag: message.tag,
+			icon: "/icon-192.png",
+			data: { url: message.url },
+		}),
+	);
+});
+
+// Il tocco porta alla pagina dell'avviso, nella finestra già aperta se c'è.
+self.addEventListener("notificationclick", (event) => {
+	event.notification.close();
+	const target = new URL(event.notification.data?.url ?? "/", self.location.origin);
+	const url = target.origin === self.location.origin ? target.href : self.location.origin;
+	event.waitUntil(
+		(async () => {
+			const [open] = await self.clients.matchAll({ type: "window" });
+			try {
+				if (open && (await (await open.focus()).navigate(url))) return;
+			} catch {
+				// la finestra se n'è andata intanto, o il browser non la porta davanti
+			}
+			await self.clients.openWindow(url);
+		})(),
+	);
+});

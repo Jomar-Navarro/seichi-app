@@ -348,14 +348,18 @@ if (!rc) {
 }
 
 // Il nostro codice fuori da runtimeCaching: niente Cache API, niente route
-// registrate a mano, niente ascoltatori propri. `serwist.addEventListeners()`
+// registrate a mano, niente ascoltatori propri, tranne i due degli avvisi sul
+// telefono (#167), che non vedono richieste. `serwist.addEventListeners()`
 // (plurale) è il metodo della libreria, e passa.
+const ALLOWED_EVENTS = new Set(["push", "notificationclick"]);
 const ROUTE_CALLS = new Set(["registerRoute", "registerCapture", "setDefaultHandler", "setCatchHandler", "addEventListener"]);
 const ourHits = new Set();
 walk(ast, (n) => {
 	if (!isOurs(n)) return;
 	if (n.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed) {
-		if (ROUTE_CALLS.has(n.callee.property.name)) ourHits.add(`chiama \`${n.callee.property.name}\``);
+		const name = n.callee.property.name;
+		const event = name === "addEventListener" && n.arguments[0]?.type === "Literal" ? n.arguments[0].value : null;
+		if (ROUTE_CALLS.has(name) && !ALLOWED_EVENTS.has(event)) ourHits.add(`chiama \`${name}${event ? `("${event}")` : ""}\``);
 	}
 	if (n.type === "Identifier" && n.name === "caches" && refOf.get(n) && !refOf.get(n).resolved) {
 		ourHits.add("usa la Cache API (`caches`)");
