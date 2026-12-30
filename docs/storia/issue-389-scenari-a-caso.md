@@ -43,3 +43,20 @@ Valeva per ogni pannello con dei dati sotto, chiuso con la X, con Esc o col gest
 `viaggi-posti.spec.ts`, «chiuso con Esc / con Indietro appena arriva la risposta»: 10 su 10 rossi senza la correzione, 10 su
 10 verdi con lei. A distanze diverse fra risposta e chiusura cadevano 14 prove su 48 (26 col primo tentativo, l'ascolto in
 cattura, che non correggeva niente); con la correzione, nessuna.
+
+## La mappa dei posti
+
+`viaggi-posti-mappa.spec.ts` cadeva su «chiusa la mappa, la card c'è ancora». La registrazione della CI mostrava la home:
+non era una mappa lenta, si era usciti dalla pagina.
+
+Stessa causa, con un danno in più. Al gesto Indietro Next ridisegnava subito i dati di prima, fra il suo ascoltatore e il
+nostro. Lì il posto non ha ancora un punto, e la mappa si smontava da sola. `sync()` credeva di essere ancora sulla sua voce e
+la toglieva: il gesto l'aveva già tolta, e si finiva sulla pagina prima.
+
+Con la correzione del fuoco Next quel passo non lo vede. Dove non c'è la Navigation API lo vede ancora, e lì il difetto
+restava: ora `takeStep()` dimentica la voce prima di lasciargli il passo.
+
+- **Prova**: 9 uscite su 30 senza nessuna correzione; 5 su 30 con quella del fuoco, tolta la Navigation API. Nello scenario
+  nuovo, 5 su 8 senza la riga e 0 su 8 con lei.
+- **Trappola**: nove ripetizioni verdi avevano fatto credere che la causa fosse un'altra. Un difetto che capita una volta su cinque
+  ne vuole di più, o una finestra più larga.
