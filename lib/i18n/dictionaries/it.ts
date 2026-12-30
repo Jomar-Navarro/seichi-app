@@ -2764,6 +2764,9 @@ export const it = {
 
 	/** Transazioni ricorrenti (Fase 14). */
 	recurring: {
+		/** La risposta si è persa, la regola no, e intanto i dati sono cambiati (#366). */
+		alreadySaved:
+			"Questa ricorrenza è già salvata, con i dati di prima. Per cambiarla, chiudi e aprila da Impostazioni, Ricorrenti.",
 		/** Una lettura fallita, detta come tale e non come una lista vuota (#124): vedi `LoadError`. */
 		loadError: "Non è stato possibile caricare i pagamenti ricorrenti.",
 		emptyTitle: "Nessun pagamento ricorrente",

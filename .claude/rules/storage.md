@@ -61,7 +61,7 @@ Storia: `docs/storia/fase-22-ricevute`, `issue-120-ricevute-orfane`,
     costante.
 11. **`receiptPath()` non è client-safe.** `crypto.randomUUID()` esiste solo in
     un contesto sicuro, e sul telefono in LAN su HTTP non c'è. Nel browser si
-    usa un ripiego, e ogni gestore che sceglie file ha il suo `catch`.
+    usa `newUuid()`, e ogni gestore che sceglie file ha il suo `catch`.
 12. **Le miniature passano `unoptimized` a `next/image`**: l'URL firmato cambia a
     ogni apertura, e per questo `remotePatterns` non serve.
 13. **La coda delle ricevute in attesa ha un proprietario solo**,

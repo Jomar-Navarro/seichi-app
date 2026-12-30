@@ -48,6 +48,7 @@ import { ONBOARDING_CATEGORIES } from "@/lib/onboarding";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { scrollBehavior } from "@/lib/motion";
 import { logClientError } from "@/lib/client-errors";
+import { useNewRow } from "@/components/UI/useNewRow";
 
 /**
  * ⚠️ Il calendario NON sta più qui.
@@ -117,6 +118,8 @@ export default function TransactionForm({
 	const exists = isEditing || createdId !== null;
 	/** L'annotazione c'è ancora: salvata, resta il movimento. */
 	const jotted = createdId === null ? noted : undefined;
+	/** Ciò che si salva, movimento o ricorrenza, se non esiste ancora (#366). */
+	const newRow = useNewRow(noted?.note.id);
 	/*
 	 * ⚠️ La categoria si ricorda PER TIPO di categoria (#122). Il form ora
 	 * sopravvive al ritorno alla griglia dei tipi, e una sola `categoryId`
@@ -415,7 +418,7 @@ export default function TransactionForm({
 		 * un secondo "Salva" non può partire.
 		 */
 		let saved = false;
-		let newId: string | null = null;
+		let writtenId: string | null = null;
 		try {
 			const importo = parsedAmount.value;
 			/*
@@ -446,6 +449,7 @@ export default function TransactionForm({
 							date.toLocaleDateString("sv-SE"), // YYYY-MM-DD in locale, no shift UTC
 							frequency,
 							accountId,
+							newRow.id,
 						)
 					: await saveTransaction(
 							importo,
@@ -455,7 +459,8 @@ export default function TransactionForm({
 							date.toISOString(),
 							accountId,
 							effectiveToAccountId,
-							jotted?.note.id,
+							newRow.take(),
+							!!jotted,
 						);
 
 			if (result?.error) {
@@ -484,8 +489,8 @@ export default function TransactionForm({
 			 * quella riga, non crearne una seconda: è ciò che `createdId` ricorda,
 			 * scritto nel `finally` qui sotto.
 			 */
-			newId = result && "id" in result ? (result as { id: string }).id : null;
-			const targetId = transaction?.id ?? newId ?? createdId;
+			writtenId = result && "id" in result ? (result as { id: string }).id : null;
+			const targetId = transaction?.id ?? writtenId ?? createdId;
 
 			const attachmentFailure =
 				targetId && receiptsOffered
@@ -521,7 +526,7 @@ export default function TransactionForm({
 			 * ricevute sono già finiti: la corsa col picker che il `finally` evita
 			 * non c'è più. Il `finally` lo ripete, ed è innocuo.
 			 */
-			onWrite(newId);
+			onWrite(writtenId);
 			setIsDone(true);
 			// #165 — il modale si chiude: l'esito lo dice l'annuncio. Con «Ripeti»
 			// acceso su un movimento nuovo si è scritta una regola, non un movimento.
@@ -548,12 +553,14 @@ export default function TransactionForm({
 			 * frase lo dice, e le ricevute non passate restano in coda nel picker.
 			 */
 			logClientError("[movimento] salvataggio:", e);
+			// Può essere stato scritto lo stesso (#366): chiudendo, le liste si rileggono.
+			onWrite();
 			// Una spunta accesa resterebbe lì per sempre, col bottone senza comando.
 			setIsDone(false);
 			if (saved) setAttachmentError(t.attachments.errors.notSaved);
 			else setSaveError(t.common.genericError);
 		} finally {
-			if (saved) onWrite(newId);
+			if (saved) onWrite(writtenId);
 			setIsSaving(false);
 		}
 	}

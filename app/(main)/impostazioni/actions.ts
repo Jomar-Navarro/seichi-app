@@ -7,7 +7,7 @@ import { setCurrencyCookie, setLocaleCookie } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/format";
 import { genericError } from "@/lib/errors";
 import { isIconId } from "@/lib/icon-library";
-import type { Category } from "@/types";
+import type { Category, NewRow } from "@/types";
 
 // Il colore di una categoria deriva dal suo tipo (design Zen Glass)
 const TYPE_COLOR: Record<string, string> = {
@@ -33,7 +33,11 @@ export async function getCategories(): Promise<{ data: Category[] } | { error: s
 	return error ? { error: genericError("categorie: lettura", error, t) } : { data };
 }
 
-export async function createCategory(input: { name: string; icon: string; type: string }) {
+/**
+ * L'id lo sceglie il client, come in `createAccount()`: una risposta persa non fa due categorie
+ * (#366). Serve anche al limite di budget, che si scrive subito dopo.
+ */
+export async function createCategory({ id, again }: NewRow, input: { name: string; icon: string; type: string }) {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
@@ -42,24 +46,19 @@ export async function createCategory(input: { name: string; icon: string; type: 
 	if (!VALID_TYPES.includes(input.type)) return { error: t.errors.invalidType };
 	if (!isIconId(input.icon)) return { error: t.errors.invalidIcon };
 
-	// L'id torna al chiamante perché il budget si imposta subito dopo, sulla
-	// categoria appena creata (vedi CategorySheet): senza, servirebbe una
-	// seconda query per ritrovarla per nome, che non è nemmeno univoco.
-	const { data, error } = await supabase
-		.from("categories")
-		.insert({
-			user_id: user.id,
-			name,
-			icon: input.icon,
-			color: TYPE_COLOR[input.type],
-			type: input.type,
-		})
-		.select("id")
-		.single();
+	const { error } = await supabase.from("categories").insert({
+		id,
+		user_id: user.id,
+		name,
+		icon: input.icon,
+		color: TYPE_COLOR[input.type],
+		type: input.type,
+	});
 
+	if (error?.code === "23505") return again ? updateCategory(id, input) : { success: true };
 	if (error) return { error: genericError("categorie: creazione", error, t) };
 	revalidatePath("/", "layout");
-	return { success: true as const, id: data.id as string };
+	return { success: true };
 }
 
 export async function updateCategory(

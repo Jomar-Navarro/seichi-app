@@ -2,7 +2,7 @@
 
 import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import type { GoalWithProgress } from "@/types";
+import type { GoalWithProgress, NewRow } from "@/types";
 import { isStorableAmount } from "@/lib/amount";
 import { RECEIPT_BUCKET } from "@/lib/attachments";
 import { removeStorageFiles } from "@/lib/storage-files";
@@ -98,12 +98,16 @@ export async function getGoals(): Promise<{ data: GoalWithProgress[] } | { error
 	return { data: goals };
 }
 
-export async function createGoal(payload: {
-	name: string;
-	target_amount: number | null;
-	target_date: string | null;
-	icon: string;
-}): Promise<{ error?: string }> {
+/** L'id lo sceglie il client, come in `createAccount()`: una risposta persa non fa due obiettivi (#366). */
+export async function createGoal(
+	{ id, again }: NewRow,
+	payload: {
+		name: string;
+		target_amount: number | null;
+		target_date: string | null;
+		icon: string;
+	},
+): Promise<{ error?: string }> {
 	const { supabase, user, t, currency } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 	if (payload.target_amount !== null && !isStorableAmount(payload.target_amount, currency)) {
@@ -112,6 +116,7 @@ export async function createGoal(payload: {
 	if (!isIconId(payload.icon)) return { error: t.errors.invalidIcon };
 
 	const { error } = await supabase.from("categories").insert({
+		id,
 		user_id: user.id,
 		name: payload.name,
 		icon: payload.icon,
@@ -121,6 +126,7 @@ export async function createGoal(payload: {
 		target_date: payload.target_date,
 	});
 
+	if (error?.code === "23505") return again ? updateGoal(id, payload) : {};
 	if (error) return { error: genericError("obiettivi: creazione", error, t) };
 	revalidatePath("/", "layout");
 	return {};

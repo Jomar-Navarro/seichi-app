@@ -32,7 +32,7 @@ import { receiptPathsOf } from "@/lib/attachment-paths";
 import { genericError, logServerError } from "@/lib/errors";
 import type { Dictionary } from "@/lib/i18n/dictionaries/it";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
-import type { Frequency, Transaction } from "@/types";
+import type { Frequency, NewRow, Transaction } from "@/types";
 
 /**
  * ⚠️ `assertOwnAccount()` NON esiste più, e vale sapere cosa l'ha sostituita.
@@ -57,6 +57,8 @@ import type { Frequency, Transaction } from "@/types";
 /** Codici Postgres che qui significano "il conto non va bene". */
 const FK_VIOLATION = "23503";
 const CHECK_VIOLATION = "23514";
+/** L'id c'è già: è la stessa richiesta, arrivata una seconda volta (#366). */
+const UNIQUE_VIOLATION = "23505";
 /** Il trigger `guard_trip_account()`: un movimento estraneo sul conto di un viaggio (#305). */
 const TRIP_ACCOUNT_LOCKED = "SR412";
 
@@ -130,18 +132,20 @@ export async function saveTransaction(
 	nota: string | null,
 	data: string,
 	conto_id: string,
-	a_conto_id: string | null = null,
+	a_conto_id: string | null,
 	/**
-	 * L'id con cui nasce, se chi salva lo ha già: quello di una spesa annotata senza rete (#351).
-	 * ⚠️ Ripetuta, la conferma riscrive la stessa riga: se la risposta si è persa il movimento
-	 * c'è già, e uno nuovo sarebbe un doppione. L'id di un altro utente lo rifiuta la RLS.
+	 * L'id con cui nasce, scelto dal client una volta per pannello (#366), o quello della spesa
+	 * annotata senza rete (#351): se la risposta si è persa il movimento c'è già, e uno nuovo
+	 * sarebbe un doppione. L'id di un altro utente lo rifiuta la RLS.
 	 */
-	id: string | null = null,
+	{ id, again }: NewRow,
+	/** L'id è quello di un'annotazione: solo allora può essere già in un viaggio. */
+	noted: boolean,
 ) {
 	const { supabase, user, t, currency } = await requireUser();
 
 	if (!user) return { error: t.errors.notAuthenticated };
-	if (id !== null && !isUuid(id)) return { error: t.common.genericError };
+	if (!isUuid(id)) return { error: t.common.genericError };
 	// Un importo che `DECIMAL(10,2)` non scrive così com'è: i campi lo fermano
 	// prima (issue #119), questa è la stessa regola per una POST diretta.
 	if (!isStorableAmount(importo, currency)) return { error: t.errors.amountInvalid };
@@ -149,40 +153,34 @@ export async function saveTransaction(
 	// Postgres (#220): i campi si fermano prima, questa è la regola per una POST.
 	if (!isStorableNotes(nota)) return { error: fill(t.errors.notesTooLong, { max: NOTES_MAX }) };
 
-	/*
-	 * ⚠️ L'`id` torna al chiamante, e serve alla Fase 22: la ricevuta scelta
-	 * PRIMA di salvare si carica subito dopo, e un allegato ha bisogno di un
-	 * `transaction_id` che fino a questo momento non esiste.
-	 *
-	 * È lo stesso motivo per cui `createCategory()` restituisce l'id dalla 17a —
-	 * là serviva a impostare il budget sulla categoria appena creata. Senza,
-	 * l'unica strada sarebbe una seconda query per ritrovare la riga appena
-	 * scritta, cercandola per campi che non la identificano: due movimenti
-	 * identici lo stesso giorno sono indistinguibili.
-	 */
-	if (id !== null) {
+	if (noted) {
 		// ⚠️ Già salvata in un viaggio, che intanto si è chiuso: il movimento di là ha un id suo, e questo sarebbe un doppione.
 		const inTrip = await supabase.from("trip_expenses").select("id").eq("id", id).maybeSingle();
 		if (inTrip.error) return { error: genericError("movimenti: annotazione", inTrip.error, t) };
 		if (inTrip.data) return { error: t.trips.errors.savedInTrip };
 	}
 
-	const values = {
-		user_id: user.id,
-		amount: importo,
-		type: tipo,
-		category_id: categoria_id,
-		notes: nota,
-		date: data,
-		account_id: conto_id,
-		to_account_id: a_conto_id,
-	};
-	const table = supabase.from("transactions");
-	const { data: row, error } = await (id === null ? table.insert(values) : table.upsert({ id, ...values })).select("id").single();
+	const { error } = await supabase.from("transactions").upsert(
+		{
+			id,
+			user_id: user.id,
+			amount: importo,
+			type: tipo,
+			category_id: categoria_id,
+			notes: nota,
+			date: data,
+			account_id: conto_id,
+			to_account_id: a_conto_id,
+		},
+		// ⚠️ Si riscrive solo per chi ha toccato di nuovo «Salva», o conferma ancora un'annotazione.
+		// La ripetizione di Next può arrivare dopo ore, e annullerebbe una correzione fatta altrove.
+		{ onConflict: "id", ignoreDuplicates: !again && !noted },
+	);
 
 	if (error) return { error: contoError(error, t) };
 	revalidatePath("/", "layout");
-	return { success: true, id: row.id as string };
+	// L'id torna al chiamante: alla ricevuta scelta prima di salvare serve un movimento che esiste (Fase 22).
+	return { success: true, id };
 }
 
 /**
@@ -501,10 +499,13 @@ export async function createRecurringRule(
 	start_date: string, // YYYY-MM-DD
 	frequency: string,
 	conto_id: string,
+	/** Scelto dal client, una volta per pannello (#366). */
+	id: string,
 ) {
 	const { supabase, user, t, currency } = await requireUser();
 
 	if (!user) return { error: t.errors.notAuthenticated };
+	if (!isUuid(id)) return { error: t.common.genericError };
 	if (!isStorableAmount(importo, currency)) return { error: t.errors.amountInvalid };
 	// La stessa regola del CHECK, con una frase invece della violazione (#122).
 	if (!canRepeat(tipo)) return { error: t.errors.invalidType };
@@ -512,9 +513,8 @@ export async function createRecurringRule(
 	// Postgres (#220): i campi si fermano prima, questa è la regola per una POST.
 	if (!isStorableNotes(nota)) return { error: fill(t.errors.notesTooLong, { max: NOTES_MAX }) };
 
-	const nextRun = firstRunForNewRule(start_date, frequency as Frequency);
-	const { data: rule, error } = await supabase.from("recurring_rules").insert({
-		user_id: user.id,
+	let nextRun = firstRunForNewRule(start_date, frequency as Frequency);
+	const values = {
 		amount: importo,
 		type: tipo,
 		category_id: categoria_id,
@@ -527,13 +527,36 @@ export async function createRecurringRule(
 		// per-utente, grazie all'isolamento della #47, ma comunque senza
 		// che nessuno se ne accorga finché non guarda `job_runs`.
 		account_id: conto_id,
-		// Con una partenza passata: l'occorrenza più recente già dovuta, alla sua
-		// data vera — mai "oggi", che spostava la cadenza (#117), e mai la
-		// raffica di arretrati. Vedi `firstRunForNewRule`.
-		next_run: nextRun,
-	}).select("id").single();
+	};
+	// `next_run`, con una partenza passata: l'occorrenza più recente già dovuta,
+	// alla sua data vera — mai "oggi", che spostava la cadenza (#117), e mai la
+	// raffica di arretrati. Vedi `firstRunForNewRule`.
+	const { error } = await supabase.from("recurring_rules").insert({ id, user_id: user.id, ...values, next_run: nextRun });
 
-	if (error) return { error: contoError(error, t) };
+	if (error && error.code !== UNIQUE_VIOLATION) return { error: contoError(error, t) };
+	if (error) {
+		/*
+		 * La regola c'è già: la prima risposta si è persa (#366).
+		 *
+		 * ⚠️ Mai un `upsert`, come per il movimento: riporterebbe indietro `next_run`,
+		 * e la generazione qui sotto scriverebbe il movimento una seconda volta.
+		 * Se nel frattempo i dati sono cambiati lo si dice: un «salvata» sarebbe
+		 * falso, e correggerla qui lascerebbe com'era il movimento già generato.
+		 */
+		const { data: saved, error: readError } = await supabase
+			.from("recurring_rules")
+			.select("amount, type, category_id, notes, frequency, start_date, account_id, next_run")
+			.eq("id", id)
+			.eq("user_id", user.id)
+			.maybeSingle();
+		if (readError || !saved) return { error: genericError("ricorrenti: già salvata", readError ?? error, t) };
+		const same = (Object.keys(values) as (keyof typeof values)[]).every((k) => saved[k] === values[k]);
+		if (!same) {
+			revalidatePath("/", "layout");
+			return { error: t.recurring.alreadySaved };
+		}
+		nextRun = saved.next_run;
+	}
 
 	/*
 	 * Materializza subito le occorrenze già dovute, e ne LEGGE l'esito (#173).
@@ -553,13 +576,13 @@ export async function createRecurringRule(
 	if (rpcError) genericError("ricorrenti: generazione alla creazione", rpcError, t);
 
 	const notGenerated = generationMissed({
-		ruleId: rule.id,
+		ruleId: id,
 		dueNow: isDueNow(nextRun),
 		rpcFailed: !!rpcError,
 		skipped,
 	});
 	if (notGenerated && !rpcError) {
-		logServerError("[ricorrenti: generazione alla creazione] regola saltata:", rule.id);
+		logServerError("[ricorrenti: generazione alla creazione] regola saltata:", id);
 	}
 
 	revalidatePath("/", "layout");

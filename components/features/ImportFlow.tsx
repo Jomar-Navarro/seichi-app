@@ -29,6 +29,7 @@ import type {
 	ParseResult,
 } from "@/lib/import";
 import { logClientError } from "@/lib/client-errors";
+import { useNewRow } from "@/components/UI/useNewRow";
 
 export interface ImportAccount {
 	id: string;
@@ -889,10 +890,22 @@ function AccountPicker({
 	const { t } = useI18n();
 	const [creating, setCreating] = useState(false);
 	const [name, setName] = useState("");
+	const newRow = useNewRow();
 	const [busy, setBusy] = useState(false);
 	const [err, setErr] = useState<string | null>(null);
 
 	const usable = accounts.filter((a) => a.id !== exclude);
+
+	/**
+	 * ⚠️ Scelto un conto che c'è, il campo di quello nuovo si chiude e il suo id si butta: se era nato
+	 * e la risposta si era persa, il conto scelto può essere lui, e il prossimo «Crea» lo rinominerebbe.
+	 */
+	function pick(id: string) {
+		setCreating(false);
+		setErr(null);
+		newRow.renew();
+		onChange(id);
+	}
 
 	async function create() {
 		const clean = name.trim();
@@ -905,24 +918,30 @@ function AccountPicker({
 		 * ha deciso — la regola sui DEFAULT già pagata tre volte in questo progetto.
 		 * `accounts.type` è comunque decorativo, quindi NULL non toglie nulla.
 		 */
-		const res = await createAccount({ name: clean, type: null, initialBalance: 0 });
-		setBusy(false);
-		/*
-		 * ⚠️ Il controllo è su `id`, non su `error`, e non è pignoleria: il tipo di
-		 * ritorno di `createAccount` comprende un terzo ramo — l'oggetto validato
-		 * `{ name }` — che a runtime non esce mai, ma che `"error" in res` non
-		 * esclude. Restringere su ciò che serve DAVVERO (l'id del conto appena
-		 * creato) rende il codice corretto qualunque cosa faccia quella firma.
-		 */
-		const id = "id" in res ? res.id : undefined;
-		if (!id) {
-			setErr("error" in res && res.error ? res.error : t.common.genericError);
-			return;
+		try {
+			const res = await createAccount(newRow.take(), { name: clean, type: null, initialBalance: 0 });
+			/*
+			 * ⚠️ Il controllo è su `success`, non su `error`: il tipo di ritorno di
+			 * `createAccount` comprende un terzo ramo — l'oggetto validato
+			 * `{ name }` — che a runtime non esce mai, ma che `"error" in res` non
+			 * esclude.
+			 */
+			if (!("success" in res)) {
+				setErr("error" in res && res.error ? res.error : t.common.genericError);
+				return;
+			}
+			onCreated({ id: newRow.id, name: clean, type: null, icon: null, color: null });
+			onChange(newRow.id);
+			newRow.renew();
+			setName("");
+			setCreating(false);
+		} catch (e) {
+			// Senza, un'action che solleva lasciava «Crea» spento per sempre, muto (react.md).
+			logClientError("[import] conto nuovo:", e);
+			setErr(t.common.genericError);
+		} finally {
+			setBusy(false);
 		}
-		onCreated({ id, name: clean, type: null, icon: null, color: null });
-		onChange(id);
-		setName("");
-		setCreating(false);
 	}
 
 	return (
@@ -932,7 +951,7 @@ function AccountPicker({
 				title={title}
 				onOpenChange={onOpenChange}
 				selected={creating ? "" : selected}
-				onChange={(v) => (v === NEW_ACCOUNT ? setCreating(true) : onChange(v))}
+				onChange={(v) => (v === NEW_ACCOUNT ? setCreating(true) : pick(v))}
 				options={[
 					...usable.map((a) => ({
 						value: a.id,

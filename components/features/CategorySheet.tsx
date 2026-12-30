@@ -24,6 +24,7 @@ import { useI18n } from "./I18nProvider";
 import { currencySymbol } from "@/lib/i18n/format";
 import type { BudgetPeriod, Category } from "@/types";
 import { logClientError } from "@/lib/client-errors";
+import { useNewRow } from "@/components/UI/useNewRow";
 
 /** I cinque tipi di una categoria, nell'ordine dei chip: i nomi stanno in `t.typesSingular`. */
 const TYPE_ORDER = ["entrata", "spesa", "investimento", "risparmio", "abbonamento"] as const;
@@ -81,11 +82,8 @@ export default function CategorySheet({
 	const [submitted, setSubmitted] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [serverError, setServerError] = useState<string | null>(null);
-	/**
-	 * La categoria nata da questo pannello, se poi il suo limite non si è salvato:
-	 * riprovare la aggiorna. Senza, «Crea categoria» ne creava una seconda.
-	 */
-	const [createdId, setCreatedId] = useState<string | null>(null);
+	// Riprovare, perché il limite non si è salvato o la risposta si è persa, riscrive la stessa categoria.
+	const newRow = useNewRow();
 	/**
 	 * Il periodo di un limite spedito senza sapere se è arrivato: la risposta si è
 	 * persa, o era un errore. Finché c'è, «non è cambiato niente» non vale più, e
@@ -197,8 +195,7 @@ export default function CategorySheet({
 		setServerError(null);
 		const payload = { name: name.trim(), icon, type };
 		try {
-			const existingId = category?.id ?? createdId;
-			const result = existingId ? await updateCategory(existingId, payload) : await createCategory(payload);
+			const result = category ? await updateCategory(category.id, payload) : await createCategory(newRow.take(), payload);
 			if (result.error) {
 				setServerError(result.error);
 				return;
@@ -207,18 +204,10 @@ export default function CategorySheet({
 			// La categoria è salvata: il budget è un secondo passo su una tabella
 			// diversa. Se fallisce, la categoria resta (giustamente) e l'utente
 			// legge perché il budget non è stato applicato.
-			// Su creazione l'id arriva dalla server action; su modifica ce l'abbiamo
-			// già. Il controllo sul tipo restringe l'unione di ritorno, che include
-			// anche il ramo d'errore.
-			const newId = "id" in result && typeof result.id === "string" ? result.id : null;
-			if (newId) setCreatedId(newId);
-			const categoryId = existingId ?? newId;
-			if (categoryId) {
-				const budgetError = await saveBudget(categoryId);
-				if (budgetError) {
-					setServerError(budgetError);
-					return;
-				}
+			const budgetError = await saveBudget(category?.id ?? newRow.id);
+			if (budgetError) {
+				setServerError(budgetError);
+				return;
 			}
 
 			announce(t.announce.categorySaved);

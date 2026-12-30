@@ -65,8 +65,8 @@ Fissate come quelle del glossario di `CLAUDE.md`, che ha **Conto collegato**.
 3. **Si scrive solo dalle funzioni del database** (`save_trip`, `save_trip_expense`,
    `delete_trip_expense`, `close_trip`, `delete_trip`). Una guardia rifiuta il resto con
    `SR412`. Perché: spesa, quote e movimenti a metà lasciano un conto che non torna.
-4. **Gli id li sceglie il client, una volta per apertura del pannello** (`newUuid()`).
-   Perché: un secondo tocco, o la rete che cade dopo aver salvato, riscrive la stessa riga.
+4. **Gli id li sceglie il client**, persone e conto dei contanti compresi: `server.md`,
+   «Creare una riga».
 5. **La divisione esiste due volte**, in SQL (la fonte) e in `divideExpense()` (l'anteprima):
    si cambiano insieme, e i due file di prove hanno gli stessi casi.
 6. **Una valuta estera si scrive col codice** (`formatOriginal()`), mai col simbolo.

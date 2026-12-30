@@ -59,12 +59,17 @@ export async function seedRoundTrip(a: TestAccount, tripId: string, out: number,
 	await seedFlight(a, tripId, "Helsinki", "Roma", `${day(back)}T19:10`, `${day(back)}T21:40`, "AY1763");
 }
 
-/** Il giorno, dal calendario del campo: si va avanti fino al suo mese. */
+/**
+ * Il giorno, dal calendario del campo: si cerca il suo mese avanti, e poi indietro. Perché: «domani»
+ * può stare nel mese prima di quello aperto, e a fine mese lo scenario cadeva.
+ */
 export async function pickDay(scope: Locator, label: string, iso: string) {
 	await scope.getByText(label, { exact: true }).locator("..").getByRole("button").first().click();
 	const date = new Date(`${iso}T12:00:00Z`);
 	const month = scope.getByText(date.toLocaleDateString("it-IT", { month: "long", year: "numeric" }), { exact: true });
-	for (let i = 0; i < 3 && !(await month.isVisible()); i++) await scope.getByRole("button", { name: "Mese successivo" }).click();
+	for (const [step, times] of [["Mese successivo", 3], ["Mese precedente", 4]] as const) {
+		for (let i = 0; i < times && !(await month.isVisible()); i++) await scope.getByRole("button", { name: step }).click();
+	}
 	await expect(month).toBeVisible();
 	await scope.getByRole("button", { name: String(date.getUTCDate()), exact: true }).click();
 	// La copia che si chiude ha ancora il suo mese, e `getByText` la troverebbe.

@@ -21,8 +21,8 @@ import { insertMovements, seedBasic } from "./support/seed";
  *        pannello si accorcia mentre si cerca;
  *   c7 · rimettere `top-0` alla testata di `IconLibrary`: cade lo scenario
  *        della testata, le icone ricompaiono sopra di lei;
- *   c6 · togliere `setCreatedId` da `CategorySheet`: cade quello del limite,
- *        le categorie sono due;
+ *   c6 · in `CategorySheet` chiamare `newUuid()` a ogni salvataggio: cade quello del
+ *        limite, le categorie sono due;
  *   c8 · in `IconPicker`, togliere `drawing={value}`: cade quello dell'icona ritirata;
  *   c9 · togliere `data-sheet-title`, `isStuck`, o l'effetto che riporta in
  *        cima: cade la sua riga in quello della ricerca a metà elenco;
