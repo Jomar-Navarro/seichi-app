@@ -33,7 +33,12 @@ export async function getCategories(): Promise<{ data: Category[] } | { error: s
 	return error ? { error: genericError("categorie: lettura", error, t) } : { data };
 }
 
-export async function createCategory(input: { name: string; icon: string; type: string }) {
+/**
+ * `id` lo sceglie il client, uno per pannello (#366): se la risposta si perde, la seconda richiesta
+ * trova la categoria già nata e la corregge, coi controlli di `updateCategory()`. Serve anche al
+ * limite di budget, che si scrive subito dopo.
+ */
+export async function createCategory(id: string, input: { name: string; icon: string; type: string }) {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
@@ -42,24 +47,19 @@ export async function createCategory(input: { name: string; icon: string; type: 
 	if (!VALID_TYPES.includes(input.type)) return { error: t.errors.invalidType };
 	if (!isIconId(input.icon)) return { error: t.errors.invalidIcon };
 
-	// L'id torna al chiamante perché il budget si imposta subito dopo, sulla
-	// categoria appena creata (vedi CategorySheet): senza, servirebbe una
-	// seconda query per ritrovarla per nome, che non è nemmeno univoco.
-	const { data, error } = await supabase
-		.from("categories")
-		.insert({
-			user_id: user.id,
-			name,
-			icon: input.icon,
-			color: TYPE_COLOR[input.type],
-			type: input.type,
-		})
-		.select("id")
-		.single();
+	const { error } = await supabase.from("categories").insert({
+		id,
+		user_id: user.id,
+		name,
+		icon: input.icon,
+		color: TYPE_COLOR[input.type],
+		type: input.type,
+	});
 
+	if (error?.code === "23505") return updateCategory(id, input);
 	if (error) return { error: genericError("categorie: creazione", error, t) };
 	revalidatePath("/", "layout");
-	return { success: true as const, id: data.id as string };
+	return { success: true };
 }
 
 export async function updateCategory(

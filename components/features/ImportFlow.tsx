@@ -29,6 +29,7 @@ import type {
 	ParseResult,
 } from "@/lib/import";
 import { logClientError } from "@/lib/client-errors";
+import { newUuid } from "@/lib/uuid";
 
 export interface ImportAccount {
 	id: string;
@@ -889,6 +890,8 @@ function AccountPicker({
 	const { t } = useI18n();
 	const [creating, setCreating] = useState(false);
 	const [name, setName] = useState("");
+	// Un id per conto da creare, e uno nuovo solo quando quello è nato (#366).
+	const [newId, setNewId] = useState(newUuid);
 	const [busy, setBusy] = useState(false);
 	const [err, setErr] = useState<string | null>(null);
 
@@ -905,24 +908,30 @@ function AccountPicker({
 		 * ha deciso — la regola sui DEFAULT già pagata tre volte in questo progetto.
 		 * `accounts.type` è comunque decorativo, quindi NULL non toglie nulla.
 		 */
-		const res = await createAccount({ name: clean, type: null, initialBalance: 0 });
-		setBusy(false);
-		/*
-		 * ⚠️ Il controllo è su `id`, non su `error`, e non è pignoleria: il tipo di
-		 * ritorno di `createAccount` comprende un terzo ramo — l'oggetto validato
-		 * `{ name }` — che a runtime non esce mai, ma che `"error" in res` non
-		 * esclude. Restringere su ciò che serve DAVVERO (l'id del conto appena
-		 * creato) rende il codice corretto qualunque cosa faccia quella firma.
-		 */
-		const id = "id" in res ? res.id : undefined;
-		if (!id) {
-			setErr("error" in res && res.error ? res.error : t.common.genericError);
-			return;
+		try {
+			const res = await createAccount(newId, { name: clean, type: null, initialBalance: 0 });
+			/*
+			 * ⚠️ Il controllo è su `success`, non su `error`: il tipo di ritorno di
+			 * `createAccount` comprende un terzo ramo — l'oggetto validato
+			 * `{ name }` — che a runtime non esce mai, ma che `"error" in res` non
+			 * esclude.
+			 */
+			if (!("success" in res)) {
+				setErr("error" in res && res.error ? res.error : t.common.genericError);
+				return;
+			}
+			onCreated({ id: newId, name: clean, type: null, icon: null, color: null });
+			onChange(newId);
+			setNewId(newUuid());
+			setName("");
+			setCreating(false);
+		} catch (e) {
+			// Senza, un'action che solleva lasciava «Crea» spento per sempre, muto (react.md).
+			logClientError("[import] conto nuovo:", e);
+			setErr(t.common.genericError);
+		} finally {
+			setBusy(false);
 		}
-		onCreated({ id, name: clean, type: null, icon: null, color: null });
-		onChange(id);
-		setName("");
-		setCreating(false);
 	}
 
 	return (

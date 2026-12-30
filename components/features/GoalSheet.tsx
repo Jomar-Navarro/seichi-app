@@ -15,6 +15,7 @@ import { StoneGroup } from "@/components/UI/Surface";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { amountErrorMessage, amountInputMode, formatAmountInput, parseAmountInput } from "@/lib/amount";
 import { logClientError } from "@/lib/client-errors";
+import { newUuid } from "@/lib/uuid";
 import { isIconId } from "@/lib/icon-library";
 import { currencySymbol, fill, formatMoney, plural } from "@/lib/i18n/format";
 import { useUIStore } from "@/store/useUIStore";
@@ -45,6 +46,8 @@ export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 	const router = useRouter();
 	const notifyTransactionSaved = useUIStore((s) => s.notifyTransactionSaved);
 
+	// Un id per apertura: la stessa richiesta mandata due volte fa un obiettivo solo (#366).
+	const [newId] = useState(newUuid);
 	const [name, setName] = useState(() => goal?.name ?? "");
 	const [targetAmount, setTargetAmount] = useState(() =>
 		goal?.target_amount != null ? formatAmountInput(goal.target_amount, locale) : "",
@@ -97,7 +100,7 @@ export default function GoalSheet({ goal, onClose }: GoalSheetProps) {
 		};
 
 		try {
-			const result = goal ? await updateGoal(goal.id, payload) : await createGoal(payload);
+			const result = goal ? await updateGoal(goal.id, payload) : await createGoal(newId, payload);
 			if (result.error) {
 				setServerError({ at: "save", text: result.error });
 				return;

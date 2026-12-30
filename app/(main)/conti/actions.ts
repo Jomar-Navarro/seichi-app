@@ -146,28 +146,28 @@ export async function getAccountOptions(): Promise<
 	return error ? { error: genericError("conti: opzioni", error, t) } : { data: data ?? [] };
 }
 
-export async function createAccount(input: AccountInput) {
+/**
+ * `id` lo sceglie il client, uno per conto (#366): se la risposta si perde, la seconda richiesta
+ * trova il conto già nato e lo corregge, coi controlli di `updateAccount()`, invece di farne un altro.
+ */
+export async function createAccount(id: string, input: AccountInput) {
 	const { supabase, user, t, currency } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 
 	const checked = validate(input, t, currency);
 	if ("error" in checked) return checked;
 
-	// L'id torna al chiamante come in `createCategory`: serve a selezionare
-	// subito il conto appena creato, per esempio nel form movimento.
-	const { data, error } = await supabase
-		.from("accounts")
-		.insert({
-			user_id: user.id,
-			name: checked.name,
-			type: checked.type,
-			icon: input.icon ?? null,
-			color: input.color ?? null,
-			initial_balance: input.initialBalance,
-		})
-		.select("id")
-		.single();
+	const { error } = await supabase.from("accounts").insert({
+		id,
+		user_id: user.id,
+		name: checked.name,
+		type: checked.type,
+		icon: input.icon ?? null,
+		color: input.color ?? null,
+		initial_balance: input.initialBalance,
+	});
 
+	if (error?.code === "23505") return updateAccount(id, input);
 	if (error) {
 		// ⚠️ Il messaggio di Postgres si LOGGA e non si mostra: un overflow su
 		// `numeric(10,2)` direbbe all'utente "A field with precision 10, scale 2…",
@@ -177,7 +177,7 @@ export async function createAccount(input: AccountInput) {
 		return { error: t.accounts.errors.saveFailed };
 	}
 	revalidatePath("/", "layout");
-	return { success: true as const, id: data.id as string };
+	return { success: true as const };
 }
 
 /**

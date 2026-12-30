@@ -98,12 +98,16 @@ export async function getGoals(): Promise<{ data: GoalWithProgress[] } | { error
 	return { data: goals };
 }
 
-export async function createGoal(payload: {
-	name: string;
-	target_amount: number | null;
-	target_date: string | null;
-	icon: string;
-}): Promise<{ error?: string }> {
+/** `id` lo sceglie il client, uno per pannello (#366): vedi `createCategory()`. */
+export async function createGoal(
+	id: string,
+	payload: {
+		name: string;
+		target_amount: number | null;
+		target_date: string | null;
+		icon: string;
+	},
+): Promise<{ error?: string }> {
 	const { supabase, user, t, currency } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 	if (payload.target_amount !== null && !isStorableAmount(payload.target_amount, currency)) {
@@ -112,6 +116,7 @@ export async function createGoal(payload: {
 	if (!isIconId(payload.icon)) return { error: t.errors.invalidIcon };
 
 	const { error } = await supabase.from("categories").insert({
+		id,
 		user_id: user.id,
 		name: payload.name,
 		icon: payload.icon,
@@ -121,6 +126,7 @@ export async function createGoal(payload: {
 		target_date: payload.target_date,
 	});
 
+	if (error?.code === "23505") return updateGoal(id, payload);
 	if (error) return { error: genericError("obiettivi: creazione", error, t) };
 	revalidatePath("/", "layout");
 	return {};
