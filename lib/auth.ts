@@ -40,6 +40,8 @@ export type SessionUser = {
 	 * sbloccava il pulsante, quello vecchio veniva rifiutato dal server.
 	 */
 	email: string;
+	/** La sessione: a lei si legano gli avvisi sul telefono (#167), che finiscono con lei. */
+	sessionId: string;
 };
 
 /**
@@ -126,6 +128,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 		// telefono). Vedi l'avvertenza sul tipo: è una fotografia, serve a
 		// disegnare e a nient'altro.
 		email: typeof claims.email === "string" ? claims.email : "",
+		sessionId: claims.session_id,
 	};
 });
 

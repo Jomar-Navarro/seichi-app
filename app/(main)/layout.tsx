@@ -12,6 +12,7 @@ import NewVersionNotice from "@/components/features/NewVersionNotice";
 import ClientErrorReporter from "@/components/features/ClientErrorReporter";
 import DeviceAccountsProvider from "@/components/features/DeviceAccountsProvider";
 import StaleTabGuard from "@/components/features/StaleTabGuard";
+import PushSync from "@/components/features/PushSync";
 import { getSidebarProfile } from "@/lib/account";
 import { getSessionUser } from "@/lib/auth";
 import { readDeviceAccounts } from "@/lib/portachiavi-server";
@@ -138,11 +139,18 @@ export default async function RootLayout({
 }
 
 /**
- * Di chi è la pagina, per la scheda rimasta indietro (#292). Senza rete (le claims), e in un Suspense
+ * Di chi è la pagina, per la scheda rimasta indietro (#292) e per gli avvisi (#167). Senza rete (le claims), e in un Suspense
  * perché il layout non la aspetti. Un guasto la toglie soltanto: nel layout non c'è chi lo prenda, e la
  * pagina, che legge lo stesso utente, lo dice da sé.
  */
 async function Viewer() {
 	const user = await getSessionUser().catch(() => null);
-	return user && <StaleTabGuard userId={user.id} />;
+	return (
+		user && (
+			<>
+				<StaleTabGuard userId={user.id} />
+				<PushSync userId={user.id} sessionId={user.sessionId} />
+			</>
+		)
+	);
 }

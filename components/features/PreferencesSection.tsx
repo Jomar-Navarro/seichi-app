@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Coins, Globe } from "lucide-react";
+import { Bell, Coins, Globe } from "lucide-react";
 import { updatePreferences } from "@/app/(main)/impostazioni/actions";
 import { useI18n } from "@/components/features/I18nProvider";
 import ChoiceMenu from "@/components/UI/ChoiceMenu";
@@ -20,6 +20,7 @@ import {
 	type Currency,
 } from "@/lib/i18n/config";
 import { logClientError } from "@/lib/client-errors";
+import { pushSummary, subscribePushSummary } from "@/lib/push-client";
 
 /**
  * Il gruppo «Preferenze» di Impostazioni (30f): il tema e due righe `CommandRow` con la «⌄»
@@ -34,18 +35,19 @@ import { logClientError } from "@/lib/client-errors";
  * `currencies[code]` esce dalle chiavi del dizionario se se ne aggiunge una
  * senza tradurla.
  *
- * Il gruppo è questo: tema, valuta e lingua. Un salvataggio fallito (tema a
+ * Il gruppo è questo: tema, valuta, lingua e notifiche. Un salvataggio fallito (tema a
  * parte, che è un cookie) mette la frase aka sotto il gruppo e riporta il valore
  * a com'era.
  */
 interface PreferencesSectionProps {
 	currency: string;
 	language: string;
+	userId: string;
 }
 
 type Menu = "currency" | "language";
 
-export default function PreferencesSection({ currency, language }: PreferencesSectionProps) {
+export default function PreferencesSection({ currency, language, userId }: PreferencesSectionProps) {
 	const router = useRouter();
 	const { locale, t } = useI18n();
 	const currencies = t.settings.currencies;
@@ -54,6 +56,8 @@ export default function PreferencesSection({ currency, language }: PreferencesSe
 	// falliva su "IT"/"EN", i valori che l'onboarding ha scritto per mesi, e
 	// ripiegava su "it" mostrando "Italiano" a chi aveva scelto English.
 	const [lang, setLang] = useState<string>(normalizeLocale(language) ?? DEFAULT_LOCALE);
+	// Sta nel browser: il server non lo sa, e finché non si sa la riga non lo dice (#167).
+	const push = useSyncExternalStore(subscribePushSummary, () => pushSummary(userId), () => null);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	// La tendina aperta e la riga che l'ha aperta: come in `SelectField`, l'ancora
@@ -142,6 +146,13 @@ export default function PreferencesSection({ currency, language }: PreferencesSe
 					expanded={menu?.which === "language"}
 					disabled={saving}
 					onClick={open("language")}
+				/>
+				<CommandRow
+					icon={<Bell size={22} strokeWidth={1.5} />}
+					label={t.push.title}
+					value={push && t.push[push]}
+					trailing="page"
+					href="/impostazioni/notifiche"
 				/>
 			</StoneGroup>
 

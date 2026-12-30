@@ -505,6 +505,97 @@ export type Database = {
 				Relationships: [
 				];
 			};
+			"push_deliveries": {
+				Row: {
+					"attempted_at": string | null;
+					"attempts": number;
+					"created_at": string;
+					"dedup_key": string;
+					"endpoint": string;
+					"expires_at": string;
+					"id": string;
+					"kind": string;
+					"last_error": string | null;
+					"payload": NonNullable<Json>;
+					"request_id": number | null;
+					"status": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"attempted_at"?: string | null;
+					"attempts"?: number;
+					"created_at": string;
+					"dedup_key": string;
+					"endpoint": string;
+					"expires_at": string;
+					"id"?: string;
+					"kind": string;
+					"last_error"?: string | null;
+					"payload": NonNullable<Json>;
+					"request_id"?: number | null;
+					"status"?: string;
+					"user_id": string;
+				};
+				Update: {
+					"attempted_at"?: string | null;
+					"attempts"?: number;
+					"created_at"?: string;
+					"dedup_key"?: string;
+					"endpoint"?: string;
+					"expires_at"?: string;
+					"id"?: string;
+					"kind"?: string;
+					"last_error"?: string | null;
+					"payload"?: NonNullable<Json>;
+					"request_id"?: number | null;
+					"status"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+				];
+			};
+			"push_subscriptions": {
+				Row: {
+					"auth": string;
+					"created_at": string;
+					"endpoint": string;
+					"gone_at": string | null;
+					"id": string;
+					"p256dh": string;
+					"renewals": boolean;
+					"session_id": string;
+					"time_zone": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"auth": string;
+					"created_at"?: string;
+					"endpoint": string;
+					"gone_at"?: string | null;
+					"id"?: string;
+					"p256dh": string;
+					"renewals"?: boolean;
+					"session_id": string;
+					"time_zone": string;
+					"user_id": string;
+				};
+				Update: {
+					"auth"?: string;
+					"created_at"?: string;
+					"endpoint"?: string;
+					"gone_at"?: string | null;
+					"id"?: string;
+					"p256dh"?: string;
+					"renewals"?: boolean;
+					"session_id"?: string;
+					"time_zone"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+				];
+			};
 			"rate_events": {
 				Row: {
 					"action": string;
@@ -1616,6 +1707,12 @@ export type Database = {
 				};
 				Returns: undefined;
 			};
+			"push_problem": {
+				Args: {
+					"p_now"?: string;
+				};
+				Returns: string;
+			};
 			"run_daily_jobs": {
 				Args: Record<PropertyKey, never>;
 				Returns: undefined;
@@ -1662,6 +1759,12 @@ export type Database = {
 					"p_per_day": boolean;
 					"p_side": string;
 					"p_trip_id": string;
+				};
+				Returns: undefined;
+			};
+			"send_due_pushes": {
+				Args: {
+					"p_now"?: string;
 				};
 				Returns: undefined;
 			};

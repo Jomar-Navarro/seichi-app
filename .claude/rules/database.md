@@ -135,8 +135,9 @@ Con `db push`, mai dal SQL Editor: la procedura sta in `rilascio.md`.
 
 ## Job notturno e notifiche
 
-1. **Un solo cron, `run_daily_jobs()` alle 03:00 UTC**: prima le ricorrenti,
-   poi le notifiche. L'ordine è correttezza: le notifiche devono vedere le
+1. **Il cron della notte è uno, `run_daily_jobs()` alle 03:00 UTC**: prima le
+   ricorrenti, poi le notifiche. L'altro consegna gli avvisi sul telefono
+   (`notifiche-telefono.md`). L'ordine è correttezza: le notifiche devono vedere le
    ricorrenti appena inserite.
 2. **Ogni passo ha il suo blocco `exception` e scrive l'esito in `job_runs`.**
    pg_cron esegue tutto come una transazione, e un guasto catturato senza

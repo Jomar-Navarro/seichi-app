@@ -56,21 +56,24 @@ interface SwitchProps {
 	onChange: (next: boolean) => void;
 	/** Serve ai lettori di schermo: il controllo non ha testo proprio. */
 	label: string;
+	/** Si vede e non si usa: la riga accanto dice perché. */
+	disabled?: boolean;
 }
 
 /** Switch Zen Glass — il disegno di `SwitchVisual` più il comando. */
-export default function Switch({ checked, onChange, label }: SwitchProps) {
+export default function Switch({ checked, onChange, label, disabled }: SwitchProps) {
 	return (
 		<button
 			type="button"
 			role="switch"
 			aria-checked={checked}
 			aria-label={label}
+			disabled={disabled}
 			onClick={() => onChange(!checked)}
 			// issue #126 — il disegno (38×22) restava anche il bersaglio: sotto i
 			// 44×44 della #69. Il bottone cresce a 44×44 e centra il disegno al
 			// suo interno, invece di cambiarne la geometria visiva.
-			className="w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer"
+			className="w-11 h-11 flex items-center justify-center shrink-0 enabled:cursor-pointer disabled:opacity-50"
 		>
 			<SwitchVisual checked={checked} />
 		</button>

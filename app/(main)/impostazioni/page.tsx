@@ -43,8 +43,8 @@ export default async function ImpostazioniPage() {
 					<AccountGroup data={index} idPrefix="" />
 
 					<SettingsSection id="preferenze" title={t.settings.groups.preferences}>
-						{/* Tema, valuta e lingua: il gruppo lo compone il client, per i divisori e le tendine. */}
-						<PreferencesSection currency={account.currency} language={account.language} />
+						{/* Tema, valuta, lingua e notifiche: il gruppo lo compone il client, per i divisori e le tendine. */}
+						<PreferencesSection currency={account.currency} language={account.language} userId={account.userId} />
 					</SettingsSection>
 
 					{/*

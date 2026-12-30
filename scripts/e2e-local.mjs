@@ -18,6 +18,10 @@ export const E2E_MARKER = ".next/e2e-supabase.json";
  * questa porta. Valori dei soli test, mai della produzione.
  */
 export const E2E_CRON_SECRET = "e2e-cron-secret";
+/** Gli avvisi sul telefono (#167): chiavi dei soli test. Nessuno scenario chiama un servizio vero. */
+export const E2E_PUSH_SECRET = "e2e-push-secret";
+export const E2E_VAPID_PUBLIC_KEY = "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8";
+export const E2E_VAPID_PRIVATE_KEY = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";
 export const E2E_PING_PORT = 3299;
 export const E2E_PING_URL = `http://localhost:${E2E_PING_PORT}/ping/e2e`;
 

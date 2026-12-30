@@ -24,6 +24,12 @@ if (!process.env.NEXT_PUBLIC_SITE_URL) {
     "NEXT_PUBLIC_SITE_URL non è definita: è la base dei link inviati per email (conferma registrazione, recupero password, cambio email). Senza, l'app spedirebbe link a localhost senza segnalare nulla. Controlla .env.local (o le env del deploy).",
   );
 }
+// La chiave degli avvisi sul telefono (#167): senza, nessuno potrebbe accenderli e la pagina direbbe
+// solo «riprova». Pretesa dove conta, il deploy di produzione: in sviluppo e in CI non si spedisce.
+if (process.env.VERCEL_ENV === "production" && !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
+  throw new Error("NEXT_PUBLIC_VAPID_PUBLIC_KEY non è definita: la stampa `node scripts/push-keys.mjs`.");
+}
+
 
 const supabaseHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname;
 

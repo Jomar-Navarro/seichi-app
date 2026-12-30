@@ -523,6 +523,7 @@ export const it = {
 			export: "Hai scaricato molti file CSV nell'ultima ora. Potrai scaricarne un altro {when}.",
 			avatar: "Hai cambiato la foto profilo molte volte nell'ultima ora. Potrai cambiarla di nuovo {when}.",
 			archive: "Hai scaricato molti archivi nelle ultime 24 ore. Potrai scaricarne un altro {when}.",
+			push: "Hai mandato molte prove nell'ultima ora. Potrai mandarne un'altra {when}.",
 		},
 	},
 
@@ -2928,6 +2929,47 @@ export const it = {
 	profileMenu: {
 		settings: "Impostazioni",
 		signOut: "Esci",
+	},
+
+	/** Gli avvisi sul telefono (#167): la pagina di Impostazioni e le frasi che arrivano. */
+	push: {
+		title: "Notifiche",
+		/** Il valore della riga in Preferenze. */
+		on: "Attive",
+		off: "Spente",
+		blocked: "Bloccate",
+		/** «Dispositivo» e non «telefono»: la pagina si apre anche su un computer. */
+		thisDevice: "Su questo dispositivo",
+		switchLabel: "Notifiche su questo dispositivo",
+		offHint: "Avvisano anche ad app chiusa quando sta per rinnovarsi un abbonamento.",
+		blockedPhone: "Le hai bloccate per Seichi. Per riaverle, consentile nelle impostazioni del telefono, alla voce Notifiche.",
+		/** Sul computer il permesso sta nel browser, accanto all'indirizzo. */
+		blockedComputer: "Le hai bloccate per Seichi. Per riaverle, consentile nelle impostazioni del browser per questo sito.",
+		install: "Su iPhone e iPad le notifiche arrivano solo dall'app sulla schermata Home. In Safari tocca Condividi, poi «Aggiungi alla schermata Home», e apri Seichi da lì.",
+		unsupported: "Questo browser non riceve notifiche.",
+		sendTest: "Manda una prova",
+		sending: "Invio in corso…",
+		testSent: "Prova inviata.",
+		/** Il servizio del telefono non riconosce più l'iscrizione: basta rifarla. */
+		testGone: "Questo dispositivo non era più collegato. Riattiva le notifiche.",
+		testFailed: "La prova non è partita. Riprova.",
+		saveFailed: "Non è stato possibile salvare. Riprova.",
+		loadError: "Non è stato possibile caricare le notifiche.",
+		what: "Cosa arriva",
+		renewals: "Rinnovi degli abbonamenti",
+		renewalsHint: "Il giorno prima, alle 09:00",
+		messages: {
+			/** ⚠️ Mai un importo: lo schermo bloccato lo legge chiunque. */
+			renewal: "Domani si rinnova {name}",
+			renewalUnnamed: "Domani si rinnova un abbonamento",
+			renewalBody: {
+				settimanale: "Abbonamento settimanale",
+				mensile: "Abbonamento mensile",
+				annuale: "Abbonamento annuale",
+			},
+			test: "Le notifiche funzionano",
+			testBody: "Gli avvisi di Seichi arriveranno così.",
+		},
 	},
 
 	/** Pannello notifiche (Fase 17b) — le frasi arrivano nel lotto 5. */
