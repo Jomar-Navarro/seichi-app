@@ -41,4 +41,5 @@ Valeva per ogni pannello con dei dati sotto, chiuso con la X, con Esc o col gest
 ### Come si prova
 
 `viaggi-posti.spec.ts`, «chiuso con Esc / con Indietro appena arriva la risposta»: 10 su 10 rossi senza la correzione, 10 su
-10 verdi con lei. Prima, a distanze diverse fra risposta e chiusura, cadevano 26 prove su 48; dopo, nessuna.
+10 verdi con lei. A distanze diverse fra risposta e chiusura cadevano 14 prove su 48 (26 col primo tentativo, l'ascolto in
+cattura, che non correggeva niente); con la correzione, nessuna.
