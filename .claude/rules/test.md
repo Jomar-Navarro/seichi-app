@@ -101,6 +101,8 @@ rollback;`: niente resta, e la suite end-to-end trova il database com'era.
    - un'eccezione non gestita nella pagina fa fallire il test (`pageErrors`).
 7. **Trappole note**:
    - lo splash si dissolve nell'opacità e resta nel DOM;
+   - gli avvisi si contano dentro `main`: fuori c'è l'annunciatore di Next, un `role="alert"` che
+     ogni tanto legge il titolo della pagina;
    - il tastierino del PIN scarta la stessa cifra entro 80 ms: usa PIN di cifre
      diverse;
    - il passo dell'importo legge la tastiera fisica;

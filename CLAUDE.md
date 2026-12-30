@@ -141,6 +141,7 @@ usa queste parole così nell'interfaccia, nei dizionari e nei commenti. Quelle d
 | **Saldo · N conti attivi** | somma dei saldi dei conti non archiviati; importo neutro, mai colorato. Mai «Saldo totale» | vista `account_balances` |
 | **Giacenza** | dove sta il denaro (pagina Conti) | `account_balances` |
 | **Capitale versato** | acquisti − vendite (pagina Investimenti). Seichi non ha quotazioni: mai «valore» | `riepilogoInvestimenti()` |
+| **Effettivo** | ciò che si è mosso in una categoria nel mese di un piano, su tutti i conti, accanto al **Previsto**. Le stesse cifre di Analisi | `sideActual()` |
 | **Obiettivo** | una categoria `risparmio` con un traguardo; un **conto** è un luogo. Non coincidono | `getGoals()` |
 | **Conto guardato** | il conto che la pagina mostra: l'URL è un'istruzione, il cookie una memoria | `getSelectedAccount()` |
 | **Conto collegato** | il conto di un viaggio, gestito da Seichi (`accounts.trip_id`): il suo saldo è la mia posizione. Non è un conto da scegliere né da contare | `save_trip()`, `isOwnAccount()` |
@@ -177,13 +178,10 @@ Ciascuna è costata almeno un difetto arrivato in produzione o una giornata pers
 
 ## Cosa resta da fare
 
-Lo dice la board del progetto su GitHub, tranne tre cose:
+Lo dice la board del progetto su GitHub, tranne due cose:
 
 - la chat del coach (24c, #74) è ultima di proposito: non proporla prima;
-- Viaggi (#303) si riprende da `docs/progetti/viaggi/README.md`;
-- Pianifica (#146) si riprende da `docs/design/schede/pianifica.md`, § 9, che dice le
-  PR: `budget_plans` e `budget_plan_rows` esistono già, nate con i viaggi. La
-  migration descritta nella issue non va rifatta.
+- Viaggi (#303) si riprende da `docs/progetti/viaggi/README.md`.
 
 ## Come si aggiorna questa memoria
 

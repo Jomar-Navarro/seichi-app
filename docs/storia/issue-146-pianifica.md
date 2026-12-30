@@ -96,6 +96,37 @@ il codice, una PR alla volta.
 - `lib/plan.test.ts` e `lib/recurring.test.ts`: chi vince fra budget e ricorrenti, che cosa si salta, le occorrenze.
 - `tests/e2e/pianifica-compila.spec.ts`: le righe e i budget si leggono dal database, non dallo schermo.
 
+## PR D — «Effettivo» accanto al previsto
+
+### Cosa è stato deciso, e perché
+
+- **I numeri sono quelli di Analisi per costruzione**: stessa finestra, stesso orologio (quello del server), tutti i
+  conti. La issue chiedeva che coincidessero, e due calcoli del mese prima o poi divergono.
+- **Tipo e parte sono scesi sotto il nome**, in ogni mese e non solo in quelli con l'effettivo: cinque colonne non stanno
+  nei 575 della tabella a 1280, e una tabella che cambia forma da un mese all'altro si rilegge ogni volta.
+- **Il colore dice solo «peggio del previsto»**: mettere da parte di più, o spendere di meno, non è un avviso.
+- **Una riga libera ha «—», non zero.** Non ha una categoria, quindi non si sa quali movimenti siano suoi.
+- **«Fuori dal piano» è nel totale.** Senza, «In tutto» direbbe meno di quanto è uscito.
+- **La frase «Ti sono rimasti» c'è solo a mese finito**: prima sarebbe una cifra che scende ogni giorno, accanto a una
+  che dice la stessa cosa del piano.
+- **Se i movimenti non si leggono il piano resta**, e un avviso lo dice: è ciò che si è scritto a mano.
+
+### Trappole
+
+- **Una categoria può cambiare tipo dopo essere entrata nel piano.** Col tipo salvato nella riga i suoi movimenti
+  finivano «Fuori dal piano», e la riga faceva zero. Il tipo ora è quello di oggi, come il nome.
+- **Una vendita non prevista si toglieva dalle spese non previste**, e poteva mostrare € 0,00 accanto a una spesa vera.
+  Ha una riga sua.
+- **I nomi di «Fuori dal piano» arrivavano nell'ordine degli id**, cioè a caso: il più grande sta per primo.
+
+### Come si prova
+
+- `lib/plan-actuals.test.ts`: le somme, la distanza, che cosa è un avviso.
+- `tests/e2e/pianifica-effettivo.spec.ts`: le stesse cifre in Pianifica e in Analisi, un mese in corso, uno finito, uno
+  futuro. I mesi degli altri scenari stanno nel 2097: un mese cominciato ha un'altra forma.
+- La lettura fallita dei movimenti si provoca sul database locale con `revoke select on public.transactions from
+  authenticated`, e poi `grant`: `page.route()` non raggiunge le letture del server.
+
 ## PR E (#373) — «Svuota il piano»
 
 ### Cosa è stato deciso, e perché
