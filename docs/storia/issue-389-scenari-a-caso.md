@@ -60,3 +60,17 @@ restava: ora `takeStep()` dimentica la voce prima di lasciargli il passo.
   nuovo, 5 su 8 senza la riga e 0 su 8 con lei.
 - **Trappola**: nove ripetizioni verdi avevano fatto credere che la causa fosse un'altra. Un difetto che capita una volta su cinque
   ne vuole di più, o una finestra più larga.
+
+## Il menu dei conti in Analisi
+
+`analisi.spec.ts` apriva Analisi col conto di un altro, aspettava l'indirizzo giusto, toccava «Tutti i conti», e a volte il
+menu non si apriva. Qui l'errore era dello scenario.
+
+Il `redirect` parte a pagina già cominciata, e in quel caso Next carica un secondo documento invece di navigare
+(`navigate-reducer.js`, `__next-page-redirect`). `open()` aveva aspettato il primo. Sul secondo il chip si vedeva già, ma il suo
+JavaScript non era arrivato, e il tocco andava perso. Ora lo scenario aspetta che anche il secondo sia caricato.
+
+- **Prova**: ritardando di 2,5 secondi il JavaScript del secondo documento, 4 cadute su 4 senza l'attesa, con lo stesso
+  errore di allora, e 0 su 4 con lei.
+- **Ipotesi scartata**: che il `meta refresh` ricaricasse la pagina dopo il tocco. Il secondo documento è uno solo, e arriva
+  prima.
