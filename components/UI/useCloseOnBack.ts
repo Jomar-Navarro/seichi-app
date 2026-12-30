@@ -117,6 +117,9 @@ function wantedDepth(): number {
  * ritorno vero.
  */
 function takeStep(left: string | null): boolean {
+	// Subito, anche se il passo va a Next: ridisegnando può smontare un pannello prima di `onPopState()`, e `sync()`
+	// toglierebbe una voce che il passo ha già tolto. Si finiva sulla pagina prima.
+	here = null;
 	if ((stepping !== null ? steppingFrom : left) !== window.location.href) return false;
 	if (stepping === null && !open.some((e) => e.inHistory && e.depth > mark())) return false;
 	onPopState();

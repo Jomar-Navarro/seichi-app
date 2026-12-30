@@ -105,6 +105,32 @@ test("un museo si cerca dal suo pannello, si sceglie fra quelli trovati, e finis
 	await expect(page.getByText(/non .* sulla mappa/)).toHaveCount(0);
 });
 
+/**
+ * Difetto custodito (#389): senza la Navigation API il gesto arriva prima a Next, che appena salvato rimette per un
+ * istante i dati di prima. Senza più un punto la mappa si smontava, toglieva una voce che il gesto aveva già tolto, e si
+ * finiva sulla pagina prima. Controprova: in `takeStep()` togliere `here = null`.
+ */
+test("Indietro appena salvato il punto chiude la mappa e non lascia la pagina, anche su un browser meno recente", async ({ page, account, maps }) => {
+	const { id, tokyo } = await japan(account, -10);
+	await seedSight(account, id, tokyo, "Museo Ghibli", -11);
+	maps.sights["Museo Ghibli"] = [GHIBLI];
+	await page.addInitScript(() => Object.defineProperty(window, "navigation", { value: undefined }));
+	await login(page, account);
+	await open(page, `/viaggi/${id}/tappe/${tokyo}`);
+	await page.getByRole("button", { name: /^Metti i posti sulla mappa/ }).click();
+	await expect(full(page).getByRole("group", { name: "Quale posto" })).toBeVisible();
+	// Il processore è rallentato, o fra la risposta e la pagina nuova non c'è il tempo di tornare indietro.
+	await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 8 });
+	const answered = page.waitForResponse((r) => r.request().headers()["next-action"] !== undefined).then((r) => r.finished());
+	await full(page).getByRole("button", { name: "Metti sulla mappa" }).click();
+	await answered;
+	await page.evaluate(() => window.history.back());
+	await expect(full(page)).toHaveCount(0);
+	await page.waitForLoadState("networkidle");
+	await expect(page).toHaveURL(new RegExp(`/tappe/${tokyo}$`));
+	await expect(card(page)).toBeVisible();
+});
+
 test("i posti che mancano si cercano uno alla volta: chi non si trova resta nell'elenco, e lo si dice", async ({ page, account, maps }) => {
 	const { id, tokyo } = await japan(account, -10);
 	await seedSight(account, id, tokyo, "Senso-ji", -11, { ...SENSOJI, position: 1 });
