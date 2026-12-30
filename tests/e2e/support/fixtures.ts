@@ -87,4 +87,7 @@ export function money(text: string) {
 	return m[1] || m[2] ? -n : n;
 }
 
+/** Gli avvisi dell'app che dicono qualcosa. Non l'annunciatore di Next, che ogni tanto legge il titolo della pagina. */
+export const appAlerts = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)').filter({ hasText: /\S/ });
+
 export { BASE_URL };
