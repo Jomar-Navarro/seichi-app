@@ -19,6 +19,8 @@
  *     nome dentro l'archivio;
  *   - `rate_events`: un registro contro gli abusi, non un dato fornito
  *     dall'utente, e le sue righe scadute si cancellano da sole;
+ *   - `push_subscriptions` (#167): l'iscrizione di un browser agli avvisi, che fuori da
+ *     quel browser non dice niente, e `push_deliveries`, il registro degli invii;
  *   - `job_runs`: non appartiene a nessun utente;
  *   - il PIN del blocco: un segreto che vive solo sul dispositivo.
  * - **Re-importabilità non promessa**, per le ragioni della 23a.

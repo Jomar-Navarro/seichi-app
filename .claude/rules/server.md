@@ -82,11 +82,13 @@ il tag `_N_T_/layout`, e ogni salvataggio la svuota con `revalidatePath("/", "la
 
 1. **Le `NEXT_PUBLIC_*` sono inlinizzate in compilazione**: i controlli stanno in
    `next.config.ts`. `NEXT_PUBLIC_SITE_URL` si legge solo tramite `lib/site-url.ts`.
-2. **Le variabili segrete del server sono tre, tutte della sorveglianza**: `CRON_SECRET`,
-   `HEALTHCHECKS_PING_URL`, `SENTRY_DSN`.
+2. **Le variabili segrete del server sono cinque**: `CRON_SECRET`, `HEALTHCHECKS_PING_URL`,
+   `SENTRY_DSN` per la sorveglianza, `VAPID_PRIVATE_KEY` e `PUSH_SECRET` per gli avvisi sul
+   telefono.
 3. **Le funzioni girano a `dub1`** (`vercel.json`), accanto al database (`eu-west-1`).
    Perché: dagli Stati Uniti ogni lettura attraversava l'oceano.
 4. **Il job notturno lo controlla un Vercel Cron alle 06:00 UTC**
    (`/api/cron/salute-job`), che avvisa healthchecks.io; questo scrive a Jomar anche
    quando non sente niente. Un'email sua o di Sentry è un guasto vero.
-5. **Fra le `api/`, solo `api/cron` sta fuori dal proxy**, e si autentica con `CRON_SECRET`.
+5. **Fra le `api/`, solo `api/cron` sta fuori dal proxy**, e ogni route si autentica col suo segreto
+   (`hasBearer()`, `lib/bearer.ts`).
