@@ -53,20 +53,24 @@ export interface SideActual {
 	finished: boolean;
 	/** Tutto ciò che si è mosso, anche fuori dal piano. */
 	total: number;
-	/** Ciò che si è mosso in categorie che nel piano non ci sono; `null` se non ce n'è. */
-	outside: { amount: number; categories: (string | null)[] } | null;
+	/**
+	 * Ciò che si è mosso in categorie che nel piano non ci sono. Ciò che è rientrato da una vendita
+	 * sta in una voce sua: tolto dalle spese non previste, le nasconderebbe.
+	 */
+	outside: { amount: number; categories: (string | null)[] }[];
 }
 
 export function sideActual(actuals: readonly PlanActual[], side: PlanSide, rows: readonly PlanRow[], finished: boolean): SideActual {
 	const entries = actuals.filter((a) => (a.type === "entrata") === (side === "soldi") && a.amount !== 0);
 	// Il più grande per primo: le righe arrivano in ordine di id, che è casuale.
-	const outside = entries.filter((a) => !rows.some((r) => isOf(a, r))).sort((a, b) => b.amount - a.amount);
+	const unplanned = entries.filter((a) => !rows.some((r) => isOf(a, r))).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+	const outside = [unplanned.filter((a) => a.amount > 0), unplanned.filter((a) => a.amount < 0)].filter((list) => list.length > 0);
 	const sum = (list: readonly PlanActual[]) => alCentesimo(list.reduce((total, a) => total + a.amount, 0));
 	return {
 		entries,
 		finished,
 		total: sum(entries),
-		outside: outside.length > 0 ? { amount: sum(outside), categories: [...new Set(outside.map((a) => a.category_id))] } : null,
+		outside: outside.map((list) => ({ amount: sum(list), categories: [...new Set(list.map((a) => a.category_id))] })),
 	};
 }
 

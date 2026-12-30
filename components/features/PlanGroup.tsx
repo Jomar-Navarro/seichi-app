@@ -14,14 +14,19 @@ import { fill, formatMoney, formatNumber, listNames } from "@/lib/i18n/format";
 import type { PlanRow } from "@/lib/plan";
 import type { SideActual } from "@/lib/plan-actuals";
 
+/** Categorie con dei movimenti, ma senza una riga nel piano. */
+export interface PlanOutside {
+	amount: number;
+	names: string[];
+}
+
 interface PlanGroupProps {
 	title: string;
 	rows: PlanRow[];
 	total: number;
 	/** `null` se il mese deve arrivare, o se i movimenti non si sono letti. */
 	actual: SideActual | null;
-	/** I nomi delle categorie fuori dal piano. */
-	outsideNames: string[];
+	outside: PlanOutside[];
 	/** La parte di ogni voce; le entrate non ne hanno. */
 	percent?: Map<string, number | null>;
 	/** La parte di tutte le voci insieme. */
@@ -41,7 +46,7 @@ export default function PlanGroup({
 	rows,
 	total,
 	actual,
-	outsideNames,
+	outside,
 	percent,
 	totalPercent,
 	addLabel,
@@ -89,15 +94,16 @@ export default function PlanGroup({
 							/>
 						);
 					})}
-					{actual?.outside && (
+					{outside.map((o) => (
 						<ShareRow
+							key={o.names.join()}
 							icon={<CircleDashed size={22} strokeWidth={1.5} />}
 							tone="kiri"
 							title={t.plan.outside}
-							amount={money(actual.outside.amount)}
-							caption={listNames(outsideNames, locale)}
+							amount={money(o.amount)}
+							caption={listNames(o.names, locale)}
 						/>
-					)}
+					))}
 					<div className="flex flex-col gap-1.5 px-5 py-4 tabular-nums">
 						<p className="flex items-baseline justify-between gap-2 text-body font-semibold">
 							<span>{t.plan.total}</span>

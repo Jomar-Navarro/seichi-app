@@ -13,6 +13,7 @@ import { insertMovements, seedBasic, seedTrip, type SeedCategory, type Seeded } 
  *   e3 · il viaggio: in `planActuals` ignorare `trip_expense_id`;
  *   e4 · mese finito: in `usePlanTime` rendere sempre `now`: «restano» e niente «Ti sono rimasti»;
  *   e5 · mese futuro: in `usePlanTime` rendere `now` per un mese futuro: la colonna compare;
+ *   e7 · il tipo di oggi: in `loadMonthPlan` usare solo `line.type`: «Ristoranti» fa zero;
  *   e6 · il giorno del browser: in `usePlanTime` usare solo `serverMonth`.
  */
 
@@ -127,6 +128,8 @@ test("un mese finito dice com'è andata; uno futuro ha solo il previsto", async 
 		{ type: "spesa", amount: 99, account_id: principale, category_id: seed.cat("Alimentari"), date: `${next}-10T12:00:00` },
 	]);
 	await seedPlan(account, seed, past, [["Stipendio", 2000], ["Alimentari", 280], ["Ristoranti", 60]]);
+	// «Ristoranti» era un abbonamento quando è entrata nel piano, e ora è una spesa.
+	await account.rest("PATCH", "budget_plan_rows?label=eq.Ristoranti", { type: "abbonamento" });
 	await seedPlan(account, seed, next, [["Stipendio", 2000], ["Alimentari", 280]]);
 	await login(page, account);
 	await open(page, planOf(past));

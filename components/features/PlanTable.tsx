@@ -7,6 +7,7 @@ import { useI18n } from "./I18nProvider";
 import PlanAddMenu from "./PlanAddMenu";
 import PlanAmountCell from "./PlanAmountCell";
 import { useLimitText } from "./PlanRowSheet";
+import type { PlanOutside } from "./PlanGroup";
 import { usePlanActualText } from "./usePlanActualText";
 import CategoryIcon from "@/components/UI/CategoryIcon";
 import ChoiceMenu from "@/components/UI/ChoiceMenu";
@@ -53,8 +54,7 @@ interface PlanTableProps extends RowHandlers {
 	total: number;
 	/** `null` se il mese deve arrivare, o se i movimenti non si sono letti: la colonna non c'è. */
 	actual: SideActual | null;
-	/** I nomi delle categorie fuori dal piano. */
-	outsideNames: string[];
+	outside: PlanOutside[];
 	percent?: Map<string, number | null>;
 	addLabel: string;
 	/** Il motivo per cui una riga non si è salvata, per id. */
@@ -130,21 +130,21 @@ export default function PlanTable(props: PlanTableProps) {
 							onAbandon={onRemove}
 						/>
 					))}
-					{actual?.outside && (
-						<tr className="h-14">
+					{props.outside.map((o) => (
+						<tr key={o.names.join()} className="h-14">
 							<th scope="row" colSpan={2} className="border-t border-subtle py-1.5 pl-5 pr-2 text-left font-normal">
 								<div className="flex items-center gap-3">
 									<CircleDashed size={22} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
 									<div className="min-w-0 flex-1">
 										<span className="block text-body font-medium text-foreground">{t.plan.outside}</span>
-										<p className="text-caption text-muted wrap-break-word">{listNames(props.outsideNames, locale)}</p>
+										<p className="text-caption text-muted wrap-break-word">{listNames(o.names, locale)}</p>
 									</div>
 								</div>
 							</th>
-							<td className="border-t border-subtle px-2 text-right text-body tabular-nums whitespace-nowrap">{money(actual.outside.amount)}</td>
+							<td className="border-t border-subtle px-2 text-right text-body tabular-nums whitespace-nowrap">{money(o.amount)}</td>
 							<td className="border-t border-subtle" />
 						</tr>
-					)}
+					))}
 				</tbody>
 				<tfoot>
 					<tr className="h-14 tabular-nums">

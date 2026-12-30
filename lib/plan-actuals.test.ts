@@ -54,18 +54,26 @@ describe("sideActual", () => {
 	it("il totale comprende ciò che è fuori dal piano", () => {
 		const side = sideActual(actuals, "voci", rows, false);
 		expect(side.total).toBe(245.9);
-		expect(side.outside).toEqual({ amount: 58.5, categories: ["salute", null] });
+		expect(side.outside).toEqual([{ amount: 58.5, categories: ["salute", null] }]);
 	});
 	it("fuori dal piano il più grande viene per primo", () => {
 		const some = planActuals([move("spesa", null, 3), move("spesa", "a", 7), move("spesa", "b", 5)]);
-		expect(sideActual(some, "voci", [], false).outside?.categories).toEqual(["a", "b", null]);
+		expect(sideActual(some, "voci", [], false).outside[0].categories).toEqual(["a", "b", null]);
+	});
+	it("una vendita non prevista non nasconde le spese non previste", () => {
+		const side = sideActual(planActuals([move("spesa", "salute", 300), move("disinvestimento", "etf", 1000)]), "voci", [], false);
+		expect(side.outside).toEqual([
+			{ amount: 300, categories: ["salute"] },
+			{ amount: -1000, categories: ["etf"] },
+		]);
+		expect(side.total).toBe(-700);
 	});
 	it("le entrate non si mescolano con le voci", () => {
-		expect(sideActual(actuals, "soldi", rows, false)).toMatchObject({ total: 1850, outside: null });
+		expect(sideActual(actuals, "soldi", rows, false)).toMatchObject({ total: 1850, outside: [] });
 	});
 	it("un investimento comprato e venduto per intero non è fuori dal piano", () => {
 		const flat = planActuals([move("investimento", "etf", 50), move("disinvestimento", "etf", 50)]);
-		expect(sideActual(flat, "voci", [], false).outside).toBeNull();
+		expect(sideActual(flat, "voci", [], false).outside).toEqual([]);
 	});
 });
 

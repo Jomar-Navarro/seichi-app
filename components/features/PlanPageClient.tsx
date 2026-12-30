@@ -220,9 +220,10 @@ export default function PlanPageClient({
 		const saved = shown.filter((r) => r.side === side);
 		const total = income ? summary.income : summary.planned;
 		const actual = income ? incomeActual : itemsActual;
-		const outsideNames = (actual?.outside?.categories ?? []).map(
-			(id) => categories.find((c) => c.id === id)?.name ?? t.common.uncategorized,
-		);
+		const outside = (actual?.outside ?? []).map(({ amount, categories: ids }) => ({
+			amount,
+			names: ids.map((id) => categories.find((c) => c.id === id)?.name ?? t.common.uncategorized),
+		}));
 		const percent = income ? undefined : summary.rowPercent;
 		const totalPercent = income ? undefined : summary.plannedPercent;
 		return (
@@ -231,7 +232,7 @@ export default function PlanPageClient({
 				rows={saved}
 				total={total}
 				actual={actual}
-				outsideNames={outsideNames}
+				outside={outside}
 				percent={percent}
 				totalPercent={totalPercent}
 				addLabel={addLabel}
@@ -248,7 +249,7 @@ export default function PlanPageClient({
 						categories={categories}
 						total={total}
 						actual={actual}
-						outsideNames={outsideNames}
+						outside={outside}
 						percent={percent}
 						addLabel={addLabel}
 						errors={errors}

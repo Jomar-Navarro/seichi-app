@@ -90,10 +90,13 @@ export const loadMonthPlan = cache(async (month: string): Promise<{ data: MonthP
 			continue;
 		}
 		const category = line.category_id ? byId.get(line.category_id) : undefined;
+		const side = line.side === "soldi" ? "soldi" : "voci";
 		rows.push({
 			id: line.id,
-			side: line.side === "soldi" ? "soldi" : "voci",
-			type: (line.type as PlanType | null) ?? "entrata",
+			side,
+			// Anche il tipo è quello di oggi, o i suoi movimenti finirebbero fuori dal piano. Se ha
+			// cambiato lato resta la fotografia: un'entrata non sta fra le voci.
+			type: category && (category.type === "entrata") === (side === "soldi") ? category.type : ((line.type as PlanType | null) ?? "entrata"),
 			category_id: category ? line.category_id : null,
 			// Il nome di oggi della categoria; la fotografia solo se non c'è più.
 			label: category?.name ?? line.label,
