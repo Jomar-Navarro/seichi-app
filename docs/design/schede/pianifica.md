@@ -79,6 +79,11 @@ Sotto i due gruppi, in una riga sola, **«Compila da ricorrenti e budget»** (PR
 «Aggiunge ciò che manca, non toglie niente». Perché: si può copiare il piano del mese prima,
 o scrivere le entrate, e poi chiedere a Seichi il resto. Se non manca niente lo dice.
 
+Nello stesso gruppo, sotto, **«Svuota il piano»** (PR E, #373), nell'inchiostro aka e solo se c'è
+almeno una riga. Al tocco la riga diventa la domanda («Togliere tutte le righe di dicembre?», e sotto
+«I tuoi budget e i movimenti non cambiano.») con «Annulla» e «Svuota il piano» (`ConfirmActions`),
+portata sopra la barra in basso. Dopo, il mese è di nuovo senza piano.
+
 ### La tabella, da 560 di contenuto
 
 - Sopra le colonne, in didascalia: «Entrata» e «Previsto» nel primo gruppo, «Voce»,
@@ -190,6 +195,8 @@ La forma della riga dipende dalla larghezza del **contenuto**, non dello schermo
 | i tre comandi | Inizia da zero · Copia il piano di {mese} · Compila da ricorrenti e budget | Start from scratch · Copy {month}'s plan · Fill from recurring and budgets |
 | sotto i comandi | {entrate} e {voci}, con gli importi di {mese} · Le ricorrenti di {mese} e i budget mensili | {income} and {items}, with {month}'s amounts · {Month}'s recurring and the monthly budgets |
 | «Compila» su un piano iniziato | Aggiunge ciò che manca, non toglie niente · Non manca niente: le ricorrenti e i budget di {mese} ci sono già. | Adds what's missing, removes nothing · Nothing's missing: {month}'s recurring and budgets are already here. |
+| svuotare | Svuota il piano · Togliere tutte le righe di {mese}? · I tuoi budget e i movimenti non cambiano. | Empty the plan · Remove all of {month}'s rows? · Your budgets and transactions don't change. |
+| non svuotato | Non svuotato: il piano è tornato com'era. Riprova. | Not emptied: the plan is back as it was. Try again. |
 | ciò che «Compila» salta | Da scrivere a mano, perché il budget non è mensile: {nomi}. | nel dizionario, `plan.skipped` |
 | «Usa come budget», il riepilogo | Usa il piano di {mese} come budget · Vale da subito. · Vale dal 1° {mese}: fino ad allora non cambia niente. | nel dizionario, `plan.budget*` |
 | lì, una categoria | € 250,00 → € 300,00 · Nuovo: {amount} · Invariato: {amount} · Era {amount} a settimana: diventa mensile. | `plan.budget*`, `plan.was*` |
@@ -264,12 +271,13 @@ Investimenti € 150 (8%).
 - **Il secondo gruppo si chiama «Come le dividi»**, non «Uscite».
 - **«Compila dal mese» diventa «Compila da ricorrenti e budget»**: un comando dice
   cosa succede (v2 §11).
-- **Quattro PR, non tre**, perché ognuna sia un prodotto finito a ogni larghezza:
+- **Cinque PR, non tre**, perché ognuna sia un prodotto finito a ogni larghezza:
   - **A**, la pagina su ogni schermo nella forma dell'elenco col pannello: il risultato,
     aggiungere, cambiare, togliere, copiare il mese prima, le due porte;
   - **B**, la tabella da 560 di contenuto;
   - **C**, «Compila da ricorrenti e budget», «Limite attuale» e «Usa come budget»;
-  - **D**, la colonna «Effettivo».
+  - **D**, la colonna «Effettivo»;
+  - **E**, «Svuota il piano» (#373), chiesta dopo.
 - **La D32, scritta nella v2**: Pianifica è l'unica tabella da
   compilare dell'app, e solo dove c'è posto. Da 560 di contenuto i campi stanno nella riga
   e si salvano lasciandoli; sotto, la riga si legge e si cambia nel suo pannello, come
