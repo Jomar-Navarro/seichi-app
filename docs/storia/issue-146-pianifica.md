@@ -95,3 +95,29 @@ il codice, una PR alla volta.
 
 - `lib/plan.test.ts` e `lib/recurring.test.ts`: chi vince fra budget e ricorrenti, che cosa si salta, le occorrenze.
 - `tests/e2e/pianifica-compila.spec.ts`: le righe e i budget si leggono dal database, non dallo schermo.
+
+## PR E (#373) — «Svuota il piano»
+
+### Cosa è stato deciso, e perché
+
+- **La conferma prende il posto della riga**, non apre un pannello: dice che cosa se ne va e che cosa resta. Budget e
+  movimenti restano, anche i budget già scritti con «Usa come budget».
+- **Si tolgono le righe che si avevano davanti, non «tutte quelle del mese».** Se la risposta si perde, Next ripete la
+  richiesta quando torna la rete, anche ore dopo (#366): «tutte» porterebbe via un piano rifatto intanto dal computer.
+- **Con le righe se ne va anche il piano.** Gli id delle righe copiate derivano da quello del piano: lasciandolo,
+  «Copia» le rifarebbe uguali, e la ripetizione le toglierebbe. E la richiesta è una sola: o tutto, o niente. Se nel
+  piano c'è una riga che chi svuota non ha visto, il piano resta con quella.
+- **La pagina non aspetta il server**, come per ogni riga. Se rifiuta, le righe tornano e la frase lo dice, finché non
+  si fa altro.
+
+### Trappole
+
+- **La domanda è più alta della riga, che sta in fondo alla pagina**: sul telefono i bottoni nascevano sotto la barra.
+- **«Non manca niente», detto da «Compila», restava sotto il mese vuoto**, dove è falso.
+- **Una risposta 500 arrivata dopo la scrittura** dice «è tornato com'era» di un piano che non c'è più. Riprovare è
+  innocuo, e la rete che cade non passa di lì.
+
+### Come si prova
+
+- `tests/e2e/pianifica-svuota.spec.ts`, con le controprove in testa. Due controlli della prima stesura restavano verdi
+  col difetto rimesso: un avviso accanto spostava la riga più in alto, e un altro salvataggio toglieva l'errore cercato.

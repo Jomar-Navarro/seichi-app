@@ -181,7 +181,7 @@ Lo dice la board del progetto su GitHub, tranne tre cose:
 
 - la chat del coach (24c, #74) è ultima di proposito: non proporla prima;
 - Viaggi (#303) si riprende da `docs/progetti/viaggi/README.md`;
-- Pianifica (#146) si riprende da `docs/design/schede/pianifica.md`, § 9, che dice le quattro
+- Pianifica (#146) si riprende da `docs/design/schede/pianifica.md`, § 9, che dice le
   PR: `budget_plans` e `budget_plan_rows` esistono già, nate con i viaggi. La
   migration descritta nella issue non va rifatta.
 

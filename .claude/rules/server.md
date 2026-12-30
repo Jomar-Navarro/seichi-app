@@ -53,6 +53,8 @@ dove vale e con che cosa si applica.
    di Next può arrivare ore dopo, e annullerebbe una correzione fatta altrove.
    - ⚠️ Mai un `upsert` se la prima volta ha già avuto conseguenze: su una ricorrenza riporta indietro
      `next_run`, e il movimento si genera due volte.
+3. **Togliere molte righe insieme vuole gli id di quelle a schermo**, mai «tutte». Perché: la ripetizione
+   di Next, ore dopo, porterebbe via ciò che è stato rifatto altrove (#373, `issue-146-pianifica`).
 
 ## Errori
 

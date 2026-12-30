@@ -55,7 +55,8 @@ export function usePlanFill(month: string) {
 		}
 	}
 
-	return { busy, outcome: outcome?.month === month ? outcome : null, run };
+	/** Svuotato il piano, «Non manca niente» sarebbe falso. */
+	return { busy, outcome: outcome?.month === month ? outcome : null, run, forget: () => setOutcome(null) };
 }
 
 export default function PlanFillRow({ subtitle, busy, onClick }: { subtitle: string; busy: boolean; onClick: () => void }) {
