@@ -1729,11 +1729,6 @@ export const en: Dictionary = {
 			title: "Some alerts may be missing",
 			hint: "Your transactions are recorded correctly — it is the budget and goal alerts that were not generated.",
 		},
-		push: {
-			rowLabel: "Notifications delayed",
-			title: "Notifications may not reach your phone",
-			hint: "Your transactions are recorded correctly, and alerts are still in the bell.",
-		},
 		lastOk: "Last successful check: {when}.",
 		never: "No run has been recorded.",
 		withError: "The last run ended with an error.",

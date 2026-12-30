@@ -1,10 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { judgeDailyJob, type DailyJobHealth, type DailyJobHealthRow } from "@/lib/job-health";
+import { judgeDailyJob, type DailyJobHealth, type DailyJobHealthRow, type ShownJobHealth } from "@/lib/job-health";
 import { createClient } from "@/lib/supabase/server";
 import type { AppDatabase } from "@/types/database-app";
 import { logServerError } from "@/lib/errors";
 
-export { DAILY_JOB_STALE_HOURS, type DailyJobHealth, type DailyJobScope } from "@/lib/job-health";
+export { DAILY_JOB_STALE_HOURS, type DailyJobHealth, type DailyJobScope, type ShownJobHealth } from "@/lib/job-health";
 
 /**
  * Legge `daily_job_health()` con il client che riceve e ne trae il verdetto.
@@ -45,11 +45,12 @@ export async function readDailyJobHealth(
  * Il motivo però finisce nei log del server — se sparisse in silenzio, questa
  * funzione avrebbe lo stesso difetto che esiste per chiudere.
  */
-export async function getDailyJobHealth(): Promise<DailyJobHealth | null> {
+export async function getDailyJobHealth(): Promise<ShownJobHealth | null> {
 	const result = await readDailyJobHealth(await createClient());
 	if ("reason" in result) {
 		logServerError("[jobs] daily_job_health:", result.reason);
 		return null;
 	}
-	return result.health;
+	const { health } = result;
+	return health.scope === "push" ? null : { ...health, scope: health.scope };
 }

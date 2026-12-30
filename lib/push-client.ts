@@ -10,8 +10,8 @@ import type { PushDevice } from "@/lib/web-push";
 
 /** Ciò che il server sa di questo dispositivo per questo account. */
 export type SavedDevice = PushDevice & { timeZone: string; renewals: boolean };
-/** Il promemoria: ciò che è stato salvato, e in quale sessione. */
-type Note = Pick<SavedDevice, "endpoint" | "timeZone" | "renewals"> & { sessionId: string };
+/** Il promemoria: ciò che è stato salvato, in quale sessione, e quando il server l'ha confermato. */
+type Note = Pick<SavedDevice, "endpoint" | "timeZone" | "renewals"> & { sessionId: string; checked: number };
 
 export type PushSupport = "yes" | "install" | "no";
 
@@ -30,7 +30,7 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 
 const READY_MS = 10_000;
 
-/** Iscrive il dispositivo. Il permesso dev'essere già dato: chiederlo vuole un gesto. */
+/** Iscrive il dispositivo, o ridà l'iscrizione che c'è. Il permesso dev'essere già dato: chiederlo vuole un gesto. */
 export async function subscribeDevice(): Promise<PushSubscription> {
 	const registration = await Promise.race([
 		navigator.serviceWorker.ready,

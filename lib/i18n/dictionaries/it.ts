@@ -2701,12 +2701,6 @@ export const it = {
 			/** Rassicura sulla parte che NON è compromessa: è tutto il punto. */
 			hint: "I tuoi movimenti sono registrati correttamente: a non essere stati generati sono gli avvisi su budget e obiettivi.",
 		},
-		/** #167 — fermi gli avvisi sul telefono: movimenti e campanella sono a posto. */
-		push: {
-			rowLabel: "Notifiche in ritardo",
-			title: "Le notifiche sul telefono potrebbero non arrivare",
-			hint: "I tuoi movimenti sono registrati correttamente, e gli avvisi restano nella campanella.",
-		},
 		/**
 		 * `{when}` è già una frase relativa ("2 giorni fa") prodotta da
 		 * `formatRelativeTime`: qui non si compone una data a mano.

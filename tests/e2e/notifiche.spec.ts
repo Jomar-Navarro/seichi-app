@@ -18,7 +18,8 @@ import { seedBasic } from "./support/seed";
  *   c2 · in `PushSync` togliere il confronto sulla sessione: cade «chi rientra le ritrova»;
  *   c3 · in `removePushDevice` togliere il filtro sull'indirizzo: cade «spegne solo questo»;
  *   c4 · in `app/sw.ts` togliere l'ascoltatore `push`: cade «il worker mostra l'avviso»;
- *   c5 · nella route togliere `hasBearer`: cade «senza segreto».
+ *   c5 · in `connectDevice` togliere il ramo `gone`: cade «un'iscrizione morta si rifà»;
+ *   c6 · nella route togliere `hasBearer`: cade «senza segreto».
  */
 
 const ENDPOINT = "https://updates.push.services.mozilla.com/wpush/v2/e2e-";
@@ -34,11 +35,14 @@ async function fakePush(page: Page, answer: "granted" | "denied", id: string) {
 				localStorage.setItem("e2e-permesso", answer);
 				return answer as NotificationPermission;
 			};
+			// Come il browser: la stessa finché non la si disdice, poi una nuova.
 			const subscription = {
-				endpoint,
+				get endpoint() {
+					return endpoint + (get("e2e-rifatta") ?? "");
+				},
 				options: { applicationServerKey: null },
-				toJSON: () => ({ endpoint, keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) } }),
-				unsubscribe: async () => (localStorage.removeItem("e2e-iscritto"), true),
+				toJSON: () => ({ endpoint: endpoint + (get("e2e-rifatta") ?? ""), keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) } }),
+				unsubscribe: async () => (localStorage.removeItem("e2e-iscritto"), localStorage.setItem("e2e-rifatta", "-nuova"), true),
 			} as unknown as PushSubscription;
 			PushManager.prototype.getSubscription = async () => (get("e2e-iscritto") ? subscription : null);
 			PushManager.prototype.subscribe = async () => (localStorage.setItem("e2e-iscritto", "1"), subscription);
@@ -126,6 +130,25 @@ test("chi esce e rientra le ritrova accese, com'erano", async ({ page, account }
 
 	await expect.poll(async () => (await devices(account))[0]?.session_id).not.toBe(before.session_id);
 	expect(await devices(account)).toMatchObject([{ endpoint: before.endpoint, renewals: false }]);
+});
+
+test("un'iscrizione morta si rifà da sé, il giorno dopo", async ({ page, account }) => {
+	await fakePush(page, "granted", account.id);
+	await enter(page, account);
+	await open(page, "/impostazioni/notifiche");
+	await main(page).click();
+	await expect(renewals(page)).toBeVisible();
+	// Il servizio ha risposto che non c'è più, e l'ultimo controllo è di ieri.
+	await account.rest("PATCH", `push_subscriptions?user_id=eq.${account.id}`, { gone_at: new Date().toISOString() });
+	await page.evaluate((key) => {
+		const note = JSON.parse(localStorage.getItem(key)!);
+		localStorage.setItem(key, JSON.stringify({ ...note, checked: note.checked - 25 * 3_600_000 }));
+	}, `seichi-push:${account.id}`);
+
+	await open(page, "/impostazioni");
+	await expect.poll(async () => (await devices(account)).map((d) => d.endpoint)).toEqual([`${ENDPOINT}${account.id}-nuova`]);
+	await open(page, "/impostazioni/notifiche");
+	await expect(main(page)).toBeChecked();
 });
 
 test("rifiutato il permesso, la pagina dice dove si riconsente", async ({ page, account }) => {

@@ -1,7 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import { getI18n } from "@/lib/i18n/server";
 import { fill, formatRelativeTime } from "@/lib/i18n/format";
-import type { DailyJobHealth } from "@/lib/jobs";
+import type { ShownJobHealth } from "@/lib/jobs";
 
 /**
  * Avviso in cima alle pagine i cui dati dipendono dal job giornaliero (issue #47).
@@ -19,7 +19,7 @@ import type { DailyJobHealth } from "@/lib/jobs";
  * Non decide nulla: chi lo rende ha già stabilito che c'è un problema. Così la
  * soglia resta in un posto solo (`DAILY_JOB_STALE_HOURS`).
  */
-export default async function JobHealthNotice({ health }: { health: DailyJobHealth }) {
+export default async function JobHealthNotice({ health }: { health: ShownJobHealth }) {
 	const { locale, t } = await getI18n();
 
 	/**

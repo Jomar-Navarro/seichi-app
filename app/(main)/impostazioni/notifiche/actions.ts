@@ -12,8 +12,12 @@ const PAGE = "/impostazioni/notifiche";
 /**
  * Accende gli avvisi su questo dispositivo, o ne aggiorna ciò che è cambiato (#167). Una sola per
  * l'interruttore, i rinnovi e `PushSync`: la riga si riscrive intera.
+ *
+ * `gone`: questa iscrizione il servizio non la riconosce più, e va rifatta (`connectDevice()`).
  */
-export async function savePushDevice(device: SavedDevice): Promise<{ success: true } | { error: string }> {
+export async function savePushDevice(
+	device: SavedDevice,
+): Promise<{ success: true } | { gone: true } | { error: string }> {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
 	if (!isPushEndpoint(device.endpoint)) {
@@ -21,6 +25,16 @@ export async function savePushDevice(device: SavedDevice): Promise<{ success: tr
 		logServerError("[notifiche] servizio non ammesso:", URL.parse(String(device.endpoint))?.host ?? "?");
 		return { error: t.push.saveFailed };
 	}
+
+	const { data: dead, error: deadError } = await supabase
+		.from("push_subscriptions")
+		.delete()
+		.eq("user_id", user.id)
+		.eq("endpoint", device.endpoint)
+		.not("gone_at", "is", null)
+		.select("id");
+	if (deadError) return { error: genericError("notifiche: iscrizione morta", deadError, t) };
+	if (dead.length > 0) return { gone: true };
 
 	const { error } = await supabase.from("push_subscriptions").upsert(
 		{
@@ -59,6 +73,7 @@ export async function sendTestPush(endpoint: string): Promise<{ success: true } 
 		.select("endpoint, p256dh, auth")
 		.eq("user_id", user.id)
 		.eq("endpoint", endpoint)
+		.is("gone_at", null)
 		.maybeSingle();
 	if (error) return { error: genericError("notifiche: lettura per la prova", error, t) };
 	if (!device) return { gone: true };
@@ -78,6 +93,12 @@ export async function sendTestPush(endpoint: string): Promise<{ success: true } 
 		logServerError("[notifiche] prova non consegnata:", reason);
 		return { error: t.push.testFailed };
 	}
-	await removePushDevice(endpoint);
+	const { error: markError } = await supabase
+		.from("push_subscriptions")
+		.update({ gone_at: new Date().toISOString() })
+		.eq("user_id", user.id)
+		.eq("endpoint", endpoint);
+	if (markError) return { error: genericError("notifiche: iscrizione morta", markError, t) };
+	revalidatePath(PAGE);
 	return { gone: true };
 }

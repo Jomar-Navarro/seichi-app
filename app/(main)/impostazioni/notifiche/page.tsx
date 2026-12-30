@@ -10,7 +10,11 @@ import { logServerError } from "@/lib/errors";
 export default async function NotifichePage() {
 	const { supabase, user, t } = await requireUser();
 	if (!user) redirect("/sign");
-	const { data, error } = await supabase.from("push_subscriptions").select("endpoint, renewals").eq("user_id", user.id);
+	const { data, error } = await supabase
+		.from("push_subscriptions")
+		.select("endpoint, renewals")
+		.eq("user_id", user.id)
+		.is("gone_at", null);
 	if (error) logServerError("[notifiche] lettura:", error.message);
 
 	return (

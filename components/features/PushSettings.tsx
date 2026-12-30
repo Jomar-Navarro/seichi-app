@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Bell, Repeat, Send } from "lucide-react";
-import { removePushDevice, savePushDevice, sendTestPush } from "@/app/(main)/impostazioni/notifiche/actions";
+import { removePushDevice, sendTestPush } from "@/app/(main)/impostazioni/notifiche/actions";
 import { useI18n } from "@/components/features/I18nProvider";
 import CommandRow from "@/components/UI/CommandRow";
 import { StoneGroup } from "@/components/UI/Surface";
 import Switch from "@/components/UI/Switch";
 import { isComputer, subscribeComputer } from "@/lib/app-lock";
 import { logClientError } from "@/lib/client-errors";
-import { currentSubscription, describe, pushSupport, readNote, subscribeDevice, writeNote } from "@/lib/push-client";
+import { currentSubscription, describe, pushSupport, readNote, writeNote } from "@/lib/push-client";
+import { connectDevice } from "./connect-device";
 
 /**
  * Le notifiche di questo dispositivo (#167). Il permesso si chiede solo toccando l'interruttore: una
@@ -34,6 +35,8 @@ export default function PushSettings({
 	const onComputer = useSyncExternalStore(subscribeComputer, isComputer, () => false);
 	const [device, setDevice] = useState<Device>("loading");
 	const [renewals, setRenewals] = useState(true);
+	/** Ciò che il server ha confermato: dopo un guasto si torna qui, non al contrario dell'ultimo tocco. */
+	const savedRenewals = useRef(true);
 	const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
 	const [testing, setTesting] = useState(false);
 	/** Dove sta andando l'interruttore, finché il server non risponde. */
@@ -54,8 +57,9 @@ export default function PushSettings({
 			setDevice(row ? "on" : "off");
 			if (row && subscription) {
 				setRenewals(row.renewals);
+				savedRenewals.current = row.renewals;
 				const { endpoint, timeZone } = describe(subscription);
-				writeNote(userId, { endpoint, timeZone, renewals: row.renewals, sessionId });
+				writeNote(userId, { endpoint, timeZone, renewals: row.renewals, sessionId, checked: Date.now() });
 			}
 			// Il servizio ha detto che non c'era più. Di un'altra sessione no: le sta riaccendendo `PushSync`.
 			else if (readNote(userId)?.sessionId === sessionId) writeNote(userId, null);
@@ -100,11 +104,10 @@ export default function PushSettings({
 		});
 	}
 
-	async function save(subscription: PushSubscription, nextRenewals: boolean) {
-		const data = { ...describe(subscription), renewals: nextRenewals };
-		const res = await savePushDevice(data);
+	async function save(nextRenewals: boolean) {
+		const res = await connectDevice({ userId, sessionId }, nextRenewals);
 		if ("error" in res) return res.error;
-		writeNote(userId, { endpoint: data.endpoint, timeZone: data.timeZone, renewals: nextRenewals, sessionId });
+		savedRenewals.current = nextRenewals;
 	}
 
 	function turnOn() {
@@ -115,7 +118,7 @@ export default function PushSettings({
 			const permission = await asked;
 			// Chiusa senza rispondere («default») si può richiedere: non è bloccata.
 			if (permission !== "granted") return setDevice(permission === "denied" ? "blocked" : "off");
-			const failed = await save(await subscribeDevice(), renewals);
+			const failed = await save(renewals);
 			if (!failed) setDevice("on");
 			return failed;
 		}, t.push.saveFailed);
@@ -134,7 +137,7 @@ export default function PushSettings({
 
 	function toggleRenewals(next: boolean) {
 		setRenewals(next);
-		run(async () => save((await currentSubscription()) ?? (await subscribeDevice()), next), t.push.saveFailed, () => setRenewals(!next));
+		run(() => save(next), t.push.saveFailed, () => setRenewals(savedRenewals.current));
 	}
 
 	function test() {
@@ -146,8 +149,6 @@ export default function PushSettings({
 				const res = subscription ? await sendTestPush(subscription.endpoint) : ({ gone: true } as const);
 				if ("error" in res) return res.error;
 				if ("success" in res) return setMessage({ text: t.push.testSent, failed: false });
-				// Rifatta da capo: con la stessa si tornerebbe allo stesso punto.
-				await subscription?.unsubscribe();
 				writeNote(userId, null);
 				setDevice("off");
 				return t.push.testGone;

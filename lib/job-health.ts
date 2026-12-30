@@ -33,6 +33,12 @@ export const DAILY_JOB_STALE_HOURS = 36;
  */
 export type DailyJobScope = "recurring" | "notifications" | "push";
 
+/**
+ * Gli ambiti che si dicono nell'app. Gli avvisi sul telefono no (#167): basta un dispositivo che non li
+ * riceve, e il verdetto è uno per tutti. Quello lo legge Jomar nell'email.
+ */
+export type ShownJobHealth = DailyJobHealth & { scope: Exclude<DailyJobScope, "push"> };
+
 export type DailyJobHealth = {
 	/** Ultima esecuzione in cui nessun passo è esploso. `null` = nessuna. */
 	lastOkAt: Date | null;
