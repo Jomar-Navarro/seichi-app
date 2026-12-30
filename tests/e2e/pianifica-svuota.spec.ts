@@ -232,12 +232,13 @@ test("@desktop una cella aperta, una riga senza nome e una non salvata: non ne t
 	await expect(failures).toHaveCount(2);
 	await page.unroute("**/*");
 
-	// Una riga senza nome, lasciata toccando «Svuota»; e un importo scritto e non ancora salvato.
+	// Una riga senza nome, lasciata toccando «Svuota»; e un importo scritto e non ancora salvato, fra le
+	// entrate: fra le voci toglierebbe da solo l'errore di prima.
 	await addItem("Scrivi un nome");
 	await expect(nameField.last()).toBeFocused();
 	await ask(page).click();
 	await question(page, "marzo").getByRole("button", { name: "Annulla" }).click();
-	await page.getByRole("textbox", { name: "Alimentari, importo previsto" }).fill("750");
+	await page.getByRole("textbox", { name: "Paga, importo previsto" }).fill("2100");
 	await ask(page).click();
 	await confirm(page, "marzo").click();
 
