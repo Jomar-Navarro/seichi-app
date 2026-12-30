@@ -111,8 +111,8 @@ select results_eq(
 	$$ select convert_from(q.body, 'utf8')::jsonb - 'id' - 'subscription', q.headers ->> 'authorization', q.url
 	     from net.http_request_queue q join public.push_deliveries d on d.request_id = q.id
 	    where d.subscription_id = '00000000-0000-4000-d000-000000000001' $$,
-	$$ values ('{"kind": "renewal", "language": "en", "ttl": 43200, "payload": {"name": "Palestra", "date": "2027-01-05"}}'::jsonb, 'Bearer segreto-di-prova'::text, 'https://seichi.test/api/cron/avvisi'::text) $$,
-	'la route riceve nome, data, lingua e quanto vale. Mai l''importo'
+	$$ values ('{"kind": "renewal", "language": "en", "ttl": 43200, "payload": {"name": "Palestra", "frequency": "mensile"}}'::jsonb, 'Bearer segreto-di-prova'::text, 'https://seichi.test/api/cron/avvisi'::text) $$,
+	'la route riceve nome, cadenza, lingua e quanto vale. Mai l''importo'
 );
 
 select public.send_due_pushes('2027-01-04 08:15+00');

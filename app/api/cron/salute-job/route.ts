@@ -1,5 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { hasBearer } from "@/lib/bearer";
 import { pingFor } from "@/lib/job-health";
 import { readDailyJobHealth } from "@/lib/jobs";
 import type { AppDatabase } from "@/types/database-app";
@@ -39,25 +39,12 @@ import { logServerError } from "@/lib/errors";
 /** Quanto aspettare Supabase e il servizio: un cron appeso non deve durare minuti. */
 const TIMEOUT_MS = 10_000;
 
-/**
- * Il segreto si confronta a tempo costante, sugli hash così le lunghezze
- * coincidono sempre. ⚠️ Senza `CRON_SECRET` si rifiuta TUTTO: il confronto
- * ingenuo con `Bearer ${process.env.CRON_SECRET}` accetterebbe la stringa
- * letterale «Bearer undefined».
- */
-function authorized(request: Request): boolean {
-	const secret = process.env.CRON_SECRET;
-	if (!secret) return false;
-	const digest = (s: string) => createHash("sha256").update(s).digest();
-	return timingSafeEqual(digest(request.headers.get("authorization") ?? ""), digest(`Bearer ${secret}`));
-}
-
 export async function GET(request: Request) {
 	if (!process.env.CRON_SECRET) {
 		logServerError("[salute-job] CRON_SECRET mancante: la route rifiuta ogni chiamata");
 		return Response.json({ error: "non configurata" }, { status: 500 });
 	}
-	if (!authorized(request)) return Response.json({ error: "non autorizzato" }, { status: 401 });
+	if (!hasBearer(request, process.env.CRON_SECRET)) return Response.json({ error: "non autorizzato" }, { status: 401 });
 
 	const pingUrl = process.env.HEALTHCHECKS_PING_URL;
 	if (!pingUrl) {

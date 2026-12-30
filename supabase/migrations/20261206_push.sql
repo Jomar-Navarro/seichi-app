@@ -173,7 +173,7 @@ begin
 	-- schermo bloccato lo legge chiunque.
 	insert into public.push_deliveries (subscription_id, kind, payload, dedup_key, created_at, expires_at)
 	select s.id, 'renewal',
-	       jsonb_build_object('name', c.name, 'date', r.next_run),
+	       jsonb_build_object('name', c.name, 'frequency', r.frequency),
 	       'renewal:' || r.id::text || ':' || r.next_run::text,
 	       p_now, (l.local_now::date + time '21:00') at time zone s.time_zone
 	  from public.push_subscriptions s

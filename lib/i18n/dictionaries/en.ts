@@ -293,6 +293,7 @@ export const en: Dictionary = {
 			export: "You've downloaded a lot of CSV files in the last hour. You can download another {when}.",
 			avatar: "You've changed your profile photo many times in the last hour. You can change it again {when}.",
 			archive: "You've downloaded a lot of archives in the last 24 hours. You can download another {when}.",
+			push: "You've sent many tests in the last hour. You can send another {when}.",
 		},
 	},
 
@@ -1728,6 +1729,11 @@ export const en: Dictionary = {
 			title: "Some alerts may be missing",
 			hint: "Your transactions are recorded correctly — it is the budget and goal alerts that were not generated.",
 		},
+		push: {
+			rowLabel: "Notifications delayed",
+			title: "Notifications may not reach your phone",
+			hint: "Your transactions are recorded correctly, and alerts are still in the bell.",
+		},
 		lastOk: "Last successful check: {when}.",
 		never: "No run has been recorded.",
 		withError: "The last run ended with an error.",
@@ -1893,6 +1899,41 @@ export const en: Dictionary = {
 	profileMenu: {
 		settings: "Settings",
 		signOut: "Sign out",
+	},
+
+	push: {
+		title: "Notifications",
+		on: "On",
+		off: "Off",
+		blocked: "Blocked",
+		thisDevice: "On this device",
+		switchLabel: "Notifications on this device",
+		offHint: "They let you know, even with the app closed, when a subscription is about to renew.",
+		blockedPhone: "You blocked them for Seichi. To get them back, allow them in your phone's settings, under Notifications.",
+		blockedComputer: "You blocked them for Seichi. To get them back, allow them in your browser's settings for this site.",
+		install: "On iPhone and iPad, notifications only come from the app on your Home Screen. In Safari tap Share, then “Add to Home Screen”, and open Seichi from there.",
+		unsupported: "This browser can't receive notifications.",
+		sendTest: "Send a test",
+		sending: "Sending…",
+		testSent: "Test sent.",
+		testGone: "This device was no longer connected. Turn notifications on again.",
+		testFailed: "The test wasn't sent. Try again.",
+		saveFailed: "Couldn't save. Try again.",
+		loadError: "Couldn't load notifications.",
+		what: "What you'll get",
+		renewals: "Subscription renewals",
+		renewalsHint: "The day before, at 09:00",
+		messages: {
+			renewal: "{name} renews tomorrow",
+			renewalUnnamed: "A subscription renews tomorrow",
+			renewalBody: {
+				settimanale: "Weekly subscription",
+				mensile: "Monthly subscription",
+				annuale: "Yearly subscription",
+			},
+			test: "Notifications work",
+			testBody: "This is how Seichi's alerts will arrive.",
+		},
 	},
 
 	notifications: {
