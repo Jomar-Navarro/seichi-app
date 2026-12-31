@@ -153,7 +153,7 @@ Con `db push`, mai dal SQL Editor: la procedura sta in `rilascio.md`.
 4. **Il cursore delle ricorrenti è `for no key update`.** Non `skip locked`, che
    salterebbe in silenzio una regola in modifica; non `for update`, che
    bloccherebbe anche i controlli di FK.
-5. **Le notifiche nascono solo dal cron**, mai da trigger o action: servono per
+5. **Le notifiche nascono solo dai due cron**, mai da trigger o action: servono per
    ciò che accade mentre l'utente non guarda.
 6. **`payload` porta fatti, non frasi**: la frase la compone l'app alla lettura,
    nella lingua di adesso. Un rinnovo salva la DATA, mai «fra N giorni».
