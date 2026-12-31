@@ -49,6 +49,8 @@ test("un promemoria scritto qui avvisa all'ora di là", async ({ page, account }
 	await panel.getByText("Data", { exact: true }).locator("..").getByRole("button").first().click();
 	await expect(panel.getByRole("button", { name: /^Il giorno prima di tornare/ })).toBeVisible();
 	await panel.getByRole("button", { name: /^L'ultimo giorno del viaggio/ }).click();
+	// La copia del calendario che sfuma tiene alto il foglio: quando va via, il foglio scorre e chiude la tendina.
+	await expect(panel.getByText("L'ultimo giorno del viaggio")).toHaveCount(0);
 	await panel.getByRole("textbox", { name: "Ora" }).fill("18:30");
 	await panel.getByRole("button", { name: "Avviso Nessuno" }).click();
 	await page.getByRole("option", { name: "1 ora prima" }).click();
