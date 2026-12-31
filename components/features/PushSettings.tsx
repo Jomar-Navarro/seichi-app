@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Bell, Repeat, Send } from "lucide-react";
+import { Bell, ListChecks, Repeat, Send } from "lucide-react";
 import { removePushDevice, sendTestPush } from "@/app/(main)/impostazioni/notifiche/actions";
 import { useI18n } from "@/components/features/I18nProvider";
 import CommandRow from "@/components/UI/CommandRow";
@@ -208,6 +208,8 @@ export default function PushSettings({
 						<SwitchRow icon={<Repeat {...ICON} />} label={t.push.renewals} subtitle={t.push.renewalsHint}>
 							<Switch checked={renewals} onChange={toggleRenewals} label={t.push.renewals} />
 						</SwitchRow>
+						{/* Niente interruttore: si sceglie uno per uno, dove si scrivono (#394). */}
+						<SwitchRow icon={<ListChecks {...ICON} />} label={t.push.tripAlerts} subtitle={t.push.tripAlertsHint} />
 					</StoneGroup>
 				</section>
 			)}
@@ -217,7 +219,7 @@ export default function PushSettings({
 
 const ICON = { size: 22, strokeWidth: 1.5 } as const;
 
-function SwitchRow({ icon, label, subtitle, children }: { icon: ReactNode; label: string; subtitle?: string; children: ReactNode }) {
+function SwitchRow({ icon, label, subtitle, children }: { icon: ReactNode; label: string; subtitle?: string; children?: ReactNode }) {
 	return (
 		<div className="flex items-center gap-3.5 min-h-14 pl-5 pr-4 py-3 text-foreground">
 			<span aria-hidden className="shrink-0 flex text-muted">
