@@ -109,7 +109,10 @@ test("un'iscrizione morta si rifà da sé, il giorno dopo", async ({ page, accou
 	await enter(page, account);
 	await open(page, "/impostazioni/notifiche");
 	await main(page).click();
-	await expect(renewals(page)).toBeVisible();
+	// L'interruttore si accende prima che il server abbia scritto: la nota è l'ultima cosa.
+	await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `seichi-push:${account.id}`)).not.toBeNull();
+	// Fuori dalle sue impostazioni, che a dati riletti segnano «controllata adesso» sopra il nostro «ieri».
+	await open(page, "/impostazioni");
 	// Il servizio ha risposto che non c'è più, e l'ultimo controllo è di ieri.
 	await account.rest("PATCH", `push_subscriptions?user_id=eq.${account.id}`, { gone_at: new Date().toISOString() });
 	await page.evaluate((key) => {
