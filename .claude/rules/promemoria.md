@@ -62,7 +62,12 @@ La consegna è in `notifiche-telefono.md`.
    server). Mai chiesto a un servizio. Perché: gli si direbbe dove si va.
 4. **Una riga che cambia giorno, ora, avviso o spunta riparte da adesso** (`mark_alert_set()`): un momento
    già passato non avvisa. Una colonna nuova che sposta l'avviso entra in quel trigger.
-5. **Un pannello che mette un avviso porta `AlertNote`**, che dice quando arriva o perché no. Perché: con
+5. **Un elenco di regali ha le stesse scelte di un regalo solo** (data, ora, anticipo): ciò che aggiungi a
+   `trip_tasks` e a `TripTaskSheet` va anche in `trip_gift_alerts` e `TripGiftAlertSheet`. Perché: l'anticipo
+   era arrivato in produzione da una parte sola.
+6. **Una frase su un avviso dice che è un avviso, e i regali sono «da portare» o «da riportare»**: mai
+   «arriva» senza soggetto, mai «ti manca». Perché: sembravano pacchi, e regali da ricevere.
+7. **Un pannello che mette un avviso porta `AlertNote`**, che dice quando arriva o perché no. Perché: con
    le notifiche spente si crederebbe di averlo messo.
-6. **L'avviso porta alla riga o all'elenco** (`?riga=`, `?elenco=`), che si accende quando si vede: dietro
+8. **L'avviso porta alla riga o all'elenco** (`?riga=`, `?elenco=`), che si accende quando si vede: dietro
    il velo del PIN aspetta.

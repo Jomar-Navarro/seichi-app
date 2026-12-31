@@ -178,3 +178,9 @@ D28 nella v2. Per le tappe e la mappa dei viaggi, `viaggi-movimento.md` (D29, D3
 33. **Usa `useSortable`, `SortRow` e `SortGrip`**: l'ordine cambia al rilascio, e
     durante il gesto niente compare accanto all'elenco. Perché: un foglio che
     cresce lo sposta sotto il dito.
+
+## Un foglio che fa posto (#394)
+
+34. **Ciò che si apre in un foglio senza occupare spazio gli chiede posto** (`roomInSheet()`), e il
+    pannello entra in `calendario.spec.ts`. Perché: del calendario si vedeva una riga, e Playwright scorre
+    da sé fino a ciò che tocca: lo vede solo `toBeInViewport`.

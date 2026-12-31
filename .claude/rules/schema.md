@@ -75,8 +75,8 @@ trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, d
                  alert (quanto prima, da `ALERTS`), time_zone (di chi scrive), alert_set_at,
                  position (NULL = mai messo in ordine: sta in fondo, da quello scritto prima),
                  leg (andata|ritorno, solo di un regalo; NULL = non detto)
-trip_gift_alerts (trip_id, leg), user_id, due_date, due_time, time_zone, alert_set_at: l'avviso di un
-                 elenco di regali
+trip_gift_alerts (trip_id, leg), user_id, due_date, due_time, alert (mai NULL), time_zone,
+                 alert_set_at: l'avviso di un elenco di regali
 gift_people      id, user_id, name (unico per utente, senza distinguere le maiuscole): a chi si fanno i
                  regali, per ogni viaggio. Non è trip_people, e un regalo ne tiene solo il nome
 trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival_mode (il mezzo;
