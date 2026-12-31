@@ -1357,12 +1357,13 @@ export const it = {
 			add: "Aggiungi",
 			/** Sotto ciò che si scrive: «Per», e i nomi da toccare. */
 			giftFor: "Per",
-			dueBy: "Entro il {date}",
 			forPerson: "Per {name}",
 			editRemember: "Da ricordare",
 			editGift: "Regalo",
 			title: "Che cosa",
-			due: "Entro quando",
+			due: "Data",
+			time: "Ora",
+			timeOptional: "Facoltativa",
 			noDue: "Nessuna data",
 			clearDue: "Togli la data",
 			person: "Per chi",
@@ -1377,6 +1378,56 @@ export const it = {
 			removePerson: "Togli {name}",
 			personAdded: "Nome aggiunto: {name}.",
 			personRemoved: "Nome tolto: {name}.",
+			/** L'avviso (#394). */
+			alert: "Avviso",
+			noAlert: "Nessuno",
+			/** Con un'ora: il tempo si conta da lì. */
+			alerts: {
+				"0m": "All'ora stabilita",
+				"5m": "5 minuti prima",
+				"10m": "10 minuti prima",
+				"15m": "15 minuti prima",
+				"30m": "30 minuti prima",
+				"1h": "1 ora prima",
+				"2h": "2 ore prima",
+				"1d": "1 giorno prima",
+				"2d": "2 giorni prima",
+				"7d": "1 settimana prima",
+			},
+			/** Senza un'ora: arriva la mattina, alle 09:00 (`MORNING`). */
+			dayAlerts: {
+				"0m": "Il giorno stesso, alle 09:00",
+				"1d": "1 giorno prima, alle 09:00",
+				"2d": "2 giorni prima, alle 09:00",
+				"7d": "1 settimana prima, alle 09:00",
+			},
+			/** Sopra il calendario: i giorni pronti del viaggio. */
+			readyDays: {
+				beforeLeaving: "Il giorno prima di partire",
+				beforeReturning: "Il giorno prima di tornare",
+				lastDay: "L'ultimo giorno del viaggio",
+			},
+			/** Un giorno del calendario, per chi ascolta. */
+			inTrip: "{date}, in viaggio",
+			/** Quando arriva: «venerdì 14 gennaio alle 18:30». */
+			arrives: "Arriva {day} alle {time}.",
+			arrivesThere: "Arriva {day} alle {time}, ora di {place}.",
+			arrivesGifts: "Arriva {day} alle {time}, se ti manca ancora qualcosa.",
+			arrivesGiftsThere: "Arriva {day} alle {time}, ora di {place}, se ti manca ancora qualcosa.",
+			alertPast: "Questo momento è già passato: l'avviso non arriverà.",
+			/** «Qui»: su un altro dispositivo possono essere accese. */
+			pushOff: "Su questo dispositivo le notifiche sono spente: qui l'avviso resta nella campanella.",
+			turnOnPush: "Attiva le notifiche",
+			withAlert: "con avviso",
+			/** L'avviso di un elenco di regali. */
+			giftAlert: "Avviso dei regali",
+			alertMe: "Avvisami",
+			alertMeLabel: { andata: "Avvisami dei regali per l'andata", ritorno: "Avvisami dei regali per il ritorno" },
+			alertSetLabel: { andata: "Avviso dei regali per l'andata: {when}", ritorno: "Avviso dei regali per il ritorno: {when}" },
+			saveAlert: "Salva avviso",
+			removeAlert: "Togli l'avviso",
+			alertSaved: "Avviso salvato.",
+			alertRemoved: "Avviso tolto.",
 			save: "Salva modifiche",
 			delete: "Elimina",
 			titleInvalid: "Scrivi qualcosa, al massimo {max} caratteri.",
@@ -2941,7 +2992,7 @@ export const it = {
 		/** «Dispositivo» e non «telefono»: la pagina si apre anche su un computer. */
 		thisDevice: "Su questo dispositivo",
 		switchLabel: "Notifiche su questo dispositivo",
-		offHint: "Avvisano anche ad app chiusa quando sta per rinnovarsi un abbonamento.",
+		offHint: "Avvisano anche ad app chiusa: i rinnovi degli abbonamenti e i promemoria dei viaggi.",
 		blockedPhone: "Le hai bloccate per Seichi. Per riaverle, consentile nelle impostazioni del telefono, alla voce Notifiche.",
 		/** Sul computer il permesso sta nel browser, accanto all'indirizzo. */
 		blockedComputer: "Le hai bloccate per Seichi. Per riaverle, consentile nelle impostazioni del browser per questo sito.",
@@ -2958,6 +3009,8 @@ export const it = {
 		what: "Cosa arriva",
 		renewals: "Rinnovi degli abbonamenti",
 		renewalsHint: "Il giorno prima, alle 09:00",
+		tripAlerts: "Promemoria dei viaggi",
+		tripAlertsHint: "Quando lo scegli tu",
 		messages: {
 			/** ⚠️ Mai un importo: lo schermo bloccato lo legge chiunque. */
 			renewal: "Domani si rinnova {name}",
@@ -2969,6 +3022,12 @@ export const it = {
 			},
 			test: "Le notifiche funzionano",
 			testBody: "Gli avvisi di Seichi arriveranno così.",
+			/** I promemoria dei viaggi (#394). */
+			giftFor: "{title} per {person}",
+			dayAt: "{day} alle {time}",
+			giftsMore: "{titles} e altri {n}",
+			giftsToTake: { one: "Ti manca {n} regalo da portare", other: "Ti mancano {n} regali da portare" },
+			giftsToBringBack: { one: "Ti manca {n} regalo da riportare", other: "Ti mancano {n} regali da riportare" },
 		},
 	},
 
@@ -2984,7 +3043,7 @@ export const it = {
 		markAllRead: "segna tutte come lette",
 		/** Sotto un errore del pannello: minuscolo come `markAllRead`, è un comando di riga. */
 		retry: "riprova",
-		emptyDescription: "Qui arrivano gli avvisi su budget, obiettivi e rinnovi in arrivo.",
+		emptyDescription: "Qui arrivano gli avvisi su budget, obiettivi, rinnovi in arrivo e promemoria dei viaggi.",
 		/** Il pannello parte compresso (~metà schermo): compaiono solo se la lista trabocca. */
 		showAll: "mostra tutto",
 		showLess: "mostra meno",
@@ -3040,6 +3099,10 @@ export const it = {
 			recurringSkippedBody: "{amount} del {date}: ci riproviamo ogni notte. Controlla la regola.",
 			/** Payload senza una data leggibile: si dice l'importo, non una data inventata. */
 			recurringSkippedBodyUndated: "{amount}: ci riproviamo ogni notte. Controlla la regola.",
+
+			/** Un elenco di regali di un viaggio, quando il suo avviso è arrivato (#394). */
+			giftsToTake: { one: "{n} regalo da portare", other: "{n} regali da portare" },
+			giftsToBringBack: { one: "{n} regalo da riportare", other: "{n} regali da riportare" },
 
 			recurringGenerated: {
 				one: "Registrato {n} movimento ricorrente",
@@ -3513,7 +3576,8 @@ export const it = {
 					budget_plans: "data/budget_plans.json — i piani di spesa: di un viaggio (trip_id) o di un mese (month).",
 					budget_plan_rows:
 						"data/budget_plan_rows.json — le cifre di ogni piano. In un piano con un mese, side «soldi» sono le entrate previste e «voci» come si vogliono dividere; nel piano di un viaggio, «soldi» è quanto si vuole spendere e «voci» il limite di una categoria, al giorno se per_day è vero.",
-					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali, con per chi sono e se si portano all'andata o si riportano al ritorno (leg).",
+					trip_tasks: "data/trip_tasks.json — i promemoria di ogni viaggio: le cose da ricordare e i regali, con per chi sono, se si portano all'andata o si riportano al ritorno (leg), e il giorno, l'ora e l'avviso.",
+					trip_gift_alerts: "data/trip_gift_alerts.json — quando avvisarti dei regali da portare (andata) o da riportare (ritorno) di un viaggio.",
 					trip_stops: "data/trip_stops.json — le tappe di ogni viaggio: posto, date, alloggio, con che mezzo e come ci si arriva, note, e il punto sulla mappa col suo paese, per quelle scelte dalla ricerca.",
 					trip_sights: "data/trip_sights.json — i posti da vedere in ogni tappa: nome, giorno (vuoto: da decidere), ora, note, se li hai visti, in che ordine li hai messi, e il punto sulla mappa di quelli che ci hai messo.",
 					trip_flights: "data/trip_flights.json — i voli di ogni viaggio: da dove a dove, quando si parte e quando si arriva (ore del posto, come sul biglietto), numero, note, e i punti sulla mappa col loro paese, per quelli scelti dalla ricerca.",
