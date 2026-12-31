@@ -4,7 +4,7 @@
 -- Storia: docs/storia/issue-394-promemoria-avvisi.md.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(59);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -74,7 +74,9 @@ insert into public.trip_stops (user_id, trip_id, place, start_date, end_date, ti
 	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Tokyo', '2090-01-11', '2090-01-18', 'Asia/Tokyo'),
 	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Pechino in giornata', '2090-01-15', '2090-01-15', 'Asia/Shanghai'),
 	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Sydney', '2090-01-18', '2090-01-26', 'Australia/Sydney'),
-	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Da qualche parte', '2090-01-28', '2090-01-29', null);
+	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Da qualche parte', '2090-01-28', '2090-01-29', null),
+	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Suva in giornata', '2090-02-01', '2090-02-01', 'Pacific/Fiji'),
+	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Auckland', '2090-02-01', '2090-02-05', 'Pacific/Auckland');
 insert into public.trip_flights (user_id, trip_id, from_place, to_place, departs_at, arrives_at, from_time_zone, to_time_zone) values
 	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Roma', 'Tokyo', '2090-01-11 14:00', '2090-01-12 10:00', 'Europe/Rome', 'Asia/Tokyo'),
 	(pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'Sydney', 'Roma', '2090-01-26 10:00', '2090-01-26 18:00', 'Australia/Sydney', 'Europe/Rome');
@@ -83,6 +85,7 @@ select is(pg_temp.dove('2090-01-08 09:00'), null, 'prima del viaggio non si sa')
 select is(pg_temp.dove('2090-01-11 09:00'), 'Europe/Rome', 'il giorno della partenza si è ancora a casa, anche se la tappa è cominciata');
 select is(pg_temp.dove('2090-01-11 20:00'), 'Asia/Tokyo', 'partiti, vale la tappa');
 select is(pg_temp.dove('2090-01-15 12:00'), 'Asia/Shanghai', 'una gita in giornata vince');
+select is(pg_temp.dove('2090-02-01 12:00'), 'Pacific/Fiji', 'anche il giorno in cui si arriva in città');
 select is(pg_temp.dove('2090-01-18 09:00'), 'Australia/Sydney', 'il giorno in cui si cambia vale quella d''arrivo');
 select is(pg_temp.dove('2090-01-26 09:00'), 'Australia/Sydney', 'prima del ritorno si è ancora là');
 select is(pg_temp.dove('2090-01-26 20:00'), 'Europe/Rome', 'atterrati, si è a casa');
@@ -180,6 +183,12 @@ update public.accounts set archived = false where trip_id = pg_temp.id('d000', 1
 select set_config('seichi.trip_write', '', true);
 select public.send_due_pushes('2090-01-08 09:00+00');
 select is((select count(*) from public.push_deliveries) + pg_temp.campanella(), 4::bigint, 'riaperto, no');
+
+-- Il giro è rimasto fermo tutto il giorno: a Roma è l'una di notte del 9.
+select pg_temp.pulito();
+select pg_temp.cosa(8, '2090-01-08', '10:00', '0m');
+select public.send_due_pushes('2090-01-09 00:00+00');
+select is(pg_temp.partiti() + pg_temp.campanella(), 0::bigint, 'mai partito, il giorno dopo non arriva');
 
 -- Un momento già passato quando lo si scrive. Il giorno è quello vero: l'orologio è `now()`.
 select pg_temp.pulito();

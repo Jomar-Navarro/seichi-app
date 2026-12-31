@@ -17,6 +17,8 @@ const stops = [
 	stop("Pechino in giornata", "2090-01-15", "2090-01-15", "Asia/Shanghai"),
 	stop("Sydney", "2090-01-18", "2090-01-26", "Australia/Sydney"),
 	stop("Da qualche parte", "2090-01-28", "2090-01-29", null),
+	stop("Suva in giornata", "2090-02-01", "2090-02-01", "Pacific/Fiji"),
+	stop("Auckland", "2090-02-01", "2090-02-05", "Pacific/Auckland"),
 ];
 const flights = [
 	flight(end("Roma", "Europe/Rome"), end("Tokyo", "Asia/Tokyo"), "2090-01-11T14:00", "2090-01-12T10:00"),
@@ -30,6 +32,7 @@ describe("placeAt", () => {
 		["il giorno della partenza si è ancora a casa", "2090-01-11T09:00", "Europe/Rome"],
 		["partiti, vale la tappa", "2090-01-11T20:00", "Asia/Tokyo"],
 		["una gita in giornata vince", "2090-01-15T12:00", "Asia/Shanghai"],
+		["anche il giorno in cui si arriva in città", "2090-02-01T12:00", "Pacific/Fiji"],
 		["il giorno in cui si cambia vale quella d'arrivo", "2090-01-18T09:00", "Australia/Sydney"],
 		["prima del ritorno si è ancora là", "2090-01-26T09:00", "Australia/Sydney"],
 		["atterrati, si è a casa", "2090-01-26T20:00", "Europe/Rome"],
