@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, PiggyBank, Repeat, RefreshCw } from "lucide-react";
+import { AlertTriangle, Bell, Gift, ListChecks, PiggyBank, Repeat, RefreshCw } from "lucide-react";
 import type { ElementType } from "react";
 import {
 	capitalize,
@@ -13,6 +13,7 @@ import {
 import { daysBetweenISO, isISODate } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/it";
+import { giftsNotice, taskNotice } from "@/lib/trip-alert-words";
 import type { AppNotification, NotificationType } from "@/types";
 
 /** Oltre questo numero il badge mostra "9+": il conteggio esatto smette di dire qualcosa. */
@@ -28,6 +29,9 @@ const META: Record<NotificationType, { icon: ElementType; color: string }> = {
 	ricorrenti_generate: { icon: RefreshCw,     color: "var(--color-murasaki)" },
 	// Ambra e non rosso: il rosso in questa app vuol dire «uscite» (#47).
 	ricorrente_saltata:  { icon: AlertTriangle, color: "var(--color-kin)" },
+	// Non parlano di soldi: nessuno dei colori dei tipi.
+	trip_task:           { icon: ListChecks,    color: "var(--color-kiri)" },
+	trip_gifts:          { icon: Gift,          color: "var(--color-kiri)" },
 };
 
 /**
@@ -194,6 +198,11 @@ export function renderNotification(
 					: fill(m.recurringSkippedBodyUndated, { amount }),
 			};
 		}
+
+		case "trip_task":
+			return taskNotice(p, { t, locale });
+		case "trip_gifts":
+			return giftsNotice(p, { t, locale });
 
 		default:
 			return { title: m.fallback, body: null };

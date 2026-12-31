@@ -34,8 +34,8 @@ export async function POST(request: Request) {
 
 	const body = (await request.json()) as Body;
 	const answer = (result: PushResult) => Response.json({ result });
-	const t = dictionaryFor(normalizeLocale(body.language) ?? DEFAULT_LOCALE);
-	const message = pushMessage(body.kind, body.payload, body.id, t);
+	const locale = normalizeLocale(body.language) ?? DEFAULT_LOCALE;
+	const message = pushMessage(body.kind, body.payload, body.id, dictionaryFor(locale), locale);
 	if (!message) {
 		logServerError("[avvisi] tipo sconosciuto:", body.kind);
 		return answer("retry");
