@@ -22,6 +22,7 @@
  * riletta qui: il generatore aggiorna `database.ts`, questo file no.
  */
 import type { Database } from "./database";
+import type { TripAlert } from "@/lib/trip-alerts";
 import type { StopMode } from "@/lib/trip-stops";
 import type { AccountTypeId } from "./index";
 
@@ -86,10 +87,16 @@ type BudgetPlanRowsTable = Override<
 	}
 >;
 
-/** `trip_tasks_kind_check` e `trip_tasks_leg_check`, con NULL: un regalo da smistare (#372). */
+/** `trip_tasks_kind_check`, `trip_tasks_leg_check`, con NULL: un regalo da smistare (#372), e `trip_tasks_alert_check` (#394). */
 type TripTasksTable = Override<
 	Tables["trip_tasks"],
-	{ Row: Override<Tables["trip_tasks"]["Row"], { kind: "ricordare" | "regalo"; leg: "andata" | "ritorno" | null }> }
+	{ Row: Override<Tables["trip_tasks"]["Row"], { kind: "ricordare" | "regalo"; leg: "andata" | "ritorno" | null; alert: TripAlert | null }> }
+>;
+
+/** `trip_gift_alerts_leg_check` (#394). */
+type TripGiftAlertsTable = Override<
+	Tables["trip_gift_alerts"],
+	{ Row: Override<Tables["trip_gift_alerts"]["Row"], { leg: "andata" | "ritorno" }> }
 >;
 
 /** `trip_stops_arrival_mode_check`, con NULL: il mezzo non detto (#326). */
@@ -177,7 +184,7 @@ export type AppDatabase = Override<
 			{
 				Tables: Override<
 					Tables,
-					{ accounts: AccountsTable; trip_expenses: TripExpensesTable; budget_plan_rows: BudgetPlanRowsTable; trip_tasks: TripTasksTable; trip_stops: TripStopsTable }
+					{ accounts: AccountsTable; trip_expenses: TripExpensesTable; budget_plan_rows: BudgetPlanRowsTable; trip_tasks: TripTasksTable; trip_gift_alerts: TripGiftAlertsTable; trip_stops: TripStopsTable }
 				>;
 				Views: Override<Views, { account_balances: AccountBalancesView; trip_positions: TripPositionsView }>;
 				Functions: AppFunctions;

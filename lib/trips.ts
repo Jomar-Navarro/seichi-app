@@ -1,5 +1,6 @@
 import { currencyDecimals } from "@/lib/i18n/format";
 import type { TripLimit } from "@/lib/plan";
+import type { TripAlert, TripGiftAlert } from "@/lib/trip-alerts";
 import type { TripFlight } from "@/lib/trip-flights";
 import type { TripSight } from "@/lib/trip-sights";
 import type { TripStop } from "@/lib/trip-stops";
@@ -371,8 +372,11 @@ export interface TripTask {
 	leg: TripLeg | null;
 	/** Per chi è un regalo: il nome com'era, anche se poi la persona è stata tolta da `giftPeople`. */
 	person: string | null;
-	/** Entro quando, `YYYY-MM-DD`. */
+	/** Quando, `YYYY-MM-DD` e `HH:MM`, nel posto in cui si sarà (#394). L'ora non c'è senza il giorno. */
 	due_date: string | null;
+	due_time: string | null;
+	/** Quanto prima avvisa; `null` = non avvisa. */
+	alert: TripAlert | null;
 	done: boolean;
 }
 
@@ -407,6 +411,8 @@ export interface Trip extends TripSummary {
 	limits: TripLimit[];
 	/** Nell'ordine in cui si leggono: ogni elenco (`taskList()`) è una parte di questo. */
 	tasks: TripTask[];
+	/** Gli avvisi degli elenchi di regali, uno per verso al più (#394). */
+	giftAlerts: TripGiftAlert[];
 	/** Di tutti i viaggi, dalla prima aggiunta. */
 	giftPeople: GiftPerson[];
 	/** In ordine di data (#319). */
