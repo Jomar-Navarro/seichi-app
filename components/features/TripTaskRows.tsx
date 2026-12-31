@@ -216,11 +216,11 @@ export function TaskRow({
 				<span className={`max-w-full text-body font-medium wrap-break-word ${task.done ? "text-muted line-through" : ""}`}>{task.title}</span>
 				{forPerson && !aside && <span className="text-note text-muted">{forPerson}</span>}
 				{due && (
-					<span className="flex items-center gap-1.5 text-note text-muted">
+					<span className="text-note text-muted">
 						{when(due)}
 						{coming(due, task.alert) && (
 							<>
-								<Bell size={14} strokeWidth={1.75} aria-hidden className="shrink-0" />
+								<Bell size={14} strokeWidth={1.75} aria-hidden className="inline ml-1.5 mb-0.5" />
 								<span className="sr-only">, {t.trips.tasks.withAlert}</span>
 							</>
 						)}
