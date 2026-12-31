@@ -142,7 +142,7 @@ function GiftAlert({ trip, leg, gifts, onOpen }: { trip: Trip; leg: TripLeg; gif
 	const { t } = useI18n();
 	const { coming, brief } = useTripAlerts(trip);
 	const saved = trip.giftAlerts.find((alert) => alert.leg === leg);
-	const when = saved && coming(saved, "0m") ? brief(saved) : null;
+	const when = saved && coming(saved, saved.alert) ? brief(saved, saved.alert) : null;
 	if (!when && gifts.every((gift) => gift.done)) return null;
 	return (
 		<TextAction onClick={onOpen} className="shrink-0 gap-1.5 px-1 -mr-1">

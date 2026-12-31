@@ -8,7 +8,7 @@ import TextAction from "@/components/UI/TextAction";
 import { isComputer, subscribeComputer } from "@/lib/app-lock";
 import { finishTime } from "@/lib/clock-input";
 import { fill, formatDate } from "@/lib/i18n/format";
-import { alertMoment, alertsFor, type Due, keepAlert, MORNING, openDay, readyDays, type TripAlert } from "@/lib/trip-alerts";
+import { alertClock, alertMoment, alertsFor, type Due, keepAlert, openDay, readyDays, type TripAlert } from "@/lib/trip-alerts";
 import type { TaskList, Trip, TripLeg } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
 import TimeField from "./TimeField";
@@ -76,7 +76,8 @@ export function DueFields({ trip, list, draft, timeHint }: { trip: Trip; list: T
 	);
 }
 
-export function AlertField({ draft }: { draft: DueDraft }) {
+/** `always`: l'avviso c'è per forza, e si sceglie solo quanto prima (un elenco di regali). */
+export function AlertField({ draft, always = false }: { draft: DueDraft; always?: boolean }) {
 	const { t } = useI18n();
 	const names = draft.time === "" ? t.trips.tasks.dayAlerts : t.trips.tasks.alerts;
 	return (
@@ -84,11 +85,11 @@ export function AlertField({ draft }: { draft: DueDraft }) {
 			label={t.trips.tasks.alert}
 			icon={<Bell size={18} strokeWidth={1.5} className="text-muted" />}
 			options={[
-				{ value: "", label: t.trips.tasks.noAlert },
+				...(always ? [] : [{ value: "", label: t.trips.tasks.noAlert }]),
 				...alertsFor(draft.time === "" ? null : draft.time).map((value, i) => ({
 					value,
 					label: (names as Record<TripAlert, string>)[value],
-					divider: i === 0,
+					divider: i === 0 && !always,
 				})),
 			]}
 			selected={draft.alert ?? ""}
@@ -163,7 +164,10 @@ export function useTripAlerts(trip: Trip) {
 		coming: (due: Due, alert: TripAlert | null) => alert !== null && clock !== null && !trip.closed && !alertMoment(trip, due, alert, clock).past,
 		/** «8 gennaio, 18:30». */
 		when: ({ due_date, due_time }: Due) => [formatDate(due_date, locale), due_time].filter(Boolean).join(", "),
-		/** «25 gen, 10:00»: un avviso un'ora ce l'ha sempre. */
-		brief: ({ due_date, due_time }: Due) => `${formatDate(due_date, locale, { day: "numeric", month: "short" })}, ${due_time ?? MORNING}`,
+		/** «25 gen, 10:00»: quando arriva, tolto l'anticipo. */
+		brief: (due: Due, alert: TripAlert) => {
+			const at = alertClock(due, alert);
+			return `${formatDate(at.slice(0, 10), locale, { day: "numeric", month: "short" })}, ${at.slice(11)}`;
+		},
 	};
 }

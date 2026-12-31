@@ -315,15 +315,15 @@ export async function saveTripTask(input: TripTaskInput, after?: string[]): Prom
 }
 
 /** L'avviso di un elenco di regali (#394): uno per verso, e il secondo prende il posto del primo. */
-export async function saveGiftAlert(tripId: string, { leg, due_date, due_time }: TripGiftAlert, timeZone: string): Promise<Result> {
+export async function saveGiftAlert(tripId: string, { leg, due_date, due_time, alert }: TripGiftAlert, timeZone: string): Promise<Result> {
 	const { supabase, user, t } = await requireUser();
 	if (!user) return { error: t.errors.notAuthenticated };
-	if (!isDue({ due_date, due_time }) || !isTimeZone(timeZone)) return { error: t.trips.errors.saveFailed };
+	if (!isDue({ due_date, due_time }) || !alertsFor(due_time).includes(alert) || !isTimeZone(timeZone)) return { error: t.trips.errors.saveFailed };
 	const zones = await fillZones(supabase, user.id, tripId);
 	if (zones) return { error: tripError("viaggio: fusi", zones, t) };
 	const { error } = await supabase
 		.from("trip_gift_alerts")
-		.upsert({ trip_id: tripId, user_id: user.id, leg, due_date, due_time, time_zone: timeZone }, { onConflict: "trip_id,leg" });
+		.upsert({ trip_id: tripId, user_id: user.id, leg, due_date, due_time, alert, time_zone: timeZone }, { onConflict: "trip_id,leg" });
 	return error ? { error: tripError("viaggio: avviso dei regali", error, t) } : done();
 }
 
