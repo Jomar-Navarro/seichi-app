@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
-import { formatDate, weekdayInitials } from "@/lib/i18n/format";
+import { fill, formatDate, weekdayInitials } from "@/lib/i18n/format";
 import { scrollBehavior } from "@/lib/motion";
 import MenuSurface from "./MenuSurface";
 import { useDismissLayer } from "./useDialog";
@@ -79,6 +79,10 @@ interface DatePickerProps {
 	half?: "left" | "right" | "day";
 	/** Il giorno da cui si apre il calendario finché non c'è una data; di norma oggi. */
 	openAt?: string;
+	/** Giorni già pronti, sopra il mese: «Il giorno prima di partire» (#394). */
+	ready?: { label: string; date: string }[];
+	/** Giorni ombreggiati, quelli di un viaggio; `label` è il loro nome per chi ascolta: «{date}, in viaggio». */
+	range?: { start: string; end: string; label: string };
 }
 
 /** ISO locale "YYYY-MM-DD" — `toISOString()` slitterebbe di fuso. */
@@ -97,6 +101,8 @@ export default function DatePicker({
 	clearLabel,
 	half,
 	openAt,
+	ready = [],
+	range,
 }: DatePickerProps) {
 	const isField = variant === "field";
 	const { locale, t } = useI18n();
@@ -206,6 +212,24 @@ export default function DatePicker({
 					surface={isField ? "surface-float-solid" : "bg-deep ring-border"}
 					contentClassName="p-3"
 				>
+					{ready.length > 0 && (
+						<div className="-mt-1 mb-3 pb-1 border-b border-subtle">
+							{ready.map(({ label, date }) => (
+								<button
+									key={label}
+									type="button"
+									onClick={() => {
+										onChange(date);
+										setOpen(false);
+									}}
+									className="w-full min-h-11 flex items-center justify-between gap-3 px-2 rounded-inner text-note text-left text-foreground cursor-pointer active:bg-selected focus-visible:outline-2 focus-visible:outline-foreground"
+								>
+									{label}
+									<span className="shrink-0 text-muted">{formatDate(date, locale, { day: "numeric", month: "short" })}</span>
+								</button>
+							))}
+						</div>
+					)}
 					<div className="flex items-center justify-between mb-2">
 						{/*
 							issue #69 — w-11 h-11 -m-2: 44px di area toccabile senza
@@ -250,6 +274,7 @@ export default function DatePicker({
 							const iso = toISO(new Date(year, month, day, 12));
 							const disabled = min !== undefined && iso < min;
 							const isSelected = selected !== null && iso === value;
+							const inRange = range !== undefined && range.start <= iso && iso <= range.end;
 							const isToday =
 								today.getDate() === day &&
 								today.getMonth() === month &&
@@ -259,6 +284,7 @@ export default function DatePicker({
 									key={day}
 									type="button"
 									disabled={disabled}
+									aria-label={inRange ? fill(range.label, { date: formatDate(iso, locale) }) : undefined}
 									onClick={() => selectDay(day)}
 									// issue #69 — h-11: la larghezza la decide la griglia 7
 									// colonne (già vicina o oltre i 44px sulla maggior parte
@@ -268,6 +294,8 @@ export default function DatePicker({
 									className={`h-11 w-full rounded-xl text-xs flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
 										isSelected
 											? "btn-primary font-semibold"
+											: inRange
+												? `bg-track ${isToday ? "ring-border font-medium" : ""}`
 											: isToday
 												? "ring-border font-medium"
 												: "hover:bg-card"
