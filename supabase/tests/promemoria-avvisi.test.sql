@@ -4,7 +4,7 @@
 -- Storia: docs/storia/issue-394-promemoria-avvisi.md.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(62);
 
 insert into auth.users (id, email) values
 	('00000000-0000-4000-a000-000000000001', 'uno@pgtap.seichi.test'),
@@ -58,6 +58,8 @@ select throws_ok($$ insert into public.trip_gift_alerts (trip_id, user_id, leg, 
 	'23505', 'duplicate key value violates unique constraint "trip_gift_alerts_pkey"', 'uno per elenco');
 select pg_temp.vincolo($$ insert into public.trip_gift_alerts (trip_id, user_id, leg, due_date, time_zone) values (pg_temp.id('d000', 1), auth.uid(), 'altro', '2090-01-25', 'Europe/Rome') $$,
 	'trip_gift_alerts.trip_gift_alerts_leg_check', 'un elenco che non esiste no');
+select pg_temp.vincolo($$ insert into public.trip_gift_alerts (trip_id, user_id, leg, due_date, alert, time_zone) values (pg_temp.id('d000', 1), auth.uid(), 'andata', '2090-01-25', '1h', 'Europe/Rome') $$,
+	'trip_gift_alerts.trip_gift_alerts_alert_check', 'un''ora prima di un giorno intero no, nemmeno per un elenco');
 select pg_temp.chi(2);
 select is((select count(*) from public.trip_gift_alerts), 0::bigint, 'un altro utente non lo vede');
 select throws_ok($$ insert into public.trip_gift_alerts (trip_id, user_id, leg, due_date, time_zone) values (pg_temp.id('d000', 1), auth.uid(), 'andata', '2090-01-25', 'Europe/Rome') $$,
@@ -142,7 +144,7 @@ select public.send_due_pushes('2090-01-24 22:59+00');
 select is(pg_temp.partiti('regali'), 0::bigint, 'un minuto prima niente');
 select public.send_due_pushes('2090-01-24 23:00+00');
 select is((select payload - 'url' from public.push_deliveries where kind = 'trip_gifts'),
-	'{"leg": "ritorno", "count": 2, "titles": ["Tè verde", "Bacchette"], "trip": "Viaggio 1"}'::jsonb, 'conta ciò che manca, in quel verso, nel suo ordine');
+	'{"leg": "ritorno", "count": 2, "titles": ["Tè verde", "Bacchette"], "trip": "Viaggio 1", "date": "2090-01-25", "time": "10:00", "day": "2090-01-25"}'::jsonb, 'conta ciò che manca, in quel verso, nel suo ordine');
 -- I segreti in Vault non ci sono: è ancora da consegnare.
 update public.trip_tasks set done = true where id = pg_temp.id('e000', 22);
 select public.send_due_pushes('2090-01-24 23:01+00');
@@ -183,6 +185,15 @@ update public.accounts set archived = false where trip_id = pg_temp.id('d000', 1
 select set_config('seichi.trip_write', '', true);
 select public.send_due_pushes('2090-01-08 09:00+00');
 select is((select count(*) from public.push_deliveries) + pg_temp.campanella(), 4::bigint, 'riaperto, no');
+
+-- L'anticipo di un elenco: due giorni prima dell'8, la mattina.
+select pg_temp.pulito();
+insert into public.trip_tasks (user_id, trip_id, kind, leg, title) values (pg_temp.id('a000', 1), pg_temp.id('d000', 1), 'regalo', 'andata', 'Olio');
+insert into public.trip_gift_alerts (trip_id, user_id, leg, due_date, alert, time_zone) values (pg_temp.id('d000', 1), pg_temp.id('a000', 1), 'andata', '2090-01-08', '2d', 'Europe/Rome');
+select public.send_due_pushes('2090-01-06 08:00+00');
+select is(pg_temp.partiti('regali') + pg_temp.campanella(), 2::bigint, 'un elenco avvisa due giorni prima');
+select public.send_due_pushes('2090-01-08 08:00+00');
+select is(pg_temp.campanella(), 1::bigint, 'e il giorno stesso non ripete');
 
 -- Il giro è rimasto fermo tutto il giorno: a Roma è l'una di notte del 9.
 select pg_temp.pulito();
