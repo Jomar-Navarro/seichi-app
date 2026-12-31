@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Bell, Plus } from "lucide-react";
 import { useState, type FormEvent, type ReactNode, type Ref } from "react";
 import { orderTripTasks, saveTripTask, setTripTaskDone, sortTripGift } from "@/app/(main)/viaggi/actions";
 import { announce } from "@/components/UI/Announcer";
@@ -8,12 +8,13 @@ import { CheckMark } from "@/components/UI/Checkbox";
 import { SortGrip, SortRow } from "@/components/UI/SortRow";
 import TextAction from "@/components/UI/TextAction";
 import { useSortable } from "@/components/UI/useSortable";
-import { fill, formatDate } from "@/lib/i18n/format";
+import { fill } from "@/lib/i18n/format";
 import { notesLength } from "@/lib/notes";
 import { moveItem } from "@/lib/reorder";
-import { TASK_TITLE_MAX, type TripLeg, type TripTask } from "@/lib/trips";
+import { TASK_TITLE_MAX, type Trip, type TripLeg, type TripTask } from "@/lib/trips";
 import { newUuid } from "@/lib/uuid";
 import { useI18n } from "./I18nProvider";
+import { useTripAlerts } from "./TripAlertFields";
 import { useInstantChange } from "./useInstantChange";
 
 /*
@@ -69,7 +70,7 @@ export function useTaskActions(tripId: string, change: (change: TaskChange) => v
 				setError(fill(t.trips.tasks.titleInvalid, { max: TASK_TITLE_MAX }));
 				return false;
 			}
-			send({ ...about, id: newUuid(), title, due_date: null, done: false });
+			send({ ...about, id: newUuid(), title, due_date: null, due_time: null, alert: null, done: false });
 			return true;
 		},
 		retry() {
@@ -189,28 +190,43 @@ export function SmallSubmit({ children }: { children: ReactNode }) {
 
 /** Una riga: il cerchio spunta, il testo apre il pannello, e in fondo ciò che la sposta. */
 export function TaskRow({
+	trip,
 	task,
-	readOnly,
 	end,
 	onToggle,
 	onEdit,
 }: {
+	trip: Trip;
 	task: TripTask;
-	readOnly: boolean;
 	end: ReactNode;
 	onToggle: () => void;
 	onEdit: () => void;
 }) {
-	const { t, locale } = useI18n();
+	const { t } = useI18n();
+	const { coming, when } = useTripAlerts(trip);
 	const forPerson = task.person && fill(t.trips.tasks.forPerson, { name: task.person });
 	// Chi riceve un regalo sta a destra, in colonna; in uno da smistare lì ci sono i due comandi.
 	const aside = task.person && task.leg !== null;
-	const note = forPerson && !aside ? forPerson : task.due_date ? fill(t.trips.tasks.dueBy, { date: formatDate(task.due_date, locale) }) : null;
-	const shape = aside ? "items-center justify-between gap-3" : "flex-col justify-center";
+	// Di una cosa fatta il quando non serve più.
+	const due = task.due_date && !task.done ? { due_date: task.due_date, due_time: task.due_time } : null;
+	const shape = "items-center justify-between gap-3";
 	const text = (
 		<>
-			<span className={`min-w-0 max-w-full text-body font-medium wrap-break-word ${task.done ? "text-muted line-through" : ""}`}>{task.title}</span>
-			{note && <span className="text-note text-muted">{note}</span>}
+			<span className="min-w-0 flex flex-col">
+				<span className={`max-w-full text-body font-medium wrap-break-word ${task.done ? "text-muted line-through" : ""}`}>{task.title}</span>
+				{forPerson && !aside && <span className="text-note text-muted">{forPerson}</span>}
+				{due && (
+					<span className="flex items-center gap-1.5 text-note text-muted">
+						{when(due)}
+						{coming(due, task.alert) && (
+							<>
+								<Bell size={14} strokeWidth={1.75} aria-hidden className="shrink-0" />
+								<span className="sr-only">, {t.trips.tasks.withAlert}</span>
+							</>
+						)}
+					</span>
+				)}
+			</span>
 			{aside && (
 				<>
 					<span aria-hidden className="shrink-0 max-w-2/5 text-right text-body text-muted wrap-break-word">
@@ -221,7 +237,7 @@ export function TaskRow({
 			)}
 		</>
 	);
-	if (readOnly) {
+	if (trip.closed) {
 		return (
 			<div className="flex items-center gap-3.5 min-h-14 px-5 py-2">
 				<CheckMark checked={task.done} />

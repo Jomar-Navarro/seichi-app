@@ -36,6 +36,7 @@ import {
 	type Payment,
 	type Trip,
 	type TripExpense,
+	type TripLeg,
 	type TripTask,
 } from "@/lib/trips";
 import { useI18n } from "./I18nProvider";
@@ -52,6 +53,7 @@ import TripRefundSheet from "./TripRefundSheet";
 import TripSheet from "./TripSheet";
 import TripSpending from "./TripSpending";
 import TripStopsSection from "./TripStopsSection";
+import TripGiftAlertSheet from "./TripGiftAlertSheet";
 import TripTasks from "./TripTasks";
 import TripTaskSheet from "./TripTaskSheet";
 import TripToday from "./TripToday";
@@ -72,7 +74,9 @@ type Panel =
 	| { kind: "limit"; categoryId: string | null }
 	| { kind: "task"; task: TripTask }
 	/** A chi si fanno i regali (#372). */
-	| { kind: "people" };
+	| { kind: "people" }
+	/** L'avviso di un elenco di regali (#394). */
+	| { kind: "giftAlert"; leg: TripLeg };
 
 const CASH_ICON = (
 	<span className="flex text-midori">
@@ -287,7 +291,7 @@ export default function TripDetailClient({
 	);
 
 	const tasks = (className: string) => (
-		<TripTasks trip={trip} onEdit={(task) => setPanel({ kind: "task", task })} onPeople={() => setPanel({ kind: "people" })} className={className} />
+		<TripTasks trip={trip} onEdit={(task) => setPanel({ kind: "task", task })} onPeople={() => setPanel({ kind: "people" })} onAlert={(leg) => setPanel({ kind: "giftAlert", leg })} className={className} />
 	);
 	const openCash = () => setPanel({ kind: "cash", exchange: null });
 	/** La riga dei contanti è anche il posto dove si segna un cambio. */
@@ -548,6 +552,7 @@ export default function TripDetailClient({
 			{hydrated && panel?.kind === "group" && <TripGroupSheet trip={trip} myName={myName} onSettle={(p) => void swapPanel({ kind: "refund", refund: p })} onClose={closePanel} />}
 			{hydrated && panel?.kind === "limit" && <TripLimitSheet trip={trip} categoryId={panel.categoryId} onClose={closePanel} />}
 			{hydrated && panel?.kind === "task" && <TripTaskSheet trip={trip} task={panel.task} onClose={closePanel} />}
+			{hydrated && panel?.kind === "giftAlert" && <TripGiftAlertSheet trip={trip} leg={panel.leg} onClose={closePanel} />}
 			{hydrated && panel?.kind === "people" && <GiftPeopleSheet saved={trip.giftPeople} onClose={closePanel} />}
 		</>
 	);

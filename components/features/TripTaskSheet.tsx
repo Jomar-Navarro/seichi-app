@@ -3,7 +3,6 @@
 import { useId, useRef, useState } from "react";
 import { deleteTripTask, saveTripTask } from "@/app/(main)/viaggi/actions";
 import Button from "@/components/UI/Button";
-import DatePicker from "@/components/UI/DatePicker";
 import Field from "@/components/UI/Field";
 import SegmentedControl from "@/components/UI/SegmentedControl";
 import { focusAfter } from "@/components/UI/focus-after";
@@ -13,15 +12,16 @@ import { notesLength } from "@/lib/notes";
 import { TASK_PERSON_MAX, TASK_TITLE_MAX, taskList, type Trip, TRIP_LEGS, type TripLeg, type TripTask } from "@/lib/trips";
 import { type GiftPersonChoice, GiftPersonChips, useGiftPeople, useGiftPerson } from "./GiftPeople";
 import { useI18n } from "./I18nProvider";
+import { AlertField, AlertNote, DueFields, useDueDraft } from "./TripAlertFields";
 import { EntryFooter, TripPanel } from "./TripPieces";
 
-/** Un promemoria da correggere (#312): il testo, e la data; di un regalo per chi è, e il verso (#372). */
+/** Un promemoria da correggere (#312): il testo, e quando avvisa (#394); di un regalo per chi è, e il verso (#372). */
 export default function TripTaskSheet({ trip, task, onClose }: { trip: Trip; task: TripTask; onClose: () => void }) {
 	const { t } = useI18n();
-	const dueId = useId();
 	const gift = task.kind === "regalo";
 	const [title, setTitle] = useState(task.title);
-	const [due, setDue] = useState(task.due_date ?? "");
+	const draft = useDueDraft(task);
+	const { due, alert } = draft;
 	const [leg, setLeg] = useState(task.leg);
 	const people = useGiftPeople(trip.giftPeople);
 	const choice = useGiftPerson(people, task.person);
@@ -33,7 +33,7 @@ export default function TripTaskSheet({ trip, task, onClose }: { trip: Trip; tas
 	function save() {
 		const moved = leg !== null && leg !== task.leg;
 		return saveTripTask(
-			{ id: task.id, tripId: trip.id, kind: task.kind, title, leg, person: choice.settle() ?? null, due_date: due || null },
+			{ id: task.id, tripId: trip.id, kind: task.kind, title, leg, person: choice.settle() ?? null, due_date: due?.due_date ?? null, due_time: due?.due_time ?? null, alert, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
 			moved ? trip.tasks.filter((other) => taskList(other) === leg).map((other) => other.id) : undefined,
 		);
 	}
@@ -42,7 +42,7 @@ export default function TripTaskSheet({ trip, task, onClose }: { trip: Trip; tas
 		<TripPanel title={gift ? t.trips.tasks.editGift : t.trips.tasks.editRemember} onClose={onClose}>
 			<div className="mt-3 flex flex-col gap-6">
 				<Field label={t.trips.tasks.title} value={title} onChange={(e) => setTitle(e.target.value)} error={titleError} />
-				{gift ? (
+				{gift && (
 					<>
 						<PersonField choice={choice} error={personError ?? people.error ?? undefined} />
 						<div className="flex flex-col gap-2">
@@ -57,26 +57,20 @@ export default function TripTaskSheet({ trip, task, onClose }: { trip: Trip; tas
 							/>
 						</div>
 					</>
-				) : (
-					<div className="flex flex-col gap-2">
-						<p id={dueId} className="text-note font-medium text-foreground">
-							{t.trips.tasks.due}
-						</p>
-						<DatePicker
-							variant="field"
-							labelledBy={dueId}
-							value={due}
-							onChange={setDue}
-							placeholder={t.trips.tasks.noDue}
-							clearLabel={t.trips.tasks.clearDue}
-						/>
+				)}
+				<DueFields trip={trip} list={taskList({ kind: task.kind, leg })} draft={draft} timeHint={t.trips.tasks.timeOptional} />
+				{due && (
+					<div className="flex flex-col gap-3">
+						<AlertField draft={draft} />
+						{/* Di una cosa già fatta non arriva niente, e non si promette. */}
+						<div aria-live="polite">{alert && draft.valid && !task.done && <AlertNote trip={trip} due={due} alert={alert} />}</div>
 					</div>
 				)}
 			</div>
 			<EntryFooter
 				inline
 				editing
-				valid={title.trim() !== "" && !titleError && !personError}
+				valid={title.trim() !== "" && !titleError && !personError && draft.valid}
 				save={save}
 				remove={() => deleteTripTask(task.id)}
 				labels={{
