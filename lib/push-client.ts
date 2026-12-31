@@ -13,6 +13,17 @@ export type SavedDevice = PushDevice & { timeZone: string; renewals: boolean };
 /** Il promemoria: ciò che è stato salvato, in quale sessione, e quando il server l'ha confermato. */
 type Note = Pick<SavedDevice, "endpoint" | "timeZone" | "renewals"> & { sessionId: string; checked: number };
 
+const CHANGED = "seichi-push";
+
+/** Di chi è la pagina aperta, detto da `PushSync`: chi accende le notifiche fuori dalle Preferenze lo legge qui (#394). */
+type Viewer = { userId: string; sessionId: string };
+let viewer: Viewer | null = null;
+export const pushViewer = () => viewer;
+export function setPushViewer(next: Viewer | null): void {
+	viewer = next;
+	window.dispatchEvent(new Event(CHANGED));
+}
+
 export type PushSupport = "yes" | "install" | "no";
 
 export function pushSupport(): PushSupport {
@@ -62,7 +73,6 @@ export function describe(subscription: PushSubscription): PushDevice & { timeZon
 // Serve a due cose: a dire «Attive» in Preferenze senza chiedere a nessuno, e a riaccenderle a chi
 // rientra, perché il database toglie l'iscrizione quando la sessione finisce.
 
-const CHANGED = "seichi-push";
 const noteKey = (userId: string) => `seichi-push:${userId}`;
 
 export function readNote(userId: string): Note | null {

@@ -131,7 +131,7 @@ una riga dice quanti contanti restano («JPY 24.000», € 150,00), una per valu
 ### I promemoria (#312)
 
 «Da ricordare» e «Regali». Si scrive e si preme Invio, uno dopo l'altro; toccando una riga si aggiunge
-entro quando, o per chi. Ciò che è fatto resta al suo posto, barrato. Si mettono in ordine trascinandoli
+quando, o per chi. Ciò che è fatto resta al suo posto, barrato. Si mettono in ordine trascinandoli
 (più sotto, «Riordinare»), e uno nuovo va in fondo.
 
 ### I regali (#372)
@@ -149,6 +149,21 @@ Tavole approvate da Jomar il 2026-12-28, sul canvas «Seichi · Regali d'andata 
 - **Nel pannello di un regalo** «Per chi» sono gli stessi nomi, e «Per quando» sceglie il verso; cambiandolo
   il regalo va in fondo all'altra sezione.
 - **A viaggio chiuso** si leggono soltanto, e una sezione vuota non c'è.
+
+### Gli avvisi (#394)
+
+Prototipo da usare, approvato da Jomar il 2026-12-30.
+
+- **Nel pannello di una riga** «Data», accanto «Ora» quando un giorno c'è, e sotto «Avviso»: come nel
+  calendario del telefono, da «All'ora stabilita» a «1 settimana prima». Senza un'ora arriva alle 09:00.
+- **In cima al calendario** i giorni pronti: il giorno prima di partire, quello prima di tornare, l'ultimo.
+  I giorni del viaggio sono ombreggiati, quelli passati spenti.
+- **Sotto l'avviso una frase sola**: quando arriva, con «ora di Tokyo» se là l'orologio è un altro; o che il
+  momento è passato; o che le notifiche qui sono spente, con «Attiva le notifiche».
+- **Sulla riga** giorno, ora e una campanella finché deve arrivare. Fatta la cosa, spariscono.
+- **Un elenco di regali** ha il suo avviso accanto al titolo: «Avvisami», poi «25 gen, 10:00». Non c'è se
+  non manca niente.
+- **Dall'avviso** si arriva alla riga, accesa un momento, o all'elenco.
 
 ### Il riepilogo per il gruppo (#308)
 

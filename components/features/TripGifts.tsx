@@ -1,5 +1,6 @@
 "use client";
 
+import { Bell } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ChipRow } from "@/components/UI/Chip";
 import SectionTitle from "@/components/UI/SectionTitle";
@@ -12,6 +13,7 @@ import { fill } from "@/lib/i18n/format";
 import { type TaskList, taskList, type Trip, TRIP_LEGS, type TripLeg, type TripTask } from "@/lib/trips";
 import { GiftPersonChips, type GiftPeople, useGiftPeople, useGiftPerson } from "./GiftPeople";
 import { useI18n } from "./I18nProvider";
+import { useTripAlerts } from "./TripAlertFields";
 import { SmallSubmit, TaskAddRow, type TaskActions, type TaskChange, TaskProblems, TaskRow, useTaskActions, useTaskSort } from "./TripTaskRows";
 
 /**
@@ -25,12 +27,14 @@ export default function TripGifts({
 	change,
 	onEdit,
 	onPeople,
+	onAlert,
 }: {
 	trip: Trip;
 	gifts: TripTask[];
 	change: (change: TaskChange) => void;
 	onEdit: (task: TripTask) => void;
 	onPeople: () => void;
+	onAlert: (leg: TripLeg) => void;
 }) {
 	const { t } = useI18n();
 	const titleId = useId();
@@ -77,8 +81,8 @@ export default function TripGifts({
 							{unsorted.map((gift) => (
 								<TaskRow
 									key={gift.id}
+									trip={trip}
 									task={gift}
-									readOnly={trip.closed}
 									end={
 										<span className="shrink-0 flex items-center pr-3">
 											{TRIP_LEGS.map((leg) => (
@@ -98,7 +102,7 @@ export default function TripGifts({
 					</GiftGroup>
 				)}
 				{legs.map((leg) => (
-					<GiftGroup key={leg} list={leg}>
+					<GiftGroup key={leg} list={leg} action={!trip.closed && <GiftAlert trip={trip} leg={leg} gifts={inList(leg)} onOpen={() => onAlert(leg)} />}>
 						<GiftLeg
 							trip={trip}
 							leg={leg}
@@ -117,16 +121,35 @@ export default function TripGifts({
 }
 
 /** Un gruppo dentro il foglio dei regali, col suo nome. */
-function GiftGroup({ list, children }: { list: Exclude<TaskList, "ricordare">; children: ReactNode }) {
+function GiftGroup({ list, action, children }: { list: Exclude<TaskList, "ricordare">; action?: ReactNode; children: ReactNode }) {
 	const { t } = useI18n();
 	const titleId = useId();
 	return (
-		<div role="group" aria-labelledby={titleId}>
-			<h3 id={titleId} className="px-5 pt-4 pb-1 text-note font-medium">
-				{t.trips.tasks.groups[list]}
-			</h3>
+		<div role="group" aria-labelledby={titleId} data-gift-list={list}>
+			<div className="flex items-center justify-between gap-3 min-h-11 px-5 pt-1">
+				<h3 id={titleId} className="text-note font-medium">
+					{t.trips.tasks.groups[list]}
+				</h3>
+				{action}
+			</div>
 			{children}
 		</div>
+	);
+}
+
+/** L'avviso dell'elenco (#394): «Avvisami», o quando arriva. Senza niente da comprare non c'è niente da ricordare. */
+function GiftAlert({ trip, leg, gifts, onOpen }: { trip: Trip; leg: TripLeg; gifts: TripTask[]; onOpen: () => void }) {
+	const { t } = useI18n();
+	const { coming, brief } = useTripAlerts(trip);
+	const saved = trip.giftAlerts.find((alert) => alert.leg === leg);
+	const when = saved && coming(saved, "0m") ? brief(saved) : null;
+	if (!when && gifts.every((gift) => gift.done)) return null;
+	return (
+		<TextAction onClick={onOpen} className="shrink-0 gap-1.5 px-1 -mr-1">
+			<Bell size={16} strokeWidth={1.75} aria-hidden />
+			<span aria-hidden>{when ?? t.trips.tasks.alertMe}</span>
+			<span className="sr-only">{when ? fill(t.trips.tasks.alertSetLabel[leg], { when }) : t.trips.tasks.alertMeLabel[leg]}</span>
+		</TextAction>
 	);
 }
 
@@ -159,8 +182,8 @@ function GiftLeg({
 					{gifts.map((gift, i) => (
 						<TaskRow
 							key={gift.id}
+							trip={trip}
 							task={gift}
-							readOnly={trip.closed}
 							// Senza maniglia il suo posto resta: i nomi stanno in colonna fra una sezione e l'altra.
 							end={grip(gift, i) ?? <span aria-hidden className="shrink-0 w-13" />}
 							onToggle={() => actions.toggle(gift)}

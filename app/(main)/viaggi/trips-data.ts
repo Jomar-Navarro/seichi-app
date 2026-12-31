@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { genericError } from "@/lib/errors";
 import { readAll } from "@/lib/read-all";
 import type { OpenTrip } from "@/lib/offline-notes";
+import { placeZone } from "@/lib/place-zone";
 import { flightFromRow, orderFlights } from "@/lib/trip-flights";
 import type { Trip, TripExpense, TripSummary } from "@/lib/trips";
 
@@ -60,6 +61,9 @@ export const loadTrips = cache(async (): Promise<{ data: TripSummary[] } | { err
 const EXPENSE_COLUMNS =
 	"id, kind, date, notes, category_id, payer_id, payee_id, account_id, to_account_id, split, original_amount, currency, amount, categories(name, icon, color), paid_from:accounts!trip_expenses_account_owner_fkey(type), trip_shares(person_id, amount, original_amount)";
 
+/** L'ora come la si scrive, senza i secondi del database: «18:30». */
+const withClock = <R extends { due_time: string | null }>(row: R): R => ({ ...row, due_time: row.due_time?.slice(0, 5) ?? null });
+
 /** Un viaggio con tutto ciò che la sua pagina mostra. `data: null` = non c'è, o non è tuo. */
 export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } | { error: string }> => {
 	const { supabase, user, t } = await requireUser();
@@ -67,7 +71,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 	// Un id scritto male nell'indirizzo è un viaggio che non c'è, non un guasto del database.
 	if (!isUuid(id)) return { data: null };
 
-	const [trip, account, people, expenses, plan, tasks, stops, sights, flights, giftPeople] = await Promise.all([
+	const [trip, account, people, expenses, plan, tasks, giftAlerts, stops, sights, flights, giftPeople] = await Promise.all([
 		supabase
 			.from("trips")
 			.select("id, name, start_date, end_date, currency, pay_account_id")
@@ -107,13 +111,14 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 			.order("position"),
 		supabase
 			.from("trip_tasks")
-			.select("id, kind, title, leg, person, due_date, done")
+			.select("id, kind, title, leg, person, due_date, due_time, alert, done")
 			.eq("user_id", user.id)
 			.eq("trip_id", id)
 			// Chi non è mai stato messo in ordine sta in fondo, da quello scritto prima (#345).
 			.order("position", { nullsFirst: false })
 			.order("created_at")
 			.order("id"),
+		supabase.from("trip_gift_alerts").select("leg, due_date, due_time").eq("user_id", user.id).eq("trip_id", id),
 		// L'ordine è il numero della tappa: con le stesse date conta chi è stata scritta prima.
 		supabase
 			.from("trip_stops")
@@ -153,6 +158,7 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 		(expenses.error ? { message: expenses.error } : null) ??
 		plan.error ??
 		tasks.error ??
+		giftAlerts.error ??
 		stops.error ??
 		sights.error ??
 		flights.error ??
@@ -173,11 +179,17 @@ export const loadTrip = cache(async (id: string): Promise<{ data: Trip | null } 
 			limits: (plan.data ?? []).flatMap(({ side, category_id, ...row }) =>
 				side === "voci" && category_id !== null ? [{ ...row, category_id }] : [],
 			),
-			tasks: tasks.data ?? [],
+			tasks: (tasks.data ?? []).map(withClock),
+			giftAlerts: (giftAlerts.data ?? []).map(withClock),
 			giftPeople: giftPeople.data ?? [],
-			stops: stops.data ?? [],
+			// Il fuso si ricava dal punto e non si legge: la colonna può essere ancora vuota (`fillZones()`).
+			stops: (stops.data ?? []).map((stop) => ({ ...stop, time_zone: placeZone(stop) })),
 			sights: sights.data ?? [],
-			flights: orderFlights((flights.data ?? []).map(flightFromRow)),
+			flights: orderFlights((flights.data ?? []).map(flightFromRow)).map((flight) => ({
+				...flight,
+				from: { ...flight.from, time_zone: placeZone(flight.from) },
+				to: { ...flight.to, time_zone: placeZone(flight.to) },
+			})),
 		},
 	};
 });

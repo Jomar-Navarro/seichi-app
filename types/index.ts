@@ -293,7 +293,10 @@ export type NotificationType =
 	| "abbonamento_rinnovo"
 	| "ricorrenti_generate"
 	/** #173 — una regola che il job notturno ha saltato. */
-	| "ricorrente_saltata";
+	| "ricorrente_saltata"
+	/** #394 — una cosa da ricordare o un regalo di un viaggio, e un elenco di regali. */
+	| "trip_task"
+	| "trip_gifts";
 
 /**
  * I fatti di una notifica, senza presentazione.
@@ -316,7 +319,10 @@ export type NotificationPayload =
 	 * `ricorrente_saltata` ha la stessa forma: il nome della categoria (NULL se
 	 * la regola l'ha persa), l'importo e la data dell'occorrenza bloccata (#173).
 	 */
-	| { count: number };
+	| { count: number }
+	/** I fatti di `due_trip_alerts()`: li legge `lib/trip-alert-words.ts`. */
+	| { title: string; person: string | null; trip: string; date: string; time: string | null; day: string }
+	| { leg: "andata" | "ritorno"; count: number; titles: string[]; trip: string };
 
 /**
  * Riga della tabella `notifications`.

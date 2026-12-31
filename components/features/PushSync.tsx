@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { logClientError } from "@/lib/client-errors";
-import { currentSubscription, describe, pushSupport, readNote } from "@/lib/push-client";
+import { currentSubscription, describe, pushSupport, readNote, setPushViewer } from "@/lib/push-client";
 import { connectDevice } from "./connect-device";
 
 const DAY_MS = 86_400_000;
@@ -20,6 +20,7 @@ const DAY_MS = 86_400_000;
  */
 export default function PushSync({ userId, sessionId }: { userId: string; sessionId: string }) {
 	useEffect(() => {
+		setPushViewer({ userId, sessionId });
 		let working = false;
 		async function check() {
 			const note = readNote(userId);
@@ -44,7 +45,10 @@ export default function PushSync({ userId, sessionId }: { userId: string; sessio
 		}
 		void check();
 		document.addEventListener("visibilitychange", check);
-		return () => document.removeEventListener("visibilitychange", check);
+		return () => {
+			setPushViewer(null);
+			document.removeEventListener("visibilitychange", check);
+		};
 	}, [userId, sessionId]);
 
 	return null;

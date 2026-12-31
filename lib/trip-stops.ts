@@ -29,6 +29,8 @@ export interface TripStop {
 	longitude: number | null;
 	/** La sigla del paese del punto, «JP»: il nome lo dice la lingua di chi legge. */
 	country: string | null;
+	/** Il fuso del punto (#394): lo ricava il server, e chi scrive una tappa non lo manda. */
+	time_zone?: string | null;
 }
 
 /** Quanto ci sta, contato come Postgres (`notesLength`): le colonne di `trip_stops`. */

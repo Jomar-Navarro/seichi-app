@@ -31,6 +31,8 @@ export interface SelectFieldOption {
 	label: string;
 	/** Mostrata nella casella quando la voce è scelta: l'icona della categoria o del conto. */
 	icon?: ReactNode;
+	/** Un filetto prima della voce, nella tendina. */
+	divider?: boolean;
 }
 
 interface SelectFieldProps {
@@ -40,6 +42,8 @@ interface SelectFieldProps {
 	selected: string;
 	onChange: (value: string) => void;
 	load?: OptionsLoad;
+	/** Un segno fisso nella casella, dove le voci non ne hanno uno loro: la campanella di un avviso. */
+	icon?: ReactNode;
 	/** Una frase che aiuta, sotto la casella (non un avviso). */
 	hint?: string;
 }
@@ -88,7 +92,7 @@ export function SelectTrigger({ label, value, icon, muted = false, ...button }: 
 	);
 }
 
-export default function SelectField({ label, options, selected, onChange, load, hint }: SelectFieldProps) {
+export default function SelectField({ label, options, selected, onChange, load, icon, hint }: SelectFieldProps) {
 	const { t } = useI18n();
 	// Il comando che ha aperto la tendina, o `null` da chiusa: come in
 	// `MovimentiFilters`, l'ancora viaggia nello stato e non in un ref letto
@@ -113,7 +117,7 @@ export default function SelectField({ label, options, selected, onChange, load, 
 			<SelectTrigger
 				label={label}
 				value={shown}
-				icon={waiting || failed ? undefined : current?.icon}
+				icon={waiting || failed ? undefined : (current?.icon ?? icon)}
 				muted={!current || waiting || failed}
 				aria-haspopup="listbox"
 				aria-expanded={open}

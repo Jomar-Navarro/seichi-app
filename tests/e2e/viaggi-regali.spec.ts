@@ -332,5 +332,5 @@ test("a viaggio chiuso i regali si leggono soltanto", async ({ page, account }) 
 	await page.reload();
 	await expect(page.getByRole("textbox")).toHaveCount(3);
 	await expect(page.getByRole("checkbox")).toHaveCount(3);
-	await expect(commands).toHaveCount(5);
+	await expect(commands, "coi due regali da riportare c'è anche il loro avviso").toHaveCount(6);
 });

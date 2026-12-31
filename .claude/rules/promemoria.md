@@ -3,21 +3,26 @@ paths:
   - "app/(main)/viaggi/**"
   - "components/features/TripTask*.tsx"
   - "components/features/TripReminders*.tsx"
-  - "components/features/TripGifts.tsx"
+  - "components/features/TripGift*.tsx"
+  - "components/features/TripAlert*.tsx"
+  - "lib/trip-alert*.ts"
+  - "lib/place-zone.ts"
   - "components/features/GiftPeople*.tsx"
   - "components/features/useInstantChange.ts"
   - "supabase/migrations/*trip_tasks*.sql"
   - "supabase/migrations/*trip_gifts*.sql"
-  - "supabase/tests/promemoria.test.sql"
+  - "supabase/migrations/*trip_alerts*.sql"
+  - "supabase/tests/promemoria*.test.sql"
   - "supabase/tests/regali.test.sql"
   - "tests/e2e/viaggi-budget.spec.ts"
   - "tests/e2e/viaggi-regali.spec.ts"
+  - "tests/e2e/viaggi-avvisi.spec.ts"
 ---
 
 # Promemoria e regali di un viaggio
 
 Storia: `docs/storia/fase-viaggi-budget` (i promemoria), `fase-viaggi-ordine` (trascinarli),
-`fase-viaggi-regali`. Il resto del viaggio è in `viaggi.md`, le schermate in
+`fase-viaggi-regali`, `issue-394-promemoria-avvisi`. Il resto del viaggio è in `viaggi.md`, le schermate in
 `docs/design/schede/viaggi.md`.
 
 1. **In quale elenco sta una cosa lo dice `taskList()`** (`lib/trips.ts`): da ricordare, da smistare,
@@ -42,3 +47,22 @@ Storia: `docs/storia/fase-viaggi-budget` (i promemoria), `fase-viaggi-ordine` (t
 8. **Ciò che si scrive di getto e il server rifiuta resta a schermo, tutto**, con «Riprova» e gli stessi
    id (`useTaskActions()`, `useGiftPeople()`). L'errore vive in chi resta montato, mai nel gruppo che può
    svuotarsi.
+
+## Gli avvisi
+
+La consegna è in `notifiche-telefono.md`.
+
+1. **Giorno e ora sono quelli del posto in cui si sarà, salvati senza fuso.** L'istante lo ricava il
+   database a ogni giro (`trip_zone_at()`). Mai un istante nel database, mai un `Date` con il fuso di chi
+   scrive. Perché: spostando una tappa resterebbe l'ora di prima.
+2. **`placeAt()` e `alertClock()` (`lib/trip-alerts.ts`) sono la copia di `trip_zone_at()` e
+   `due_trip_alerts()`**: si cambiano insieme, e i due file di prove hanno gli stessi casi. Perché: il
+   pannello direbbe un'ora, e l'avviso ne avrebbe un'altra.
+3. **Chi scrive il punto di una tappa o di un aeroporto scrive anche il suo fuso** (`placeZone()`, solo
+   server). Mai chiesto a un servizio. Perché: gli si direbbe dove si va.
+4. **Una riga che cambia giorno, ora, avviso o spunta riparte da adesso** (`mark_alert_set()`): un momento
+   già passato non avvisa. Una colonna nuova che sposta l'avviso entra in quel trigger.
+5. **Un pannello che mette un avviso porta `AlertNote`**, che dice quando arriva o perché no. Perché: con
+   le notifiche spente si crederebbe di averlo messo.
+6. **L'avviso porta alla riga o all'elenco** (`?riga=`, `?elenco=`), che si accende quando si vede: dietro
+   il velo del PIN aspetta.

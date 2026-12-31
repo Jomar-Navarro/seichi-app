@@ -124,7 +124,7 @@ export async function GET(req: NextRequest) {
 	 * non deve diventare quello di tutti.
 	 */
 	const uid = user.id;
-	const [profileRes, accounts, categories, transactions, rules, budgets, notifications, imports, attachments, trips, tripPeople, tripExpenses, tripShares, plans, planRows, tripTasks, tripStops, tripSights, tripFlights, giftPeople] =
+	const [profileRes, accounts, categories, transactions, rules, budgets, notifications, imports, attachments, trips, tripPeople, tripExpenses, tripShares, plans, planRows, tripTasks, tripGiftAlerts, tripStops, tripSights, tripFlights, giftPeople] =
 		await Promise.all([
 			// ⚠️ `*` e non un elenco di colonne: una colonna aggiunta domani deve
 			// entrare nell'archivio da sola, non uscirne in silenzio perché nessuno
@@ -145,6 +145,7 @@ export async function GET(req: NextRequest) {
 			readAll((from, to) => supabase.from("budget_plans").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: piani"),
 			readAll((from, to) => supabase.from("budget_plan_rows").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: voci dei piani"),
 			readAll((from, to) => supabase.from("trip_tasks").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: promemoria"),
+			readAll((from, to) => supabase.from("trip_gift_alerts").select("*").eq("user_id", uid).order("trip_id").order("leg").range(from, to), "archivio: avvisi dei regali"),
 			readAll((from, to) => supabase.from("trip_stops").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: tappe"),
 			readAll((from, to) => supabase.from("trip_sights").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: posti da vedere"),
 			readAll((from, to) => supabase.from("trip_flights").select("*").eq("user_id", uid).order("id").range(from, to), "archivio: voli"),
@@ -168,6 +169,7 @@ export async function GET(req: NextRequest) {
 		plans.error,
 		planRows.error,
 		tripTasks.error,
+		tripGiftAlerts.error,
 		tripStops.error,
 		tripSights.error,
 		tripFlights.error,
@@ -244,6 +246,7 @@ export async function GET(req: NextRequest) {
 		["budget_plans", jsonBytes(withoutOwner(plans.rows))],
 		["budget_plan_rows", jsonBytes(withoutOwner(planRows.rows))],
 		["trip_tasks", jsonBytes(withoutOwner(tripTasks.rows))],
+		["trip_gift_alerts", jsonBytes(withoutOwner(tripGiftAlerts.rows))],
 		["trip_stops", jsonBytes(withoutOwner(tripStops.rows))],
 		["trip_sights", jsonBytes(withoutOwner(tripSights.rows))],
 		["trip_flights", jsonBytes(withoutOwner(tripFlights.rows))],
@@ -344,6 +347,7 @@ export async function GET(req: NextRequest) {
 			budget_plans: plans.rows.length,
 			budget_plan_rows: planRows.rows.length,
 			trip_tasks: tripTasks.rows.length,
+			trip_gift_alerts: tripGiftAlerts.rows.length,
 			trip_stops: tripStops.rows.length,
 			trip_sights: tripSights.rows.length,
 			trip_flights: tripFlights.rows.length,

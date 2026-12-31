@@ -15,6 +15,8 @@ export interface FlightEnd {
 	latitude: number | null;
 	longitude: number | null;
 	country: string | null;
+	/** Il fuso del punto (#394), ricavato dal server. */
+	time_zone?: string | null;
 }
 
 export interface TripFlight {

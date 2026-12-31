@@ -71,18 +71,21 @@ trip_shares      (expense_id, person_id), trip_id, user_id, amount, original_amo
 budget_plans     id, user_id, month O trip_id: il piano di un viaggio, o di un mese (#146)
 budget_plan_rows id, plan_id, trip_id, user_id, side (soldi = il budget | voci = un limite), type,
                  category_id, label, amount, per_day, position
-trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, due_date, done,
+trip_tasks       id, user_id, trip_id, kind (ricordare|regalo), title, person, due_date, due_time, done,
+                 alert (quanto prima, da `ALERTS`), time_zone (di chi scrive), alert_set_at,
                  position (NULL = mai messo in ordine: sta in fondo, da quello scritto prima),
                  leg (andata|ritorno, solo di un regalo; NULL = non detto)
+trip_gift_alerts (trip_id, leg), user_id, due_date, due_time, time_zone, alert_set_at: l'avviso di un
+                 elenco di regali
 gift_people      id, user_id, name (unico per utente, senza distinguere le maiuscole): a chi si fanno i
                  regali, per ogni viaggio. Non è trip_people, e un regalo ne tiene solo il nome
 trip_stops       id, user_id, trip_id, place, start_date, end_date, lodging, arrival_mode (il mezzo;
                  NULL = non detto), arrival, notes, latitude + longitude (insieme o NULL = non è
-                 sulla mappa), country: l'ordine è quello delle date, non c'è una position
+                 sulla mappa), country, time_zone (del punto): l'ordine è quello delle date, non c'è una position
 trip_sights      id, user_id, trip_id, stop_id, name, day (uno di quelli della tappa; NULL = da
                  decidere), visit_time (non mette in ordine), notes, seen, position (come trip_tasks),
                  latitude + longitude (insieme o NULL = non è sulla mappa)
-trip_flights     id, user_id, trip_id, from_place + to_place, coi loro punti e paesi, departs_at +
+trip_flights     id, user_id, trip_id, from_place + to_place, coi loro punti, paesi e fusi, departs_at +
                  arrives_at (timestamp SENZA fuso: le ore del posto), flight_number, notes: non è
                  legato a una tappa, e lo scalo non si scrive
 rate_events      id, user_id, action (receipt|import|export|avatar|archive) — RLS, zero policy:
@@ -99,6 +102,8 @@ rate_events      id, user_id, action (receipt|import|export|avatar|archive) — 
 - `daily_job_health()`: la leggono l'app e il controllo esterno (`server.md`).
 - `import_transactions()` (`security invoker`), con il tetto degli import: oltre,
   `SR429` con i secondi nel `detail`.
+- `send_due_pushes()`: la lancia pg_cron ogni minuto (`notifiche-telefono.md`); `trip_zone_at()` e
+  `due_trip_alerts()` le dicono quali promemoria.
 - `consume_rate_limit(action)`: 0 e registra, o i secondi da aspettare.
 - `delete_current_user(dry_run)`.
 - `save_trip()`, `save_trip_expense()`, `delete_trip_expense()`, `close_trip()`,

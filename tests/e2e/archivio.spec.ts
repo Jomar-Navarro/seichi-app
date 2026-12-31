@@ -86,6 +86,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 			p_label: "Budget",
 		});
 		await account.rest("POST", "trip_tasks", { user_id: account.id, trip_id: trip, kind: "regalo", title: "Caffè in grani", leg: "andata" });
+		await account.rest("POST", "trip_gift_alerts", { user_id: account.id, trip_id: trip, leg: "andata", due_date: "2026-01-02", time_zone: "Europe/Rome" });
 		await account.rest("POST", "gift_people", { user_id: account.id, name: "Yuki" });
 		// E una tappa (#319), con un posto da vedere (#378).
 		const [stop] = await account.rest<{ id: string }[]>("POST", "trip_stops", {
@@ -140,7 +141,7 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 				"manifest.json",
 				"movimenti.csv",
 				`ricevute/${receiptDate}_${kept.id}.png`,
-				...["profile", "accounts", "categories", "transactions", "recurring_rules", "budgets", "notifications", "imports", "attachments", "trips", "trip_people", "trip_expenses", "trip_shares", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_stops", "trip_sights", "trip_flights", "gift_people"].map(
+				...["profile", "accounts", "categories", "transactions", "recurring_rules", "budgets", "notifications", "imports", "attachments", "trips", "trip_people", "trip_expenses", "trip_shares", "budget_plans", "budget_plan_rows", "trip_tasks", "trip_gift_alerts", "trip_stops", "trip_sights", "trip_flights", "gift_people"].map(
 					(t) => `data/${t}.json`,
 				),
 			].sort(),
@@ -171,7 +172,8 @@ test("l'archivio contiene ogni tabella e dichiara la ricevuta che manca", async 
 		);
 		expect(manifest.receipts).toEqual({ expected: 2, included: 1, missing: [lost.id] });
 		expect(manifest.rows.transactions).toBe(5);
-		// Le parti non hanno un id: si contano.
+		// Le parti e gli avvisi dei regali non hanno un id: si contano.
+		expect(json<Record<string, unknown>[]>("data/trip_gift_alerts.json").map((r) => [r.leg, r.due_date, "user_id" in r])).toEqual([["andata", "2026-01-02", false]]);
 		expect(manifest.rows.trip_shares).toBe(3);
 		expect(json<Record<string, unknown>[]>("data/trip_shares.json").map((r) => r.amount)).toEqual([20, 20, 20]);
 		const readme = byName.get("LEGGIMI.txt")!.toString("utf8");
