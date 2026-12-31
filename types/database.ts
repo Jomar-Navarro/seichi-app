@@ -1072,12 +1072,14 @@ export type Database = {
 					"from_latitude": number | null;
 					"from_longitude": number | null;
 					"from_place": string;
+					"from_time_zone": string | null;
 					"id": string;
 					"notes": string | null;
 					"to_country": string | null;
 					"to_latitude": number | null;
 					"to_longitude": number | null;
 					"to_place": string;
+					"to_time_zone": string | null;
 					"trip_id": string;
 					"user_id": string;
 				};
@@ -1091,12 +1093,14 @@ export type Database = {
 					"from_latitude"?: number | null;
 					"from_longitude"?: number | null;
 					"from_place": string;
+					"from_time_zone"?: string | null;
 					"id"?: string;
 					"notes"?: string | null;
 					"to_country"?: string | null;
 					"to_latitude"?: number | null;
 					"to_longitude"?: number | null;
 					"to_place": string;
+					"to_time_zone"?: string | null;
 					"trip_id": string;
 					"user_id": string;
 				};
@@ -1109,18 +1113,68 @@ export type Database = {
 					"from_latitude"?: number | null;
 					"from_longitude"?: number | null;
 					"from_place"?: string;
+					"from_time_zone"?: string | null;
 					"id"?: string;
 					"notes"?: string | null;
 					"to_country"?: string | null;
 					"to_latitude"?: number | null;
 					"to_longitude"?: number | null;
 					"to_place"?: string;
+					"to_time_zone"?: string | null;
 					"trip_id"?: string;
 					"user_id"?: string;
 				};
 				Relationships: [
 					{
 						foreignKeyName: "trip_flights_trip_owner_fkey";
+						columns: [
+							"trip_id",
+							"user_id"
+						];
+						isOneToOne: false;
+						referencedRelation: "trips";
+						referencedColumns: [
+							"id",
+							"user_id"
+						];
+					}
+				];
+			};
+			"trip_gift_alerts": {
+				Row: {
+					"alert_set_at": string;
+					"created_at": string;
+					"due_date": string;
+					"due_time": string | null;
+					"leg": string;
+					"time_zone": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				ComputedFields: never;
+				Insert: {
+					"alert_set_at"?: string;
+					"created_at"?: string;
+					"due_date": string;
+					"due_time"?: string | null;
+					"leg": string;
+					"time_zone": string;
+					"trip_id": string;
+					"user_id": string;
+				};
+				Update: {
+					"alert_set_at"?: string;
+					"created_at"?: string;
+					"due_date"?: string;
+					"due_time"?: string | null;
+					"leg"?: string;
+					"time_zone"?: string;
+					"trip_id"?: string;
+					"user_id"?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "trip_gift_alerts_trip_owner_fkey";
 						columns: [
 							"trip_id",
 							"user_id"
@@ -1332,6 +1386,7 @@ export type Database = {
 					"notes": string | null;
 					"place": string;
 					"start_date": string;
+					"time_zone": string | null;
 					"trip_id": string;
 					"user_id": string;
 				};
@@ -1349,6 +1404,7 @@ export type Database = {
 					"notes"?: string | null;
 					"place": string;
 					"start_date": string;
+					"time_zone"?: string | null;
 					"trip_id": string;
 					"user_id": string;
 				};
@@ -1365,6 +1421,7 @@ export type Database = {
 					"notes"?: string | null;
 					"place"?: string;
 					"start_date"?: string;
+					"time_zone"?: string | null;
 					"trip_id"?: string;
 					"user_id"?: string;
 				};
@@ -1386,41 +1443,53 @@ export type Database = {
 			};
 			"trip_tasks": {
 				Row: {
+					"alert": string | null;
+					"alert_set_at": string;
 					"created_at": string;
 					"done": boolean;
 					"due_date": string | null;
+					"due_time": string | null;
 					"id": string;
 					"kind": string;
 					"leg": string | null;
 					"person": string | null;
 					"position": number | null;
+					"time_zone": string | null;
 					"title": string;
 					"trip_id": string;
 					"user_id": string;
 				};
 				ComputedFields: never;
 				Insert: {
+					"alert"?: string | null;
+					"alert_set_at"?: string;
 					"created_at"?: string;
 					"done"?: boolean;
 					"due_date"?: string | null;
+					"due_time"?: string | null;
 					"id"?: string;
 					"kind": string;
 					"leg"?: string | null;
 					"person"?: string | null;
 					"position"?: number | null;
+					"time_zone"?: string | null;
 					"title": string;
 					"trip_id": string;
 					"user_id": string;
 				};
 				Update: {
+					"alert"?: string | null;
+					"alert_set_at"?: string;
 					"created_at"?: string;
 					"done"?: boolean;
 					"due_date"?: string | null;
+					"due_time"?: string | null;
 					"id"?: string;
 					"kind"?: string;
 					"leg"?: string | null;
 					"person"?: string | null;
 					"position"?: number | null;
+					"time_zone"?: string | null;
 					"title"?: string;
 					"trip_id"?: string;
 					"user_id"?: string;
@@ -1663,6 +1732,35 @@ export type Database = {
 				};
 				Returns: undefined;
 			};
+			"due_trip_alerts": {
+				Args: {
+					"p_now": string;
+				};
+				Returns: {
+					"at": string;
+					"dedup_key": string;
+					"destination": string;
+					"kind": string;
+					"own_zone": string;
+					"payload": Json;
+					"set_at": string;
+					"user_id": string;
+					"zone": string;
+				}[];
+			};
+			"due_trip_pushes": {
+				Args: {
+					"p_now": string;
+				};
+				Returns: {
+					"dedup_key": string;
+					"endpoint": string;
+					"expires_at": string;
+					"kind": string;
+					"payload": Json;
+					"user_id": string;
+				}[];
+			};
 			"first_steps": {
 				Args: Record<PropertyKey, never>;
 				Returns: {
@@ -1782,6 +1880,13 @@ export type Database = {
 					"t": Omit<Database["public"]["Tables"]["transactions"]["Row"], Database["public"]["Tables"]["transactions"]["ComputedFields"]>;
 				};
 				Returns: boolean;
+			};
+			"trip_zone_at": {
+				Args: {
+					"p_at": string;
+					"p_trip_id": string;
+				};
+				Returns: string;
 			};
 		};
 		Enums: {

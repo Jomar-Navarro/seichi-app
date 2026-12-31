@@ -41,7 +41,7 @@ select pg_temp.vincolo($$ select pg_temp.voce(11, 1, 'altro', 'x') $$, 'kind', '
 select pg_temp.vincolo($$ select pg_temp.voce(12, 1, 'regalo', '  ') $$, 'title', 'una riga senza testo');
 select pg_temp.vincolo($$ select pg_temp.voce(13, 1, 'ricordare', 'x', 'Marco') $$, 'person', 'una cosa da ricordare non è per qualcuno');
 select pg_temp.vincolo($$ select pg_temp.voce(14, 1, 'regalo', 'x', ' ') $$, 'person', 'una persona senza nome');
-select pg_temp.vincolo($$ select pg_temp.voce(15, 1, 'regalo', 'x', null, '2026-11-01') $$, 'due_date', 'un regalo non scade');
+select lives_ok($$ select pg_temp.voce(15, 1, 'regalo', 'Un regalo con un giorno', null, '2026-11-01') $$, 'anche un regalo può avere un giorno (#394)');
 
 -- Un viaggio chiuso
 select public.close_trip(pg_temp.id('d000', 1), true);
