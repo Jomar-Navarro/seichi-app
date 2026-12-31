@@ -46,8 +46,16 @@ describe("pushMessage", () => {
 	it("un elenco di regali conta ciò che manca", () => {
 		const gifts = (count: number, titles: string[], leg = "ritorno") =>
 			pushMessage("trip_gifts", { leg, count, titles, trip: "Giappone", url: "/viaggi/v/promemoria?elenco=" + leg }, "x", italian, "it");
-		expect(gifts(1, ["Tè verde"])).toMatchObject({ title: "Ti manca 1 regalo da riportare", body: "Tè verde" });
-		expect(gifts(3, ["Tè verde", "Kit Kat", "Bacchette"], "andata")).toMatchObject({ title: "Ti mancano 3 regali da portare", body: "Tè verde, Kit Kat, Bacchette" });
+		expect(gifts(1, ["Tè verde"])).toMatchObject({ title: "Hai ancora 1 regalo da riportare", body: "Tè verde" });
+		expect(gifts(3, ["Tè verde", "Kit Kat", "Bacchette"], "andata")).toMatchObject({ title: "Hai ancora 3 regali da portare", body: "Tè verde, Kit Kat, Bacchette" });
 		expect(gifts(4, ["Tè verde", "Kit Kat", "Bacchette"])?.body).toBe("Tè verde, Kit Kat e altri 2");
+	});
+
+	it("avvisati prima, un elenco dice per quando", () => {
+		const body = (day: string, time: string | null = null) =>
+			pushMessage("trip_gifts", { leg: "andata", count: 1, titles: ["Olio"], date: "2027-01-10", time, day }, "x", italian, "it")?.body;
+		expect(body("2027-01-10", "09:00")).toBe("Olio");
+		expect(body("2027-01-09")).toBe("Domani · Olio");
+		expect(body("2027-01-08", "10:00")).toBe("Domenica 10 gennaio alle 10:00 · Olio");
 	});
 });

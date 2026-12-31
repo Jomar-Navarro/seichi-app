@@ -30,20 +30,25 @@ function giftNames(p: Facts, t: Dictionary): string {
 
 const isReturn = (p: Facts) => p.leg === "ritorno";
 
-/** Sullo schermo bloccato: «Domani alle 18:30 · Giappone». «Domani» si conta dal giorno in cui l'avviso arriva, là. */
-export function taskPush(p: Facts, { t, locale }: Words): { title: string; body: string } {
-	let day = "";
-	if (isISODate(p.date)) {
-		const away = isISODate(p.day) ? daysBetweenISO(p.day, p.date) : null;
-		day = capitalize(away === 0 || away === 1 ? relativeDayLabel(away, locale) : formatDate(p.date, locale, { weekday: "long", day: "numeric", month: "long" }));
-	}
-	const when = day && p.time ? fill(t.push.messages.dayAt, { day, time: text(p.time) }) : day;
-	return { title: taskTitle(p, t), body: joined(when, text(p.trip)) };
+/** «Domani alle 18:30», contato dal giorno in cui l'avviso arriva, là. */
+function pushWhen(p: Facts, { t, locale }: Words): string {
+	if (!isISODate(p.date)) return "";
+	const away = isISODate(p.day) ? daysBetweenISO(p.day, p.date) : null;
+	const day = capitalize(away === 0 || away === 1 ? relativeDayLabel(away, locale) : formatDate(p.date, locale, { weekday: "long", day: "numeric", month: "long" }));
+	return p.time ? fill(t.push.messages.dayAt, { day, time: text(p.time) }) : day;
 }
 
-export function giftsPush(p: Facts, { t, locale }: Words): { title: string; body: string } {
+/** Sullo schermo bloccato: «Domani alle 18:30 · Giappone». */
+export function taskPush(p: Facts, words: Words): { title: string; body: string } {
+	return { title: taskTitle(p, words.t), body: joined(pushWhen(p, words), text(p.trip)) };
+}
+
+/** «Domani · Tè verde, Bacchette»: per quando, solo se l'avviso arriva prima di quel giorno. */
+export function giftsPush(p: Facts, words: Words): { title: string; body: string } {
+	const { t, locale } = words;
 	const m = t.push.messages;
-	return { title: plural(isReturn(p) ? m.giftsToBringBack : m.giftsToTake, Number(p.count), locale), body: giftNames(p, t) };
+	const when = p.day === p.date ? "" : pushWhen(p, words);
+	return { title: plural(isReturn(p) ? m.giftsToBringBack : m.giftsToTake, Number(p.count), locale), body: joined(when, giftNames(p, t)) };
 }
 
 /** Nella campanella il giorno è scritto: «8 gennaio, 18:30 · Giappone». */
