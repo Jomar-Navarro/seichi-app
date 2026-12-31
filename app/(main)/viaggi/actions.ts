@@ -8,7 +8,9 @@ import { isISODate } from "@/lib/dates";
 import { genericError } from "@/lib/errors";
 import { fill } from "@/lib/i18n/format";
 import { isStorableNotes, NOTES_MAX, notesLength } from "@/lib/notes";
+import { isTimeZone, placeZone } from "@/lib/place-zone";
 import type { StopMove } from "@/lib/stops-order";
+import { alertsFor, type Due, type TripGiftAlert } from "@/lib/trip-alerts";
 import { cleanFlightNumber, FLIGHT_NUMBER_MAX, isStorableFlight, type TripFlight } from "@/lib/trip-flights";
 import { isTripCurrency } from "@/lib/trip-money";
 import { SIGHT_NAME_MAX, SIGHT_NOTES_MAX, type SightMove, type SightPoint, type TripSight } from "@/lib/trip-sights";
@@ -25,6 +27,7 @@ import { type GiftPerson, TASK_PERSON_MAX, TASK_TITLE_MAX, type TripLeg, type Tr
 
 type Result = { error?: string };
 type T = Awaited<ReturnType<typeof requireUser>>["t"];
+type Supabase = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
 /** Il rifiuto di una delle funzioni dei viaggi, in una frase. */
 function tripError(scope: string, error: { code?: string; message: string }, t: T): string {
@@ -243,7 +246,39 @@ export async function deleteTripLimit(id: string): Promise<Result> {
 	return error ? { error: tripError("viaggio: limite, eliminazione", error, t) } : done();
 }
 
-export type TripTaskInput = Omit<TripTask, "done"> & { tripId: string };
+/** `timeZone`: il fuso del dispositivo, serve quando c'è un avviso (#394). */
+export type TripTaskInput = Omit<TripTask, "done"> & { tripId: string; timeZone?: string };
+
+const isDue = ({ due_date, due_time }: Due) => isISODate(due_date) && (due_time === null || parseTime(due_time) !== null);
+
+/**
+ * Il fuso di tappe e aeroporti che hanno un punto e non ancora un fuso, scritti prima della #394: da
+ * lì il database sa a che ora avvisare. Chi li scrive da adesso lo mette da sé.
+ */
+async function fillZones(supabase: Supabase, userId: string, tripId: string) {
+	const [stops, flights] = await Promise.all([
+		supabase.from("trip_stops").select("id, latitude, longitude").eq("user_id", userId).eq("trip_id", tripId).is("time_zone", null).not("latitude", "is", null),
+		supabase
+			.from("trip_flights")
+			.select("id, from_latitude, from_longitude, from_time_zone, to_latitude, to_longitude, to_time_zone")
+			.eq("user_id", userId)
+			.eq("trip_id", tripId)
+			.or("from_time_zone.is.null,to_time_zone.is.null"),
+	]);
+	if (stops.error) return stops.error;
+	if (flights.error) return flights.error;
+	const written = await Promise.all([
+		...stops.data.map((s) => supabase.from("trip_stops").update({ time_zone: placeZone(s) }).eq("user_id", userId).eq("id", s.id)),
+		...flights.data.flatMap((f) => {
+			const from_time_zone = placeZone({ latitude: f.from_latitude, longitude: f.from_longitude });
+			const to_time_zone = placeZone({ latitude: f.to_latitude, longitude: f.to_longitude });
+			// Un aeroporto senza punto resta senza fuso: riscriverlo ogni volta non serve.
+			if (from_time_zone === f.from_time_zone && to_time_zone === f.to_time_zone) return [];
+			return [supabase.from("trip_flights").update({ from_time_zone, to_time_zone }).eq("user_id", userId).eq("id", f.id)];
+		}),
+	]);
+	return written.find((result) => result.error)?.error ?? null;
+}
 
 /**
  * Un promemoria nuovo, o corretto (#312). La spunta non passa di qui: `upsert` la lascia com'è.
@@ -259,6 +294,15 @@ export async function saveTripTask(input: TripTaskInput, after?: string[]): Prom
 	const person = input.person?.trim() || null;
 	if (!title || notesLength(title) > TASK_TITLE_MAX) return { error: fill(t.trips.tasks.titleInvalid, { max: TASK_TITLE_MAX }) };
 	if (person && notesLength(person) > TASK_PERSON_MAX) return { error: fill(t.trips.tasks.titleInvalid, { max: TASK_PERSON_MAX }) };
+	const { due_date, due_time, alert } = input;
+	const datesOk = due_date === null ? due_time === null && alert === null : isDue({ due_date, due_time });
+	if (!datesOk || (alert !== null && !alertsFor(due_time).includes(alert))) return { error: t.trips.errors.saveFailed };
+	const timeZone = alert === null ? null : (input.timeZone ?? null);
+	if (alert !== null) {
+		if (!isTimeZone(timeZone)) return { error: t.trips.errors.saveFailed };
+		const error = await fillZones(supabase, user.id, input.tripId);
+		if (error) return { error: tripError("viaggio: fusi", error, t) };
+	}
 
 	if (after) {
 		const { error } = await supabase.rpc("order_trip_tasks", { p_ids: [...after, input.id] });
@@ -266,8 +310,28 @@ export async function saveTripTask(input: TripTaskInput, after?: string[]): Prom
 	}
 	const { error } = await supabase
 		.from("trip_tasks")
-		.upsert({ id: input.id, user_id: user.id, trip_id: input.tripId, kind: input.kind, title, leg: input.leg, person, due_date: input.due_date });
+		.upsert({ id: input.id, user_id: user.id, trip_id: input.tripId, kind: input.kind, title, leg: input.leg, person, due_date, due_time, alert, time_zone: timeZone });
 	return error ? { error: tripError("viaggio: promemoria", error, t) } : done();
+}
+
+/** L'avviso di un elenco di regali (#394): uno per verso, e il secondo prende il posto del primo. */
+export async function saveGiftAlert(tripId: string, { leg, due_date, due_time }: TripGiftAlert, timeZone: string): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	if (!isDue({ due_date, due_time }) || !isTimeZone(timeZone)) return { error: t.trips.errors.saveFailed };
+	const zones = await fillZones(supabase, user.id, tripId);
+	if (zones) return { error: tripError("viaggio: fusi", zones, t) };
+	const { error } = await supabase
+		.from("trip_gift_alerts")
+		.upsert({ trip_id: tripId, user_id: user.id, leg, due_date, due_time, time_zone: timeZone }, { onConflict: "trip_id,leg" });
+	return error ? { error: tripError("viaggio: avviso dei regali", error, t) } : done();
+}
+
+export async function removeGiftAlert(tripId: string, leg: TripLeg): Promise<Result> {
+	const { supabase, user, t } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	const { error } = await supabase.from("trip_gift_alerts").delete().eq("user_id", user.id).eq("trip_id", tripId).eq("leg", leg);
+	return error ? { error: tripError("viaggio: avviso dei regali, eliminazione", error, t) } : done();
 }
 
 /**
@@ -365,6 +429,7 @@ export async function saveTripStop(input: TripStopInput): Promise<Result> {
 		latitude: input.latitude,
 		longitude: input.longitude,
 		country: input.country,
+		time_zone: placeZone(input),
 	});
 	return error ? { error: tripError("viaggio: tappa", error, t) } : done();
 }
@@ -408,10 +473,12 @@ export async function saveTripFlight(input: TripFlightInput): Promise<Result> {
 		from_latitude: input.from.latitude,
 		from_longitude: input.from.longitude,
 		from_country: input.from.country,
+		from_time_zone: placeZone(input.from),
 		to_place: to,
 		to_latitude: input.to.latitude,
 		to_longitude: input.to.longitude,
 		to_country: input.to.country,
+		to_time_zone: placeZone(input.to),
 		departs_at: input.departs_at,
 		arrives_at: input.arrives_at,
 		flight_number: flightNumber,
