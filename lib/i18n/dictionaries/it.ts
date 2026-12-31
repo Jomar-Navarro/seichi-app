@@ -1409,11 +1409,18 @@ export const it = {
 			},
 			/** Un giorno del calendario, per chi ascolta. */
 			inTrip: "{date}, in viaggio",
-			/** Quando arriva: «venerdì 14 gennaio alle 18:30». */
-			arrives: "Arriva {day} alle {time}.",
-			arrivesThere: "Arriva {day} alle {time}, ora di {place}.",
-			arrivesGifts: "Arriva {day} alle {time}, se ti manca ancora qualcosa.",
-			arrivesGiftsThere: "Arriva {day} alle {time}, ora di {place}, se ti manca ancora qualcosa.",
+			/** Quando arriva: «venerdì 14 gennaio alle 18:30». Il soggetto si scrive: «Arriva domenica» sembrava un pacco. */
+			arrives: "Riceverai un avviso {day} alle {time}.",
+			arrivesThere: "Riceverai un avviso {day} alle {time}, ora di {place}.",
+			/** I regali li fa chi legge: «se ti manca qualcosa» sembrava dirne di ricevuti. */
+			arrivesGifts: {
+				andata: "Riceverai un avviso {day} alle {time}, se non hai ancora preso tutti i regali da portare.",
+				ritorno: "Riceverai un avviso {day} alle {time}, se non hai ancora preso tutti i regali da riportare.",
+			},
+			arrivesGiftsThere: {
+				andata: "Riceverai un avviso {day} alle {time}, ora di {place}, se non hai ancora preso tutti i regali da portare.",
+				ritorno: "Riceverai un avviso {day} alle {time}, ora di {place}, se non hai ancora preso tutti i regali da riportare.",
+			},
 			alertPast: "Questo momento è già passato: l'avviso non arriverà.",
 			/** «Qui»: su un altro dispositivo possono essere accese. */
 			pushOff: "Su questo dispositivo le notifiche sono spente: qui l'avviso resta nella campanella.",

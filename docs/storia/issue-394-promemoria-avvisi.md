@@ -26,7 +26,7 @@ tappa si sposta.
 - **Se il viaggio non lo dice** (prima di partire, una tappa senza un punto) vale il fuso del
   dispositivo; nella campanella, che un dispositivo non ce l'ha, quello di chi ha scritto.
 - **La regola è scritta due volte**, in SQL per decidere e in `placeAt()` per dire mentre si scrive
-  «Arriva giovedì 14 gennaio alle 17:30, ora di Tokyo», coi casi uguali nei due file di prove.
+  «Riceverai un avviso giovedì 14 gennaio alle 17:30, ora di Tokyo», coi casi uguali nei due file di prove.
 
 ### Il giro
 

@@ -20,7 +20,7 @@ export default function TripGiftAlertSheet({ trip, leg, onClose }: { trip: Trip;
 		<TripPanel title={t.trips.tasks.giftAlert} subtitle={t.trips.tasks.groups[leg]} onClose={onClose}>
 			<div className="mt-3 flex flex-col gap-3">
 				<DueFields trip={trip} list={leg} draft={draft} timeHint={MORNING} />
-				<AlertNote trip={trip} due={draft.valid ? due : null} alert="0m" gifts />
+				<AlertNote trip={trip} due={draft.valid ? due : null} alert="0m" gifts={leg} />
 			</div>
 			<EntryFooter
 				inline
