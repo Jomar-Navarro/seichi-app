@@ -63,7 +63,7 @@ export default function TripTaskSheet({ trip, task, onClose }: { trip: Trip; tas
 					<div className="flex flex-col gap-3">
 						<AlertField draft={draft} />
 						{/* Di una cosa già fatta non arriva niente, e non si promette. */}
-						<div aria-live="polite">{alert && draft.valid && !task.done && <AlertNote trip={trip} due={due} alert={alert} />}</div>
+						<AlertNote trip={trip} due={due} alert={draft.valid && !task.done ? alert : null} />
 					</div>
 				)}
 			</div>

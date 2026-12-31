@@ -59,6 +59,7 @@ test("un promemoria scritto qui avvisa all'ora di là", async ({ page, account }
 	await expect(panel.getByText("Su questo dispositivo le notifiche sono spente: qui l'avviso resta nella campanella.")).toBeVisible();
 	await panel.getByRole("button", { name: "Attiva le notifiche" }).click();
 	await expect(panel.getByText(`Arriva ${long(day(-20))} alle 17:30, ora di Tokyo.`)).toBeVisible();
+	await expect(panel.locator(":focus"), "il comando se n'è andato, il fuoco resta nel pannello").toHaveCount(1);
 	expect(await account.rest("GET", "push_subscriptions?select=id")).toHaveLength(1);
 	await panel.getByRole("button", { name: "Salva modifiche" }).click();
 	await expect(panel).toHaveCount(0);

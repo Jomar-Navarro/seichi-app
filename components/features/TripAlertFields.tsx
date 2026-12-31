@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import { useId, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useId, useRef, useState, useSyncExternalStore } from "react";
 import DatePicker from "@/components/UI/DatePicker";
 import SelectField from "@/components/UI/SelectField";
 import TextAction from "@/components/UI/TextAction";
@@ -97,8 +97,29 @@ export function AlertField({ draft }: { draft: DueDraft }) {
 	);
 }
 
-/** Che cosa succederà con ciò che è scelto, in una frase sola: quando arriva, o perché non arriverà. */
-export function AlertNote({ trip, due, alert, gifts = false }: { trip: Trip; due: Due; alert: TripAlert; gifts?: boolean }) {
+/**
+ * Che cosa succederà con ciò che è scelto, in una frase sola: quando arriva, o perché non arriverà.
+ * Senza un avviso resta vuota ma montata: una regione che nasce col suo testo non si annuncia.
+ */
+export function AlertNote({ trip, due, alert, gifts = false }: { trip: Trip; due: Due | null; alert: TripAlert | null; gifts?: boolean }) {
+	const box = useRef<HTMLDivElement>(null);
+	return (
+		<div ref={box} tabIndex={-1} aria-live="polite" className="outline-none">
+			{due && alert && (
+				<AlertWords
+					trip={trip}
+					due={due}
+					alert={alert}
+					gifts={gifts}
+					// Accese le notifiche il comando se ne va, e il fuoco con lui: resta qui.
+					onTurned={() => document.activeElement === document.body && box.current?.focus({ preventScroll: true })}
+				/>
+			)}
+		</div>
+	);
+}
+
+function AlertWords({ trip, due, alert, gifts, onTurned }: { trip: Trip; due: Due; alert: TripAlert; gifts: boolean; onTurned: () => void }): ReactNode {
 	const { t, locale } = useI18n();
 	const clock = useClientClock();
 	const onComputer = useSyncExternalStore(subscribeComputer, isComputer, () => false);
@@ -114,7 +135,7 @@ export function AlertNote({ trip, due, alert, gifts = false }: { trip: Trip; due
 				{why ? (
 					<p className="mt-1 text-note text-muted">{why}</p>
 				) : (
-					<TextAction onClick={turnOn} disabled={busy}>
+					<TextAction onClick={() => turnOn(onTurned)} disabled={busy}>
 						{t.trips.tasks.turnOnPush}
 					</TextAction>
 				)}

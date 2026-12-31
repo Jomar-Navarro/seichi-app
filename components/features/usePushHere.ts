@@ -22,7 +22,7 @@ export function usePushHere() {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	async function connect(asked: Promise<NotificationPermission>) {
+	async function connect(asked: Promise<NotificationPermission>, after: () => void) {
 		try {
 			if ((await asked) !== "granted") return;
 			const viewer = pushViewer();
@@ -33,6 +33,7 @@ export function usePushHere() {
 			setError(t.push.saveFailed);
 		} finally {
 			setBusy(false);
+			after();
 		}
 	}
 
@@ -40,12 +41,13 @@ export function usePushHere() {
 		here,
 		busy,
 		error,
-		turnOn() {
+		/** `after` a cosa finita, accese o no. */
+		turnOn(after: () => void) {
 			// ⚠️ La prima cosa dopo il tocco: Safari accetta la domanda solo dentro il gesto.
 			const asked = Notification.requestPermission();
 			setError(null);
 			setBusy(true);
-			void connect(asked);
+			void connect(asked, after);
 		},
 	};
 }
