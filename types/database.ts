@@ -1142,6 +1142,7 @@ export type Database = {
 			};
 			"trip_gift_alerts": {
 				Row: {
+					"alert": string;
 					"alert_set_at": string;
 					"created_at": string;
 					"due_date": string;
@@ -1153,6 +1154,7 @@ export type Database = {
 				};
 				ComputedFields: never;
 				Insert: {
+					"alert"?: string;
 					"alert_set_at"?: string;
 					"created_at"?: string;
 					"due_date": string;
@@ -1163,6 +1165,7 @@ export type Database = {
 					"user_id": string;
 				};
 				Update: {
+					"alert"?: string;
 					"alert_set_at"?: string;
 					"created_at"?: string;
 					"due_date"?: string;

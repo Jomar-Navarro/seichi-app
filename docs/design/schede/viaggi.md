@@ -161,7 +161,8 @@ Prototipo da usare, approvato da Jomar il 2026-12-30.
 - **Sotto l'avviso una frase sola**: quando arriva, con «ora di Tokyo» se là l'orologio è un altro; o che il
   momento è passato; o che le notifiche qui sono spente, con «Attiva le notifiche».
 - **Sulla riga** giorno, ora e una campanella finché deve arrivare. Fatta la cosa, spariscono.
-- **Un elenco di regali** ha il suo avviso accanto al titolo: «Avvisami», poi «25 gen, 10:00». Non c'è se
+- **Un elenco di regali** ha il suo avviso accanto al titolo: «Avvisami di tutti», poi quando arriva, «25 gen,
+  10:00». Le scelte sono quelle di un regalo solo, tranne «Nessuno»: si toglie l'avviso. Non c'è se
   non manca niente.
 - **Dall'avviso** si arriva alla riga, accesa un momento, o all'elenco.
 

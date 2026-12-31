@@ -7,14 +7,14 @@ import type { TaskList } from "@/lib/trips";
  * Quando avvisa un promemoria di un viaggio (#394). Funzioni pure, senza testo.
  *
  * ⚠️ È una COPIA, per dire mentre si scrive quando arriverà: chi decide è il database
- * (`due_trip_alerts()` e `trip_zone_at()`, `20261207_trip_alerts_push`). Le due restano insieme
+ * (`trip_zone_at()`, `20261207_trip_alerts_push`; `due_trip_alerts()`, `20261208_trip_gift_alert_lead`). Le due restano insieme
  * perché `lib/trip-alerts.test.ts` e `supabase/tests/promemoria-avvisi.test.sql` provano gli stessi
  * casi: chi ne cambia una cambia anche l'altra.
  *
  * Giorni e ore sono quelli del posto in cui si sarà, stringhe senza fuso come quelle dei voli.
  */
 
-/** Quanto prima avvisare: i valori di `trip_tasks_alert_check`. */
+/** Quanto prima avvisare: i valori di `trip_tasks_alert_check` e `trip_gift_alerts_alert_check`. */
 export const ALERTS = ["0m", "5m", "10m", "15m", "30m", "1h", "2h", "1d", "2d", "7d"] as const;
 export type TripAlert = (typeof ALERTS)[number];
 /** Senza un'ora si contano solo i giorni, e l'avviso arriva la mattina. */
@@ -27,9 +27,10 @@ export interface Due {
 	due_time: string | null;
 }
 
-/** L'avviso di un elenco di regali: arriva a quell'ora, senza anticipo. */
+/** L'avviso di un elenco di regali: l'anticipo c'è sempre, senza un avviso non c'è la riga. */
 export interface TripGiftAlert extends Due {
 	leg: "andata" | "ritorno";
+	alert: TripAlert;
 }
 
 /** Gli anticipi fra cui scegliere. */

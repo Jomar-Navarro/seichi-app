@@ -26,7 +26,7 @@ tappa si sposta.
 - **Se il viaggio non lo dice** (prima di partire, una tappa senza un punto) vale il fuso del
   dispositivo; nella campanella, che un dispositivo non ce l'ha, quello di chi ha scritto.
 - **La regola è scritta due volte**, in SQL per decidere e in `placeAt()` per dire mentre si scrive
-  «Arriva giovedì 14 gennaio alle 17:30, ora di Tokyo», coi casi uguali nei due file di prove.
+  «Riceverai un avviso giovedì 14 gennaio alle 17:30, ora di Tokyo», coi casi uguali nei due file di prove.
 
 ### Il giro
 
@@ -43,6 +43,19 @@ tappa si sposta.
 Un avviso scelto con le notifiche spente è un avviso perso. Il pannello lo dice nello stesso posto in cui
 direbbe quando arriva, e le accende da lì, senza perdere ciò che è scritto. Bloccate, o su iPhone fuori
 dalla schermata Home, spiega dove andare.
+
+### Dopo la prima prova sul telefono
+
+Jomar ha trovato in un minuto quattro cose che le verifiche verdi non avevano visto:
+
+- **il calendario tagliato** nel pannello dell'elenco. Galleggia, e un foglio con un campo solo resta alto
+  quanto il campo. Gli scenari passavano perché Playwright scorre fino a ciò che tocca, e gli scatti erano
+  stati fatti sui pannelli più alti. Ora il foglio sale quanto serve (`roomInSheet()`), e uno scenario apre
+  il calendario in ogni pannello dell'app, su due telefoni;
+- **l'anticipo mancava sull'elenco**: chiesto dall'inizio, era solo sul singolo regalo (`20261208`);
+- **«Arriva domenica, se ti manca ancora qualcosa»** sembrava un pacco, e regali da ricevere: «Riceverai un
+  avviso domenica…, se non hai ancora preso tutti i regali da portare»;
+- **«Avvisami»** non diceva che vale per tutti: «Avvisami di tutti».
 
 ### Le prove
 

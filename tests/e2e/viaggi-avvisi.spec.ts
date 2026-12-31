@@ -17,7 +17,8 @@ import { day, pickDay, POINT, seedStop, seedStopsTrip } from "./support/stops";
  *   a2 · `alertMoment()` che non nomina mai il posto: cade «all'ora di là», sulla frase;
  *   a3 · `setDate("")` che non toglie ora e avviso: cade «all'ora di là», in fondo;
  *   a4 · `coming()` sempre vero: cade «già passato», sulla campanella della riga;
- *   a5 · `pointAt()` che non fa niente: cade «porta alla sua riga».
+ *   a5 · `pointAt()` che non fa niente: cade «porta alla sua riga»;
+ *   a6 · `roomInSheet()` che non fa niente: cade «si vede intero», sull'ultimo giorno del mese.
  */
 // Il giorno di chi guarda e quello dei dati sono lo stesso a ogni ora; Tokyo resta un altro fuso.
 test.use({ timezoneId: "UTC" });
@@ -58,7 +59,7 @@ test("un promemoria scritto qui avvisa all'ora di là", async ({ page, account }
 	// Spente: lo dice, e si accendono da qui senza perdere ciò che è scritto.
 	await expect(panel.getByText("Su questo dispositivo le notifiche sono spente: qui l'avviso resta nella campanella.")).toBeVisible();
 	await panel.getByRole("button", { name: "Attiva le notifiche" }).click();
-	await expect(panel.getByText(`Arriva ${long(day(-20))} alle 17:30, ora di Tokyo.`)).toBeVisible();
+	await expect(panel.getByText(`Riceverai un avviso ${long(day(-20))} alle 17:30, ora di Tokyo.`)).toBeVisible();
 	await expect(panel.locator(":focus"), "il comando se n'è andato, il fuoco resta nel pannello").toHaveCount(1);
 	expect(await account.rest("GET", "push_subscriptions?select=id")).toHaveLength(1);
 	await panel.getByRole("button", { name: "Salva modifiche" }).click();
@@ -84,19 +85,22 @@ test("l'avviso di un elenco di regali si mette, si legge e si toglie", async ({ 
 	await fakePush(page, "denied", account.id);
 	const { id } = await seed(page, account);
 	await open(page, `/viaggi/${id}/promemoria`);
-	await expect(page.getByRole("button", { name: "Avvisami dei regali per l'andata" }), "niente da portare, niente da ricordare").toHaveCount(0);
-	await page.getByRole("button", { name: "Avvisami dei regali per il ritorno" }).filter({ visible: true }).click();
-	const panel = sheet(page, "Avviso dei regali");
+	await expect(page.getByRole("button", { name: "Avvisami di tutti i regali per l'andata" }), "niente da portare, niente da ricordare").toHaveCount(0);
+	await page.getByRole("button", { name: "Avvisami di tutti i regali per il ritorno" }).filter({ visible: true }).click();
+	const panel = sheet(page, "Avviso per tutti i regali");
 	await expect(panel.getByRole("button", { name: "Salva avviso" })).toBeDisabled();
 	await panel.getByText("Data", { exact: true }).locator("..").getByRole("button").first().click();
 	await panel.getByRole("button", { name: /^Il giorno prima di tornare/ }).click();
+	await panel.getByRole("button", { name: "Avviso Il giorno stesso, alle 09:00" }).click();
+	await expect(page.getByRole("option", { name: "Nessuno" }), "un elenco senza avviso si toglie, non si sceglie").toHaveCount(0);
+	await page.getByRole("option", { name: "2 giorni prima, alle 09:00" }).click();
 	await panel.getByRole("button", { name: "Attiva le notifiche" }).click();
 	await expect(panel.getByText(/^Le hai bloccate per Seichi/), "rifiutate: dice dove riconsentirle").toBeVisible();
 	await panel.getByRole("button", { name: "Salva avviso" }).click();
 	await expect(panel).toHaveCount(0);
-	const set = page.getByRole("button", { name: `Avviso dei regali per il ritorno: ${words(day(-19), { day: "numeric", month: "short" })}, 09:00` }).filter({ visible: true });
+	const set = page.getByRole("button", { name: `Avviso per tutti i regali del ritorno: ${words(day(-17), { day: "numeric", month: "short" })}, 09:00` }).filter({ visible: true });
 	await expect(set).toBeVisible();
-	expect(await account.rest("GET", "trip_gift_alerts?select=leg,due_date,due_time")).toEqual([{ leg: "ritorno", due_date: day(-19), due_time: null }]);
+	expect(await account.rest("GET", "trip_gift_alerts?select=leg,due_date,due_time,alert")).toEqual([{ leg: "ritorno", due_date: day(-19), due_time: null, alert: "2d" }]);
 
 	await set.click();
 	await panel.getByRole("button", { name: "Togli l'avviso" }).click();
@@ -104,8 +108,30 @@ test("l'avviso di un elenco di regali si mette, si legge e si toglie", async ({ 
 	await page.waitForTimeout(450);
 	await panel.getByRole("button", { name: "Togli l'avviso" }).click();
 	await expect(panel).toHaveCount(0);
-	await expect(page.getByRole("button", { name: "Avvisami dei regali per il ritorno" }).filter({ visible: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Avvisami di tutti i regali per il ritorno" }).filter({ visible: true })).toBeVisible();
 	expect(await account.rest("GET", "trip_gift_alerts?select=leg")).toEqual([]);
+});
+
+test("in un pannello basso il calendario si vede intero", async ({ page, account }) => {
+	await page.setViewportSize({ width: 393, height: 852 });
+	const { id } = await seed(page, account);
+	await open(page, `/viaggi/${id}/promemoria`);
+	await page.getByRole("button", { name: "Avvisami di tutti i regali per il ritorno" }).filter({ visible: true }).click();
+	const panel = sheet(page, "Avviso per tutti i regali");
+	const low = (await panel.boundingBox())!.height;
+	const field = panel.getByText("Data", { exact: true }).locator("..").getByRole("button").first();
+	await field.click();
+	// L'ultimo giorno del mese, il titolo e il campo: tutto insieme, senza scorrere.
+	const last = panel.getByRole("button", { name: /^(28|29|30|31)( |$)/ }).last();
+	for (const seen of [last, field, panel.getByRole("heading", { name: "Avviso per tutti i regali" })]) await expect(seen).toBeInViewport({ ratio: 1 });
+	const tall = (await panel.boundingBox())!.height;
+	for (let i = 0; i < 3; i++) {
+		await panel.getByRole("button", { name: "Mese successivo" }).click();
+		await expect(last, "ogni mese ci sta").toBeInViewport({ ratio: 1 });
+		expect((await panel.boundingBox())!.height, "le frecce restano sotto il dito").toBe(tall);
+	}
+	await field.click();
+	await expect.poll(async () => (await panel.boundingBox())!.height, "chiuso, il pannello torna com'era").toBe(low);
 });
 
 test("un momento già passato si dice, e la riga non promette niente", async ({ page, account }) => {

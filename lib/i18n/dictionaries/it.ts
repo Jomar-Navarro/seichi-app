@@ -1409,21 +1409,28 @@ export const it = {
 			},
 			/** Un giorno del calendario, per chi ascolta. */
 			inTrip: "{date}, in viaggio",
-			/** Quando arriva: «venerdì 14 gennaio alle 18:30». */
-			arrives: "Arriva {day} alle {time}.",
-			arrivesThere: "Arriva {day} alle {time}, ora di {place}.",
-			arrivesGifts: "Arriva {day} alle {time}, se ti manca ancora qualcosa.",
-			arrivesGiftsThere: "Arriva {day} alle {time}, ora di {place}, se ti manca ancora qualcosa.",
+			/** Quando arriva: «venerdì 14 gennaio alle 18:30». Il soggetto si scrive: «Arriva domenica» sembrava un pacco. */
+			arrives: "Riceverai un avviso {day} alle {time}.",
+			arrivesThere: "Riceverai un avviso {day} alle {time}, ora di {place}.",
+			/** I regali li fa chi legge: «se ti manca qualcosa» sembrava dirne di ricevuti. */
+			arrivesGifts: {
+				andata: "Riceverai un avviso {day} alle {time}, se non hai ancora preso tutti i regali da portare.",
+				ritorno: "Riceverai un avviso {day} alle {time}, se non hai ancora preso tutti i regali da riportare.",
+			},
+			arrivesGiftsThere: {
+				andata: "Riceverai un avviso {day} alle {time}, ora di {place}, se non hai ancora preso tutti i regali da portare.",
+				ritorno: "Riceverai un avviso {day} alle {time}, ora di {place}, se non hai ancora preso tutti i regali da riportare.",
+			},
 			alertPast: "Questo momento è già passato: l'avviso non arriverà.",
 			/** «Qui»: su un altro dispositivo possono essere accese. */
 			pushOff: "Su questo dispositivo le notifiche sono spente: qui l'avviso resta nella campanella.",
 			turnOnPush: "Attiva le notifiche",
 			withAlert: "con avviso",
 			/** L'avviso di un elenco di regali. */
-			giftAlert: "Avviso dei regali",
-			alertMe: "Avvisami",
-			alertMeLabel: { andata: "Avvisami dei regali per l'andata", ritorno: "Avvisami dei regali per il ritorno" },
-			alertSetLabel: { andata: "Avviso dei regali per l'andata: {when}", ritorno: "Avviso dei regali per il ritorno: {when}" },
+			giftAlert: "Avviso per tutti i regali",
+			alertMe: "Avvisami di tutti",
+			alertMeLabel: { andata: "Avvisami di tutti i regali per l'andata", ritorno: "Avvisami di tutti i regali per il ritorno" },
+			alertSetLabel: { andata: "Avviso per tutti i regali dell'andata: {when}", ritorno: "Avviso per tutti i regali del ritorno: {when}" },
 			saveAlert: "Salva avviso",
 			removeAlert: "Togli l'avviso",
 			alertSaved: "Avviso salvato.",
@@ -3026,8 +3033,8 @@ export const it = {
 			giftFor: "{title} per {person}",
 			dayAt: "{day} alle {time}",
 			giftsMore: "{titles} e altri {n}",
-			giftsToTake: { one: "Ti manca {n} regalo da portare", other: "Ti mancano {n} regali da portare" },
-			giftsToBringBack: { one: "Ti manca {n} regalo da riportare", other: "Ti mancano {n} regali da riportare" },
+			giftsToTake: { one: "Hai ancora {n} regalo da portare", other: "Hai ancora {n} regali da portare" },
+			giftsToBringBack: { one: "Hai ancora {n} regalo da riportare", other: "Hai ancora {n} regali da riportare" },
 		},
 	},
 

@@ -1,3 +1,4 @@
+import { layoutRect } from "@/lib/app-zoom";
 import { EASE_OUT, prefersReducedMotion } from "@/lib/motion";
 import { RECEDE, recedeTransform, sheetProgress, untransformedTop } from "@/lib/sheet-gesture";
 import { FRAME_SECONDS, springAt, springFrames, type Spring } from "@/lib/spring";
@@ -25,6 +26,8 @@ const PRECISION = 0.5;
 
 const FADE_IN_MS = 200;
 const FADE_OUT_MS = 130;
+/** Come una tendina che si apre (`menu-motion.ts`): il foglio le fa posto insieme. */
+const ROOM_MS = 240;
 
 /** Dove stanno i pannelli, e le loro copie che escono (`(main)/layout.tsx`). */
 export const SHEET_LAYER_ATTR = "data-sheet-layer";
@@ -125,6 +128,37 @@ export function playSheet(
 	];
 	if (drivesPage) animations.push(...pageFollow(progress, duration));
 	return { spring, animations };
+}
+
+/**
+ * Fa posto, nel foglio che lo contiene, a un pezzo che gli galleggia sopra: `height` da sotto `anchor`
+ * (#394). Un calendario non occupa spazio, e in un foglio con un campo solo se ne vedeva una riga.
+ * Il tetto resta quello del foglio: oltre, si scorre. Restituisce chi rimette tutto com'era, o `null`
+ * se di posto ce n'è già.
+ *
+ * Il foglio cambia misura in un colpo e ci arriva scivolando (`movimento.md` 7): un'animazione che si
+ * somma alla molla dell'apertura, senza toccarla. Col movimento ridotto, di colpo.
+ */
+export function roomInSheet(anchor: HTMLElement, height: number): (() => void) | null {
+	const scroll = anchor.closest<HTMLElement>("[data-sheet-scroll]");
+	const carrier = anchor.closest<HTMLElement>("[data-sheet-carrier]");
+	if (!scroll || !carrier) return null;
+	const needed = Math.ceil(layoutRect(anchor).bottom - layoutRect(scroll).top + scroll.scrollTop + height);
+	if (needed <= scroll.clientHeight) return null;
+
+	const resize = (next: string) => {
+		const before = carrier.offsetTop;
+		scroll.style.height = next;
+		const moved = before - carrier.offsetTop;
+		if (moved === 0 || prefersReducedMotion()) return;
+		carrier.animate(
+			{ transform: [`translateY(${moved}px)`, "translateY(0px)"] },
+			{ duration: ROOM_MS, easing: EASE_OUT, composite: "add" },
+		);
+	};
+	resize(`${needed}px`);
+	// Dopo il commit: i campi che la scelta ha fatto comparire contano nella misura d'arrivo.
+	return () => queueMicrotask(() => scroll.isConnected && resize(""));
 }
 
 /* ------------------------------------------------------------------------ */

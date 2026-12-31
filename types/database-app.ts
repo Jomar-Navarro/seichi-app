@@ -93,10 +93,10 @@ type TripTasksTable = Override<
 	{ Row: Override<Tables["trip_tasks"]["Row"], { kind: "ricordare" | "regalo"; leg: "andata" | "ritorno" | null; alert: TripAlert | null }> }
 >;
 
-/** `trip_gift_alerts_leg_check` (#394). */
+/** `trip_gift_alerts_leg_check` e `trip_gift_alerts_alert_check` (#394). */
 type TripGiftAlertsTable = Override<
 	Tables["trip_gift_alerts"],
-	{ Row: Override<Tables["trip_gift_alerts"]["Row"], { leg: "andata" | "ritorno" }> }
+	{ Row: Override<Tables["trip_gift_alerts"]["Row"], { leg: "andata" | "ritorno"; alert: TripAlert }> }
 >;
 
 /** `trip_stops_arrival_mode_check`, con NULL: il mezzo non detto (#326). */

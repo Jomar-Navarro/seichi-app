@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useI18n } from "@/components/features/I18nProvider";
 import { fill, formatDate, weekdayInitials } from "@/lib/i18n/format";
 import { scrollBehavior } from "@/lib/motion";
 import MenuSurface from "./MenuSurface";
+import { roomInSheet } from "./sheet-motion";
 import { useDismissLayer } from "./useDialog";
 
 /**
@@ -36,6 +37,11 @@ function firstWeekdayMondayFirst(year: number, month: number) {
 	const day = new Date(year, month, 1).getDay();
 	return day === 0 ? 6 : day - 1;
 }
+
+/** Fra il campo e il calendario (`mt-2`), una settimana (`h-11` e il suo spazio), e il respiro sotto. */
+const GAP = 8;
+const WEEK = 46;
+const BELOW = 20;
 
 interface DatePickerProps {
 	/** Data selezionata, in formato ISO "YYYY-MM-DD" — vuota se non scelta. */
@@ -113,6 +119,10 @@ export default function DatePicker({
 	const firstDay = value !== "" && min !== undefined && value < min ? min : value || openAt;
 	const firstView = () => (firstDay ? new Date(`${firstDay}T12:00:00`) : new Date());
 	const [viewDate, setViewDate] = useState(firstView);
+	const year = viewDate.getFullYear();
+	const month = viewDate.getMonth();
+	const totalDays = daysInMonth(year, month);
+	const firstWeekday = firstWeekdayMondayFirst(year, month);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
 
@@ -123,16 +133,22 @@ export default function DatePicker({
 		triggerRef.current?.focus();
 	});
 
+	// In un foglio basso il calendario si apre su uno spazio che non c'è: il foglio glielo fa (#394).
+	useLayoutEffect(() => {
+		if (!open || !triggerRef.current || !panelRef.current) return;
+		// Il posto è per sei settimane, o cambiando mese il foglio si muoverebbe sotto il dito.
+		const weeks = Math.ceil((firstWeekday + totalDays) / 7);
+		return roomInSheet(triggerRef.current, GAP + panelRef.current.offsetHeight + (6 - weeks) * WEEK + BELOW) ?? undefined;
+		// Si misura all'apertura; dopo, il posto basta per ogni mese.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [open]);
+
 	// Il calendario si apre sotto il campo, e in un pannello le ultime settimane
 	// finivano oltre il bordo, senza un segno che si potesse scorrere.
 	useEffect(() => {
 		if (open) panelRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
 	}, [open]);
 
-	const year = viewDate.getFullYear();
-	const month = viewDate.getMonth();
-	const totalDays = daysInMonth(year, month);
-	const firstWeekday = firstWeekdayMondayFirst(year, month);
 	const today = new Date();
 	const weekdays = weekdayInitials(locale);
 
