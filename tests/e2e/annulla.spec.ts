@@ -23,7 +23,8 @@ import { insertMovements, seedBasic } from "./support/seed";
  *   c6 · in `AttachmentPicker` togliere `confirmQueued` da `uploadPending`: cade la
  *        foto tolta prima di salvare;
  *   c7 · in `useSignOut` togliere `settle()`: cade l'uscita;
- *   c8 · barra a `bottom-4`: cade «sopra la barra di navigazione».
+ *   c8 · barra a `bottom-4`: cade «sopra la barra di navigazione». Da sola: copre
+ *        «Salva» e «Home», e nasconderebbe l'esito di c2 e c6.
  */
 const PNG_1X1 = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -110,8 +111,9 @@ test("cambiare pagina conferma, e la lista ricordata di Movimenti non la mostra"
 	await unshielded(page);
 	await page.getByRole("link", { name: "Home" }).filter({ visible: true }).first().click();
 	await expect(page).toHaveURL(/\/$|\/\?/);
-	await expect(undo(page)).toHaveCount(0);
-	await expect.poll(() => ids(account, "transactions"), { timeout: 3_000 }).not.toContain(tx.id);
+	// ⚠️ Meno di `UNDO_MS`: con l'attesa di norma basterebbe la scadenza, e lo scenario sarebbe verde a vuoto.
+	await expect(undo(page)).toHaveCount(0, { timeout: 1_500 });
+	await expect.poll(() => ids(account, "transactions"), { timeout: 1_500 }).not.toContain(tx.id);
 	await page.getByRole("link", { name: "Movimenti" }).filter({ visible: true }).first().click();
 	await expect(page.getByRole("button", { name: /Alimentari/ }).first()).toBeVisible();
 	await expect(page.getByRole("button", { name: /Ristoranti/ })).toHaveCount(0);
