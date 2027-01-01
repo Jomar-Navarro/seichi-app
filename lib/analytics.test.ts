@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
 	ANALYTICS_PERIODS,
 	analyticsReadWindow,
+	categorieAConfronto,
+	comparisonStart,
 	flowSummary,
 	heatLevel,
 	spesePerCategoria,
@@ -269,8 +271,54 @@ describe("spesePerCategoria", () => {
 		expect(result[1]).toMatchObject({ category_id: null, name: null, total: 35 });
 	});
 
+	it("la differenza col tratto prima, per categoria e al centesimo (#168)", () => {
+		const now = [spesa("a", 100.1), spesa("a", 200.2), spesa("nuova", 84), spesa(null, 10), spesa("pari", 7)];
+		const before = [spesa("a", 300.3), spesa(null, 28.5), spesa("sparita", 40), spesa("pari", 7)];
+		const result = spesePerCategoria(now, before);
+		const of = (id: string | null) => result.find((c) => c.category_id === id)?.difference;
+		// 100,10 + 200,20 − 300,30 non fa zero, e «+ € 0,00» direbbe che è cresciuta.
+		expect(Object.is(of("a"), 0)).toBe(true);
+		expect([of("nuova"), of(null), of("pari")]).toEqual([84, -18.5, 0]);
+		expect(result.map((c) => c.category_id), "chi non ha spese adesso non ha una riga").not.toContain("sparita");
+	});
+
+	it("senza un prima non c'è una differenza; con un prima vuoto è tutta la spesa", () => {
+		expect(spesePerCategoria([spesa("a", 5)])[0].difference).toBeNull();
+		expect(spesePerCategoria([spesa("a", 5)], [])[0].difference).toBe(5);
+	});
+
 	it("una categoria sola non ha una parte da disegnare", () => {
 		expect(spesePerCategoria([spesa("a", 2.2)])[0].share).toBeNull();
 		expect(spesePerCategoria([])).toEqual([]);
+	});
+});
+
+describe("categorieAConfronto — lo stesso tratto del flusso (#168)", () => {
+	const spesa = (date: string, amount: number) => ({
+		...row(date, "spesa", amount),
+		category_id: "a",
+		categories: { name: "Alimentari", icon: "Car" },
+	});
+	const rows = [spesa("2026-10-10", 100), spesa("2026-10-24", 10), spesa("2026-10-25", 1), spesa("2026-11-03", 500)];
+	const compare = (flow: AnalyticsRow[]) =>
+		categorieAConfronto("mese", rows, flowSummary("mese", flow, NOW).compared, NOW)[0];
+
+	it("a parità di giorni: la spesa del 25 ottobre non c'è ancora", () => {
+		expect(compare(rows)).toMatchObject({ total: 500, difference: 390 });
+	});
+
+	it("con uno stipendio già registrato al 27, arriva al 27 come il vetro", () => {
+		expect(compare([...rows, row("2026-11-27", "entrata", 1500)]).difference).toBe(389);
+	});
+
+	it("su «tutto» non c'è un prima, e contano tutte le righe", () => {
+		const { compared } = flowSummary("tutto", rows, NOW);
+		expect(categorieAConfronto("tutto", rows, compared, NOW)[0]).toMatchObject({ total: 611, difference: null });
+	});
+
+	it("la lettura comincia dove comincia il confronto, in ogni periodo", () => {
+		for (const period of ANALYTICS_PERIODS) {
+			expect(comparisonStart(period, NOW)).toEqual(flowSummary(period, rows, NOW).compared?.from ?? null);
+		}
 	});
 });

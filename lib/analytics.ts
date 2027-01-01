@@ -71,6 +71,12 @@ export interface AnalyticsRow {
 /** I tipi che fanno il flusso: ogni altro è denaro spostato, non entrato né uscito. */
 export const FLOW_TYPES = ["entrata", "spesa", "abbonamento"] as const;
 
+/** Da quando a quando: `from` compreso, `to` escluso. */
+export interface Span {
+	from: Date;
+	to: Date;
+}
+
 /** Un periodo del grafico: dove comincia, e i suoi due totali. */
 export interface TrendPoint {
 	start: Date;
@@ -85,6 +91,8 @@ export interface FlowSummary {
 	 * su «tutto»: prima di tutto non c'è niente con cui confrontarsi.
 	 */
 	difference: number | null;
+	/** Il tratto con cui ci si è confrontati: le categorie usano lo stesso (#168). */
+	compared: Span | null;
 	trend: TrendPoint[];
 	/** Quale punto del grafico contiene `now`: quello che si legge all'apertura. */
 	currentPoint: number;
@@ -135,7 +143,19 @@ function trendSpans(periodo: AnalyticsPeriod, rows: readonly AnalyticsRow[], now
 }
 
 /**
- * Dove finisce il tratto con cui ci si confronta, a partire da `prevStart`.
+ * Dove comincia il tratto con cui ci si confronta: fin lì serve leggere le spese
+ * per il confronto per categoria. `null` su «tutto», che non ha un prima.
+ */
+export function comparisonStart(periodo: AnalyticsPeriod, now: Date): Date | null {
+	const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
+	if (periodo === "settimana") return new Date(y, m, d - 13);
+	if (periodo === "mese") return new Date(y, m - 1, 1);
+	if (periodo === "anno") return new Date(y - 1, 0, 1);
+	return null;
+}
+
+/**
+ * Il tratto con cui ci si confronta.
  *
  * ⚠️ Mese e anno sono IN CORSO, e si confrontano a parità di giorni (#121,
  * deciso con Jomar il 2026-10-01). Il 2 del mese, con l'affitto già uscito e lo
@@ -148,17 +168,15 @@ function trendSpans(periodo: AnalyticsPeriod, rows: readonly AnalyticsRow[], now
  * fatto su un altro numero. Attenua anche l'orologio del server in UTC: un
  * movimento registrato «oggi» porta il proprio giorno.
  */
-function comparisonSpan(periodo: AnalyticsPeriod, current: readonly AnalyticsRow[], now: Date): { from: Date; to: Date } | null {
+function comparisonSpan(periodo: AnalyticsPeriod, current: readonly AnalyticsRow[], now: Date): Span | null {
 	const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
-	if (periodo === "tutto") return null;
-	if (periodo === "settimana") return { from: new Date(y, m, d - 13), to: new Date(y, m, d - 6) };
+	const from = comparisonStart(periodo, now);
+	if (!from) return null;
+	if (periodo === "settimana") return { from, to: new Date(y, m, d - 6) };
 
 	const last = new Date(current.reduce((max, r) => Math.max(max, dbInstant(r.date)), new Date(y, m, d).getTime()));
-	if (periodo === "mese") {
-		const from = new Date(y, m - 1, 1);
-		return { from, to: endOfDayInMonth(from.getFullYear(), from.getMonth(), last.getDate()) };
-	}
-	return { from: new Date(y - 1, 0, 1), to: endOfDayInMonth(y - 1, last.getMonth(), last.getDate()) };
+	if (periodo === "mese") return { from, to: endOfDayInMonth(from.getFullYear(), from.getMonth(), last.getDate()) };
+	return { from, to: endOfDayInMonth(y - 1, last.getMonth(), last.getDate()) };
 }
 
 /**
@@ -183,6 +201,7 @@ export function flowSummary(periodo: AnalyticsPeriod, rows: readonly AnalyticsRo
 	return {
 		totals,
 		difference: previous === null ? null : alCentesimo(totals.flusso - previous),
+		compared,
 		trend: spans.map(({ start, end }) => {
 			const { entrate, uscite } = totaliDaRighe(between(rows, start, end));
 			return { start, entrate, uscite };
@@ -285,6 +304,11 @@ export interface CategorySpending {
 	icon: string | null;
 	total: number;
 	share: Share;
+	/**
+	 * Quanto in più o in meno del tratto prima, in denaro come il flusso (D25).
+	 * `null` = non c'è un prima con cui confrontarsi.
+	 */
+	difference: number | null;
 }
 
 /**
@@ -295,9 +319,18 @@ export interface CategorySpending {
  *
  * Per CATEGORIA, non per nome: con una categoria chiamata davvero «Senza
  * categoria» le due voci si fondevano.
+ *
+ * ⚠️ Una categoria in cui questo periodo non si è speso non ha una riga, anche se
+ * prima ne aveva: l'elenco dice dove vanno le spese di ADESSO. Le differenze
+ * quindi non sommano quella del totale, e la pagina non lo afferma.
+ *
+ * @param before le spese del tratto prima (`FlowSummary.compared`), o `null`.
  */
-export function spesePerCategoria(rows: readonly SpendingRow[]): CategorySpending[] {
-	const byCategory = new Map<string | null, Omit<CategorySpending, "share" | "category_id">>();
+export function spesePerCategoria(
+	rows: readonly SpendingRow[],
+	before: readonly SpendingRow[] | null = null,
+): CategorySpending[] {
+	const byCategory = new Map<string | null, Omit<CategorySpending, "share" | "category_id" | "difference">>();
 	for (const row of rows) {
 		const found = byCategory.get(row.category_id) ?? {
 			name: row.categories?.name ?? null,
@@ -308,7 +341,34 @@ export function spesePerCategoria(rows: readonly SpendingRow[]): CategorySpendin
 		byCategory.set(row.category_id, found);
 	}
 
-	const categories = [...byCategory].map(([category_id, c]) => ({ category_id, ...c, total: alCentesimo(c.total) }));
+	const previous = new Map<string | null, number>();
+	for (const row of before ?? []) previous.set(row.category_id, (previous.get(row.category_id) ?? 0) + row.amount);
+
+	const categories = [...byCategory].map(([category_id, c]) => ({
+		category_id,
+		...c,
+		total: alCentesimo(c.total),
+		difference: before && alCentesimo(c.total - (previous.get(category_id) ?? 0)),
+	}));
 	const share = partiDi(categories.map((c) => c.total));
 	return categories.map((c) => ({ ...c, share: share(c.total) })).sort((a, b) => b.total - a.total);
+}
+
+/**
+ * Le categorie di un periodo col loro confronto (#168), dalle righe lette da
+ * `comparisonStart()` in poi.
+ *
+ * ⚠️ Il tratto prima è quello del FLUSSO (`FlowSummary.compared`), non uno
+ * ricalcolato sulle sole spese: con lo stipendio già registrato al 27 il vetro si
+ * confronta fino al 27, e due confronti nella stessa pagina direbbero «lo stesso
+ * periodo» di due periodi diversi.
+ */
+export function categorieAConfronto<T extends SpendingRow & { date: string }>(
+	periodo: AnalyticsPeriod,
+	rows: readonly T[],
+	compared: Span | null,
+	now: Date,
+): CategorySpending[] {
+	const { from, to } = periodWindow(TRANSACTION_PERIOD_OF[periodo], now);
+	return spesePerCategoria(between(rows, from, to), compared && between(rows, compared.from, compared.to));
 }
