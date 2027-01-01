@@ -301,11 +301,11 @@ grandi a piacere purché facciano € 8.950,00.
 
 ## 7. Cosa resta fuori
 
-- **Il calendario delle spese e il confronto per categoria** (#168): una funzione
-  nuova, con un mockup suo. Con la A di «Spese per categoria» il confronto ha
-  già un posto: a destra, sulla linea della percentuale.
-- **Toccare una categoria** per aprirne i movimenti: arriva meglio insieme alla
-  #168.
+- **Il calendario delle spese e il confronto per categoria** (#168): hanno un mockup
+  loro, «Seichi · Analisi, calendario delle spese (#168)». Le scelte stanno in
+  `docs/storia/issue-168-calendario-spese.md` e nella D33 della v2.
+- **Toccare una categoria** per aprirne i movimenti: Movimenti non ha un filtro per
+  categoria nell'indirizzo.
 - **Il report stampabile**. Usa gli stessi grafici: se qui cambiano forma, la
   pagina stampata va guardata di nuovo.
 - **Periodi a scelta** (ottobre, il 2025).
