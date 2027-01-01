@@ -2402,6 +2402,20 @@ export const it = {
 		/** Sotto le prime cinque, finché non si apre il resto: come i budget in Movimenti. */
 		showAllCategories: "Mostra tutte le categorie",
 		/**
+		 * Sotto il titolo delle categorie (#168): che cos'è la cifra a destra di ogni
+		 * riga. Le finestre sono quelle di `compareTo`, le stesse del flusso.
+		 */
+		categoryCompare: "In più o in meno {compare}",
+		/** Al posto di «€ 0,00», che accanto a un importo sembrerebbe una spesa. */
+		categorySame: "Come prima",
+		/** Il calendario del mese (#168): le sole spese, come le categorie. */
+		dailySpending: "Spese giorno per giorno",
+		/** Un giorno letto da uno screen reader: «Martedì 24 novembre: € 61,30». */
+		dayLabel: "{day}: {amount}",
+		/** La legenda dell'intensità: «Meno ▢▢▢▢ Più». */
+		heatLess: "Meno",
+		heatMore: "Più",
+		/**
 		 * ⚠️ L'etichetta al centro del donut: **"Spese", non "Uscite"**.
 		 *
 		 * Il donut somma le sole transazioni `spesa`, mentre in quest'app
