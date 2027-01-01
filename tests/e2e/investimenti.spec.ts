@@ -170,8 +170,8 @@ test("una posizione sola, e il tocco su un acquisto apre il movimento", async ({
 	const dialog = page.getByRole("dialog", { name: "Modifica movimento" });
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole("button", { name: /^Elimina/ }).click();
-	await dialog.getByRole("button", { name: /^Elimina/ }).click();
 	await expect(dialog).toHaveCount(0);
+	await page.getByRole("group", { name: "Movimento eliminato" }).getByRole("button", { name: "Chiudi" }).click();
 	await expect(rows, "l'elenco si aggiorna").toHaveCount(1);
 	await expect(page.getByRole("region", { name: "Capitale versato" }), "e il capitale con lui").toContainText(/€.200,00/);
 });

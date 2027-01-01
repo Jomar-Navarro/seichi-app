@@ -26,7 +26,7 @@ import { seedBasic } from "./support/seed";
  *   c4 · non restituire il fuoco allo smontaggio: tutti e tre cadono sul loro
  *        «il fuoco torna» (al +, alla miniatura, alla matita).
  *   c5 · `useArmed()` sempre vera: il test dei fogli cade sul primo tocco;
- *   c6 · `ARM_MS` a zero: il test di Esc cade sulla ricevuta, sparita al doppio tocco.
+ *   c6 · `ARM_MS` a zero: la conferma prende il tocco che l'ha aperta.
  * Le prime quattro provate il 2026-11-19: ognuna cade dove dichiarato, e c1-c3 in nessun altro
  * test.
  */
@@ -109,11 +109,6 @@ test("Esc chiude solo lo strato in cima: tendina, poi visore, poi wizard", async
 	// Il visore di una ricevuta in coda: un dialog annidato, col suo nome.
 	await wizard.locator('input[type="file"]').setInputFiles({ name: "scontrino.png", mimeType: "image/png", buffer: PNG_1X1 });
 	const thumb = wizard.getByRole("button", { name: "Apri a schermo intero" });
-	// La X e la sua conferma sono lo stesso bottone: un doppio tocco non toglie la ricevuta.
-	const discard = wizard.getByRole("button", { name: "Rimuovi" });
-	await discard.dblclick();
-	await expect(discard).toHaveText("Conferma");
-	await expect(thumb).toBeVisible();
 	await thumb.click();
 	const viewer = page.getByRole("dialog", { name: "Ricevuta" });
 	await expect(viewer).toBeVisible();
@@ -126,21 +121,14 @@ test("Esc chiude solo lo strato in cima: tendina, poi visore, poi wizard", async
 	await expect(wizard).toBeVisible();
 	await expect(thumb).toBeFocused();
 
-	// Due tocchi separati invece la tolgono.
-	await discard.click();
-	await expect(discard).toHaveText("Conferma");
-	await page.waitForTimeout(500);
-	await discard.click();
-	await expect(thumb).toHaveCount(0);
-
 	// Ora in cima c'è il wizard.
 	await page.keyboard.press("Escape");
 	await expect(wizard).toHaveCount(0);
 	await historyClean(page);
 });
 
-test("i fogli e le conferme sono dialog col nome del titolo, ed Esc annulla senza eliminare", async ({ page, account }) => {
-	const s = await seedBasic(account);
+test("i fogli e le conferme sono dialog col nome del titolo, ed Esc annulla senza confermare", async ({ page, account }) => {
+	await seedBasic(account);
 	await login(page, account);
 	await open(page, "/impostazioni/categorie");
 
@@ -158,30 +146,32 @@ test("i fogli e le conferme sono dialog col nome del titolo, ed Esc annulla senz
 	await expect(edit).toBeFocused();
 	await historyClean(page);
 
-	// La conferma di eliminazione. Appena comparsa, il tocco che l'ha aperta arrivato doppio si
-	// ferma sul pannello: né elimina né chiude (#319). Tutto nella pagina, o i tempi non contano.
-	const remove = row.getByRole("button", { name: "Elimina" });
-	const hits = await remove.evaluate(async (button: HTMLElement) => {
+	// Una conferma. Appena comparsa, il tocco che l'ha aperta arrivato doppio si ferma sul
+	// pannello: né conferma né chiude (#319). Tutto nella pagina, o i tempi non contano.
+	// (Le categorie non ne hanno più una: si eliminano con «Annulla», #164.)
+	await open(page, "/impostazioni");
+	const command = page.getByRole("button", { name: "Esci dagli altri dispositivi" }).filter({ visible: true }).first();
+	const hits = await command.evaluate(async (button: HTMLElement) => {
+		button.focus();
 		button.click();
 		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 		const dialog = document.querySelector('[role="dialog"]')!;
-		const red = [...dialog.querySelectorAll("button")].at(-1)!;
+		const last = [...dialog.querySelectorAll("button")].at(-1)!;
 		const under = () => {
-			const r = red.getBoundingClientRect();
+			const r = last.getBoundingClientRect();
 			const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-			return red.contains(el) ? "elimina" : dialog.contains(el) ? "pannello" : "fuori";
+			return last.contains(el) ? "conferma" : dialog.contains(el) ? "pannello" : "fuori";
 		};
 		const first = under();
 		await new Promise((r) => setTimeout(r, 600));
 		return [first, under()];
 	});
-	expect(hits).toEqual(["pannello", "elimina"]);
-	// E Esc è «Annulla», non «Elimina».
-	const confirm = page.getByRole("dialog", { name: "Elimina categoria" });
+	expect(hits).toEqual(["pannello", "conferma"]);
+	// E Esc è «Annulla».
+	const confirm = page.getByRole("dialog", { name: "Esci dagli altri dispositivi" });
 	await expect(confirm).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(confirm).toHaveCount(0);
-
-	const left = await account.rest<{ id: string }[]>("GET", `categories?id=eq.${s.cat("Ristoranti")}&select=id`);
-	expect(left).toHaveLength(1);
+	await expect(command, "il fuoco torna al comando").toBeFocused();
+	await expect(page.getByText("Fatto", { exact: false }).filter({ visible: true }), "niente è stato confermato").toHaveCount(0);
 });

@@ -68,8 +68,8 @@ test("il tocco su un obiettivo apre la sua pagina, con i soli suoi versamenti", 
 	const dialog = page.getByRole("dialog", { name: "Modifica movimento" });
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole("button", { name: /^Elimina/ }).click();
-	await dialog.getByRole("button", { name: /^Elimina/ }).click();
 	await expect(dialog).toHaveCount(0);
+	await page.getByRole("group", { name: "Movimento eliminato" }).getByRole("button", { name: "Chiudi" }).click();
 	await expect(rows, "la lista dei versamenti si aggiorna").toHaveCount(1);
 	await expect(glass, "e il vetro con lei").toContainText("25% di");
 	await expect(glass).toContainText("mancano € 750");
