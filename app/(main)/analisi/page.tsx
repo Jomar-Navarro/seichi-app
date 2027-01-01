@@ -7,6 +7,7 @@ import AnalyticsSkeleton, { AccountChipSkeleton } from "@/components/features/An
 import FixedOutflowsLink from "@/components/features/FixedOutflowsLink";
 import FlowColumns from "@/components/features/FlowColumns";
 import SpendingByCategory from "@/components/features/SpendingByCategory";
+import SpendingCalendar from "@/components/features/SpendingCalendar";
 import ViewedAccount from "@/components/features/ViewedAccount";
 import LoadError from "@/components/UI/LoadError";
 import SectionTitle from "@/components/UI/SectionTitle";
@@ -134,6 +135,7 @@ async function AnalyticsContent({ period, accountId, accounts }: ContentProps) {
 	if ("error" in analytics) return <LoadError variant="group" message={t.analytics.loadError} />;
 
 	const unit = t.analytics.trendUnit[period];
+	const calendar = analytics.totals.spese > 0 ? analytics.calendar : null;
 
 	return (
 		/*
@@ -171,7 +173,14 @@ async function AnalyticsContent({ period, accountId, accounts }: ContentProps) {
 			</div>
 			<div className="mt-8 xl:mt-0 xl:w-100 xl:shrink-0">
 				<SpendingByCategory categories={analytics.categories} period={period} />
-				<FixedOutflowsLink accountFiltered={accountId !== null} className="mt-5" />
+				{/* Quando si è speso, dopo dove (#168). Senza spese lo dice già la frase qui
+				    sopra, e un mese di caselle vuote la ripeterebbe. */}
+				{calendar && (
+					<div className="mt-8">
+						<SpendingCalendar days={calendar.days} today={calendar.today} />
+					</div>
+				)}
+				<FixedOutflowsLink accountFiltered={accountId !== null} className={calendar ? "mt-8" : "mt-5"} />
 			</div>
 		</div>
 	);
