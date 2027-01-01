@@ -136,11 +136,11 @@ export async function updateCategory(
 	return { success: true };
 }
 
-export async function deleteCategory(id: string) {
-	// `locale` serve al plurale del messaggio di blocco qui sotto.
-	const { supabase, user, t, locale } = await requireUser();
-	if (!user) return { error: t.errors.notAuthenticated };
-
+/** Perché questa categoria non si può eliminare, o `null`. */
+async function categoryBlock(
+	{ supabase, user, t, locale }: Pick<Awaited<ReturnType<typeof requireUser>>, "supabase" | "t" | "locale"> & { user: { id: string } },
+	id: string,
+): Promise<{ error: string; blocked?: true } | null> {
 	// Blocca l'eliminazione se ci sono movimenti collegati (nessuna perdita accidentale)
 	const { count, error: countError } = await supabase
 		.from("transactions")
@@ -179,6 +179,26 @@ export async function deleteCategory(id: string) {
 			blocked: true as const,
 		};
 	}
+	return null;
+}
+
+/**
+ * Se una categoria si può eliminare, PRIMA di farla sparire (#164). Senza, si
+ * leggerebbe «Categoria eliminata» e cinque secondi dopo che ha tre movimenti.
+ * `deleteCategory` ricontrolla: nel frattempo può esserne arrivato uno.
+ */
+export async function checkCategoryDeletion(id: string): Promise<{ error?: string; blocked?: true }> {
+	const { supabase, user, t, locale } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+	return (await categoryBlock({ supabase, user, t, locale }, id)) ?? {};
+}
+
+export async function deleteCategory(id: string): Promise<{ error?: string; blocked?: true; success?: true }> {
+	const { supabase, user, t, locale } = await requireUser();
+	if (!user) return { error: t.errors.notAuthenticated };
+
+	const block = await categoryBlock({ supabase, user, t, locale }, id);
+	if (block) return block;
 
 	const { error } = await supabase
 		.from("categories")
