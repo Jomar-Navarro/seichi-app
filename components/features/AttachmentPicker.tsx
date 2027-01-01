@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import type { MouseEvent, ReactNode, RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import Image from "next/image";
 import { Paperclip, X } from "lucide-react";
 import DashedBorder from "@/components/UI/DashedBorder";
@@ -11,12 +11,12 @@ import {
 	ATTACHMENT_MIME,
 } from "@/lib/attachments";
 import {
-	deleteAttachment,
 	getAttachments,
 	uploadAttachment,
 } from "@/app/(main)/attachment-actions";
 import { useI18n } from "@/components/features/I18nProvider";
-import { ARM_MS } from "@/components/UI/useArmed";
+import { useDeleteWithUndo } from "./useDeleteWithUndo";
+import { deletions, useVisibleRows } from "@/lib/pending-deletion";
 import { useDialog } from "@/components/UI/useDialog";
 import { fill, plural } from "@/lib/i18n/format";
 import type { Attachment } from "@/types";
@@ -76,6 +76,15 @@ async function downscale(file: File): Promise<File> {
  * nascerà: riprovata dopo una risposta persa, resta una (#366).
  */
 type Pendente = { id: string; file: File; preview: string };
+
+/**
+ * Se la foto che si può ancora riavere (#164) è una di questa coda, la toglie
+ * adesso: salvato o chiuso il form non c'è più una coda in cui rimetterla.
+ */
+function confirmQueued(queue: Pendente[]) {
+	const { bar } = deletions.get();
+	if (bar && !bar.error && queue.some((p) => p.id === bar.id)) deletions.confirm();
+}
 
 /** Ciò che `uploadAttachment` si aspetta. */
 function uploadForm(id: string, transactionId: string, file: File) {
@@ -177,8 +186,10 @@ export default function AttachmentPicker({
 	 * riuscita.
 	 */
 	const [loadError, setLoadError] = useState<string | null>(null);
-	/** L'id in attesa di conferma: il primo tocco arma, il secondo rimuove. */
-	const [confirming, setConfirming] = useState<string | null>(null);
+	const deleteWithUndo = useDeleteWithUndo();
+	// Senza quelle tolte da poco, che si possono ancora riavere (#164).
+	const shownItems = useVisibleRows(items);
+	const shownPending = useVisibleRows(pendenti);
 	const [zoomed, setZoomed] = useState<{ url: string } | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	/**
@@ -268,6 +279,7 @@ export default function AttachmentPicker({
 	useEffect(() => {
 		const coda = pendentiRef;
 		return () => {
+			confirmQueued(coda.current);
 			for (const p of coda.current) URL.revokeObjectURL(p.preview);
 		};
 	}, []);
@@ -284,6 +296,8 @@ export default function AttachmentPicker({
 		ref,
 		() => ({
 			async uploadPending(movementId: string) {
+				// Una foto appena tolta non si allega: salvare chiude il ripensamento.
+				confirmQueued(pendentiRef.current);
 				const coda = pendentiRef.current;
 				if (coda.length === 0) return null;
 
@@ -389,46 +403,21 @@ export default function AttachmentPicker({
 		}
 	}
 
-	async function remove(id: string) {
-		setError(null);
-		setPending(true);
-		try {
-			const res = await deleteAttachment(id);
-			if (res.error) {
-				setError(res.error);
-				return;
-			}
-			setItems((prev) => prev.filter((a) => a.id !== id));
-			onWrite?.();
-		} catch (e) {
-			// ⚠️ Il `catch` mancava (#120): con il solo `finally` una server action
-			// rifiutata — un errore sul server, non una rete caduta (vedi la lettura
-			// qui sopra) — spariva in silenzio, e la ricevuta restava a schermo come
-			// se il secondo tocco non fosse mai arrivato. Stessa classe di `pick()`.
-			logClientError("[attachments] rimozione:", e);
-			setError(t.attachments.errors.removeFailed);
-		} finally {
-			setPending(false);
-			setConfirming(null);
-		}
-	}
-
 	/** Scarta una foto non ancora caricata: nessun server, solo memoria. */
 	function scarta(id: string) {
-		const p = pendenti.find((x) => x.id === id);
+		const p = pendentiRef.current.find((x) => x.id === id);
 		if (p) URL.revokeObjectURL(p.preview);
-		aggiornaPendenti(pendenti.filter((x) => x.id !== id));
-		setConfirming(null);
+		aggiornaPendenti(pendentiRef.current.filter((x) => x.id !== id));
 	}
 
 	// Caricate + in attesa: per l'utente sono tutte "ricevute di questo movimento",
 	// e distinguerle nel conteggio significherebbe spiegare una differenza che
 	// riguarda noi (esiste già una riga?) e non lui.
-	const totale = items.length + pendenti.length;
+	const totale = shownItems.length + shownPending.length;
 
 	// Dopo tutti gli hook: lo stato — la coda — resta vivo anche da nascosto.
 	if (hidden) {
-		return pendenti.length > 0 && hiddenNote ? (
+		return shownPending.length > 0 && hiddenNote ? (
 			<p className="text-note text-aka-ink">{hiddenNote}</p>
 		) : null;
 	}
@@ -471,17 +460,15 @@ export default function AttachmentPicker({
 						</span>
 					</button>
 
-					{items.map((a) => (
+					{shownItems.map((a) => (
 						<Thumb
 							key={a.id}
-							confirming={confirming === a.id}
+							id={a.id}
 							disabled={pending}
 							// Il visore vuole un url CERTO: `a.url` è nullable (file sparito
 							// dal bucket), e la guardia qui rende il tipo onesto.
 							onOpen={() => a.url && setZoomed({ url: a.url })}
-							onAsk={() => setConfirming(a.id)}
-							onRemove={() => remove(a.id)}
-							onRemoveBlur={() => setConfirming((c) => (c === a.id ? null : c))}
+							onRemove={() => deleteWithUndo("receipt", a.id)}
 						>
 							{a.url ? (
 								<Image src={a.url} alt="" width={88} height={88} className="w-full h-full object-cover" unoptimized />
@@ -499,14 +486,12 @@ export default function AttachmentPicker({
 						per chi guarda sono già «la ricevuta di questo movimento». La
 						differenza (esiste una riga nel database?) riguarda noi.
 					*/}
-					{pendenti.map((p) => (
+					{shownPending.map((p) => (
 						<Thumb
 							key={p.id}
-							confirming={confirming === p.id}
+							id={p.id}
 							onOpen={() => setZoomed({ url: p.preview })}
-							onAsk={() => setConfirming(p.id)}
-							onRemove={() => scarta(p.id)}
-							onRemoveBlur={() => setConfirming((c) => (c === p.id ? null : c))}
+							onRemove={() => deleteWithUndo("receipt", p.id, () => scarta(p.id))}
 						>
 							{/*
 								⚠️ `<img>` e non `next/image`: la sorgente è un `blob:` locale,
@@ -545,49 +530,29 @@ export default function AttachmentPicker({
 /**
  * Una miniatura da 88 con la «×» nell'angolo (30d).
  *
- * ⚠️ Due tocchi per rimuovere, come «Archivia» nei conti: il primo arma la
- * conferma, il secondo rimuove. Una ricevuta cancellata non torna.
+ * Un tocco la toglie, e per qualche secondo si può riavere (`UndoBar`, #164).
  *
  * Il bersaglio della «×» è 44×44 DENTRO la miniatura, nell'angolo, con il
  * disegno da 22: con le miniature da 80 e 10 di spazio la #69 l'aveva lasciato
  * a 24 (un 44 sporgente sarebbe finito sulla miniatura accanto); a 88 ci sta.
  */
 function Thumb({
+	id,
 	children,
-	confirming,
 	disabled,
 	onOpen,
-	onAsk,
 	onRemove,
-	onRemoveBlur,
 }: {
+	id: string;
 	children: ReactNode;
-	confirming: boolean;
 	disabled?: boolean;
 	onOpen: () => void;
-	onAsk: () => void;
 	onRemove: () => void;
-	onRemoveBlur: () => void;
 }) {
 	const { t } = useI18n();
-	const askedAt = useRef(0);
-
-	/**
-	 * ⚠️ La X e «Conferma» sono lo stesso bottone: il secondo di un doppio tocco cancellava la
-	 * ricevuta (`useArmed`). Qui il tocco si ignora: con `pointer-events-none` cadrebbe sulla
-	 * miniatura, e aprirebbe il visore.
-	 */
-	function handleRemove(event: MouseEvent) {
-		if (!confirming) {
-			askedAt.current = event.timeStamp;
-			onAsk();
-		} else if (event.timeStamp - askedAt.current >= ARM_MS) {
-			onRemove();
-		}
-	}
 
 	return (
-		<div className="relative w-22 h-22">
+		<div className="relative w-22 h-22" data-row-key={id}>
 			<button
 				type="button"
 				onClick={onOpen}
@@ -599,21 +564,13 @@ function Thumb({
 			<button
 				type="button"
 				disabled={disabled}
-				onClick={handleRemove}
-				onBlur={onRemoveBlur}
+				onClick={onRemove}
 				aria-label={t.attachments.remove}
 				className="absolute top-0 right-0 min-w-11 h-11 p-1.5 flex items-start justify-end cursor-pointer disabled:opacity-50 group focus-visible:outline-none"
 			>
-				{confirming ? (
-					// `--on-accent` sopra l'accento, mai il bianco (`stili.md`).
-					<span className="h-5.5 px-2 rounded-full flex items-center bg-aka text-on-accent text-caption group-focus-visible:outline-2 group-focus-visible:outline-foreground">
-						{t.common.confirm}
-					</span>
-				) : (
-					<span className="w-5.5 h-5.5 rounded-full flex items-center justify-center bg-cta text-cta-text group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-foreground">
-						<X size={12} strokeWidth={2.5} aria-hidden />
-					</span>
-				)}
+				<span className="w-5.5 h-5.5 rounded-full flex items-center justify-center bg-cta text-cta-text group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-foreground">
+					<X size={12} strokeWidth={2.5} aria-hidden />
+				</span>
 			</button>
 		</div>
 	);
