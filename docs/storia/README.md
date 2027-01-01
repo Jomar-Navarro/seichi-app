@@ -20,7 +20,7 @@ d'intestazione degli altri, e ha la sua riga qui sotto.
 | conti, saldi, trasferimenti, conto ricordato | `fase-20a-conti`, `fase-20b-trasferimenti`, `issue-112-conto-guardato`, `issue-217-conto-durante-scheletro`, `issue-062-conti-swipe`, `issue-175-collaudi-conti`, `fase-30e-conti` |
 | obiettivi | `fase-30h-obiettivi`, `issue-117-ricorrenti-obiettivi`, `issue-121-numeri` |
 | movimenti: lista, form, importi | `issue-009-lista-movimenti`, `issue-148-movimenti`, `issue-150-form-tre-stati`, `issue-122-form-movimento`, `issue-119-importi`, `issue-220-note-lunghe`, `issue-222-ricorrenza-dal-movimento`, `issue-351-annotare-ovunque` (un movimento da un'annotazione), `issue-366-risposta-persa` (la stessa richiesta due volte, qui e in ogni pannello che crea), `fase-30c-movimenti`, `fase-30d-pannello` |
-| home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home`, `fase-30j-analisi` |
+| home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home`, `fase-30j-analisi`, `issue-168-calendario-spese` (quando si spende, e le categorie a confronto) |
 | import ed export | `fase-21-import`, `issue-118-import`, `fase-23-export-report`, `issue-162-archivio` |
 | icone di categorie e obiettivi | `issue-147-icone-libreria` |
 | investimenti | `fase-30i-investimenti`, `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie` |

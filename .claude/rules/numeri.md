@@ -23,6 +23,7 @@ paths:
   - "components/features/Flow*.tsx"
   - "components/features/Analytics*.tsx"
   - "components/features/SpendingByCategory.tsx"
+  - "components/features/SpendingCalendar.tsx"
   - "components/features/FixedOutflowsLink.tsx"
   - "components/features/BudgetGroup.tsx"
   - "components/features/GlobalBudgetSection.tsx"
@@ -38,7 +39,7 @@ paths:
 Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
 `fase-21b-disinvestimento`, `issue-121-numeri`, `issue-119-importi`,
 `fase-17-budget-notifiche`, `fase-24a-disponibile`, `issue-009-lista-movimenti`,
-`fase-30i-investimenti`, `fase-30j-analisi`.
+`fase-30i-investimenti`, `fase-30j-analisi`, `issue-168-calendario-spese`.
 
 ## Che cosa conta un numero
 
@@ -88,6 +89,9 @@ Storia: `docs/storia/fase-20a-conti`, `fase-20b-trasferimenti`,
      passa per lo zero, e lì una percentuale inganna («↑ 188%») o sparisce.
    - Mese e anno si confrontano a parità di giorni, fino all'ultimo giorno con un
      movimento se è oltre oggi (`endOfDayInMonth()`); la settimana è già intera.
+   - Le categorie usano il tratto del flusso (`FlowSummary.compared`), mai uno loro.
+     Perché: con lo stipendio già registrato al 27 la stessa pagina chiamerebbe «lo stesso
+     periodo» due periodi diversi (#168).
    - «Il tuo primo mese» prende il posto del confronto solo se prima non c'è nessun
      movimento, di nessun tipo e su nessun conto: «il tuo» parla della persona.
 2. **La finestra di un periodo viene da `periodWindow()`**
