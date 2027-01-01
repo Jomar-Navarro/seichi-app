@@ -1,4 +1,4 @@
-import { dbInstant, endOfDayInMonth } from "@/lib/dates";
+import { dbInstant, endOfDayInMonth, toLocalISODate } from "@/lib/dates";
 import { capitalize, formatDate } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/it";
@@ -220,6 +220,55 @@ export function trendLabels(periodo: AnalyticsPeriod, start: Date, locale: Local
 		mini: capitalize(name({ month: "narrow" })),
 		long: capitalize(name({ month: "long" })),
 	};
+}
+
+/** Un giorno del calendario delle spese. */
+export interface DaySpending {
+	/** `YYYY-MM-DD`. */
+	date: string;
+	total: number;
+}
+
+/**
+ * Le spese del mese di `now`, giorno per giorno, zeri compresi (#168).
+ *
+ * ⚠️ Solo le SPESE, come le categorie lì accanto: la somma dei giorni è la parte
+ * «Spese» del vetro. Un giorno con l'affitto fra gli abbonamenti resta vuoto.
+ *
+ * ⚠️ Il giorno si legge come lo leggono i confini del mese (`dbInstant()`, nel
+ * fuso del processo): con due letture diverse un movimento alla mezzanotte del
+ * primo starebbe nel totale e in nessun giorno.
+ */
+export function spesePerGiorno(rows: readonly AnalyticsRow[], now: Date): DaySpending[] {
+	const { from, to } = periodWindow("mese", now);
+	const byDay = new Map<string, AnalyticsRow[]>();
+	for (const row of between(rows, from, to)) {
+		const date = toLocalISODate(new Date(dbInstant(row.date)));
+		const found = byDay.get(date);
+		if (found) found.push(row);
+		else byDay.set(date, [row]);
+	}
+	const [y, m] = [now.getFullYear(), now.getMonth()];
+	return Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => {
+		const date = toLocalISODate(new Date(y, m, i + 1));
+		return { date, total: totaliDaRighe(byDay.get(date) ?? []).spese };
+	});
+}
+
+/** I gradini di intensità del calendario, oltre al giorno senza spese. */
+export type HeatLevel = 0 | 1 | 2 | 3 | 4;
+
+/**
+ * Quanto è intenso un giorno rispetto al più caro del mese.
+ *
+ * ⚠️ Sulla RADICE della parte, non sulla parte: con una spesa grossa una volta
+ * sola (il dentista da 600) ogni altro giorno cadrebbe nel primo gradino, e il
+ * calendario direbbe una cosa sola. Così i gradini cominciano a 1/16, 1/4 e 9/16
+ * del massimo. Quanto si è speso lo dice la cifra, non il colore.
+ */
+export function heatLevel(total: number, max: number): HeatLevel {
+	if (total <= 0 || max <= 0) return 0;
+	return Math.min(4, Math.max(1, Math.ceil(4 * Math.sqrt(total / max)))) as HeatLevel;
 }
 
 /** Ciò che serve di una spesa per sapere in quale categoria è finita. */

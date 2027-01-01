@@ -4,7 +4,9 @@ import {
 	ANALYTICS_PERIODS,
 	analyticsReadWindow,
 	flowSummary,
+	heatLevel,
 	spesePerCategoria,
+	spesePerGiorno,
 	TRANSACTION_PERIOD_OF,
 	trendLabels,
 	type AnalyticsRow,
@@ -195,6 +197,53 @@ describe("trendLabels — i nomi delle colonne", () => {
 	it("in inglese", () => {
 		expect(trendLabels("anno", new Date(2026, 10, 1), "en")).toEqual({ short: "Nov", mini: "N", long: "November" });
 		expect(trendLabels("settimana", new Date(2026, 10, 24), "en").long).toBe("Tuesday 24 November");
+	});
+});
+
+describe("spesePerGiorno — il calendario del mese (#168)", () => {
+	const at = (days: { date: string; total: number }[], date: string) => days.find((d) => d.date === date)?.total;
+
+	it("ogni giorno del mese, zeri compresi, e la somma è la parte Spese del vetro", () => {
+		const rows = [...OTTOBRE, ...NOVEMBRE, row("2026-11-24", "spesa", 0.1), row("2026-11-24", "spesa", 0.2)];
+		const days = spesePerGiorno(rows, NOW);
+		expect(days).toHaveLength(30);
+		expect([days[0].date, days[29].date]).toEqual(["2026-11-01", "2026-11-30"]);
+		expect(at(days, "2026-11-10")).toBe(678.85);
+		expect(at(days, "2026-11-24")).toBe(61.6);
+		// Entrate e abbonamenti non sono spese.
+		expect([at(days, "2026-11-18"), at(days, "2026-11-05")]).toEqual([0, 0]);
+		const sum = Math.round(days.reduce((n, d) => n + d.total, 0) * 100) / 100;
+		expect(sum).toBe(flowSummary("mese", rows, NOW).totals.spese);
+	});
+
+	it("i movimenti ai due confini del mese stanno nel loro giorno, e in uno solo", () => {
+		// A Roma: la mezzanotte del 1° novembre, l'ultimo minuto del 30, la mezzanotte del 1° dicembre.
+		const rows = ["2026-10-31T23:00:00", "2026-11-30T22:59:00", "2026-11-30T23:00:00"].map((date, i) => ({
+			date,
+			type: "spesa",
+			amount: 10 ** i,
+		}));
+		const days = spesePerGiorno(rows, NOW);
+		expect(days[0].total).toBe(1);
+		expect(days[29].total).toBe(10);
+		expect(days.reduce((n, d) => n + d.total, 0)).toBe(11);
+	});
+
+	it("il mese del cambio dell'ora ha trentun giorni diversi, e febbraio i suoi", () => {
+		const march = spesePerGiorno([], new Date(2026, 2, 10));
+		expect(new Set(march.map((d) => d.date)).size).toBe(31);
+		expect(spesePerGiorno([], new Date(2028, 1, 10))).toHaveLength(29);
+	});
+});
+
+describe("heatLevel", () => {
+	it("zero non ha colore, il più caro ha l'ultimo gradino, e una spesa piccola si vede", () => {
+		expect([0, 0.01, 100].map((v) => heatLevel(v, 100))).toEqual([0, 1, 4]);
+		expect(heatLevel(0, 0)).toBe(0);
+	});
+
+	it("i gradini cominciano a 1/16, 1/4 e 9/16 del massimo", () => {
+		expect([6.25, 6.3, 25, 25.1, 56.25, 56.3].map((v) => heatLevel(v, 100))).toEqual([1, 2, 2, 3, 3, 4]);
 	});
 });
 
