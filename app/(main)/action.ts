@@ -15,13 +15,16 @@ import {
 } from "@/lib/recurring";
 import {
 	analyticsReadWindow,
+	categorieAConfronto,
+	comparisonStart,
 	FLOW_TYPES,
 	flowSummary,
 	isAnalyticsPeriod,
-	spesePerCategoria,
+	spesePerGiorno,
 	TRANSACTION_PERIOD_OF,
 	trendLabels,
 } from "@/lib/analytics";
+import { toLocalISODate } from "@/lib/dates";
 import { flussoDaTotali } from "@/lib/totals";
 import { isStorableAmount } from "@/lib/amount";
 import { periodWindow } from "@/lib/transaction-utils";
@@ -908,6 +911,7 @@ export async function getAnalyticsData(requested: string = "mese", accountId?: s
 	const now = new Date();
 	const shown = periodWindow(TRANSACTION_PERIOD_OF[periodo], now);
 	const read = analyticsReadWindow(periodo, now);
+	const spendingFrom = comparisonStart(periodo, now);
 
 	const [flowRes, spendingRes, earlierRes] = await Promise.all([
 		readAll((from, to) => {
@@ -932,12 +936,13 @@ export async function getAnalyticsData(requested: string = "mese", accountId?: s
 		readAll((from, to) => {
 			let query = supabase
 				.from("transactions")
-				.select("amount, category_id, categories(name, icon)")
+				.select("amount, date, category_id, categories(name, icon)")
 				.eq("user_id", user.id)
 				.eq("type", "spesa")
 				.order("id", { ascending: true });
 			if (accountId) query = query.eq("account_id", accountId);
-			if (shown.from) query = query.gte("date", shown.from.toISOString());
+			// Anche il tratto prima, per il confronto per categoria (#168).
+			if (spendingFrom) query = query.gte("date", spendingFrom.toISOString());
 			if (shown.to) query = query.lt("date", shown.to.toISOString());
 			return query.range(from, to);
 		}, "analytics"),
@@ -965,7 +970,7 @@ export async function getAnalyticsData(requested: string = "mese", accountId?: s
 	if (earlierRes?.error) logServerError("[analisi] movimenti precedenti:", earlierRes.error.message);
 	const isFirstPeriod = earlierRes?.data?.length === 0;
 
-	const { totals, difference, trend, currentPoint } = flowSummary(periodo, flowRes.rows, now);
+	const { totals, difference, compared, trend, currentPoint } = flowSummary(periodo, flowRes.rows, now);
 
 	return {
 		/** L'istante dei confini: il nome del periodo si scrive da questo, non da un altro orologio. */
@@ -976,6 +981,13 @@ export async function getAnalyticsData(requested: string = "mese", accountId?: s
 		// I nomi li scrive il server, dallo stesso istante dei confini.
 		columns: trend.map(({ start, entrate, uscite }) => ({ ...trendLabels(periodo, start, locale), entrate, uscite })),
 		currentPoint,
-		categories: spesePerCategoria(spendingRes.rows),
+		// Al primo periodo non c'è un prima: «+ € 84,00» direbbe che prima spendevi meno.
+		categories: categorieAConfronto(periodo, spendingRes.rows, isFirstPeriod ? null : compared, now),
+		/*
+		 * Il calendario c'è solo sul mese (#168), e dalle stesse righe del flusso: la
+		 * somma dei giorni è la parte «Spese» del vetro. Sulla settimana i giorni li ha
+		 * già il grafico; su anno e storico un mese solo non sarebbe il numero in cima.
+		 */
+		calendar: periodo === "mese" ? { days: spesePerGiorno(flowRes.rows, now), today: toLocalISODate(now) } : null,
 	};
 }
