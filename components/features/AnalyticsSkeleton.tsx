@@ -79,6 +79,19 @@ export default function AnalyticsSkeleton({ loadingLabel, period }: { loadingLab
 							</div>
 						))}
 					</div>
+					{/* Il calendario del mese (#168): la riga letta, e cinque settimane. */}
+					{period === "mese" && (
+						<>
+							<span className={`block mt-9 mb-4 w-48 h-4 rounded-full ${BLOCK}`} />
+							<div className="surface-stone rounded-card px-4 py-5">
+								<div className="flex justify-between px-1 py-1.25">
+									<span className={`w-36 h-3.5 rounded-full ${BLOCK}`} />
+									<span className={`w-16 h-3.5 rounded-full ${BLOCK}`} />
+								</div>
+								<div className="mt-10 mb-7 h-59" />
+							</div>
+						</>
+					)}
 				</div>
 			</div>
 		</div>

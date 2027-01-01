@@ -1635,6 +1635,12 @@ export const en: Dictionary = {
 		columnLabel: "{name}: income {income}, money out {expenses}",
 		spendingByCategory: "Spending by category",
 		showAllCategories: "Show all categories",
+		categoryCompare: "Change {compare}",
+		categorySame: "Same as before",
+		dailySpending: "Spending day by day",
+		dayLabel: "{day}: {amount}",
+		heatLess: "Less",
+		heatMore: "More",
 		spendingLabel: "Expenses",
 		noSpending: "No spending {window}",
 		windows: {

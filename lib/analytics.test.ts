@@ -3,8 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
 	ANALYTICS_PERIODS,
 	analyticsReadWindow,
+	categorieAConfronto,
+	comparisonStart,
 	flowSummary,
+	heatLevel,
 	spesePerCategoria,
+	spesePerGiorno,
 	TRANSACTION_PERIOD_OF,
 	trendLabels,
 	type AnalyticsRow,
@@ -198,6 +202,53 @@ describe("trendLabels — i nomi delle colonne", () => {
 	});
 });
 
+describe("spesePerGiorno — il calendario del mese (#168)", () => {
+	const at = (days: { date: string; total: number }[], date: string) => days.find((d) => d.date === date)?.total;
+
+	it("ogni giorno del mese, zeri compresi, e la somma è la parte Spese del vetro", () => {
+		const rows = [...OTTOBRE, ...NOVEMBRE, row("2026-11-24", "spesa", 0.1), row("2026-11-24", "spesa", 0.2)];
+		const days = spesePerGiorno(rows, NOW);
+		expect(days).toHaveLength(30);
+		expect([days[0].date, days[29].date]).toEqual(["2026-11-01", "2026-11-30"]);
+		expect(at(days, "2026-11-10")).toBe(678.85);
+		expect(at(days, "2026-11-24")).toBe(61.6);
+		// Entrate e abbonamenti non sono spese.
+		expect([at(days, "2026-11-18"), at(days, "2026-11-05")]).toEqual([0, 0]);
+		const sum = Math.round(days.reduce((n, d) => n + d.total, 0) * 100) / 100;
+		expect(sum).toBe(flowSummary("mese", rows, NOW).totals.spese);
+	});
+
+	it("i movimenti ai due confini del mese stanno nel loro giorno, e in uno solo", () => {
+		// A Roma: la mezzanotte del 1° novembre, l'ultimo minuto del 30, la mezzanotte del 1° dicembre.
+		const rows = ["2026-10-31T23:00:00", "2026-11-30T22:59:00", "2026-11-30T23:00:00"].map((date, i) => ({
+			date,
+			type: "spesa",
+			amount: 10 ** i,
+		}));
+		const days = spesePerGiorno(rows, NOW);
+		expect(days[0].total).toBe(1);
+		expect(days[29].total).toBe(10);
+		expect(days.reduce((n, d) => n + d.total, 0)).toBe(11);
+	});
+
+	it("il mese del cambio dell'ora ha trentun giorni diversi, e febbraio i suoi", () => {
+		const march = spesePerGiorno([], new Date(2026, 2, 10));
+		expect(new Set(march.map((d) => d.date)).size).toBe(31);
+		expect(spesePerGiorno([], new Date(2028, 1, 10))).toHaveLength(29);
+	});
+});
+
+describe("heatLevel", () => {
+	it("zero non ha colore, il più caro ha l'ultimo gradino, e una spesa piccola si vede", () => {
+		expect([0, 0.01, 100].map((v) => heatLevel(v, 100))).toEqual([0, 1, 4]);
+		expect(heatLevel(0, 0)).toBe(0);
+	});
+
+	it("i gradini cominciano a 1/16, 1/4 e 9/16 del massimo", () => {
+		expect([6.25, 6.3, 25, 25.1, 56.25, 56.3].map((v) => heatLevel(v, 100))).toEqual([1, 2, 2, 3, 3, 4]);
+	});
+});
+
 describe("spesePerCategoria", () => {
 	const spesa = (category_id: string | null, amount: number, name = category_id ?? ""): SpendingRow => ({
 		category_id,
@@ -220,8 +271,54 @@ describe("spesePerCategoria", () => {
 		expect(result[1]).toMatchObject({ category_id: null, name: null, total: 35 });
 	});
 
+	it("la differenza col tratto prima, per categoria e al centesimo (#168)", () => {
+		const now = [spesa("a", 100.1), spesa("a", 200.2), spesa("nuova", 84), spesa(null, 10), spesa("pari", 7)];
+		const before = [spesa("a", 300.3), spesa(null, 28.5), spesa("sparita", 40), spesa("pari", 7)];
+		const result = spesePerCategoria(now, before);
+		const of = (id: string | null) => result.find((c) => c.category_id === id)?.difference;
+		// 100,10 + 200,20 − 300,30 non fa zero, e «+ € 0,00» direbbe che è cresciuta.
+		expect(Object.is(of("a"), 0)).toBe(true);
+		expect([of("nuova"), of(null), of("pari")]).toEqual([84, -18.5, 0]);
+		expect(result.map((c) => c.category_id), "chi non ha spese adesso non ha una riga").not.toContain("sparita");
+	});
+
+	it("senza un prima non c'è una differenza; con un prima vuoto è tutta la spesa", () => {
+		expect(spesePerCategoria([spesa("a", 5)])[0].difference).toBeNull();
+		expect(spesePerCategoria([spesa("a", 5)], [])[0].difference).toBe(5);
+	});
+
 	it("una categoria sola non ha una parte da disegnare", () => {
 		expect(spesePerCategoria([spesa("a", 2.2)])[0].share).toBeNull();
 		expect(spesePerCategoria([])).toEqual([]);
+	});
+});
+
+describe("categorieAConfronto — lo stesso tratto del flusso (#168)", () => {
+	const spesa = (date: string, amount: number) => ({
+		...row(date, "spesa", amount),
+		category_id: "a",
+		categories: { name: "Alimentari", icon: "Car" },
+	});
+	const rows = [spesa("2026-10-10", 100), spesa("2026-10-24", 10), spesa("2026-10-25", 1), spesa("2026-11-03", 500)];
+	const compare = (flow: AnalyticsRow[]) =>
+		categorieAConfronto("mese", rows, flowSummary("mese", flow, NOW).compared, NOW)[0];
+
+	it("a parità di giorni: la spesa del 25 ottobre non c'è ancora", () => {
+		expect(compare(rows)).toMatchObject({ total: 500, difference: 390 });
+	});
+
+	it("con uno stipendio già registrato al 27, arriva al 27 come il vetro", () => {
+		expect(compare([...rows, row("2026-11-27", "entrata", 1500)]).difference).toBe(389);
+	});
+
+	it("su «tutto» non c'è un prima, e contano tutte le righe", () => {
+		const { compared } = flowSummary("tutto", rows, NOW);
+		expect(categorieAConfronto("tutto", rows, compared, NOW)[0]).toMatchObject({ total: 611, difference: null });
+	});
+
+	it("la lettura comincia dove comincia il confronto, in ogni periodo", () => {
+		for (const period of ANALYTICS_PERIODS) {
+			expect(comparisonStart(period, NOW)).toEqual(flowSummary(period, rows, NOW).compared?.from ?? null);
+		}
 	});
 });

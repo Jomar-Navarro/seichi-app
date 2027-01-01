@@ -53,6 +53,8 @@ const SAME_IN_BOTH = new Set<string>([
 	// Solo segnaposto e punteggiatura: «{name} ({symbol})».
 	"settings.preferences.currencyOption",
 	"analytics.report.title",
+	// Solo segnaposto: «Martedì 24 novembre: € 61,30».
+	"analytics.dayLabel",
 	"coach.title",
 	// Le unità di tempo si abbreviano uguali, e l'orario è a 24 ore in tutte e due (#340).
 	"trips.flights.duration.hours",

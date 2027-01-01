@@ -34,6 +34,11 @@ import { insertMovements, seedBasic, todayNoon } from "./support/seed";
  *        su «un conto nuovo non è il tuo primo mese»;
  *   c8 · togliere `periodo=` dal `redirect()` della pagina: l'ottavo cade su «il
  *        periodo resta»;
+ *   c10 · contare gli abbonamenti in `spesePerGiorno()`: il calendario cade su «la
+ *        somma dei giorni è la parte Spese del vetro»; togliere `tabIndex`: cade su
+ *        «il calendario è una fermata sola»;
+ *   c11 · in `categorieAConfronto()` confrontare col mese prima intero: le categorie
+ *        a confronto cadono su «a parità di giorni»;
  *   c9 · dividere il vetro con `lg:` e non con la sua larghezza: l'ultimo cade su
  *        «a 1280 le parti stanno sotto la cifra».
  */
@@ -369,6 +374,96 @@ test("le spese per categoria: l'importo, la sua parte, e la somma è quella del 
 	await insertMovements(account, [{ ...row(s.cat("Alimentari"), 18.5), account_id: s.accounts.revolut }]);
 	await open(page, `/analisi?conto=${s.accounts.revolut}&periodo=settimana`);
 	await expect(list).toContainText(/Alimentari€.18,50$/);
+});
+
+const calendar = (page: Page) => page.getByRole("region", { name: "Spese giorno per giorno" });
+
+test("il calendario dice quando si è speso, e la somma dei giorni è quella del vetro (#168)", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const now = new Date();
+	const first = firstOfMonth(0);
+	const row = { type: "spesa", account_id: s.accounts.principale, category_id: s.cat("Alimentari") };
+	await insertMovements(account, [
+		{ ...row, amount: 200, date: first },
+		{ ...row, amount: 12.35, date: first },
+		// Senza categoria, e il mese prima: il primo conta, il secondo no.
+		{ ...row, amount: 30, category_id: null },
+		{ ...row, amount: 999, date: firstOfMonth(1) },
+		{ ...row, type: "abbonamento", amount: 63.97, category_id: s.cat("Spotify") },
+	]);
+	await login(page, account);
+	await open(page, "/analisi?conto=");
+
+	const days = calendar(page).getByRole("button");
+	await expect(days, "un bottone per giorno").toHaveCount(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+	const names = await days.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label") ?? ""));
+	const sum = names.map(money).reduce((a, b) => a + b, 0);
+	expect(Math.round(sum * 100) / 100, "la somma dei giorni è la parte Spese del vetro").toBe(242.35);
+	expect(await part(page, "Spese")).toBe(242.35);
+
+	// Si apre su oggi; toccando un giorno lo dice la riga in cima.
+	const reading = calendar(page).getByRole("status");
+	const long = (d: Date) => new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long" }).format(d);
+	await expect(reading, "si apre su oggi").toHaveText(new RegExp(`^${long(now)}`, "i"));
+	await expect(days.nth(now.getDate() - 1)).toHaveAttribute("aria-current", "date");
+	await days.first().click();
+	await expect(reading).toHaveText(new RegExp(`^${long(new Date(now.getFullYear(), now.getMonth(), 1))}`, "i"));
+	await expect(reading).toContainText(now.getDate() === 1 ? /€.242,35/ : /€.212,35/);
+	await expect(days.first(), "il giorno più caro ha l'ultimo gradino").toHaveAttribute("data-heat", "4");
+
+	// Da tastiera: una fermata sola, e le frecce fra i giorni.
+	await expect(calendar(page).locator('button[tabindex="0"]'), "il calendario è una fermata sola").toHaveCount(1);
+	await page.keyboard.press("ArrowDown");
+	await expect(days.nth(7), "una settimana dopo").toBeFocused();
+	await expect(days.nth(7)).toHaveAttribute("aria-pressed", "true");
+	await page.keyboard.press("ArrowUp");
+	await page.keyboard.press("ArrowLeft");
+	await expect(days.first(), "prima del primo del mese non c'è niente").toBeFocused();
+
+	// Il primo del mese sta sotto il suo giorno della settimana.
+	const column = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
+	const grid = (await calendar(page).getByRole("group").boundingBox())!;
+	const box = (await days.first().boundingBox())!;
+	expect(Math.floor(((box.x + box.width / 2 - grid.x) / grid.width) * 7)).toBe(column);
+
+	// Solo sul mese, e solo se c'è una spesa.
+	for (const period of ["settimana", "anno", "tutto"]) {
+		await open(page, `/analisi?periodo=${period}&conto=`);
+		await expect(flow(page)).toBeVisible();
+		await expect(calendar(page), `niente calendario (${period})`).toHaveCount(0);
+	}
+	await open(page, `/analisi?conto=${s.accounts.revolut}`);
+	await expect(page.getByText("Nessuna spesa questo mese")).toBeVisible();
+	await expect(calendar(page)).toHaveCount(0);
+});
+
+test("ogni categoria dice quanto in più o in meno, a parità di giorni (#168)", async ({ page, account }) => {
+	const s = await seedBasic(account);
+	const now = new Date();
+	const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 12);
+	// Come nel confronto del flusso: l'ultimo giorno del mese il tratto è il mese intero.
+	const lastDay = now.getDate() >= lastMonthEnd.getDate();
+	const row = { type: "spesa", account_id: s.accounts.principale };
+	await insertMovements(account, [
+		{ ...row, amount: 120, category_id: s.cat("Alimentari") },
+		{ ...row, amount: 50, category_id: s.cat("Ristoranti") },
+		{ ...row, amount: 9, category_id: null },
+		{ ...row, amount: 100, category_id: s.cat("Alimentari"), date: firstOfMonth(1) },
+		{ ...row, amount: 7, category_id: s.cat("Alimentari"), date: lastMonthEnd.toISOString().slice(0, 19) },
+		{ ...row, amount: 50, category_id: s.cat("Ristoranti"), date: firstOfMonth(1) },
+	]);
+	await login(page, account);
+	await open(page, "/analisi?conto=");
+
+	const list = page.getByRole("region", { name: "Spese per categoria" });
+	await expect(list, "che cos'è quella cifra").toContainText("In più o in meno rispetto allo stesso periodo del mese scorso");
+	await expect(list, "a parità di giorni").toContainText(lastDay ? /Alimentari€.120,0067%\+ €.13,00/ : /Alimentari€.120,0067%\+ €.20,00/);
+	await expect(list).toContainText(/Ristoranti€.50,0028%Come prima/);
+	await expect(list, "anche senza categoria").toContainText(/Senza categoria€.9,005%\+ €.9,00/);
+
+	await open(page, "/analisi?periodo=tutto&conto=");
+	await expect(list).toContainText("Alimentari");
+	await expect(list, "su «tutto» non c'è un prima").not.toContainText(/In più o in meno|[+−] €/);
 });
 
 /**

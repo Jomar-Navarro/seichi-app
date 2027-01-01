@@ -30,7 +30,7 @@ export default function SectionTitle({ children, id, action, note, className = "
 				</h2>
 				{action}
 			</div>
-			{note && <p className="text-note text-muted tabular-nums">{note}</p>}
+			{note && <p className="text-note text-muted text-balance tabular-nums">{note}</p>}
 		</div>
 	);
 }

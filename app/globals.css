@@ -224,6 +224,13 @@
 	--track: rgba(74, 62, 40, 0.14);
 	/* Il fondo di un campo. */
 	--field: rgba(255, 255, 255, 0.6);
+	/* L'intensità di un giorno nel calendario delle spese (#168): quattro gradini
+	   dell'accento delle uscite. Sopra ci sta il numero del giorno nell'inchiostro
+	   principale: l'ultimo gradino si ferma dove resta sopra 4,5:1. */
+	--heat-1: color-mix(in srgb, var(--color-aka) 14%, transparent);
+	--heat-2: color-mix(in srgb, var(--color-aka) 30%, transparent);
+	--heat-3: color-mix(in srgb, var(--color-aka) 48%, transparent);
+	--heat-4: color-mix(in srgb, var(--color-aka) 68%, transparent);
 
 	/* La mappa delle tappe (#320): il mare finché non arriva, il numero, il suo
 	   contorno, la strada di punti, e le parole scritte sopra. I colori del
@@ -390,6 +397,11 @@
 	--selected: #34312c;
 	--track: rgba(236, 230, 218, 0.16);
 	--field: rgba(236, 230, 218, 0.05);
+	/* Più bassi che in chiaro: qui l'accento è chiaro come il testo che ci sta sopra. */
+	--heat-1: color-mix(in srgb, var(--color-aka) 12%, transparent);
+	--heat-2: color-mix(in srgb, var(--color-aka) 24%, transparent);
+	--heat-3: color-mix(in srgb, var(--color-aka) 38%, transparent);
+	--heat-4: color-mix(in srgb, var(--color-aka) 52%, transparent);
 
 	/* La mappa delle tappe (#320). */
 	--map-sea: #15191b;
@@ -473,6 +485,10 @@
 	--color-selected: var(--selected);
 	--color-track: var(--track);
 	--color-field: var(--field);
+	--color-heat-1: var(--heat-1);
+	--color-heat-2: var(--heat-2);
+	--color-heat-3: var(--heat-3);
+	--color-heat-4: var(--heat-4);
 	--color-map-sea: var(--map-sea);
 	--color-map-sky: var(--map-sky);
 	--color-map-pin: var(--map-pin);
