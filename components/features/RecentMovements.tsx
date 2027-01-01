@@ -8,6 +8,7 @@ import { useInkDrop } from "@/components/UI/useInkDrop";
 import SectionTitle from "@/components/UI/SectionTitle";
 import { formatDate } from "@/lib/i18n/format";
 import { DIRECTION_ARROW, amountSign, formatAmount, movementDetail } from "@/lib/transaction-utils";
+import { useVisibleRows } from "@/lib/pending-deletion";
 import type { Account, Transaction } from "@/types";
 import { useI18n } from "./I18nProvider";
 import { useOpenMovement } from "./useOpenMovement";
@@ -44,17 +45,19 @@ const NO_ROWS: Transaction[] = [];
 
 export default function RecentMovements({
 	kind,
-	transactions,
+	transactions: rows,
 	accounts,
 	viewedAccountId = null,
 	className = "",
 }: RecentMovementsProps) {
 	const { locale, t, currency } = useI18n();
 	const openMovement = useOpenMovement();
+	const visible = useVisibleRows(rows ?? NO_ROWS);
+	const transactions = rows && visible;
 	const accountName = new Map(accounts.map((a) => [a.id, a.name]));
 	// La riga appena salvata si posa con la goccia, e la lista fa posto (29c, #281).
 	const sheetRef = useRef<HTMLDivElement>(null);
-	useInkDrop(transactions ?? NO_ROWS, sheetRef);
+	useInkDrop(visible, sheetRef);
 	const titleId = `recent-${kind}-title`;
 	const text =
 		kind === "deposits"
