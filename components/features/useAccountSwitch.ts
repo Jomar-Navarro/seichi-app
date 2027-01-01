@@ -11,6 +11,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries/it";
 import { fill } from "@/lib/i18n/format";
 import { isNetworkFailure } from "@/lib/network-failure";
 import { setOfflineBookmark } from "@/lib/offline-notes";
+import { deletions } from "@/lib/pending-deletion";
 import type { OtherAccount } from "@/lib/portachiavi";
 import { useDeviceAccounts } from "./DeviceAccountsProvider";
 import { useI18n } from "./I18nProvider";
@@ -38,6 +39,8 @@ export async function requestSwitch(
 		return null;
 	}
 	try {
+		// Come l'uscita: l'eliminazione in sospeso è di questo account (#164).
+		await deletions.settle();
 		const res = await fetch("/auth/cambio", {
 			method: "POST",
 			headers: { "content-type": "application/json" },

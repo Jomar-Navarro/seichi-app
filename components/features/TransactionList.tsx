@@ -3,6 +3,7 @@
 import Button from "@/components/UI/Button";
 import LoadError from "@/components/UI/LoadError";
 import TextAction from "@/components/UI/TextAction";
+import { useVisibleRows } from "@/lib/pending-deletion";
 import { useUIStore } from "@/store/useUIStore";
 import type { Transaction } from "@/types";
 import { useI18n } from "./I18nProvider";
@@ -69,7 +70,7 @@ interface TransactionListProps {
  * scriveva il suo «Carica altri» (#170): una lista, una forma.
  */
 export default function TransactionList({
-	transactions,
+	transactions: rows,
 	loading,
 	failed = false,
 	onRetry,
@@ -87,6 +88,8 @@ export default function TransactionList({
 	canAdd = true,
 }: TransactionListProps) {
 	const { t } = useI18n();
+	// Qui e non in `TransactionSheet`: anche la lista vuota si decide senza la riga eliminata (#164).
+	const transactions = useVisibleRows(rows);
 
 	if (failed) return <LoadError variant="group" message={t.transactions.loadError} onRetry={onRetry} />;
 	if (loading) return <TransactionListSkeleton />;

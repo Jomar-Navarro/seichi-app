@@ -7,20 +7,20 @@ import { Pause, Play, Plus, Pencil } from "lucide-react";
 import { TIPO_COLOR, TIPO_INK, formatDate } from "@/lib/transaction-utils";
 import { RepeatIcon } from "@/lib/seichi-icons";
 import CategoryIcon from "@/components/UI/CategoryIcon";
-import ConfirmDialog from "@/components/UI/ConfirmDialog";
 import EmptyState from "@/components/UI/EmptyState";
-import { announce } from "@/components/UI/Announcer";
 import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import RecurringSheet from "./RecurringSheet";
 import { useI18n } from "./I18nProvider";
 import { useClientToday } from "./useClientNow";
 import { formatMoney, lookup, plural } from "@/lib/i18n/format";
-import { deleteRecurringRule, setRecurringActive } from "@/app/(main)/action";
+import { setRecurringActive } from "@/app/(main)/action";
 import { useUIStore } from "@/store/useUIStore";
 import { RULE_PARAM, ruleFromParam } from "@/lib/recurring";
 import type { Locale } from "@/lib/i18n/config";
 import type { RecurringRule } from "@/types";
 import { logClientError } from "@/lib/client-errors";
+import { useVisibleRows } from "@/lib/pending-deletion";
+import { useDeleteWithUndo } from "./useDeleteWithUndo";
 
 function formatRuleAmount(r: RecurringRule, locale: Locale, currency: string) {
 	const sign = r.type === "entrata" ? "+ " : "";
@@ -28,7 +28,7 @@ function formatRuleAmount(r: RecurringRule, locale: Locale, currency: string) {
 }
 
 export default function RecurringManager({
-	rules,
+	rules: allRules,
 	openRuleParam,
 }: {
 	rules: RecurringRule[];
@@ -39,7 +39,8 @@ export default function RecurringManager({
 	const { locale, t, currency } = useI18n();
 	const today = useClientToday();
 	const { openTransactionModal, transactionSavedAt } = useUIStore();
-	const [pending, setPending] = useState<RecurringRule | null>(null);
+	const deleteWithUndo = useDeleteWithUndo();
+	const rules = useVisibleRows(allRules);
 	/*
 	 * #222 — si arriva qui da «Modifica la ricorrenza» nel pannello di un
 	 * movimento generato, con `?regola=<id>`: il pannello di quella regola è
@@ -51,13 +52,11 @@ export default function RecurringManager({
 		ruleFromParam(openRuleParam, rules),
 	);
 	const hydrated = useHydrated();
-	const [deleting, setDeleting] = useState(false);
 	const [busyId, setBusyId] = useState<string | null>(null);
 	// ⚠️ Gli errori ora si DICONO (#117). Prima un "riprendi" rifiutato — o
 	// fallito — lasciava la regola in pausa senza una parola: un gesto che non
 	// fa niente e non dice niente. Legato alla regola, perché la lista ne ha molte.
 	const [toggleError, setToggleError] = useState<{ id: string; message: string } | null>(null);
-	const [deleteError, setDeleteError] = useState<string | null>(null);
 
 	/*
 	 * #222 — chiuso il pannello, l'istruzione `?regola=` è eseguita e si toglie
@@ -107,32 +106,6 @@ export default function RecurringManager({
 		}
 	}
 
-	function askDelete(r: RecurringRule) {
-		setDeleteError(null);
-		setPending(r);
-	}
-
-	async function confirmDelete() {
-		if (!pending) return;
-		setDeleting(true);
-		setDeleteError(null);
-		try {
-			const result = await deleteRecurringRule(pending.id);
-			if (result.error) {
-				setDeleteError(result.error);
-			} else {
-				announce(t.announce.recurringDeleted);
-				router.refresh();
-				setPending(null);
-			}
-		} catch (e) {
-			logClientError("[ricorrenze] eliminazione:", e);
-			setDeleteError(t.recurring.deleteFailed);
-		} finally {
-			setDeleting(false);
-		}
-	}
-
 	if (rules.length === 0) {
 		return (
 			<div className="flex-1 flex items-center justify-center py-16">
@@ -159,7 +132,7 @@ export default function RecurringManager({
 					const color = TIPO_COLOR[r.type];
 					const ink = TIPO_INK[r.type];
 					return (
-						<div key={r.id}>
+						<div key={r.id} data-row-key={r.id}>
 						<div
 							className="rounded-[22px] px-4 py-3.5 bg-card card-shadow-ring"
 							style={{ opacity: r.active ? 1 : 0.6 }}
@@ -220,7 +193,7 @@ export default function RecurringManager({
 								</button>
 								<span className="flex-1" />
 								<button
-									onClick={() => askDelete(r)}
+									onClick={() => deleteWithUndo("rule", r.id)}
 									className="-my-3.5 py-3.5 text-[11.5px] active:opacity-70"
 									style={{ color: "var(--ink-aka)" }}
 								>
@@ -256,36 +229,6 @@ export default function RecurringManager({
 			    da una regola all'altra senza chiudere in mezzo. */}
 			{hydrated && editing && (
 				<RecurringSheet key={editing.id} rule={editing} onClose={closeEditing} />
-			)}
-
-			{pending && (
-				<ConfirmDialog title={t.recurring.deleteTitle} onClose={() => setPending(null)}>
-					<p className="text-[13px] text-muted leading-relaxed mb-5">
-						{t.recurring.deleteBody}
-					</p>
-					{deleteError && (
-						<p role="alert" className="-mt-2 mb-4 text-[12.5px] leading-snug text-aka-ink">
-							{deleteError}
-						</p>
-					)}
-					<div className="flex gap-2.5">
-						<button
-							onClick={() => setPending(null)}
-							className="flex-1 py-3 rounded-2xl text-sm font-semibold bg-control ring-border press"
-						>
-							{t.common.cancel}
-						</button>
-						<button
-							onClick={confirmDelete}
-							disabled={deleting}
-							className="flex-1 py-3 rounded-2xl text-sm font-semibold disabled:opacity-50 press"
-							// `--on-accent`, non "#fff": vedi CLAUDE.md, Fase 18.
-							style={{ background: "var(--color-aka)", color: "var(--on-accent)" }}
-						>
-							{deleting ? t.common.deleting : t.common.delete}
-						</button>
-					</div>
-				</ConfirmDialog>
 			)}
 		</div>
 	);

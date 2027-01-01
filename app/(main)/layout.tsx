@@ -9,6 +9,7 @@ import AppLockProvider from "@/components/features/AppLockProvider";
 import Announcer from "@/components/UI/Announcer";
 import PwaStatus from "@/components/features/PwaStatus";
 import NewVersionNotice from "@/components/features/NewVersionNotice";
+import UndoBar from "@/components/features/UndoBar";
 import ClientErrorReporter from "@/components/features/ClientErrorReporter";
 import DeviceAccountsProvider from "@/components/features/DeviceAccountsProvider";
 import StaleTabGuard from "@/components/features/StaleTabGuard";
@@ -125,6 +126,8 @@ export default async function RootLayout({
 					{/* #301 — sopra i pannelli, e inerte sotto il velo del PIN come
 					    tutto ciò che sta qui dentro. */}
 					<NewVersionNotice />
+					{/* #164 — stesso livello, in basso: «Eliminato · Annulla». */}
+					<UndoBar />
 				</AppLockProvider>
 			</DeviceAccountsProvider>
 			{/* #165 — la regione degli annunci: una sola, sempre montata, fuori dal

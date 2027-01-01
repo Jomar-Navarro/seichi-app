@@ -517,9 +517,9 @@ test("@desktop sul computer i pannelli sfumano, e il vetro con loro", async ({ p
 	await page.getByRole("button", { name: "modifica", exact: true }).filter({ visible: true }).first().click();
 	await glassFades(page, animations, "il foglio di vetro");
 
-	await open(page, "/impostazioni/categorie");
+	await open(page, "/impostazioni");
 	await animations();
-	await page.getByRole("button", { name: "Elimina" }).filter({ visible: true }).first().click();
+	await page.getByRole("button", { name: "Esci dagli altri dispositivi" }).filter({ visible: true }).first().click();
 	await glassFades(page, animations, "la conferma");
 });
 

@@ -69,7 +69,7 @@ test("un salvataggio che chiude il wizard si annuncia, e la regione resta viva s
 	expect(rules).toHaveLength(1);
 });
 
-test("il foglio e la conferma della categoria annunciano salvataggio ed eliminazione", async ({ page, account }) => {
+test("il foglio e la barra della categoria annunciano salvataggio ed eliminazione", async ({ page, account }) => {
 	const s = await seedBasic(account);
 	await login(page, account);
 	await open(page, "/impostazioni/categorie");
@@ -84,11 +84,10 @@ test("il foglio e la conferma della categoria annunciano salvataggio ed eliminaz
 	await expect(region(page)).toHaveText("Categoria salvata.");
 
 	await row("Alimentari").getByRole("button", { name: "Elimina" }).click();
-	const confirm = page.getByRole("dialog", { name: "Elimina categoria" });
-	await confirm.getByRole("button", { name: "Elimina" }).click();
-	await expect(confirm).toHaveCount(0);
-	await expect(region(page)).toHaveText("Categoria eliminata.");
-
-	const left = await account.rest<{ id: string }[]>("GET", `categories?id=eq.${s.cat("Alimentari")}&select=id`);
-	expect(left).toHaveLength(0);
+	await expect(region(page)).toHaveText("Categoria eliminata. Per qualche secondo puoi annullare.");
+	// L'eliminazione vera parte chiudendo la barra (#164).
+	await page.getByRole("group", { name: "Categoria eliminata" }).getByRole("button", { name: "Chiudi" }).click();
+	await expect
+		.poll(() => account.rest<{ id: string }[]>("GET", `categories?id=eq.${s.cat("Alimentari")}&select=id`))
+		.toHaveLength(0);
 });

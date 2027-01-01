@@ -32,7 +32,6 @@ import { buildCategoryOptions, type CategoryOptionSource } from "@/lib/category-
 import {
 	saveTransaction,
 	updateTransaction,
-	deleteTransaction,
 	createRecurringRule,
 } from "@/app/(main)/action";
 import { useUIStore, type NotedMovement } from "@/store/useUIStore";
@@ -49,6 +48,7 @@ import { whenModalEntryGone } from "@/components/UI/useCloseOnBack";
 import { scrollBehavior } from "@/lib/motion";
 import { logClientError } from "@/lib/client-errors";
 import { useNewRow } from "@/components/UI/useNewRow";
+import { useDeleteWithUndo } from "@/components/features/useDeleteWithUndo";
 
 /**
  * ⚠️ Il calendario NON sta più qui.
@@ -211,6 +211,7 @@ export default function TransactionForm({
 	const setToAccountId = (id: string | null) =>
 		setDestinationByType((prev) => ({ ...prev, [selectedType.id]: id }));
 	const [isDeleteConfirm, setIsDeleteConfirm] = useState(false);
+	const deleteWithUndo = useDeleteWithUndo();
 	const [isSaving, setIsSaving] = useState(false);
 	/*
 	 * 29c, #281 (scheda §4.2) — la spunta del bottone: vera solo dopo una
@@ -588,25 +589,11 @@ export default function TransactionForm({
 		router.push(ONBOARDING_CATEGORIES);
 	}
 
-	async function handleDelete() {
+	/** Senza conferma: il pannello si chiude, e per qualche secondo si può annullare (#164). */
+	function handleDelete() {
 		if (!transaction || isSaving) return;
-		setIsSaving(true);
-		setSaveError(null);
-		try {
-			const result = await deleteTransaction(transaction.id);
-			if (result?.error) {
-				setSaveError(result.error);
-				return;
-			}
-			announce(t.announce.transactionDeleted);
-			notifyTransactionSaved();
-			closeTransactionModal();
-		} catch (e) {
-			logClientError("[movimento] eliminazione:", e);
-			setSaveError(t.common.genericError);
-		} finally {
-			setIsSaving(false);
-		}
+		closeTransactionModal();
+		deleteWithUndo("movement", transaction.id);
 	}
 
 	/** Butta l'annotazione: niente è ancora un movimento, e il server non c'entra. */
@@ -971,29 +958,30 @@ export default function TransactionForm({
 					<Button onClick={closeTransactionModal} className="w-full">
 						{t.common.close}
 					</Button>
-				) : (isEditing || jotted) && isDeleteConfirm ? (
+				) : jotted && isDeleteConfirm ? (
 					/*
-						La conferma, nello stesso posto (scheda §5): «Annulla» secondario e
-						«Elimina movimento» pieno aka, l'unico bottone pieno rosso dell'app.
+						Solo per un'annotazione (#351): sta su questo dispositivo e basta, e
+						il server non ha niente da trattenere. Un movimento salvato si
+						elimina con «Annulla» (#164).
 					*/
 					<ConfirmActions>
 						<Button variant="secondary" onClick={() => setIsDeleteConfirm(false)} className="flex-1 whitespace-nowrap">
 							{t.common.cancel}
 						</Button>
-						<Button variant="danger" onClick={jotted ? handleForget : handleDelete} disabled={isSaving} className="flex-1 whitespace-nowrap">
-							{isSaving ? t.common.deleting : jotted ? t.trips.offline.delete : t.transactions.form.delete}
+						<Button variant="danger" onClick={handleForget} disabled={isSaving} className="flex-1 whitespace-nowrap">
+							{t.trips.offline.delete}
 						</Button>
 					</ConfirmActions>
 				) : isEditing ? (
 					/*
 						«Elimina» è un'azione di testo nell'inchiostro aka, a sinistra
 						(scheda §5): un secondo bottone pieno accanto a «Salva modifiche»
-						farebbe due principali. Il primo tocco chiede conferma.
+						farebbe due principali. Un tocco basta: si può annullare (#164).
 					*/
 					<div className="flex items-center gap-3">
 						<button
 							type="button"
-							onClick={() => setIsDeleteConfirm(true)}
+							onClick={handleDelete}
 							disabled={isSaving}
 							className="h-13 lg:h-11 px-3 -ml-3 rounded-full text-body font-medium text-aka-ink cursor-pointer disabled:opacity-50 active:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
 						>

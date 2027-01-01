@@ -50,18 +50,38 @@ export const en: Dictionary = {
 		uncategorized: "Uncategorized",
 	},
 
+	undo: {
+		action: "Undo",
+		hint: "You can undo this for a few seconds.",
+		deleted: {
+			movement: "Transaction deleted",
+			rule: "Recurring rule deleted",
+			category: "Category deleted",
+			receipt: "Receipt removed",
+		},
+		ruleNote: "Transactions already created stay.",
+		restored: {
+			movement: "Transaction restored.",
+			rule: "Recurring rule restored.",
+			category: "Category restored.",
+			receipt: "Receipt restored.",
+		},
+		failed: {
+			movement: "Transaction not deleted",
+			rule: "Recurring rule not deleted",
+			category: "Category not deleted",
+			receipt: "Receipt not removed",
+		},
+	},
 	announce: {
 		transactionSaved: "Transaction saved.",
-		transactionDeleted: "Transaction deleted.",
 		recurringCreated: "Recurring rule created.",
 		recurringSaved: "Recurring rule saved.",
-		recurringDeleted: "Recurring rule deleted.",
 		accountSaved: "Account saved.",
 		accountArchived: "Account archived.",
 		accountRestored: "Account restored.",
 		accountDeleted: "Account deleted.",
 		categorySaved: "Category saved.",
-		categoryDeleted: "Category deleted.",
 		goalSaved: "Goal saved.",
 		goalDeleted: "Goal deleted.",
 	},
@@ -1482,7 +1502,6 @@ export const en: Dictionary = {
 				"Recurring rule saved, but the transaction already due wasn't recorded. We'll try again tonight; if it fails, you'll get a notification.",
 			save: "Save transaction",
 			deleteConfirm: "Confirm deletion",
-			delete: "Delete transaction",
 		},
 		emptyTitle: "No transactions yet",
 		emptyDescription: "Your income and spending will show up here from the first transaction.",
@@ -1813,9 +1832,8 @@ export const en: Dictionary = {
 
 	categories: {
 		loadError: "Could not load your categories.",
-		deleteTitle: "Delete category",
-		deleteQuestionBefore: "Delete ",
-		deleteQuestionAfter: "? This cannot be undone.",
+		inUseTitle: "Category in use",
+		checkFailed: "We couldn't check whether the category is in use. Try again.",
 
 		editTitle: "Edit category",
 		newTitle: "New category",
@@ -1855,8 +1873,6 @@ export const en: Dictionary = {
 		resume: "resume",
 		edit: "edit",
 		delete: "delete",
-		deleteTitle: "Delete recurring rule",
-		deleteBody: "This stops future generations. Transactions already created stay. Continue?",
 		resumeArchivedAccount:
 			"This rule's account is archived. Change the account from \"edit\", then resume it.",
 		toggleFailed: "The rule could not be updated. Please try again.",

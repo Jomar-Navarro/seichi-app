@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { logClientError } from "@/lib/client-errors";
 import { isNetworkFailure } from "@/lib/network-failure";
 import { setOfflineBookmark } from "@/lib/offline-notes";
+import { deletions } from "@/lib/pending-deletion";
 import { useI18n } from "./I18nProvider";
 
 const SIGN_OUT_ROUTE = "/auth/signout";
@@ -49,6 +50,8 @@ export function useSignOut(onSignedOut?: () => void) {
 		setPending(true);
 		setMessage(null);
 		try {
+			// Ciò che si può ancora annullare (#164) si elimina con la sessione di chi l'ha chiesto.
+			await deletions.settle();
 			const res = await fetch(onlyThis ? `${SIGN_OUT_ROUTE}?solo=questo` : SIGN_OUT_ROUTE, {
 				method: "POST",
 				// L'esito è quello del POST: il redirect a `/sign` non si segue, o una

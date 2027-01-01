@@ -1,30 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { TIPO_COLOR, TIPO_INK } from "@/lib/transaction-utils";
 import CategoryIcon from "@/components/UI/CategoryIcon";
 import ConfirmDialog from "@/components/UI/ConfirmDialog";
-import { announce } from "@/components/UI/Announcer";
+import Button from "@/components/UI/Button";
 import CategorySheet from "./CategorySheet";
 import { useI18n } from "./I18nProvider";
-import { deleteCategory } from "@/app/(main)/impostazioni/actions";
+import { useDeleteWithUndo } from "./useDeleteWithUndo";
+import { checkCategoryDeletion } from "@/app/(main)/impostazioni/actions";
+import { logClientError } from "@/lib/client-errors";
+import { useVisibleRows } from "@/lib/pending-deletion";
 import type { Category } from "@/types";
 
 // `as const` per poter indicizzare i dizionari senza cast: sono le stesse cinque
 // chiavi di `categories_type_check`.
 const TYPES = ["entrata", "spesa", "investimento", "risparmio", "abbonamento"] as const;
 
-export default function CategoryManager({ categories }: { categories: Category[] }) {
-	const router = useRouter();
+export default function CategoryManager({ categories: all }: { categories: Category[] }) {
 	const { t } = useI18n();
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [editing, setEditing] = useState<Category | null>(null);
 	const [presetType, setPresetType] = useState<string | null>(null);
-	const [pending, setPending] = useState<Category | null>(null);
-	const [deleting, setDeleting] = useState(false);
-	const [dialogError, setDialogError] = useState<string | null>(null);
+	const categories = useVisibleRows(all);
+	const deleteWithUndo = useDeleteWithUndo();
+	/** La categoria di cui si chiede al server se è in uso. */
+	const [checking, setChecking] = useState<string | null>(null);
+	const [refused, setRefused] = useState<{ error: string; blocked?: true } | null>(null);
 
 	function openCreate(type: string) {
 		setEditing(null);
@@ -38,30 +41,18 @@ export default function CategoryManager({ categories }: { categories: Category[]
 		setSheetOpen(true);
 	}
 
-	function requestDelete(cat: Category) {
-		setPending(cat);
-		setDialogError(null);
-	}
-
-	function closeDialog() {
-		setPending(null);
-		setDialogError(null);
-	}
-
-	async function confirmDelete() {
-		if (!pending) return;
-		setDeleting(true);
+	async function handleDelete(id: string) {
+		if (checking) return;
+		setChecking(id);
 		try {
-			const result = await deleteCategory(pending.id);
-			if (result.error) {
-				setDialogError(result.error);
-				return;
-			}
-			announce(t.announce.categoryDeleted);
-			router.refresh();
-			setPending(null);
+			const { error, blocked } = await checkCategoryDeletion(id);
+			if (error) setRefused({ error, blocked });
+			else deleteWithUndo("category", id);
+		} catch (e) {
+			logClientError("[categorie] controllo prima di eliminare:", e);
+			setRefused({ error: t.categories.checkFailed });
 		} finally {
-			setDeleting(false);
+			setChecking(null);
 		}
 	}
 
@@ -100,6 +91,7 @@ export default function CategoryManager({ categories }: { categories: Category[]
 								{items.map((cat) => (
 										<div
 											key={cat.id}
+											data-row-key={cat.id}
 											className="flex items-center gap-3 h-15.5 px-4 border-b border-subtle last:border-b-0"
 										>
 											<span
@@ -126,7 +118,8 @@ export default function CategoryManager({ categories }: { categories: Category[]
 												<Pencil size={13} className="text-muted" />
 											</button>
 											<button
-												onClick={() => requestDelete(cat)}
+												onClick={() => handleDelete(cat.id)}
+												aria-busy={checking === cat.id}
 												className="w-7 h-11 -my-2 rounded-[9px] flex items-center justify-center active:opacity-70"
 												style={{ background: "color-mix(in srgb, var(--color-aka) 8%, transparent)" }}
 												aria-label={t.common.delete}
@@ -175,46 +168,18 @@ export default function CategoryManager({ categories }: { categories: Category[]
 				/>
 			)}
 
-			{/* Dialog conferma eliminazione */}
-			{pending && (
-				<ConfirmDialog title={t.categories.deleteTitle} onClose={closeDialog}>
-					{/* #165 — due elementi e non uno: l'errore è un avviso da leggere
-					    subito (`role="alert"`), la domanda no. Sullo stesso paragrafo
-					    l'avviso avrebbe letto anche la domanda, all'apertura. */}
-					{dialogError ? (
-						<p role="alert" className="text-[13px] text-muted leading-relaxed mb-5">
-							{dialogError}
-						</p>
-					) : (
-						<p className="text-[13px] text-muted leading-relaxed mb-5">
-							{t.categories.deleteQuestionBefore}
-							<span className="font-medium text-foreground">{pending.name}</span>
-							{t.categories.deleteQuestionAfter}
-						</p>
-					)}
-
-					<div className="flex gap-2.5">
-						<button
-							onClick={closeDialog}
-							className="flex-1 py-3 rounded-2xl text-sm font-semibold bg-control ring-border press"
-						>
-							{t.common.cancel}
-						</button>
-						{!dialogError && (
-							<button
-								onClick={confirmDelete}
-								disabled={deleting}
-								className="flex-1 py-3 rounded-2xl text-sm font-semibold disabled:opacity-50 press"
-								// ⚠️ Era `color: "#fff"`. Sopra un riempimento d'accento va
-								// `--on-accent`: gli accenti invertono la luminosità fra i
-								// temi, quindi un bianco cablato è il tema scuro dato per
-								// scontato, e in chiaro sta a 2,8:1 (CLAUDE.md, Fase 18).
-								style={{ background: "var(--color-aka)", color: "var(--on-accent)" }}
-							>
-								{deleting ? t.common.deleting : t.common.delete}
-							</button>
-						)}
-					</div>
+			{/* Non si può eliminare, e si dice perché. Da leggere subito: `role="alert"`. */}
+			{refused && (
+				<ConfirmDialog
+					title={refused.blocked ? t.categories.inUseTitle : t.undo.failed.category}
+					onClose={() => setRefused(null)}
+				>
+					<p role="alert" className="text-note text-muted mb-5">
+						{refused.error}
+					</p>
+					<Button variant="secondary" size="compact" onClick={() => setRefused(null)} className="w-full">
+						{t.common.close}
+					</Button>
 				</ConfirmDialog>
 			)}
 		</>

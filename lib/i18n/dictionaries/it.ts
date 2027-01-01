@@ -99,18 +99,44 @@ export const it = {
 	 */
 	announce: {
 		transactionSaved: "Movimento salvato.",
-		transactionDeleted: "Movimento eliminato.",
 		recurringCreated: "Ricorrenza creata.",
 		recurringSaved: "Ricorrenza salvata.",
-		recurringDeleted: "Ricorrenza eliminata.",
 		accountSaved: "Conto salvato.",
 		accountArchived: "Conto archiviato.",
 		accountRestored: "Conto riattivato.",
 		accountDeleted: "Conto eliminato.",
 		categorySaved: "Categoria salvata.",
-		categoryDeleted: "Categoria eliminata.",
 		goalSaved: "Obiettivo salvato.",
 		goalDeleted: "Obiettivo eliminato.",
+	},
+	/**
+	 * La barra «Movimento eliminato · Annulla» (#164). Una frase per tipo: il
+	 * participio si accorda. Senza punto, perché nell'annuncio segue `hint`.
+	 */
+	undo: {
+		action: "Annulla",
+		hint: "Per qualche secondo puoi annullare.",
+		deleted: {
+			movement: "Movimento eliminato",
+			rule: "Ricorrenza eliminata",
+			category: "Categoria eliminata",
+			receipt: "Ricevuta rimossa",
+		},
+		/** Ciò che la conferma di prima diceva, e che chi elimina una regola si chiede. */
+		ruleNote: "I movimenti già creati restano.",
+		restored: {
+			movement: "Movimento ripristinato.",
+			rule: "Ricorrenza ripristinata.",
+			category: "Categoria ripristinata.",
+			receipt: "Ricevuta ripristinata.",
+		},
+		/** L'eliminazione vera non è riuscita, e la riga è tornata: sotto c'è il motivo. */
+		failed: {
+			movement: "Movimento non eliminato",
+			rule: "Ricorrenza non eliminata",
+			category: "Categoria non eliminata",
+			receipt: "Ricevuta non rimossa",
+		},
 	},
 	amountInput: {
 		invalid: "Importo non leggibile: scrivi solo cifre, per esempio {example}",
@@ -2102,7 +2128,6 @@ export const it = {
 				"Ricorrenza salvata, ma il movimento già dovuto non è stato registrato. Ci riproviamo stanotte; se non riesce, riceverai una notifica.",
 			save: "Salva movimento",
 			deleteConfirm: "Conferma eliminazione",
-			delete: "Elimina movimento",
 		},
 		/** «Movimento», non «transazione» (D4, #251): la parola della barra e del titolo. */
 		emptyTitle: "Ancora nessun movimento",
@@ -2825,10 +2850,9 @@ export const it = {
 	categories: {
 		/** Una lettura fallita, detta come tale e non come una lista vuota (#124): vedi `LoadError`. */
 		loadError: "Non è stato possibile caricare le categorie.",
-		deleteTitle: "Elimina categoria",
-		/** `{name}` viene reso in grassetto, quindi la frase è spezzata in due. */
-		deleteQuestionBefore: "Vuoi eliminare ",
-		deleteQuestionAfter: "? L'azione non si può annullare.",
+		/** Il titolo del motivo per cui una categoria non si può eliminare. */
+		inUseTitle: "Categoria in uso",
+		checkFailed: "Non è stato possibile controllare se la categoria è in uso. Riprova.",
 
 		editTitle: "Modifica categoria",
 		newTitle: "Nuova categoria",
@@ -2882,8 +2906,6 @@ export const it = {
 		resume: "riprendi",
 		edit: "modifica",
 		delete: "elimina",
-		deleteTitle: "Elimina ricorrenza",
-		deleteBody: "Interrompe le generazioni future. I movimenti già creati restano. Continuare?",
 		/**
 		 * ⚠️ Dice il RIMEDIO, non solo il divieto (#117). Pausa → archivia il conto
 		 * → riprendi aggirava il rifiuto di `setAccountArchived`, e il job tornava

@@ -117,6 +117,7 @@ quest'ordine:
   acceso, «Crea ricorrenza»;
 - **modifica**: a sinistra l'azione di testo **«Elimina»** nell'inchiostro aka,
   a destra il bottone principale **«Salva modifiche»**;
+- *(dalla #164 la conferma non c'è più: «Elimina» chiude il pannello, e si può annullare)*
 - **conferma eliminazione** (dopo il primo tocco su Elimina, nello stesso
   posto): «Annulla» come bottone secondario e **«Elimina movimento»** come
   bottone pieno aka, testo `on-accent`. È l'unico bottone pieno rosso

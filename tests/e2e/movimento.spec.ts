@@ -159,17 +159,13 @@ test("la ricerca ignora gli spazi in coda", async ({ page, account }) => {
  * ⚠️ Il difetto che custodisce: «Elimina movimento» stava in fondo al
  * contenuto che scorre, staccato dal gesto con cui si chiude il pannello, e
  * su un movimento con le ricevute andava cercato sotto la piega. Ora «Elimina»
- * è un'azione di testo nella riga del fondo, sempre sullo schermo; il primo
- * tocco chiede conferma nella stessa riga («Elimina movimento», pieno aka), e
- * «Annulla» la ritira senza toccare niente.
- *
- * Nessun altro scenario elimina un movimento: questo è anche il collaudo del
- * gesto in sé.
+ * è un'azione di testo nella riga del fondo, sempre sullo schermo; un tocco
+ * basta, e per qualche secondo si può annullare (#164, `annulla.spec.ts`).
  *
  * Controprova: rimettere «Elimina» in fondo al contenuto che scorre (fuori
  * dal fondo): cade «sta nella riga del fondo, accanto al salvataggio».
  */
-test("«Elimina» sta accanto a «Salva modifiche», chiede conferma ed elimina", async ({ page, account }) => {
+test("«Elimina» sta accanto a «Salva modifiche», e si può annullare", async ({ page, account }) => {
 	const s = await seedBasic(account);
 	await insertMovements(account, [
 		{ type: "spesa", amount: 23, account_id: s.accounts.principale, category_id: s.cat("Ristoranti") },
@@ -190,17 +186,13 @@ test("«Elimina» sta accanto a «Salva modifiche», chiede conferma ed elimina"
 	const [r, v] = [await remove.boundingBox(), await save.boundingBox()];
 	expect(r && v && Math.abs(r.y + r.height / 2 - (v.y + v.height / 2)) < 2 && r.x < v.x, "sta nella riga del fondo, accanto al salvataggio").toBe(true);
 
-	// «Annulla» ritira la conferma senza toccare niente.
 	await remove.click();
-	await movement.getByRole("button", { name: "Annulla" }).click();
-	await expect(save).toBeVisible();
-	expect(await account.rest<unknown[]>("GET", "transactions?select=id")).toHaveLength(2);
-
-	await remove.click();
-	await movement.getByRole("button", { name: "Elimina movimento" }).click();
 	await expect(movement).toHaveCount(0);
-	const left = await account.rest<{ amount: number }[]>("GET", "transactions?select=amount");
-	expect(left.map((r) => Number(r.amount))).toEqual([7]);
+	await expect(page.getByRole("button", { name: "Annulla", exact: true })).toBeInViewport();
+	await page.getByRole("group", { name: "Movimento eliminato" }).getByRole("button", { name: "Chiudi" }).click();
+	await expect
+		.poll(async () => (await account.rest<{ amount: number }[]>("GET", "transactions?select=amount")).map((r) => Number(r.amount)))
+		.toEqual([7]);
 });
 
 /**

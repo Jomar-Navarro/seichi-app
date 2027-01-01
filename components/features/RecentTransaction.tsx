@@ -3,6 +3,7 @@
 import Button from "@/components/UI/Button";
 import SectionTitle from "@/components/UI/SectionTitle";
 import TextAction from "@/components/UI/TextAction";
+import { useVisibleRows } from "@/lib/pending-deletion";
 import { useUIStore } from "@/store/useUIStore";
 import type { Transaction } from "@/types";
 import { useI18n } from "./I18nProvider";
@@ -32,7 +33,7 @@ interface RecentTransactionProps {
  * gli importi (`hideable`).
  */
 export default function RecentTransaction({
-	transactions,
+	transactions: rows,
 	attachmentCounts = {},
 	accounts = [],
 	viewedAccountId = null,
@@ -40,6 +41,7 @@ export default function RecentTransaction({
 }: RecentTransactionProps) {
 	const { openTransactionModal } = useUIStore();
 	const { t } = useI18n();
+	const transactions = useVisibleRows(rows);
 
 	return (
 		<section aria-labelledby="home-recent-title" className={className}>

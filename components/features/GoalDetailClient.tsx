@@ -18,6 +18,7 @@ import { fill, formatDate, plural } from "@/lib/i18n/format";
 import { advanceSeal, initialSeal } from "@/lib/seal";
 import { avanzamentoObiettivo } from "@/lib/totals";
 import { DIRECTION_ARROW, amountSign, formatAmount } from "@/lib/transaction-utils";
+import { useVisibleRows } from "@/lib/pending-deletion";
 import { useUIStore } from "@/store/useUIStore";
 import type { Account, GoalWithProgress, Transaction } from "@/types";
 import GoalSheet from "./GoalSheet";
@@ -152,15 +153,16 @@ function GoalDeposits({ goalId, accounts }: { goalId: string } & Pick<GoalDetail
 	// Il tipo, oltre alla categoria: «Risparmiato» somma solo i `risparmio`, e una
 	// categoria che ha cambiato tipo porta con sé anche altri movimenti.
 	const list = useTransactionPages({ categoria: goalId, tipo: "risparmio", logLabel: "[obiettivo] versamenti:" });
+	const deposits = useVisibleRows(list.transactions);
 	const accountName = new Map(accounts.map((a) => [a.id, a.name]));
 	// Il versamento appena salvato si posa con la goccia, e la lista fa posto (29c,
 	// #281). Prima dei `return`: un gancio non salta un render.
 	const sheetRef = useRef<HTMLDivElement>(null);
-	useInkDrop(list.transactions, sheetRef);
+	useInkDrop(deposits, sheetRef);
 
 	if (list.failed) return <LoadError variant="group" message={t.goals.depositsLoadError} onRetry={list.retry} />;
 	if (list.loading) return <GoalDepositsSkeleton label={t.common.loading} />;
-	if (list.transactions.length === 0) {
+	if (deposits.length === 0) {
 		return (
 			<EmptyGroup
 				title={t.goals.emptyDeposits}
@@ -191,7 +193,7 @@ function GoalDeposits({ goalId, accounts }: { goalId: string } & Pick<GoalDetail
 		<div className="flex flex-col gap-4">
 			<ListSheet containerRef={sheetRef}>
 				<ListRows inset="text">
-					{list.transactions.map((tx) => (
+					{deposits.map((tx) => (
 						<ListRow
 							key={tx.id}
 							rowKey={tx.id}

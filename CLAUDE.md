@@ -60,7 +60,7 @@ Se un caso non è coperto, decidi in base al perché. Il dettaglio è nelle rego
 2. **`anon` non ha privilegi in `public`** (#154). Un grant si dà a un oggetto e a un
    privilegio, in una migration che lo motiva; l'unico è `daily_job_health()`.
 3. **Ogni scrittura passa da una Server Action.** Dal browser partono solo le letture di
-   conti e categorie dei moduli (#150).
+   conti e categorie dei moduli (#150). Unica route che scrive dati: `/api/elimina` (`eliminare.md`).
 4. **L'utente si legge con `requireUser()`** (`lib/auth.ts`): claims verificate in locale,
    zero rete. Il dato vivo (`auth.getUser()`, `requireLiveUser()`, `getAccountContext()`)
    solo nei casi elencati in `server.md`.
