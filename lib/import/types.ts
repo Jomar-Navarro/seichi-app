@@ -72,7 +72,7 @@ export interface ParsedRow {
 	description: string;
 	/** Il gruppo di decisione a cui appartiene. */
 	groupId: string;
-	/** Suggerimento per `transactions.investment_type`, solo sui gruppi acquisti. */
+	/** Finisce in `transactions.investment_type`, se il gruppo diventa un acquisto o una vendita. */
 	investmentType: string | null;
 }
 
@@ -120,13 +120,16 @@ export interface ParsedGroup {
 	/** I bersagli ammessi, coerenti con la direzione. */
 	allowed: GroupTarget[];
 	/**
-	 * ⚠️ Nessun `investmentType` qui, ed è deliberato: sta sulla RIGA. Trade
-	 * Republic dichiara `asset_class` movimento per movimento, quindi un unico
-	 * valore di gruppo appiattirebbe crypto, azioni ed ETF su qualunque cosa
-	 * capitasse per prima — e la pagina `/investimenti` si regge esattamente su
-	 * quella distinzione. Un campo di gruppo esisterebbe solo per essere
-	 * scavalcato da quello di riga, cioè sarebbe codice morto.
+	 * La tipologia comune a tutte le righe di un gruppo di acquisti o di vendite
+	 * (#102); `null` per gli altri gruppi, e dove il file non la dichiara.
+	 *
+	 * ⚠️ È una CHIAVE di `t.investments.types`, per questo non sta in `detail`,
+	 * che viene dal file e non si traduce. E serve solo a dire quale gruppo è: nel
+	 * database va sempre `investmentType` della RIGA. Le due non possono divergere
+	 * perché la tipologia fa parte dell'identità del gruppo: è il gruppo che si
+	 * stringe sulle righe, mai un valore di gruppo che le appiattisce.
 	 */
+	assetKey: string | null;
 	/** Chiave in `t.import.notes`: perché questo gruppo va guardato. */
 	noteKey: string | null;
 	/** Il gruppo non è modificabile (righe senza movimento di cassa). */

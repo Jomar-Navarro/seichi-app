@@ -286,7 +286,22 @@ export function parseTradeRepublic(rows: string[][]): ParseResult {
 				null;
 		}
 
-		const groupId = `${kind}|${direction}|${detail ?? ""}`;
+		const investmentType = get("asset_class")
+			? (ASSET_CLASS[get("asset_class").toUpperCase()] ?? ASSET_FALLBACK)
+			: null;
+
+		/*
+		 * ⚠️ Acquisti e vendite si decidono per TIPOLOGIA (#102): in un gruppo solo,
+		 * Bitcoin e un ETF prendevano per forza la stessa categoria. Le vendite come
+		 * gli acquisti, o non si compenserebbero sulla stessa posizione (#52).
+		 *
+		 * La tipologia è quella MAPPATA, cioè ciò che il database conterrà: sul
+		 * valore grezzo due `asset_class` sconosciute farebbero due gruppi di righe
+		 * che poi si scrivono uguali.
+		 */
+		const assetKey = kind === "acquisti" || kind === "vendite" ? investmentType : null;
+
+		const groupId = `${kind}|${direction}|${detail ?? assetKey ?? ""}`;
 
 		const name = repairMojibake(get("name"));
 		const description = repairMojibake(get("description"));
@@ -304,9 +319,7 @@ export function parseTradeRepublic(rows: string[][]): ParseResult {
 			direction,
 			description: text || trType,
 			groupId,
-			investmentType: get("asset_class")
-				? (ASSET_CLASS[get("asset_class").toUpperCase()] ?? ASSET_FALLBACK)
-				: null,
+			investmentType,
 		});
 
 		const existing = groups.get(groupId);
@@ -319,6 +332,7 @@ export function parseTradeRepublic(rows: string[][]): ParseResult {
 				id: groupId,
 				kind,
 				detail,
+				assetKey,
 				direction,
 				count: 1,
 				total: Math.abs(net),
