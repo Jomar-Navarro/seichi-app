@@ -89,10 +89,10 @@ const signed = (row: InvestmentRow) => (row.type === "disinvestimento" ? -row.am
  *   · per POSIZIONE (categoria): quanto è ancora versato su ciascuna;
  *   · per TIPOLOGIA (`investment_type`): su quali asset.
  *
- * ⚠️ Non è la stessa somma fatta due volte. La decisione dell'import è per
- * GRUPPO, mentre `investment_type` sta sulla RIGA, perché il file di Trade
- * Republic distingue l'asset movimento per movimento: una sola categoria «ETF»
- * contiene davvero righe di asset diversi. Aggregando le tipologie per
+ * ⚠️ Non è la stessa somma fatta due volte. `investment_type` sta sulla RIGA, e
+ * una sola categoria «ETF» può contenere righe di asset diversi: la stessa
+ * categoria scelta per due tipologie, o un import di prima della #102, quando
+ * gli acquisti si decidevano tutti insieme. Aggregando le tipologie per
  * categoria, quelle righe collassavano sulla tipologia della prima. Da qui anche
  * i due denominatori: i totali positivi delle due divisioni sono diversi.
  *
