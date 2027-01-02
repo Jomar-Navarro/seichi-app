@@ -167,6 +167,7 @@ test("il conteggio dei gruppi da decidere porta a ognuno, a turno", async ({ pag
 		await expect(card(n), `${n} è fuori vista prima del tocco`).not.toBeInViewport();
 		await counter.click();
 		await expect(card(n)).toBeFocused();
+		await expect(card(n), "l'anello dice quale, anche dopo un tocco").toHaveCSS("outline-style", "solid");
 		await expect(card(n)).toBeInViewport({ ratio: 1 });
 		const box = (await card(n).boundingBox())!;
 		const bar = (await nav.boundingBox())!;
