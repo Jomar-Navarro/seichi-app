@@ -1170,6 +1170,10 @@ function GroupCard({
 	 */
 	const sign: AmountSign = group.direction === "entrata" ? "+" : "−";
 
+	// Il dato del file, o la tipologia degli acquisti e delle vendite, che invece si traduce (#102).
+	const subtitle =
+		group.detail ?? (group.assetKey && lookup(t.investments.types, group.assetKey, (v) => v, group.assetKey));
+
 	const target = decision?.target ?? null;
 	const isTransfer = target === "trasferimento";
 	const usable = target && target !== "ignora" && !isTransfer;
@@ -1222,8 +1226,8 @@ function GroupCard({
 					/>
 					<div className="flex-1 min-w-0">
 						<p className="text-sm font-semibold leading-snug">{t.import.groups[group.kind]}</p>
-						{group.detail !== null ? (
-							<p className="text-[12px] text-muted mt-0.5 truncate">{group.detail}</p>
+						{subtitle !== null ? (
+							<p className="text-[12px] text-muted mt-0.5 truncate">{subtitle}</p>
 						) : (
 							(group.kind === "trasferimentoIn" || group.kind === "trasferimentoOut") && (
 								<p className="text-[12px] text-muted mt-0.5">{t.import.preview.noDetail}</p>
