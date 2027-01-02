@@ -21,9 +21,9 @@ d'intestazione degli altri, e ha la sua riga qui sotto.
 | obiettivi | `fase-30h-obiettivi`, `issue-117-ricorrenti-obiettivi`, `issue-121-numeri` |
 | movimenti: lista, form, importi | `issue-009-lista-movimenti`, `issue-148-movimenti`, `issue-150-form-tre-stati`, `issue-122-form-movimento`, `issue-119-importi`, `issue-220-note-lunghe`, `issue-222-ricorrenza-dal-movimento`, `issue-351-annotare-ovunque` (un movimento da un'annotazione), `issue-366-risposta-persa` (la stessa richiesta due volte, qui e in ogni pannello che crea), `fase-30c-movimenti`, `fase-30d-pannello`, `issue-164-annulla-eliminazione` (eliminare con «Annulla») |
 | home, /analisi, report: i numeri | `fase-20a-conti`, `issue-121-numeri`, `fase-23-export-report`, `fase-30b-home`, `fase-30j-analisi`, `issue-168-calendario-spese` (quando si spende, e le categorie a confronto) |
-| import ed export | `fase-21-import`, `issue-118-import`, `fase-23-export-report`, `issue-162-archivio` |
+| import ed export | `fase-21-import`, `issue-118-import`, `issue-102-import-per-tipologia` (un gruppo per tipologia, il conteggio che porta alla card), `fase-23-export-report`, `issue-162-archivio` |
 | icone di categorie e obiettivi | `issue-147-icone-libreria` |
-| investimenti | `fase-30i-investimenti`, `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie` |
+| investimenti | `fase-30i-investimenti`, `fase-21b-disinvestimento`, `issue-061-investimenti-tipologie`, `issue-102-import-per-tipologia` |
 | ricevute, avatar, Storage | `fase-22-ricevute`, `issue-120-ricevute-orfane`, `fase-16-storage` |
 | coach | `fase-24a-disponibile`, `fase-24b-coach`, `fase-24c-chat-progetto` |
 | tema, stili, accessibilità | `zen-glass-origine` (la filosofia e il prompt originale), `fase-30a-fondamenta` (token e pezzi della v2), `fase-30b-home` (la home, le barre di navigazione), `issue-295-barra-laterale` (la barra del computer, un controllo solo per il tema), `fase-18-tema`, `issue-081-firefox-bordi`, `issue-126-contrasto`, `issue-153-movimento-ridotto`, `issue-165-dialog`, `issue-214-indietro`, `issue-328-indietro-dopo-un-salvataggio`, `issue-389-scenari-a-caso` (un pannello chiuso subito dopo un salvataggio, un Indietro di troppo), `fase-30f-impostazioni` (Impostazioni) |
