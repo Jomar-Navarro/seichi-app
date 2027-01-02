@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, FileText, Info, Plus, Undo2, Upload } from "lucide-react";
+import { ArrowUp, ChevronDown, FileText, Info, Plus, Undo2, Upload } from "lucide-react";
 import Checkbox from "@/components/UI/Checkbox";
 import Select from "@/components/UI/Select";
 import LoadError from "@/components/UI/LoadError";
+import TextAction from "@/components/UI/TextAction";
 import { useI18n } from "@/components/features/I18nProvider";
 import { fill, formatDate, formatNumber, lookup, plural } from "@/lib/i18n/format";
 import { categoryTypeFor, formatAmount, TIPO_COLOR, TIPO_INK } from "@/lib/transaction-utils";
@@ -15,6 +16,8 @@ import { accountColor } from "@/lib/accounts";
 import type { Locale } from "@/lib/i18n/config";
 import { analyzeImport, runImport, undoImport } from "@/app/(main)/impostazioni/importa/actions";
 import { createAccount } from "@/app/(main)/conti/actions";
+import { nextUndecided } from "@/lib/import/next-undecided";
+import { scrollBehavior } from "@/lib/motion";
 import { likelyTripTwins, type TripMovement } from "@/lib/trips";
 import { useUIStore } from "@/store/useUIStore";
 import type {
@@ -269,6 +272,29 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 
 	const pendingGroups = result?.groups.filter((g) => !resolved(g)) ?? [];
 
+	/** Le card a schermo, per portarci chi chiede quale gruppo manca (#102). */
+	const cards = useRef(new Map<string, HTMLElement>());
+	const lastShown = useRef<string | null>(null);
+
+	function showUndecided() {
+		const id = nextUndecided(
+			result?.groups.map((g) => g.id) ?? [],
+			new Set(pendingGroups.map((g) => g.id)),
+			lastShown.current,
+		);
+		const card = id === null ? undefined : cards.current.get(id);
+		if (!card) return;
+		lastShown.current = id;
+		/*
+		 * Il fuoco segue, o Tab e lo screen reader resterebbero in fondo alla pagina.
+		 * L'anello si chiede anche dopo un tocco: in una lista che sta tutta a schermo
+		 * non scorre niente, e senza di lui il comando sembrerebbe rotto.
+		 */
+		card.focus({ preventScroll: true, focusVisible: true });
+		// ⚠️ Al centro, mai in fondo: lì la `BottomNav` coprirebbe la card.
+		card.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+	}
+
 	/**
 	 * Quante righe verrebbero scritte.
 	 *
@@ -396,6 +422,10 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 						{result.groups.map((g, i) => (
 							<GroupCard
 								key={g.id}
+								cardRef={(el) => {
+									if (el) cards.current.set(g.id, el);
+									else cards.current.delete(g.id);
+								}}
 								group={g}
 								decision={decisions.get(g.id) ?? null}
 								rows={result.rows.filter((r) => r.groupId === g.id)}
@@ -439,9 +469,13 @@ export default function ImportFlow({ accounts, categories, previous, previousFai
 					*/}
 					<div className="pt-6">
 						{pendingGroups.length > 0 && (
-							<p className="text-[12.5px] text-muted text-center mb-2">
-								{plural(t.import.preview.undecided, pendingGroups.length, locale)}
-							</p>
+							// Dice quanti, e porta a quale (#102).
+							<div className="text-center mb-1">
+								<TextAction onClick={showUndecided} className="gap-1.5 px-3">
+									<ArrowUp size={14} aria-hidden />
+									{plural(t.import.preview.undecided, pendingGroups.length, locale)}
+								</TextAction>
+							</div>
 						)}
 						<button
 							type="button"
@@ -1115,6 +1149,8 @@ function ImportHistory({
 /* ----------------------------------------------------------------- gruppi --- */
 
 interface GroupCardProps {
+	/** Intestazione e scelte, non le righe aperte: una card da 40 righe centrata mostrerebbe le righe. */
+	cardRef: (el: HTMLElement | null) => void;
 	group: ParsedGroup;
 	decision: GroupDecision | null;
 	rows: ParsedRow[];
@@ -1131,6 +1167,7 @@ interface GroupCardProps {
 }
 
 function GroupCard({
+	cardRef,
 	group,
 	decision,
 	rows,
@@ -1146,6 +1183,7 @@ function GroupCard({
 }: GroupCardProps) {
 	const { t, locale, currency } = useI18n();
 	const [open, setOpen] = useState(false);
+	const titleId = useId();
 	const twins = rows.filter((r) => tripTwins.has(r));
 	// In cima: la lista ne mostra 40, e quelle di cui l'avviso parla si devono trovare.
 	const listed = twins.length > 0 ? [...twins, ...rows.filter((r) => !tripTwins.has(r))] : rows;
@@ -1218,13 +1256,19 @@ function GroupCard({
 			className="relative rounded-[22px] ring-border bg-card backdrop-blur-xl"
 			style={{ zIndex: openMenus > 0 ? 60 : zIndex }}
 		>
-			<div className="p-4.5">
+			<div
+				ref={cardRef}
+				role="group"
+				aria-labelledby={titleId}
+				tabIndex={-1}
+				className="p-4.5 rounded-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+			>
 				<div className="flex items-start gap-3">
 					<span
 						className="w-2 h-2 rounded-full mt-1.5 shrink-0"
 						style={{ background: accent }}
 					/>
-					<div className="flex-1 min-w-0">
+					<div id={titleId} className="flex-1 min-w-0">
 						<p className="text-sm font-semibold leading-snug">{t.import.groups[group.kind]}</p>
 						{subtitle !== null ? (
 							<p className="text-[12px] text-muted mt-0.5 truncate">{subtitle}</p>
