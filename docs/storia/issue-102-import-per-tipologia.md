@@ -28,7 +28,8 @@ Due rifiniture del passo «gruppi» di `/impostazioni/importa`. Nessuna migratio
   non ci viene riportato a ogni tocco (`nextUndecided()`).
 - **Il fuoco segue lo scorrimento, con l'anello anche dopo un tocco** (`focusVisible`): in una
   lista che sta tutta a schermo non scorre niente, e il comando sarebbe sembrato rotto. Un browser
-  che non conosce l'opzione porta il fuoco senza disegnare l'anello.
+  che non conosce l'opzione porta il fuoco senza disegnare l'anello: misurato in Chromium e
+  Firefox, non in Safari.
 - **Si centra l'intestazione con le scelte, non la card**: con quaranta righe aperte il centro
   della card sono le righe.
 
