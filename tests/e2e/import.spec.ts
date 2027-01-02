@@ -139,8 +139,8 @@ test("ogni tipologia di acquisti prende la sua categoria, e la vendita compensa 
  * in fondo a una lista lunga, senza dire quale.
  *
  * Controprove:
- *   c1 · `block: "end"` in `showUndecided()`: l'ultima card cade sotto la barra
- *        di navigazione;
+ *   c1 · `block: "end"` in `showUndecided()`: una card più in basso cade sotto la
+ *        barra di navigazione;
  *   c2 · `lastShown` mai scritto: il secondo tocco riporta alla prima card.
  */
 test("il conteggio dei gruppi da decidere porta a ognuno, a turno", async ({ page, account }) => {
