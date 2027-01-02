@@ -125,6 +125,7 @@ export function parseGeneric(rows: string[][], mapping: GenericMapping): ParseRe
 				id: groupId,
 				kind: "movimenti",
 				detail: null,
+				assetKey: null,
 				direction,
 				count: 1,
 				total: Math.abs(net),

@@ -12,7 +12,7 @@ paths:
 
 Storia: `docs/storia/fase-21-import`, `issue-118-import`,
 `fase-21b-disinvestimento`, `fase-23-export-report`, `issue-155-test-unitari`,
-`issue-162-archivio`.
+`issue-162-archivio`, `issue-102-import-per-tipologia`.
 
 ## Import
 
@@ -29,6 +29,10 @@ Storia: `docs/storia/fase-21-import`, `issue-118-import`,
    nessun movimento. Il netto si arrotonda al centesimo PRIMA del controllo.
 4. **Si decide per gruppo, non per riga**, e la direzione fa parte dell'identità
    del gruppo. I bersagli si filtrano con un solo insieme (`IN_ENTRATA`).
+   - Anche la tipologia di acquisti e vendite (`assetKey`) ne fa parte, ma nel
+     database va sempre quella della riga. Perché: in un gruppo solo Bitcoin e un
+     ETF prendevano la stessa categoria (#102).
+   - Ciò che blocca «Continua» si raggiunge da lì: il conteggio porta alla card.
 5. **Le vendite prendono una categoria di tipo `investimento`**
    (`categoryTypeFor("disinvestimento")`), anche nella validazione del server.
 6. **Il flusso protegge dal conto sbagliato**:

@@ -382,10 +382,10 @@ function buildRow(
 			 * dietro su una spesa lascerebbe nel database un dato che non descrive
 			 * la riga che lo contiene.
 			 *
-			 * ⚠️ Anche sulle VENDITE, e non è simmetria per simmetria (#52). La
-			 * decisione dell'import è per GRUPPO, ma `investment_type` è per RIGA:
-			 * una sola categoria "ETF" contiene legittimamente righe di asset
-			 * diversi, perché il file li distingue e la scelta dell'utente no.
+			 * ⚠️ Anche sulle VENDITE, e non è simmetria per simmetria (#52). I
+			 * gruppi nascono divisi per tipologia (#102), ma niente vieta di dare a
+			 * due gruppi la stessa categoria: una sola "ETF" può ancora contenere
+			 * righe di asset diversi, e quelle importate prima li contengono.
 			 * Se la vendita non portasse la propria tipologia, `/investimenti`
 			 * dovrebbe dedurla dalla categoria — e a quel punto compenserebbe
 			 * l'intera categoria su un asset solo, cancellando una distinzione che

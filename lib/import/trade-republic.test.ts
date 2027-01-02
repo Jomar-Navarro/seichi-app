@@ -95,15 +95,57 @@ describe("parseTradeRepublic — i gruppi", () => {
 		expect(group(r, "carta|uscita|Caffè Roma")?.count).toBe(1);
 		expect(group(r, "trasferimentoIn|entrata|IT60X0542811101000000123456")?.suggested).toBe("trasferimento");
 		expect(group(r, "trasferimentoOut|uscita|DE89370400440532013000")?.suggested).toBe("trasferimento");
-		expect(group(r, "acquisti|uscita|")).toMatchObject({ count: 3, total: 86.97, suggested: "investimento" });
+	});
+
+	it("gli acquisti si decidono per tipologia, e insieme fanno il totale di prima (#102)", () => {
+		const buys = r.groups.filter((g) => g.kind === "acquisti");
+		expect(buys.map((g) => [g.id, g.assetKey, g.total])).toEqual([
+			["acquisti|uscita|etf", "etf", 25.97],
+			["acquisti|uscita|crypto", "crypto", 51],
+			["acquisti|uscita|altro", "altro", 10],
+		]);
+		expect(buys.every((g) => g.suggested === "investimento" && g.detail === null)).toBe(true);
+	});
+
+	it("in un gruppo di acquisti o vendite ogni riga ha la tipologia del gruppo", () => {
+		const trades = r.groups.filter((g) => g.kind === "acquisti" || g.kind === "vendite");
+		expect(trades).toHaveLength(5);
+		for (const g of trades) {
+			const types = r.rows.filter((x) => x.groupId === g.id).map((x) => x.investmentType);
+			expect(types, g.id).toEqual(Array(g.count).fill(g.assetKey));
+		}
+	});
+
+	it("la tipologia del gruppo è quella scritta, non il valore del file", () => {
+		const two = parseTradeRepublic(
+			parseCsv(
+				[
+					HEADER,
+					"2026-01-12,BUY,BOND,Btp,-10.000000,,,,a,,,",
+					"2026-01-13,BUY,DERIVATIVE,Turbo,-5.000000,,,,b,,,",
+					"2026-01-14,BUY,,Ignoto,-3.000000,,,,c,,,",
+				].join("\n"),
+			),
+		);
+		// Due classi sconosciute si scrivono uguali: un gruppo. Nessuna classe: un altro, senza nome.
+		expect(two.groups.map((g) => [g.id, g.assetKey, g.count])).toEqual([
+			["acquisti|uscita|altro", "altro", 2],
+			["acquisti|uscita|", null, 1],
+		]);
+	});
+
+	it("solo acquisti e vendite portano la tipologia nel gruppo", () => {
+		const others = r.groups.filter((g) => g.kind !== "acquisti" && g.kind !== "vendite");
+		expect(others.length).toBeGreaterThan(0);
+		expect(others.filter((g) => g.assetKey !== null)).toEqual([]);
 	});
 
 	it("le vendite propongono il disinvestimento (#52), ma non quella in perdita di cassa", () => {
-		expect(group(r, "vendite|entrata|")).toMatchObject({
+		expect(group(r, "vendite|entrata|azioni")).toMatchObject({
 			suggested: "disinvestimento",
 			allowed: ["disinvestimento", "entrata", "ignora"],
 		});
-		expect(group(r, "vendite|uscita|")).toMatchObject({ suggested: null, allowed: ["spesa", "ignora"] });
+		expect(group(r, "vendite|uscita|azioni")).toMatchObject({ suggested: null, allowed: ["spesa", "ignora"] });
 	});
 
 	it("senza cassa: bloccato su ignora", () => {
@@ -132,15 +174,17 @@ describe("parseTradeRepublic — i gruppi", () => {
 	it("in cima chi impedisce di proseguire, in fondo gli ignorati", () => {
 		expect(r.groups.map((g) => g.id)).toEqual([
 			// senza proposta
-			"vendite|uscita|",
+			"vendite|uscita|azioni",
 			"altro|entrata|",
 			// proposti come trasferimento: manca l'altro conto
 			"trasferimentoIn|entrata|IT60X0542811101000000123456",
 			"trasferimentoOut|uscita|DE89370400440532013000",
 			// il resto per peso
-			"acquisti|uscita|",
 			"carta|uscita|PAM",
-			"vendite|entrata|",
+			"acquisti|uscita|etf",
+			"acquisti|uscita|crypto",
+			"acquisti|uscita|altro",
+			"vendite|entrata|azioni",
 			"imposte|uscita|",
 			"carta|uscita|Caffè Roma",
 			"interessi|entrata|",
